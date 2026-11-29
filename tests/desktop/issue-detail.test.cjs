@@ -36,7 +36,7 @@ module.exports = {
         .repositories.find(item => item.path === 'octo/desktop')))()`);
     await evaluate(`window.workbench.addPanel(${JSON.stringify(project.id)}, 'codex')`);
     await until(
-      async () => !!(await evaluate('!!document.querySelector(".panel-tray:not(.empty)")')),
+      async () => !!(await evaluate('!!document.querySelector(".panel-tray .tray-card")')),
       'tray shows its panel',
     );
     assert.ok((await evaluate('window.workbench.saveSettings({ sidebarCoexistence: "overlay" })')).ok);

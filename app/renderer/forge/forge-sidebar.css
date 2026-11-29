@@ -68,7 +68,7 @@
   min-height: 28px;
 }
 .app-body.forge-sidebar-yield .workspace-toolbar,
-.app-body.forge-sidebar-yield .panel-tray {
+.app-body.forge-sidebar-yield .workspace-dock {
   padding-right: calc(var(--forge-sidebar-width) + 6px);
 }
 .app-body.forge-sidebar-yield .settings-page {
@@ -540,7 +540,7 @@
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-.app-body:has(.workbench-page:not([hidden]) .panel-tray.empty) .forge-detail {
+.app-body:has(.workbench-page:not([hidden]) .workspace.dockless) .forge-detail {
   bottom: 0;
   border-bottom: 0;
 }

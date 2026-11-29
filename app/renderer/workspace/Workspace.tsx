@@ -33,6 +33,7 @@ import { errorMessage } from '../../shared/caught-error';
 import { useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
+import { LayoutThumbnail } from './LayoutThumbnail';
 import { growExpandedPanel, useTrayFlight } from './tray-flight';
 import { ProjectSummary, type ProjectSummaryActions } from './ProjectSummary';
 
@@ -200,6 +201,7 @@ export function Workspace({
   const { selected: focused, maximized } = panelLocation;
   const expandedPanel = project.tray.find(panel => panel.id === panelLocation.expanded);
   const atPanelLimit = panelLimitReached(project);
+  const docked = project.panels.length > 0 || project.tray.length > 0;
   const flight = useTrayFlight({
     expandedPanelId: expandedPanel?.id,
     canvas,
@@ -316,7 +318,7 @@ export function Workspace({
     },
   }));
   return (
-    <div className="workspace">
+    <div className={`workspace ${docked ? '' : 'dockless'}`}>
       <header className="workspace-toolbar">
         {visible && (
           <ProjectSummary
@@ -420,18 +422,35 @@ export function Workspace({
             );
           })}
       </div>
-      <PanelTray
-        ref={setTray}
-        panels={project.tray}
-        expandedPanelId={expandedPanel?.id}
-        landedPanelId={flight.landedPanelId}
-        expand={panelLocation.expand}
-        collapse={flight.collapseIntoCard}
-        landingEnded={flight.landingEnded}
-        cardPointerDown={(event, panelId) =>
-          gestures.startDrag(gestureContext(), event.nativeEvent, event.currentTarget, panelId)
-        }
-      />
+      {docked && (
+        <div className="workspace-dock">
+          {project.layout && (
+            <>
+              <LayoutThumbnail
+                layout={project.layout}
+                panels={project.panels}
+                canvas={canvas}
+                selectedPanelId={expandedPanel ? undefined : focused}
+                maximized={!!maximized}
+                locate={panelId => location.locatePanel(project.id, panelId)}
+              />
+              <span className="dock-divider" aria-hidden="true" />
+            </>
+          )}
+          <PanelTray
+            ref={setTray}
+            panels={project.tray}
+            expandedPanelId={expandedPanel?.id}
+            landedPanelId={flight.landedPanelId}
+            expand={panelLocation.expand}
+            collapse={flight.collapseIntoCard}
+            landingEnded={flight.landingEnded}
+            cardPointerDown={(event, panelId) =>
+              gestures.startDrag(gestureContext(), event.nativeEvent, event.currentTarget, panelId)
+            }
+          />
+        </div>
+      )}
       {adding && (
         <AgentPicker
           projectId={project.id}

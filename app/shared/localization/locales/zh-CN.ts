@@ -136,6 +136,8 @@ export const chinese: Record<keyof typeof english, string> = {
   enlargePanel: '放大面板',
   untitled: '未命名任务',
   panelTray: '临时面板托盘',
+  emptyTray: '临时面板区域',
+  layoutThumbnail: '布局缩略图',
   collapsePanel: '收起面板',
   moveToTray: '移入托盘',
   locatedPanel: '已切换至：{title}',
