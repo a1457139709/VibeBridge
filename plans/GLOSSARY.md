@@ -189,7 +189,7 @@ _Avoid_：合并请求、merge request、MR
 _Avoid_：兄弟 issue、同一个 spec 下的任务
 
 **前置 issue（Prerequisite Issue）**：
-Forge 上记为阻塞某个 issue 的 issue：它完成之后，那个 issue 才能开始；已关闭的前置 issue 仍是前置 issue。反过来，那个 issue 是它的后续 issue。
+在 Forge 上阻塞另一 issue、须先于它完成的 issue；被阻塞的一方是它的后续 issue。前置 issue 关闭后仍是前置 issue。
 _Avoid_：阻塞者、其他阻塞、依赖、上游
 
 **派发（Dispatch）**：
