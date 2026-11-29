@@ -125,6 +125,7 @@ function settingsSchema(reading: boolean) {
             previousPanel: shortcutSetting('previousPanel'),
             nextPanel: shortcutSetting('nextPanel'),
             maximizePanel: shortcutSetting('maximizePanel'),
+            expandPanel: shortcutSetting('expandPanel'),
             addPanel: shortcutSetting('addPanel'),
             closePanel: shortcutSetting('closePanel'),
             settings: shortcutSetting('settings'),

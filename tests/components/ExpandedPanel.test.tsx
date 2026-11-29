@@ -160,3 +160,51 @@ test('a tray panel that leaves the tray while expanded is not expanded when it r
   assert.deepEqual(expandedCards(), []);
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
 });
+
+const toggleExpandShortcut = '{Meta>}j{/Meta}';
+const inputTarget = () => selectElement('.canvas [data-input-target]').dataset.panelId;
+
+test('the expand shortcut collapses the expanded tray panel and returns input to the resident panel selected before it', async () => {
+  const user = renderWorkbench();
+  await screen.findByRole('region', { name: t('panelTray') });
+  await user.click(residentActions('right').getByRole('button', { name: t('enlargePanel') }));
+  await user.click(card('first-ephemeral'));
+  await user.keyboard(toggleExpandShortcut);
+  assert.deepEqual(expandedCards(), []);
+  assert.equal(inputTarget(), 'right');
+});
+
+test('the expand shortcut expands the tray panel expanded last while it is still in the tray', async () => {
+  const user = renderWorkbench();
+  await screen.findByRole('region', { name: t('panelTray') });
+  await user.click(card('first-ephemeral'));
+  await user.click(screen.getByRole('button', { name: t('collapsePanel') }));
+  await user.keyboard(toggleExpandShortcut);
+  assert.deepEqual(expandedCards(), ['first-ephemeral']);
+  assert.equal(inputTarget(), 'first-ephemeral');
+});
+
+test('the expand shortcut expands the rightmost tray panel once the panel expanded last has left the tray', async () => {
+  const user = renderWorkbench();
+  await screen.findByRole('region', { name: t('panelTray') });
+  await user.click(card('first-ephemeral'));
+  await user.click(screen.getByRole('button', { name: t('collapsePanel') }));
+  const [project] = user.snapshot.projects;
+  project.tray = [panel('third-ephemeral'), ...project.tray.filter(item => item.id !== 'first-ephemeral')];
+  await user.publish();
+  await user.keyboard(toggleExpandShortcut);
+  assert.deepEqual(expandedCards(), ['second-ephemeral']);
+});
+
+test('the expand shortcut leaves the workspace unchanged when the tray is empty', async () => {
+  const user = renderWorkbench();
+  await screen.findByRole('region', { name: t('panelTray') });
+  const [project] = user.snapshot.projects;
+  project.tray = [];
+  await user.publish();
+  await user.keyboard(toggleExpandShortcut);
+  assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
+  assert.equal(screen.queryByRole('alert'), null);
+  assert.equal(inputTarget(), 'left');
+  assert.deepEqual(user.savedLayouts, []);
+});

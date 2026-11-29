@@ -64,6 +64,7 @@ test('missing and invalid settings values fall back to their defaults field by f
         previousPanel: 'Command+[',
         nextPanel: 'Command+K',
         maximizePanel: 'Command+Enter',
+        expandPanel: 'Command+J',
         addPanel: 'Command+N',
         closePanel: 'Command+Shift+W',
         settings: 'Command+,',

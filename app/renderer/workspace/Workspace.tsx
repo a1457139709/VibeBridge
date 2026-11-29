@@ -295,6 +295,15 @@ export function Workspace({
         if (focused) panelLocation.toggleMaximize(focused);
         return !!focused;
       }
+      if (action === 'expandPanel') {
+        if (expandedPanel) {
+          flight.collapseIntoCard();
+          return true;
+        }
+        const expanding = panelLocation.lastExpanded ?? project.tray.at(-1)?.id;
+        if (expanding) panelLocation.expand(expanding);
+        return !!expanding;
+      }
       if (action === 'nextPanel' || action === 'previousPanel') {
         if (expandedPanel) panelLocation.collapse();
         if (focused) panelLocation.move(action === 'nextPanel' ? 1 : -1);
