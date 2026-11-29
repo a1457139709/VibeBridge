@@ -405,7 +405,7 @@ export function Workspace({
               measured: true,
               drawer: false,
               covered: !!expandedPanel,
-              reveal: revealed ? () => panelLocation.focus(panel.id) : undefined,
+              reveal: revealed ? () => location.locatePanel(project.id, panel.id) : undefined,
             },
           );
         })}
