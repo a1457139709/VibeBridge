@@ -52,6 +52,29 @@ test('Keyboard shortcuts lists opening the dispatch menu at Command+D and locati
   );
 });
 
+test('Keyboard shortcuts lists expanding the ephemeral panel at Command+J, with conflict checks, and a new binding for it is saved', async () => {
+  const saved = defaultSettings();
+  const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({
+    ok: true as const,
+    settings: { ...saved, ...patch },
+  }));
+  provideWorkbench({ saveSettings });
+  const { user } = renderSettings(saved);
+  await click(user, t('shortcuts'));
+  const binding = screen.getByRole<HTMLInputElement>('textbox', { name: t('expandPanel') });
+  assert.equal(binding.value, '⌘ J');
+  fireEvent.keyDown(binding, { key: 'l', code: 'KeyL', metaKey: true });
+  assert.ok(
+    screen.getByRole('textbox', {
+      name: t('expandPanel'),
+      description: t('shortcutConflict', { actions: [t('locateDispatchedPanel')] }),
+    }),
+  );
+  fireEvent.keyDown(binding, { key: 'e', code: 'KeyE', metaKey: true, shiftKey: true });
+  await click(user, t('save'));
+  assert.equal(saveSettings.mock.calls[0].arguments[0].shortcuts?.expandPanel, 'Command+Shift+E');
+});
+
 test('Workflows sits between Agent and Appearance, and saves the workflow switch and each command delivery', async () => {
   const saved = defaultSettings();
   const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({

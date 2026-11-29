@@ -67,6 +67,7 @@ export const english = {
   previousPanel: 'Previous panel',
   nextPanel: 'Next panel',
   maximizePanel: 'Maximize / restore panel',
+  expandPanel: 'Expand / collapse ephemeral panel',
   addPanel: 'Add Agent',
   closePanel: 'Close panel',
   openSettings: 'Open global settings',

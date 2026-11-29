@@ -67,6 +67,7 @@ export const chinese: Record<keyof typeof english, string> = {
   previousPanel: '切换到上一个面板',
   nextPanel: '切换到下一个面板',
   maximizePanel: '放大 / 还原面板',
+  expandPanel: '展开 / 收起临时面板',
   addPanel: '添加 Agent',
   closePanel: '关闭面板',
   openSettings: '打开全局设置',

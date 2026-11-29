@@ -86,6 +86,8 @@ test('shortcut conflicts name the existing action and retain effective bindings 
     assert.equal(workbench.snapshot().settings.shortcuts.nextPanel, 'Command+K');
     for (const [patch, message] of [
       [{ maximizePanel: 'Command+K' }, /nextPanel/],
+      [{ expandPanel: 'Command+K' }, /nextPanel/],
+      [{ expandPanel: 'Command+M' }, /minimize/],
       [{ previousPanel: 'Command+K' }, /nextPanel/],
       [{ nextPanel: 'Command+C' }, /copy/],
       [{ toggleForgeSidebar: 'Command+K' }, /nextPanel/],
