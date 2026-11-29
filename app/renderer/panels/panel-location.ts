@@ -308,7 +308,8 @@ function createLocator(showLocating: (locating: boolean) => void) {
     if (action === 'collapse')
       return ephemeral && previous.expanded === panelId ? { ...previous, expanded: undefined } : undefined;
     if (ephemeral) return action === 'toggleMaximize' ? undefined : previous;
-    if (action !== 'toggleMaximize') return { ...previous, selected: panelId };
+    if (action === 'focus') return { ...previous, selected: panelId, expanded: undefined };
+    if (action === 'select') return { ...previous, selected: panelId };
     if (previous.expanded) return undefined;
     return { ...previous, selected: panelId, maximized: previous.maximized === panelId ? undefined : panelId };
   }
