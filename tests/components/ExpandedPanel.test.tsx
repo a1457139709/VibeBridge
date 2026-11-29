@@ -1,7 +1,7 @@
 import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { defaultSettings } from '../../app/shared/settings/settings';
@@ -196,13 +196,13 @@ test('the expand shortcut expands the rightmost tray panel once the panel expand
   assert.deepEqual(expandedCards(), ['second-ephemeral']);
 });
 
-test('the expand shortcut leaves the workspace unchanged when the tray is empty', async () => {
+test('the expand shortcut is taken and leaves the workspace unchanged when the tray is empty', async () => {
   const user = renderWorkbench();
   await screen.findByRole('region', { name: t('panelTray') });
   const [project] = user.snapshot.projects;
   project.tray = [];
   await user.publish();
-  await user.keyboard(toggleExpandShortcut);
+  assert.equal(fireEvent.keyDown(document.body, { key: 'j', code: 'KeyJ', metaKey: true }), false);
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
   assert.equal(screen.queryByRole('alert'), null);
   assert.equal(inputTarget(), 'left');

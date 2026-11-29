@@ -330,7 +330,7 @@ export function Workspace({
         }
         const expanding = panelLocation.lastExpanded ?? project.tray.at(-1)?.id;
         if (expanding) panelLocation.expand(expanding);
-        return !!expanding;
+        return true;
       }
       if (action === 'nextPanel' || action === 'previousPanel') {
         panelLocation.move(action === 'nextPanel' ? 1 : -1);
