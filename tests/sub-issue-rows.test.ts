@@ -31,7 +31,6 @@ const subIssues = [
 const relations = (highlighted: number | null, blocking = true) =>
   presentSubIssueRows(subIssues, {
     highlighted: highlighted === null ? null : subIssueKey(sub(highlighted)),
-    current: null,
     blocking,
   }).map(row => [row.issue.number, row.relation]);
 
@@ -72,7 +71,7 @@ test('an open row blocked by an open issue carries its open blockers, and a clos
       sub(2, { state: 'closed', closedAs: 'completed', blockedBy: [blocker(7)] }),
       sub(3, { blockedBy: [blocker(8, { state: 'closed' })] }),
     ],
-    { highlighted: null, current: null, blocking: true },
+    { highlighted: null, blocking: true },
   );
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.openBlockers.map(open => open.number), row.unlistedBlockers]),
@@ -94,27 +93,25 @@ test('a forge without blocking highlights no relation and marks no row blocked',
   ]);
   const [blocked] = presentSubIssueRows([sub(1, { blockedBy: [blocker(7)], unlistedBlockers: 1 })], {
     highlighted: null,
-    current: null,
     blocking: false,
   });
   assert.deepEqual([blocked.openBlockers, blocked.unlistedBlockers], [[], 0]);
 });
 
-test('only open rows of this repository other than the current issue can be dispatched', () => {
-  const rows = presentSubIssueRows(subIssues, { highlighted: null, current: subIssueKey(sub(4)), blocking: true });
+test('only open rows of this repository can be dispatched, the highlighted row included', () => {
+  const rows = presentSubIssueRows(subIssues, { highlighted: subIssueKey(sub(4)), blocking: true });
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.dispatchable]),
     [
       [1, true],
       [2, true],
       [3, false],
-      [4, false],
+      [4, true],
       [5, true],
     ],
   );
   const [outside] = presentSubIssueRows([sub(6, { path: 'ada/other' })], {
     highlighted: null,
-    current: null,
     blocking: true,
   });
   assert.equal(outside.dispatchable, false);

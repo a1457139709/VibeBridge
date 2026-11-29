@@ -15,7 +15,7 @@ export const subIssueKey = (issue: Pick<BlockerReference, 'path' | 'number'>) =>
 
 export function presentSubIssueRows(
   subIssues: SubIssue[],
-  { highlighted, current, blocking }: { highlighted: string | null; current: string | null; blocking: boolean },
+  { highlighted, blocking }: { highlighted: string | null; blocking: boolean },
 ): SubIssueRow[] {
   const highlightedIssue = blocking ? subIssues.find(issue => subIssueKey(issue) === highlighted) : undefined;
   const highlightedBlockers = new Set(highlightedIssue?.blockedBy.map(subIssueKey));
@@ -36,7 +36,7 @@ export function presentSubIssueRows(
       relation: relationOf(issue, key),
       openBlockers,
       unlistedBlockers: openBlockers.length ? issue.unlistedBlockers : 0,
-      dispatchable: issue.state === 'open' && issue.path === null && key !== current,
+      dispatchable: issue.state === 'open' && issue.path === null,
     };
   });
 }
