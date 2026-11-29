@@ -13,6 +13,7 @@ export interface PanelGestureContext {
   language: Language;
   visible: boolean;
   maximizedPanelId: string | undefined;
+  expandedPanelId: string | undefined;
   present(layout: Layout | null): void;
   holdShownLayout(base: string | undefined): void;
   commitLayout(layout: Layout): void;
@@ -54,7 +55,7 @@ function fitResidentPanels({ canvas, project }: PanelGestureContext) {
   }
 }
 
-function areaChanged({ context: { canvas, maximizedPanelId }, bounds }: Gesture) {
+function areaChanged({ context: { canvas, maximizedPanelId, expandedPanelId }, bounds }: Gesture) {
   const after = canvas.getBoundingClientRect();
   return (
     !canvas.isConnected ||
@@ -63,7 +64,8 @@ function areaChanged({ context: { canvas, maximizedPanelId }, bounds }: Gesture)
     bounds.y !== after.y ||
     bounds.width !== after.width ||
     bounds.height !== after.height ||
-    canvas.dataset.maximizedPanelId !== maximizedPanelId
+    canvas.dataset.maximizedPanelId !== maximizedPanelId ||
+    canvas.dataset.expandedPanelId !== expandedPanelId
   );
 }
 
@@ -74,7 +76,7 @@ export function createPanelGestures() {
   const pointerAvailable = ({ canvas, visible }: PanelGestureContext, event: PointerEvent) =>
     !active && visible && event.button === 0 && canvas.isConnected && !!canvas.getClientRects().length;
   const available = (context: PanelGestureContext, event: PointerEvent) =>
-    pointerAvailable(context, event) && !context.maximizedPanelId && !!context.shownLayout;
+    pointerAvailable(context, event) && !context.maximizedPanelId && !context.expandedPanelId && !!context.shownLayout;
   const watch = (gesture: Gesture) => {
     gesture.frame = undefined;
     if (areaChanged(gesture)) gesture.cancel();
@@ -135,9 +137,7 @@ export function createPanelGestures() {
       const source = resident ?? context.project.tray.find(panel => panel.id === panelId);
       if (
         !source ||
-        (resident
-          ? !available(context, event)
-          : !pointerAvailable(context, event) || panels.some(panel => panel.id === context.maximizedPanelId))
+        (resident ? !available(context, event) : !pointerAvailable(context, event) || !!context.maximizedPanelId)
       )
         return;
       event.preventDefault();

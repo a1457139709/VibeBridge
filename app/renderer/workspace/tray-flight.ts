@@ -31,7 +31,7 @@ export async function flyIntoCard(panel: Element, card: Element): Promise<Animat
   );
 }
 
-export function growOpenedPanel(slot: HTMLElement | null) {
+export function growExpandedPanel(slot: HTMLElement | null) {
   const panelId = slot?.dataset.panelId;
   if (!slot || !panelId) return;
   const card = slot.closest('.workspace')?.querySelector(`[data-tray-panel-id="${CSS.escape(panelId)}"]`);
@@ -39,13 +39,13 @@ export function growOpenedPanel(slot: HTMLElement | null) {
 }
 
 export function useTrayFlight({
-  openPanelId,
+  expandedPanelId,
   canvas,
   tray,
   collapse,
   report,
 }: {
-  openPanelId: string | undefined;
+  expandedPanelId: string | undefined;
   canvas: Element | null;
   tray: Element | null;
   collapse(): void;
@@ -59,7 +59,7 @@ export function useTrayFlight({
     return card && canFly(slot) ? { slot, card } : undefined;
   };
   const collapseIntoCard = () => {
-    const panelId = openPanelId;
+    const panelId = expandedPanelId;
     if (!panelId) return;
     const flight = flightOf(panelId);
     if (!flight) {

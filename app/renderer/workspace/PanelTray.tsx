@@ -6,18 +6,18 @@ import type { PointerEvent, Ref } from 'react';
 
 export function PanelTray({
   panels,
-  openPanelId,
+  expandedPanelId,
   landedPanelId,
-  open,
+  expand,
   collapse,
   landingEnded,
   cardPointerDown,
   ref,
 }: {
   panels: PanelView[];
-  openPanelId: string | undefined;
+  expandedPanelId: string | undefined;
   landedPanelId: string | undefined;
-  open(panelId: string): void;
+  expand(panelId: string): void;
   collapse(): void;
   landingEnded?(): void;
   cardPointerDown?(event: PointerEvent<HTMLButtonElement>, panelId: string): void;
@@ -28,16 +28,16 @@ export function PanelTray({
     <section ref={ref} className={`panel-tray ${panels.length ? '' : 'empty'}`} aria-label={t('panelTray')}>
       {panels.map(panel => {
         const title = panel.run?.title ?? t('untitled');
-        const opened = panel.id === openPanelId;
+        const expanded = panel.id === expandedPanelId;
         return (
           <button
             key={panel.id}
             data-tray-panel-id={panel.id}
             className={`tray-card ${panel.agent} ${panel.id === landedPanelId ? 'landed' : ''}`}
-            aria-pressed={opened}
+            aria-pressed={expanded}
             data-hint={t('agentPanelTitle', { agent: agentNames[panel.agent], title })}
             onPointerDown={event => cardPointerDown?.(event, panel.id)}
-            onClick={() => (opened ? collapse() : open(panel.id))}
+            onClick={() => (expanded ? collapse() : expand(panel.id))}
             onAnimationEnd={event => {
               if (event.target === event.currentTarget && panel.id === landedPanelId) landingEnded?.();
             }}
