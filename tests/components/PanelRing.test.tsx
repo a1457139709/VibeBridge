@@ -144,3 +144,17 @@ test('with a single tray panel and no resident panels the panel shortcuts keep i
   await user.keyboard('{Meta>}[BracketLeft]{/Meta}');
   assert.deepEqual(position(), { inputTarget: 'only-ephemeral', expanded: ['only-ephemeral'] });
 });
+
+test('with tray panels, no resident panels and nothing expanded, the next-panel shortcut expands the first tray panel', async () => {
+  const user = renderWorkbench(null, [], ['first-ephemeral', 'second-ephemeral', 'third-ephemeral']);
+  await shown();
+  await user.keyboard('{Meta>}[BracketRight]{/Meta}');
+  assert.deepEqual(position(), { inputTarget: 'first-ephemeral', expanded: ['first-ephemeral'] });
+});
+
+test('with tray panels, no resident panels and nothing expanded, the previous-panel shortcut steps back from before the ring', async () => {
+  const user = renderWorkbench(null, [], ['first-ephemeral', 'second-ephemeral', 'third-ephemeral']);
+  await shown();
+  await user.keyboard('{Meta>}[BracketLeft]{/Meta}');
+  assert.deepEqual(position(), { inputTarget: 'second-ephemeral', expanded: ['second-ephemeral'] });
+});

@@ -333,8 +333,7 @@ export function Workspace({
         return true;
       }
       if (action === 'nextPanel' || action === 'previousPanel') {
-        panelLocation.move(action === 'nextPanel' ? 1 : -1);
-        return !!(expandedPanel || focused);
+        return panelLocation.move(action === 'nextPanel' ? 1 : -1);
       }
       return false;
     },
