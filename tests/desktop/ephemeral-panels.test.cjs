@@ -172,7 +172,6 @@ module.exports = {
     await until(async () => (await visibleResidents()) === 2, 'both resident panels visible after the collapse');
     await until(async () => residentIds.includes(await focusedPanel()), 'a resident panel focused after the collapse');
     const selectedResident = await focusedPanel();
-    const otherResident = residentIds.find(id => id !== selectedResident);
     await shortcut('Enter', 'Enter');
     await until(
       async () => (await visibleResidents()) === 1,
@@ -193,9 +192,11 @@ module.exports = {
     );
     await shortcut('BracketRight', ']');
     await until(
-      async () => (await focusedPanel()) === otherResident,
-      'next-panel shortcut focused the other resident panel',
+      async () => residentIds.includes(await focusedPanel()),
+      'next-panel shortcut wrapped from the last tray panel to the first resident panel',
     );
+    const firstResident = await focusedPanel();
+    const lastResident = residentIds.find(id => id !== firstResident);
     await until(
       async () => (await visibleResidents()) === 2,
       'both resident panels visible after the next-panel shortcut',
@@ -203,8 +204,18 @@ module.exports = {
     assert.deepEqual(await pressed(), [[third.id, 'false']]);
     await shortcut('BracketLeft', '[');
     await until(
-      async () => (await focusedPanel()) === selectedResident,
-      'previous-panel shortcut focused the selected resident panel',
+      async () => (await focusedPanel()) === third.id,
+      'previous-panel shortcut wrapped from the first resident panel to the tray panel',
+    );
+    assert.deepEqual(await pressed(), [[third.id, 'true']]);
+    await shortcut('BracketLeft', '[');
+    await until(
+      async () => (await focusedPanel()) === lastResident,
+      'previous-panel shortcut walked from the tray panel to the last resident panel',
+    );
+    await until(
+      async () => JSON.stringify(await pressed()) === JSON.stringify([[third.id, 'false']]),
+      'walking to a resident panel collapsed the tray panel',
     );
     assert.equal(await visibleResidents(), 2, 'moving between resident panels does not maximize them');
 
@@ -215,7 +226,7 @@ module.exports = {
     await until(async () => (await visibleResidents()) === 2, 'both resident panels visible after the close shortcut');
     assert.equal((await snapshot()).projects[0].panels.length, 2);
     console.log(
-      'New panels joined the tray and expanded with terminal focus, one at a time; the add shortcut matched the toolbar; Escape reached the terminal without collapsing; collapse and card clicks kept the layout and runs; closing and exiting left the tray; panel shortcuts collapsed an expanded tray panel and moved only between resident panels.',
+      'New panels joined the tray and expanded with terminal focus, one at a time; the add shortcut matched the toolbar; Escape reached the terminal without collapsing; collapse and card clicks kept the layout and runs; closing and exiting left the tray; panel shortcuts walked one ring through the resident panels and the tray, expanding tray panels and collapsing them on the way back.',
     );
   },
 };

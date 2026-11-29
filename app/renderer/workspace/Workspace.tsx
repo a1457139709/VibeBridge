@@ -296,8 +296,7 @@ export function Workspace({
         return !!focused;
       }
       if (action === 'nextPanel' || action === 'previousPanel') {
-        if (expandedPanel) panelLocation.collapse();
-        if (focused) panelLocation.move(action === 'nextPanel' ? 1 : -1);
+        panelLocation.move(action === 'nextPanel' ? 1 : -1);
         return !!(expandedPanel || focused);
       }
       return false;
