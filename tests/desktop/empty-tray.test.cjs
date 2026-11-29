@@ -35,6 +35,8 @@ module.exports = {
       return style.border${side}Width + ' ' + style.border${side}Style; })()`);
     const trayShown = () =>
       evaluate('getComputedStyle(document.querySelector(".panel-tray")).visibility === "visible"');
+    const thumbnailWidth = () =>
+      evaluate(`document.querySelector(${named('[role=group]', t('layoutThumbnail'))})?.getBoundingClientRect().width`);
     const workspace = await rect('.workspace');
     await settle([], { [a]: [0, 0, 0.5, 1], [b]: [0.5, 0, 0.5, 1] });
 
@@ -43,17 +45,15 @@ module.exports = {
       '1px solid',
       'a line separates the toolbar from the layout area',
     );
-    assert.equal(await trayShown(), false);
-    assert.ok(
-      workspace.bottom - (await rect('.canvas')).bottom <= 4,
-      'the layout area reaches the bottom of the workspace',
-    );
+    assert.equal(await trayShown(), true, 'an empty tray stays shown while the project has resident panels');
+    const thumbnail = await thumbnailWidth();
+    assert.ok(thumbnail > 0, 'the layout thumbnail is shown');
+    const strip = await rect('.panel-tray');
+    assert.ok((await rect('.canvas')).bottom <= strip.top, 'the empty tray sits below the layout area');
+    assert.equal(Math.round(strip.bottom), Math.round(workspace.bottom));
+    assert.equal(await border('.workspace-dock', 'Top'), '1px solid', 'a line separates the tray from the layout area');
 
     await press(`[data-panel-id="${a}"] .panel-header`);
-    assert.equal(await trayShown(), true);
-    const strip = await rect('.panel-tray');
-    assert.equal(Math.round(strip.bottom), Math.round(workspace.bottom));
-    assert.equal(await border('.panel-tray', 'Top'), '1px solid', 'a line separates the tray from the layout area');
     const canvas = await rect('.canvas');
     await hover(
       { x: Math.round(canvas.left + canvas.width / 4), y: Math.round(strip.top - 8) },
@@ -69,7 +69,6 @@ module.exports = {
     );
     context.window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
     release(point);
-    await until(async () => !(await trayShown()), 'empty tray hidden after the cancelled drag');
     await settle([], { [a]: [0, 0, 0.5, 1], [b]: [0.5, 0, 0.5, 1] });
 
     await press(`[data-panel-id="${a}"] .panel-header`);
@@ -81,6 +80,18 @@ module.exports = {
       (await rect('.canvas')).bottom <= (await rect('.panel-tray')).top,
       'a tray holding a panel sits below the layout area',
     );
+
+    const projectId = JSON.stringify(created.projects[0].id);
+    for (let card = 0; card < 8; card++) await evaluate(`window.workbench.addPanel(${projectId}, 'codex')`);
+    await until(async () => (await tray()).length === 9, 'the tray holds as many cards as the panel limit allows');
+    await until(
+      () => evaluate('document.querySelectorAll(".panel-tray .tray-card").length === 9'),
+      'the tray draws every card',
+    );
+    assert.equal(await thumbnailWidth(), thumbnail, 'the thumbnail keeps its size beside a full tray');
+    for (const id of (await tray()).slice(1))
+      await evaluate(`window.workbench.closePanel(${projectId}, ${JSON.stringify(id)})`);
+    await until(async () => (await tray()).length === 1, 'the extra cards closed');
 
     await evaluate(
       `document.querySelector(${named(`[data-panel-id="${b}"] .panel-actions button`, t('moveToTray'))}).click()`,
@@ -100,8 +111,8 @@ module.exports = {
       'the moved panel is not open',
     );
     console.log(
-      'The empty tray took no space and appeared only while a resident panel was dragged; lines separated the toolbar,' +
-        ' layout area and tray; the move-to-tray action matched the drop and kept every run.',
+      'The empty tray stayed shown below the layout area beside the layout thumbnail, which stayed visible beside a full' +
+        ' tray; lines separated the toolbar, layout area and tray; the move-to-tray action matched the drop and kept every run.',
     );
   },
 };

@@ -2,7 +2,7 @@ import { useLocalization } from '../common/Localization';
 import { agentIcons } from '../common/agent-icons';
 import { agentNames, type PanelView } from '../../shared/model';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
-import type { PointerEvent, Ref } from 'react';
+import { useId, type PointerEvent, type Ref } from 'react';
 
 export function PanelTray({
   panels,
@@ -24,8 +24,14 @@ export function PanelTray({
   ref?: Ref<HTMLElement>;
 }) {
   const { t } = useLocalization();
+  const hintId = useId();
   return (
-    <section ref={ref} className={`panel-tray ${panels.length ? '' : 'empty'}`} aria-label={t('panelTray')}>
+    <section
+      ref={ref}
+      className="panel-tray"
+      aria-label={t('panelTray')}
+      aria-describedby={panels.length ? undefined : hintId}
+    >
       {panels.map(panel => {
         const title = panel.run?.title ?? t('untitled');
         const expanded = panel.id === expandedPanelId;
@@ -52,6 +58,11 @@ export function PanelTray({
           </button>
         );
       })}
+      {!panels.length && (
+        <span id={hintId} className="tray-hint">
+          {t('emptyTray')}
+        </span>
+      )}
     </section>
   );
 }

@@ -1,0 +1,54 @@
+.workspace-dock {
+  height: 41px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-top: 1px solid var(--line);
+}
+.dock-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 8px 2px;
+  background: var(--line);
+}
+.layout-thumbnail {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.thumbnail-tile {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border: 0.75px solid var(--surface);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--brand) 45%, var(--surface));
+}
+.thumbnail-tile:hover {
+  background: color-mix(in srgb, var(--brand) 70%, var(--surface));
+}
+.thumbnail-tile[aria-current='true'] {
+  background: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.thumbnail-tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.layout-thumbnail.maximized .thumbnail-tile:not([aria-current='true']) {
+  opacity: 0.35;
+}
+.thumbnail-status {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
