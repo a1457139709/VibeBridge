@@ -40,7 +40,7 @@ interface LocateOperation {
   report: ReportNotice;
 }
 
-type PanelAction = 'select' | 'focus' | 'toggleMaximize' | 'expand' | 'collapse';
+type ViewAction = 'select' | 'focus' | 'toggleMaximize' | 'expand' | 'collapse';
 
 const inTray = (project: ProjectView | undefined, id?: string) => !!project?.tray.some(panel => panel.id === id);
 const resident = (project: ProjectView | undefined, id?: string) => !!project?.panels.some(panel => panel.id === id);
@@ -303,7 +303,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
       }
     }
   }
-  function nextView(previous: View, panelId: string, ephemeral: boolean, action: PanelAction): View | undefined {
+  function nextView(previous: View, panelId: string, ephemeral: boolean, action: ViewAction): View | undefined {
     if (action === 'expand') return ephemeral ? expandedView(previous, panelId) : undefined;
     if (action === 'collapse')
       return ephemeral && previous.expanded === panelId ? { ...previous, expanded: undefined } : undefined;
@@ -312,7 +312,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     if (previous.expanded) return undefined;
     return { ...previous, selected: panelId, maximized: previous.maximized === panelId ? undefined : panelId };
   }
-  function applyPanelAction(views: Views, projectId: string, panelId: string, action: PanelAction = 'select') {
+  function applyPanelAction(views: Views, projectId: string, panelId: string, action: ViewAction = 'select') {
     const target = project(projectId);
     const ephemeral = inTray(target, panelId);
     if (suspended || snapshot?.activeProjectId !== projectId || !(resident(target, panelId) || ephemeral)) return;

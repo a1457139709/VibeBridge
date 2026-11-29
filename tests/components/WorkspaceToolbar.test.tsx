@@ -103,7 +103,7 @@ test('the workspace toolbar holds the project summary of resident and tray panel
       assert.equal(bar.textContent?.includes(shown), false, shown);
 });
 
-test('choosing a tray panel in the summary opens it ephemerally', async () => {
+test('choosing a tray panel in the summary expands it', async () => {
   const user = renderWorkbench();
   await user.click(await screen.findByRole('button', { name: summaryEntryName(2, 'done') }));
   await user.click(
@@ -121,7 +121,7 @@ test('choosing a tray panel in the summary opens it ephemerally', async () => {
   assert.equal(card.getAttribute('aria-pressed'), 'true', 'Escape closes only the summary list');
 });
 
-test("Escape in an open tray panel's terminal goes to the terminal and leaves the panel open", async () => {
+test("Escape in an expanded tray panel's terminal goes to the terminal and leaves the panel expanded", async () => {
   const user = renderWorkbench();
   const tray = await screen.findByRole('region', { name: t('panelTray') });
   await user.click(within(tray).getByRole('button', { name: titled('first-ephemeral') }));
@@ -150,7 +150,7 @@ test('choosing a resident panel in the summary leaves the tray closed', async ()
   assert.ok(!screen.queryByRole('button', { name: t('collapsePanel') }));
 });
 
-test('choosing a resident panel in the summary while a tray panel is open collapses back to the layout', async () => {
+test('choosing a resident panel in the summary while a tray panel is expanded collapses back to the layout', async () => {
   const user = renderWorkbench();
   const tray = await screen.findByRole('region', { name: t('panelTray') });
   await user.click(within(tray).getByRole('button', { name: titled('first-ephemeral') }));
@@ -168,7 +168,7 @@ test('choosing a resident panel in the summary while a tray panel is open collap
   assert.ok(!screen.queryByRole('button', { name: t('collapsePanel') }));
   assert.ok(
     screen.getByRole('button', { name: t('enlargePanel') }),
-    'the resident panel is not maximized in place of the tray panel',
+    'the resident panel is not maximized by collapsing the tray panel',
   );
 });
 
