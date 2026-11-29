@@ -6,7 +6,7 @@ import { IssueIcon, ItemReference, MoreOnForge, OpenPullRequestChecks, PullReque
 import { presentOtherRelations } from './other-relations';
 import './other-relations.css';
 
-export type RelationRowName = 'otherBlockers' | 'unblocks' | 'pullRequestAbbreviation';
+export type RelationRowName = 'prerequisites' | 'unlocks' | 'pullRequestAbbreviation';
 
 export function OtherRelations({
   issue,
@@ -38,11 +38,11 @@ export function OtherRelations({
   return (
     <section className="forge-box forge-other-relations" aria-label={t('otherRelations')}>
       {blockers && (
-        <RelationRow name="otherBlockers" note={blockerNote(blockers)}>
+        <RelationRow name="prerequisites" note={blockerNote(blockers)}>
           {chips(blockers)}
         </RelationRow>
       )}
-      {unblocks && <RelationRow name="unblocks">{chips(unblocks)}</RelationRow>}
+      {unblocks && <RelationRow name="unlocks">{chips(unblocks)}</RelationRow>}
       <RelationRow
         name="pullRequestAbbreviation"
         note={issue.closingPullRequests.length ? undefined : t('noPullRequests')}
