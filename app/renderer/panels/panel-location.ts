@@ -454,8 +454,13 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
     expandAgain: (panelId: string) => locator.expandAgain(views, project.id, panelId),
     expandAddedPanel: (panelId: string) => locator.expandAddedPanel(views, project.id, panelId),
     move(offset: -1 | 1) {
-      if (!view.selected || !order.length) return;
-      location.locatePanel(project.id, order[(order.indexOf(view.selected) + offset + order.length) % order.length]);
+      const current = view.expanded ?? view.selected;
+      if (!current) return;
+      const ring = [...order, ...project.tray.map(panel => panel.id)];
+      const next = ring[(ring.indexOf(current) + offset + ring.length) % ring.length];
+      if (next === current) return;
+      if (inTray(project, next)) locator.applyPanelAction(views, project.id, next, 'expand');
+      else location.locatePanel(project.id, next);
     },
   };
 }
