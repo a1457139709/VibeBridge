@@ -460,7 +460,7 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
       const current = view.expanded ?? view.selected;
       const ring = [...order, ...project.tray.map(panel => panel.id)];
       if (!ring.length) return false;
-      const index = current ? ring.indexOf(current) : -1;
+      const index = current ? ring.indexOf(current) : offset === 1 ? -1 : 0;
       const next = ring[(index + offset + ring.length) % ring.length];
       if (next === current) return true;
       if (inTray(project, next)) locator.applyPanelAction(views, project.id, next, 'expand');
