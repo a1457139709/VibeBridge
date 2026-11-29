@@ -11,6 +11,7 @@ import { testForgeView } from './support/forge';
 import { t } from './support/localization';
 import { selectElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
+import { requireValue } from '../../app/renderer/common/required';
 
 const frames = new Map<number, FrameRequestCallback>();
 let nextFrame = 0;
@@ -102,6 +103,10 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
     ],
   };
   const listeners = new Set<(event: WorkbenchEvent) => void>();
+  const publish = () =>
+    act(() => {
+      for (const listener of listeners) listener({ kind: 'snapshot', snapshot: structuredClone(snapshot) });
+    });
   provideWorkbench({
     fetchSnapshot: async () => structuredClone(snapshot),
     subscribe: listener => {
@@ -116,7 +121,11 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
     saveLayout: async (...request) => {
       savedLayouts.push(request[1]);
     },
-    closePanel: async () => {},
+    closePanel: async (projectId, panelId) => {
+      const project = snapshot.projects.find(item => item.id === projectId);
+      if (project) project.tray = project.tray.filter(item => item.id !== panelId);
+      publish();
+    },
   });
   render(<App />);
   await screen.findByRole('region', { name: t('panelTray') });
@@ -128,10 +137,7 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
       document.activeElement?.classList.contains('xterm-helper-textarea')
         ? document.activeElement.closest<HTMLElement>('[data-panel-id]')?.dataset.panelId
         : undefined,
-    publish: () =>
-      act(() => {
-        for (const listener of listeners) listener({ kind: 'snapshot', snapshot: structuredClone(snapshot) });
-      }),
+    publish,
   });
 }
 
@@ -218,6 +224,38 @@ test('an expanded tray panel that leaves the tray takes the drawer with it and r
   await settle();
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
   assert.deepEqual(segments(), []);
+  assert.equal(user.focused(), 'lower-right');
+});
+
+test('closing the expanded tray panel returns keyboard focus to the resident panel focused before expanding', async () => {
+  const user = await renderWorkbench();
+  await user.click(residentHeader('lower-right'));
+  await user.click(card('ephemeral'));
+  await settle();
+  await user.click(
+    within(selectElement('.canvas [data-panel-id="ephemeral"] .panel-actions')).getByRole('button', {
+      name: t('closePanel'),
+    }),
+  );
+  await settle();
+  assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
+  assert.equal(user.focused(), 'lower-right');
+});
+
+test("when the expanded tray panel's run exits, keyboard focus returns to the resident panel focused before expanding", async () => {
+  const user = await renderWorkbench();
+  await user.click(residentHeader('lower-right'));
+  await user.click(card('ephemeral'));
+  await settle();
+  const [project] = user.snapshot.projects;
+  const [expanded] = project.tray;
+  expanded.run = { ...requireValue(expanded.run, 'the expanded run'), state: 'stopped' };
+  await user.publish();
+  await settle();
+  project.tray = [];
+  await user.publish();
+  await settle();
+  assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
   assert.equal(user.focused(), 'lower-right');
 });
 
