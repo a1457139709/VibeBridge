@@ -33,7 +33,7 @@ import { errorMessage } from '../../shared/caught-error';
 import { useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
-import { growOpenedPanel, useTrayFlight } from './tray-flight';
+import { growExpandedPanel, useTrayFlight } from './tray-flight';
 import { ProjectSummary, type ProjectSummaryActions } from './ProjectSummary';
 
 export interface WorkspaceActions {
@@ -63,7 +63,7 @@ function TerminalView({ run }: { run: Run | undefined }) {
   );
 }
 
-const maximizedPosition: CSSProperties = { left: 0, top: 0, width: '100%', height: '100%', zIndex: 2 };
+const fullAreaPosition: CSSProperties = { left: 0, top: 0, width: '100%', height: '100%', zIndex: 2 };
 
 function AgentPanel({
   panel,
@@ -198,10 +198,10 @@ export function Workspace({
     [connectCanvas],
   );
   const { selected: focused, maximized } = panelLocation;
-  const openTrayPanel = project.tray.find(panel => panel.id === maximized);
+  const expandedPanel = project.tray.find(panel => panel.id === panelLocation.expanded);
   const atPanelLimit = panelLimitReached(project);
   const flight = useTrayFlight({
-    openPanelId: openTrayPanel?.id,
+    expandedPanelId: expandedPanel?.id,
     canvas,
     tray,
     collapse: panelLocation.collapse,
@@ -211,10 +211,10 @@ export function Workspace({
     void window.workbench.saveLayout(project.id, next).catch(error => report(errorMessage(error)));
   };
   const placeInLayout = (panelId: string, next: Layout) => {
-    const open = openTrayPanel?.id;
+    const expanded = expandedPanel?.id;
     panelLocation.collapse();
     void window.workbench.placeInLayout(project.id, panelId, next).catch(error => {
-      if (open) panelLocation.reopen(open);
+      if (expanded) panelLocation.expandAgain(expanded);
       report(errorMessage(error));
     });
   };
@@ -230,6 +230,7 @@ export function Workspace({
     language,
     visible,
     maximizedPanelId: maximized,
+    expandedPanelId: expandedPanel?.id,
     present: next => setShown(previous => ({ ...previous, layout: next })),
     holdShownLayout: base => setShown(previous => ({ ...previous, base })),
     commitLayout: saveLayout,
@@ -246,7 +247,7 @@ export function Workspace({
   const close = (panelId: string) => {
     void window.workbench.closePanel(project.id, panelId).catch(error => report(errorMessage(error)));
   };
-  const inputTarget = maximized ?? focused;
+  const inputTarget = expandedPanel?.id ?? maximized ?? focused;
   const agentPanel = (
     panel: PanelView,
     position: CSSProperties,
@@ -284,20 +285,20 @@ export function Workspace({
         setAdding(true);
         return true;
       }
-      const closing = maximized ?? focused;
+      const closing = inputTarget;
       if (action === 'closePanel' && closing) {
         close(closing);
         return true;
       }
       if (action === 'maximizePanel') {
-        if (openTrayPanel) flight.collapseIntoCard();
-        else if (focused) panelLocation.toggleMaximize(focused);
-        return !!(openTrayPanel || focused);
+        if (expandedPanel) return true;
+        if (focused) panelLocation.toggleMaximize(focused);
+        return !!focused;
       }
       if (action === 'nextPanel' || action === 'previousPanel') {
-        if (openTrayPanel) panelLocation.collapse();
+        if (expandedPanel) panelLocation.collapse();
         if (focused) panelLocation.move(action === 'nextPanel' ? 1 : -1);
-        return !!(openTrayPanel || focused);
+        return !!(expandedPanel || focused);
       }
       return false;
     },
@@ -320,8 +321,14 @@ export function Workspace({
           ＋
         </button>
       </header>
-      <div className="canvas" ref={attachCanvas} data-project-id={project.id} data-maximized-panel-id={maximized}>
-        {!project.panels.length && !openTrayPanel && (
+      <div
+        className="canvas"
+        ref={attachCanvas}
+        data-project-id={project.id}
+        data-maximized-panel-id={maximized}
+        data-expanded-panel-id={expandedPanel?.id}
+      >
+        {!project.panels.length && !expandedPanel && (
           <div className="empty">
             <p>{t('emptyProject')}</p>
             <button disabled={atPanelLimit} onClick={() => setAdding(true)}>
@@ -332,16 +339,17 @@ export function Workspace({
         {project.panels.map(panel => {
           const box = positions.panels.get(panel.id);
           if (!box) return null;
-          const position: CSSProperties =
-            maximized === panel.id
-              ? maximizedPosition
+          const position: CSSProperties = {
+            ...(maximized === panel.id
+              ? fullAreaPosition
               : {
                   left: `${box.x * 100}%`,
                   top: `${box.y * 100}%`,
                   width: `${box.width * 100}%`,
                   height: `${box.height * 100}%`,
-                  visibility: maximized ? 'hidden' : 'visible',
-                };
+                }),
+            visibility: expandedPanel || (maximized && maximized !== panel.id) ? 'hidden' : 'visible',
+          };
           return agentPanel(
             panel,
             position,
@@ -360,17 +368,18 @@ export function Workspace({
             { measured: true },
           );
         })}
-        {openTrayPanel &&
+        {expandedPanel &&
           agentPanel(
-            openTrayPanel,
-            maximizedPosition,
+            expandedPanel,
+            fullAreaPosition,
             true,
             <PanelAction label={t('collapsePanel')} perform={flight.collapseIntoCard}>
               ⌄
             </PanelAction>,
-            { measured: false, ref: growOpenedPanel },
+            { measured: false, ref: growExpandedPanel },
           )}
         {!maximized &&
+          !expandedPanel &&
           positions.dividers.map(divider => {
             const { box, axis, ratio } = divider;
             const style: CSSProperties =
@@ -406,9 +415,9 @@ export function Workspace({
       <PanelTray
         ref={setTray}
         panels={project.tray}
-        openPanelId={openTrayPanel?.id}
+        expandedPanelId={expandedPanel?.id}
         landedPanelId={flight.landedPanelId}
-        open={panelLocation.openTrayPanel}
+        expand={panelLocation.expand}
         collapse={flight.collapseIntoCard}
         landingEnded={flight.landingEnded}
         cardPointerDown={(event, panelId) =>
@@ -422,7 +431,7 @@ export function Workspace({
           close={() => setAdding(false)}
           onPanelAdded={panelId => {
             setAdding(false);
-            panelLocation.openAddedPanel(panelId);
+            panelLocation.expandAddedPanel(panelId);
           }}
           openAgentSettings={openAgentSettings}
         />

@@ -62,7 +62,7 @@ module.exports = {
         evaluate(
           `!document.querySelector('[data-panel-id="${resident}"]').checkVisibility({ visibilityProperty: true })`,
         ),
-      'resident panel hidden behind the open tray panel',
+      'resident panel hidden behind the expanded tray panel',
     );
     assert.equal(
       await evaluate(`document.querySelector('[data-locate-panel-id="${trayPanelId}"]').getAttribute('aria-current')`),

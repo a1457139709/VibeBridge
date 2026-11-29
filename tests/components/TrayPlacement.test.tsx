@@ -129,7 +129,7 @@ function drag(handle: HTMLElement) {
   fireEvent.pointerUp(handle, { pointerId: 1, clientX: 300, clientY: 300 });
 }
 
-test('a rejected placement leaves the open tray panel open', async () => {
+test('a rejected placement leaves the expanded tray panel expanded', async () => {
   const { user, placed, requests } = renderWorkbench();
   const tray = await screen.findByRole('region', { name: t('panelTray') });
   const card = within(tray).getByRole('button', { name: nameIncluding(ephemeralTitle) });
@@ -146,7 +146,7 @@ test('a rejected placement leaves the open tray panel open', async () => {
   assert.ok(screen.getByRole('button', { name: t('collapsePanel') }));
 });
 
-test("a resident panel's move-to-tray action moves it to the tray without opening it", async () => {
+test("a resident panel's move-to-tray action moves it to the tray without expanding it", async () => {
   const { user, moved } = renderWorkbench(true);
   await screen.findByRole('region', { name: t('panelTray') });
   const header = selectElement('.canvas [data-panel-id="resident"] .panel-actions');
@@ -223,7 +223,7 @@ afterEach(() => {
 const toCard = { transform: 'translate(8px, 566px) scale(0.25, 0.05)', opacity: 0.35, transformOrigin: '0 0' },
   inPlace = { transform: 'none', opacity: 1, transformOrigin: '0 0' };
 
-test('an open tray panel grows from its card, and collapsing it flies it back into the card, which then flashes', async () => {
+test('an expanded tray panel grows from its card, and collapsing it flies it back into the card, which then flashes', async () => {
   const started = recordAnimations(false);
   const { user } = renderWorkbench();
   const tray = await screen.findByRole('region', { name: t('panelTray') });
@@ -241,7 +241,7 @@ test('an open tray panel grows from its card, and collapsing it flies it back in
     [started[1].target.getAttribute('data-panel-id'), started[1].keyframes, started[1].options],
     ['ephemeral', [inPlace, toCard], { duration: 260, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'forwards' }],
   );
-  assert.equal(card.getAttribute('aria-pressed'), 'true', 'the panel stays open while it flies');
+  assert.equal(card.getAttribute('aria-pressed'), 'true', 'the panel stays expanded while it flies');
   await act(async () => started[1].finish());
   await waitFor(() => assert.equal(card.getAttribute('aria-pressed'), 'false'));
   assert.equal(slot(), null);
@@ -263,7 +263,7 @@ test('a tray panel whose flight into its card is cancelled still collapses into 
   assert.equal(document.querySelector('.canvas [data-panel-id="ephemeral"]'), null);
 });
 
-test('with reduced motion the tray panel opens and collapses at once', async () => {
+test('with reduced motion the tray panel expands and collapses at once', async () => {
   recordAnimations(true);
   const { user } = renderWorkbench();
   const tray = await screen.findByRole('region', { name: t('panelTray') });

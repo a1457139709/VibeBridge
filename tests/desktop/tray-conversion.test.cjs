@@ -124,7 +124,7 @@ module.exports = {
     );
     await writeFile(`${context.directory}/expected.json`, JSON.stringify({ resident: t1 }));
     console.log(
-      "Cards dropped on a panel's perimeter, middle and the layout edge became resident; a resident header dropped on the tray became ephemeral; Esc and an invalid release changed nothing; the open tray panel filled the empty layout; every run stayed the same.",
+      "Cards dropped on a panel's perimeter, middle and the layout edge became resident; a resident header dropped on the tray became ephemeral; Esc and an invalid release changed nothing; the expanded tray panel filled the empty layout; every run stayed the same.",
     );
   },
   async reopen({ evaluate, directory }) {

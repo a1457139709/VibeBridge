@@ -141,7 +141,7 @@ module.exports = {
     await until(async () => (await tray()).length === 1, 'closed tray panel left the tray');
     await until(
       async () => (await visibleResidents()) === 2,
-      'both resident panels visible after closing the open tray panel',
+      'both resident panels visible after closing the expanded tray panel',
     );
     assert.throws(() => process.kill(second.run.pid, 0));
 
@@ -151,7 +151,7 @@ module.exports = {
     await until(async () => (await tray()).length === 0, 'exited tray panel left the tray');
     await until(
       async () => (await visibleResidents()) === 2,
-      'both resident panels visible after the open tray panel exited',
+      'both resident panels visible after the expanded tray panel exited',
     );
     assert.equal(await evaluate('document.querySelectorAll(".panel-tray .tray-card").length'), 0);
     assert.deepEqual((await snapshot()).projects[0].layout, layout);
@@ -162,19 +162,15 @@ module.exports = {
     const third = await addThroughPicker(() => click(t('addPanel')), 'codex');
 
     await until(async () => (await focusedPanel()) === third.id, 'third tray panel focused');
-    await shortcut('Enter', 'Enter');
+    await evaluate(
+      `document.querySelector(${named(`[data-panel-id="${third.id}"] button`, t('collapsePanel'))}).click()`,
+    );
     await until(
       async () => JSON.stringify(await pressed()) === JSON.stringify([[third.id, 'false']]),
-      'maximize shortcut released the open tray card',
+      'collapse released the expanded tray card',
     );
-    await until(
-      async () => (await visibleResidents()) === 2,
-      'both resident panels visible after the maximize shortcut collapse',
-    );
-    await until(
-      async () => residentIds.includes(await focusedPanel()),
-      'a resident panel focused after the maximize shortcut collapse',
-    );
+    await until(async () => (await visibleResidents()) === 2, 'both resident panels visible after the collapse');
+    await until(async () => residentIds.includes(await focusedPanel()), 'a resident panel focused after the collapse');
     const selectedResident = await focusedPanel();
     const otherResident = residentIds.find(id => id !== selectedResident);
     await shortcut('Enter', 'Enter');
@@ -219,7 +215,7 @@ module.exports = {
     await until(async () => (await visibleResidents()) === 2, 'both resident panels visible after the close shortcut');
     assert.equal((await snapshot()).projects[0].panels.length, 2);
     console.log(
-      'New panels joined the tray and opened with terminal focus, one at a time; the add shortcut matched the toolbar; Escape reached the terminal without collapsing; collapse and card clicks kept the layout and runs; closing and exiting left the tray; panel shortcuts collapsed an open tray panel and moved only between resident panels.',
+      'New panels joined the tray and expanded with terminal focus, one at a time; the add shortcut matched the toolbar; Escape reached the terminal without collapsing; collapse and card clicks kept the layout and runs; closing and exiting left the tray; panel shortcuts collapsed an expanded tray panel and moved only between resident panels.',
     );
   },
 };

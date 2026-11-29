@@ -178,7 +178,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
   await waitFor(() => assert.equal(document.activeElement, dispatchButton(9)));
 });
 
-test('filling a new panel opens it as the temporary maximize once it joins the tray, closes the detail and keeps the sidebar open', async () => {
+test('filling a new panel expands it once it joins the tray, closes the detail and keeps the sidebar open', async () => {
   const f = await listed(async () => ({ delivery: 'fill', panelId: 'new-panel' }));
   await f.user.click(issueButton(9));
   await waitFor(() => assert.ok(queryIssueDetail()));
