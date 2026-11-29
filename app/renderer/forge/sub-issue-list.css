@@ -1,10 +1,10 @@
-.forge-doc > .forge-sub-issues {
+.forge-doc > .forge-sub-issue-box {
   margin-top: 8px;
 }
-.forge-sub-issues > header {
+.forge-sub-issue-box > header {
   min-width: 0;
 }
-.forge-sub-issues-toggle {
+.forge-sub-issue-box-toggle {
   border: 0;
   background: none;
   padding: 0;
@@ -13,7 +13,7 @@
   font-size: 12px;
   color: var(--muted);
 }
-.forge-sub-issues-toggle:hover {
+.forge-sub-issue-box-toggle:hover {
   color: inherit;
 }
 .forge-sub-issue-owner {
