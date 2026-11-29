@@ -9,6 +9,7 @@ import { agentNames, type Layout, type PanelView, type Snapshot, type WorkbenchE
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
+import { expandedCards, tray } from './support/panel-tray';
 import { selectElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
 import { requireValue } from '../../app/renderer/common/required';
@@ -92,8 +93,8 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
     projects: [
       {
         id: 'project',
-        name: 'Drawer project',
-        directory: '/work/drawer',
+        name: 'Expanded project',
+        directory: '/work/expanded',
         layout,
         panels: residents.map(panel),
         tray: [panel('ephemeral')],
@@ -141,37 +142,27 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
   });
 }
 
-const tray = () => screen.getByRole('region', { name: t('panelTray') });
 const card = (id: string) => within(tray()).getByRole('button', { name: nameIncluding(title(id)) });
-const expandedCards = () =>
-  within(tray())
-    .getAllByRole('button')
-    .filter(item => item.getAttribute('aria-pressed') === 'true')
-    .map(item => item.dataset.trayPanelId);
 const segmentName = (id: string) => t('agentPanelTitle', { agent: agentNames.codex, title: title(id) });
 const canvas = () => selectElement('.canvas');
 const segment = (id: string) => within(canvas()).getByRole('button', { name: segmentName(id) });
 const segments = () =>
-  [
-    ...new Set(
-      within(canvas())
-        .queryAllByRole('button')
-        .map(button => button.getAttribute('aria-label')),
-    ),
-  ].filter(name => ['left', 'upper-right', 'lower-right', 'only'].some(id => name === segmentName(id)));
+  ['left', 'upper-right', 'lower-right', 'only'].filter(
+    id => within(canvas()).queryAllByRole('button', { name: segmentName(id) }).length,
+  );
 const residentHeader = (id: string) => selectElement(`.canvas [data-panel-id="${id}"] .panel-header`);
 
 test('an expanded tray panel reveals one segment for each resident panel in the top row', async () => {
   const user = await renderWorkbench();
   assert.deepEqual(segments(), []);
   await user.click(card('ephemeral'));
-  assert.deepEqual(segments(), [segmentName('left'), segmentName('upper-right')]);
+  assert.deepEqual(segments(), ['left', 'upper-right']);
 });
 
 test('a single resident panel still shows its revealed title bar', async () => {
   const user = await renderWorkbench({ panel: 'only' }, ['only']);
   await user.click(card('ephemeral'));
-  assert.deepEqual(segments(), [segmentName('only')]);
+  assert.deepEqual(segments(), ['only']);
 });
 
 test('a temporarily maximized resident panel is the only revealed segment', async () => {
@@ -182,10 +173,10 @@ test('a temporarily maximized resident panel is the only revealed segment', asyn
     }),
   );
   await user.click(card('ephemeral'));
-  assert.deepEqual(segments(), [segmentName('lower-right')]);
+  assert.deepEqual(segments(), ['lower-right']);
 });
 
-test('clicking a revealed segment collapses the drawer and focuses that resident panel', async () => {
+test('clicking a revealed segment collapses the expanded tray panel and focuses that resident panel', async () => {
   const user = await renderWorkbench();
   await user.click(card('ephemeral'));
   await user.click(segment('upper-right'));
@@ -214,7 +205,7 @@ test('collapsing returns keyboard focus to the resident panel focused before exp
   assert.equal(user.focused(), 'lower-right');
 });
 
-test('an expanded tray panel that leaves the tray takes the drawer with it and returns focus to the resident panel', async () => {
+test('an expanded tray panel that leaves the tray collapses and returns focus to the resident panel', async () => {
   const user = await renderWorkbench();
   await user.click(residentHeader('lower-right'));
   await user.click(card('ephemeral'));

@@ -10,6 +10,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
+import { expandedCards, tray } from './support/panel-tray';
 import { selectElement } from './support/elements';
 import { nameIncluding, summaryEntryName } from './support/accessible-names';
 
@@ -79,13 +80,7 @@ function renderWorkbench() {
   });
 }
 
-const tray = () => screen.getByRole('region', { name: t('panelTray') });
 const card = (id: string) => within(tray()).getByRole('button', { name: nameIncluding(title(id)) });
-const expandedCards = () =>
-  within(tray())
-    .getAllByRole('button')
-    .filter(item => item.getAttribute('aria-pressed') === 'true')
-    .map(item => item.dataset.trayPanelId);
 const residentActions = (id: string) => within(selectElement(`.canvas [data-panel-id="${id}"] .panel-actions`));
 
 test('expanding and collapsing a tray panel leaves the maximized resident panel maximized and the layout unchanged', async () => {

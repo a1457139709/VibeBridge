@@ -11,7 +11,6 @@ import {
   type PointerEvent,
 } from 'react';
 import {
-  agentNames,
   panelLimitReached,
   projectPanels,
   type Layout,
@@ -31,7 +30,8 @@ import { useDocumentEvent } from '../common/document-events';
 import { requireValue } from '../common/required';
 import type { ShortcutAction } from '../../shared/settings/shortcuts';
 import { errorMessage } from '../../shared/caught-error';
-import { useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
+import { inputTarget, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
+import { agentPanelTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
 import { LayoutThumbnail } from './LayoutThumbnail';
@@ -67,15 +67,11 @@ function TerminalView({ run }: { run: Run | undefined }) {
 
 const fullAreaPosition: CSSProperties = { left: 0, top: 0, width: '100%', height: '100%', zIndex: 2 };
 
+type SlotRole = { kind: 'shown' } | { kind: 'covered' } | { kind: 'revealed'; reveal(): void } | { kind: 'expanded' };
+
 function RevealedSegment({ panel, reveal }: { panel: PanelView; reveal(): void }) {
   const { t } = useLocalization();
-  return (
-    <button
-      className="revealed-segment"
-      aria-label={t('agentPanelTitle', { agent: agentNames[panel.agent], title: panel.run?.title ?? t('untitled') })}
-      onClick={reveal}
-    />
-  );
+  return <button className="revealed-segment" aria-label={agentPanelTitle(t, panel)} onClick={reveal} />;
 }
 
 function AgentPanel({
@@ -83,45 +79,39 @@ function AgentPanel({
   position,
   focused,
   inputTarget,
-  measured,
-  drawer,
-  covered,
-  reveal,
+  role,
   actions,
   select,
   focusChanged,
   headerPointerDown,
   headerClick,
-  ref,
 }: {
   panel: PanelView;
   position: CSSProperties;
   focused: boolean;
   inputTarget: boolean;
-  measured: boolean;
-  drawer: boolean;
-  covered: boolean;
-  reveal: (() => void) | undefined;
+  role: SlotRole;
   actions: ReactNode;
   select(): void;
   focusChanged(): void;
   headerPointerDown?(event: PointerEvent<HTMLElement>): void;
   headerClick(): void;
-  ref?: Ref<HTMLElement>;
 }) {
   const { t } = useLocalization();
   const title = panel.run?.title ?? t('untitled');
   const runId = panel.run?.id;
+  const expanded = role.kind === 'expanded';
+  const covered = role.kind === 'covered' || role.kind === 'revealed';
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   useResizeObserver(element, () => {
-    if (element && measured) fitPanel(element, runId);
+    if (element && !expanded) fitPanel(element, runId);
   });
   return (
     <section
-      ref={ref}
+      ref={expanded ? growExpandedPanel : undefined}
       data-panel-id={panel.id}
       data-input-target={inputTarget || undefined}
-      className={`panel-slot ${panel.agent} ${drawer ? 'drawer' : ''} ${covered ? 'covered' : ''}`}
+      className={`panel-slot ${panel.agent} ${expanded ? 'expanded' : ''} ${covered ? 'covered' : ''}`}
       style={position}
     >
       <div
@@ -136,7 +126,7 @@ function AgentPanel({
         <header
           ref={header => {
             const agentPanel = header?.parentElement;
-            if (agentPanel && measured) fitPanel(agentPanel, runId);
+            if (agentPanel && !expanded) fitPanel(agentPanel, runId);
           }}
           className="panel-header"
           onPointerDown={headerPointerDown}
@@ -155,7 +145,7 @@ function AgentPanel({
         </header>
         <TerminalView run={panel.run} />
       </div>
-      {reveal && <RevealedSegment panel={panel} reveal={reveal} />}
+      {role.kind === 'revealed' && <RevealedSegment panel={panel} reveal={role.reveal} />}
     </section>
   );
 }
@@ -269,27 +259,21 @@ export function Workspace({
   const close = (panelId: string) => {
     void window.workbench.closePanel(project.id, panelId).catch(error => report(errorMessage(error)));
   };
-  const inputTarget = expandedPanel?.id ?? maximized ?? focused;
+  const inputPanelId = inputTarget(panelLocation);
   const agentPanel = (
     panel: PanelView,
     position: CSSProperties,
     isFocused: boolean,
     action: ReactNode,
-    slot: {
-      measured: boolean;
-      drawer: boolean;
-      covered: boolean;
-      reveal: (() => void) | undefined;
-      ref?: Ref<HTMLElement>;
-    },
+    role: SlotRole,
   ) => (
     <AgentPanel
       key={panel.id}
-      {...slot}
+      role={role}
       panel={panel}
       position={position}
       focused={isFocused}
-      inputTarget={panel.id === inputTarget}
+      inputTarget={panel.id === inputPanelId}
       select={() => panelLocation.select(panel.id)}
       focusChanged={() => panelLocation.selectFocusedPanel(panel.id)}
       headerClick={() => panelLocation.focus(panel.id)}
@@ -313,7 +297,7 @@ export function Workspace({
         setAdding(true);
         return true;
       }
-      const closing = inputTarget;
+      const closing = inputPanelId;
       if (action === 'closePanel' && closing) {
         close(closing);
         return true;
@@ -401,12 +385,11 @@ export function Workspace({
                 ⤢
               </PanelAction>
             </>,
-            {
-              measured: true,
-              drawer: false,
-              covered: !!expandedPanel,
-              reveal: revealed ? () => location.locatePanel(project.id, panel.id) : undefined,
-            },
+            !expandedPanel
+              ? { kind: 'shown' }
+              : revealed
+                ? { kind: 'revealed', reveal: () => location.locatePanel(project.id, panel.id) }
+                : { kind: 'covered' },
           );
         })}
         {expandedPanel &&
@@ -417,7 +400,7 @@ export function Workspace({
             <PanelAction label={t('collapsePanel')} perform={flight.collapseIntoCard}>
               ⌄
             </PanelAction>,
-            { measured: false, drawer: true, covered: false, reveal: undefined, ref: growExpandedPanel },
+            { kind: 'expanded' },
           )}
         {!maximized &&
           !expandedPanel &&

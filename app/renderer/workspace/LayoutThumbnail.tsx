@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { useResizeObserver } from '../common/resize-observer';
 import { requireValue } from '../common/required';
-import { agentNames, type Layout, type PanelView } from '../../shared/model';
+import type { Layout, PanelView } from '../../shared/model';
 import { layoutBoxes } from '../../shared/layout';
-import type { ProcessingState } from '../../shared/processing-status';
+import { attentionStates } from '../../shared/processing-status';
+import { agentPanelTitle } from '../panels/panel-title';
 
 const thumbnailHeight = 30;
 const narrowest = 36;
 const widest = 96;
 const unmeasuredAspect = 16 / 10;
-const attentionStates: ProcessingState[] = ['needs-input', 'done', 'error'];
 
 export function LayoutThumbnail({
   layout,
@@ -51,7 +51,7 @@ export function LayoutThumbnail({
           <button
             key={panelId}
             className={`thumbnail-tile ${panel.agent}`}
-            aria-label={t('agentPanelTitle', { agent: agentNames[panel.agent], title })}
+            aria-label={agentPanelTitle(t, panel)}
             aria-current={panelId === selectedPanelId || undefined}
             data-hint={title}
             style={{

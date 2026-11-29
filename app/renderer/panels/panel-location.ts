@@ -303,11 +303,14 @@ function createLocator(showLocating: (locating: boolean) => void) {
       }
     }
   }
-  function nextView(previous: View, panelId: string, ephemeral: boolean, action: ViewAction): View | undefined {
-    if (action === 'expand') return ephemeral ? expandedView(previous, panelId) : undefined;
-    if (action === 'collapse')
-      return ephemeral && previous.expanded === panelId ? { ...previous, expanded: undefined } : undefined;
-    if (ephemeral) return action === 'toggleMaximize' ? undefined : previous;
+  function nextTrayView(previous: View, panelId: string, action: ViewAction): View | undefined {
+    if (action === 'expand') return expandedView(previous, panelId);
+    if (action === 'collapse') return previous.expanded === panelId ? { ...previous, expanded: undefined } : undefined;
+    if (action === 'toggleMaximize') return undefined;
+    return previous;
+  }
+  function nextResidentView(previous: View, panelId: string, action: ViewAction): View | undefined {
+    if (action === 'expand' || action === 'collapse') return undefined;
     if (action === 'select' || action === 'focus') return { ...previous, selected: panelId };
     if (previous.expanded) return undefined;
     return { ...previous, selected: panelId, maximized: previous.maximized === panelId ? undefined : panelId };
@@ -317,7 +320,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     const ephemeral = inTray(target, panelId);
     if (suspended || snapshot?.activeProjectId !== projectId || !(resident(target, panelId) || ephemeral)) return;
     const previous = views.view(projectId);
-    const next = nextView(previous, panelId, ephemeral, action);
+    const next = ephemeral ? nextTrayView(previous, panelId, action) : nextResidentView(previous, panelId, action);
     if (!next) return;
     claimFocus(projectId);
     if (action !== 'select' || inputTarget(previous) !== panelId) focusedKey = undefined;

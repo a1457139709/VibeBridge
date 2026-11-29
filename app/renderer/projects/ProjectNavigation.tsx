@@ -2,7 +2,7 @@ import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
 import type { DesktopAPI } from '../../shared/api';
 import { projectPanels, type PanelView, type ProjectView, type Snapshot } from '../../shared/model';
-import type { ProcessingState } from '../../shared/processing-status';
+import { attentionStates } from '../../shared/processing-status';
 import { agentIcons } from '../common/agent-icons';
 import { inputTarget, type PanelLocation } from '../panels/panel-location';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
@@ -175,8 +175,6 @@ function PanelLink({ panel, current, locate }: { panel: PanelView; current: bool
     </button>
   );
 }
-
-const attentionStates: ProcessingState[] = ['needs-input', 'done', 'error'];
 
 function EphemeralGroup({
   project,

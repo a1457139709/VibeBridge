@@ -10,6 +10,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
+import { expandedCards } from './support/panel-tray';
 import { selectElement } from './support/elements';
 
 afterEach(cleanup);
@@ -67,10 +68,6 @@ function renderWorkbench(layout: Layout | null, residents: string[], tray: strin
 }
 
 const shown = () => screen.findByRole('button', { name: t('addPanel') });
-const expandedCards = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-tray-panel-id]')]
-    .filter(item => item.getAttribute('aria-pressed') === 'true')
-    .map(item => item.dataset.trayPanelId);
 const inputTarget = () => selectElement('[data-input-target]').dataset.panelId;
 const position = () => ({ inputTarget: inputTarget(), expanded: expandedCards() });
 const residentActions = (id: string) => within(selectElement(`.canvas [data-panel-id="${id}"] .panel-actions`));

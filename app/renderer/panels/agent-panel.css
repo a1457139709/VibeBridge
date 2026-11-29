@@ -246,14 +246,14 @@
   outline: 2px solid var(--brand);
   outline-offset: -2px;
 }
-.panel-slot.drawer {
+.panel-slot.expanded {
   left: 0;
   right: 0;
   top: 36px;
   bottom: -2px;
   z-index: 2;
 }
-.panel-slot.drawer .agent-panel {
+.panel-slot.expanded .agent-panel {
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--brand) 35%, transparent),
     0 4px 16px #0002;

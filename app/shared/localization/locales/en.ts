@@ -140,7 +140,7 @@ export const english = {
   enlargePanel: 'Maximize panel',
   untitled: 'Untitled task',
   panelTray: 'Ephemeral panel tray',
-  emptyTray: 'Ephemeral panel area',
+  trayHint: 'Ephemeral panel area',
   layoutThumbnail: 'Layout thumbnail',
   collapsePanel: 'Collapse panel',
   moveToTray: 'Move to tray',

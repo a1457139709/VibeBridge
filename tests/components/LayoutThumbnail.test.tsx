@@ -11,6 +11,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
+import { expandedCards, tray } from './support/panel-tray';
 import { nameIncluding } from './support/accessible-names';
 
 afterEach(cleanup);
@@ -88,12 +89,6 @@ const currentTiles = async () =>
     .getAllByRole('button')
     .filter(item => item.getAttribute('aria-current') === 'true')
     .map(item => item.getAttribute('aria-label'));
-const tray = () => screen.getByRole('region', { name: t('panelTray') });
-const expandedCards = () =>
-  within(tray())
-    .getAllByRole('button')
-    .filter(item => item.getAttribute('aria-pressed') === 'true')
-    .map(item => item.dataset.trayPanelId);
 
 test('the layout thumbnail draws one tile per resident panel, placed as the layout arranges them', async () => {
   renderWorkbench({ layout: threeResidents, panels: residents, tray: ephemeral });
@@ -142,7 +137,7 @@ test('clicking a tile selects its resident panel and collapses the expanded tray
 test('an empty tray stays shown beside the thumbnail with its empty-area hint', async () => {
   renderWorkbench({ layout: threeResidents, panels: residents, tray: [] });
   await thumbnail();
-  assert.ok(screen.getByRole('region', { name: t('panelTray'), description: t('emptyTray') }));
+  assert.ok(screen.getByRole('region', { name: t('panelTray'), description: t('trayHint') }));
 });
 
 test('a tray holding panels drops the empty-area hint, and with no resident panels there is no thumbnail', async () => {
