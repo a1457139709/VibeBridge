@@ -104,12 +104,19 @@
   flex-shrink: 0;
 }
 .forge-sub-issue-dispatch {
-  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  width: 0;
+  margin-left: -5px;
+  overflow: visible;
   visibility: hidden;
 }
 .forge-sub-issue-dispatch .dispatch-button {
   height: 20px;
   padding: 0 7px;
+  box-shadow: -14px 0 8px -2px var(--surface);
 }
 .forge-sub-issue:hover .forge-sub-issue-dispatch,
 .forge-sub-issue:focus-within .forge-sub-issue-dispatch,
