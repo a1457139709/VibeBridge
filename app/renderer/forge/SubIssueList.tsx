@@ -48,7 +48,7 @@ export function SubIssueList({
   const [pointed, setPointed] = useState<string | null>(null);
   const descriptionId = useId();
   const currentKey = list.kind === 'siblings' ? subIssueKey({ path: null, number: list.current }) : null;
-  const rows = presentSubIssueRows(subIssues, { highlighted: pointed ?? currentKey, current: currentKey, blocking });
+  const rows = presentSubIssueRows(subIssues, { highlighted: pointed ?? currentKey, blocking });
   const unlisted = progress.total - subIssues.length;
   const heading = t(list.kind === 'subIssues' ? 'subIssues' : 'siblingIssues');
   return (
