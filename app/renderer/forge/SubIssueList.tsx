@@ -52,9 +52,9 @@ export function SubIssueList({
   const unlisted = progress.total - subIssues.length;
   const heading = t(list.kind === 'subIssues' ? 'subIssues' : 'siblingIssues');
   return (
-    <section className="forge-box forge-sub-issues" aria-label={heading}>
+    <section className="forge-box forge-sub-issue-box" aria-label={heading}>
       <header>
-        <button className="forge-sub-issues-toggle" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
+        <button className="forge-sub-issue-box-toggle" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
           <span aria-hidden>{unfolded ? '▾' : '▸'}</span> {heading}
         </button>
         {list.kind === 'siblings' && (
