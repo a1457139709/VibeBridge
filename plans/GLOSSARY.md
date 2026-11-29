@@ -188,6 +188,10 @@ _Avoid_：合并请求、merge request、MR
 同一个父 issue 下的子 issue，彼此互为同级；没有父 issue 的 issue 没有同级 issue。
 _Avoid_：兄弟 issue、同一个 spec 下的任务
 
+**前置 issue（Prerequisite Issue）**：
+Forge 上记为阻塞某个 issue、需要先完成它那个 issue 才能开始的 issue；已关闭的前置 issue 仍是前置 issue。反过来，那个 issue 是它的后续 issue（在界面中写作 Unlocks）。
+_Avoid_：阻塞者、其他阻塞、依赖、上游
+
 **派发（Dispatch）**：
 用户手动把某个 issue 连同自己选定的一段预设指令交给某个 Agent 面板的操作：指令进入面板的输入，按指令约定直接提交或只填入，不顾及面板当时在做什么；每次派发在接手的会话确定后留下一条派发记录。
 _Avoid_：默认派发
