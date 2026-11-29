@@ -66,6 +66,20 @@ const pressCommandKey = (code: 'KeyD' | 'KeyL') =>
     code,
     metaKey: true,
   });
+async function menuOpensOn(scope: HTMLElement, number: number, message: string) {
+  await waitFor(() => assert.equal(document.activeElement, menu(number)));
+  assert.ok(scope.contains(menu(number)), message);
+}
+async function menuOpensOnThenCloses(
+  user: Awaited<ReturnType<typeof listed>>['user'],
+  scope: HTMLElement,
+  number: number,
+  message: string,
+) {
+  await menuOpensOn(scope, number, message);
+  await user.keyboard('{Escape}');
+  await waitFor(() => assert.equal(screen.queryByRole('menu'), null));
+}
 
 test("an open sub-issue row dispatches from its own Dispatch, with the sidebar row's menu, targets and delivery", async () => {
   const f = await opened(withSubIssues);
@@ -73,8 +87,7 @@ test("an open sub-issue row dispatches from its own Dispatch, with the sidebar r
   const [dispatch, ...others] = within(subIssues).getAllByRole('button', { name: t('dispatch') });
   assert.deepEqual(others, [], 'the closed row has no Dispatch');
   await f.user.click(dispatch);
-  await waitFor(() => assert.equal(document.activeElement, menu(10)));
-  assert.ok(subIssues.contains(menu(10)), 'the menu opens on the row');
+  await menuOpensOn(subIssues, 10, 'the menu opens on the row');
   await f.user.hover(within(menu(10)).getByRole('menuitem', commandNamed('implement', ['submit'])));
   await f.user.click(
     within(await waitFor(() => targetsMenu('implement'))).getByRole('menuitem', { name: nameIncluding(trayTitle) }),
@@ -101,8 +114,7 @@ test('a right click opens the Dispatch menu of an open sub-issue row, and leaves
   assert.equal(fireEvent.contextMenu(rowButton(subIssues, 11)), true, 'the closed row keeps the system menu');
   assert.equal(screen.queryByRole('menu'), null);
   assert.equal(fireEvent.contextMenu(rowButton(subIssues, 10)), false);
-  await waitFor(() => assert.equal(document.activeElement, menu(10)));
-  assert.ok(subIssues.contains(menu(10)));
+  await menuOpensOn(subIssues, 10, 'the right click opens the menu on the row');
 });
 
 test("the current issue's sibling row offers dispatch by button and right click, like another open sibling", async () => {
@@ -111,13 +123,9 @@ test("the current issue's sibling row offers dispatch by button and right click,
   const [currentDispatch, ...others] = within(siblings).getAllByRole('button', { name: t('dispatch') });
   assert.equal(others.length, 1, 'the other open sibling of this repository dispatches too');
   assert.equal(fireEvent.contextMenu(rowButton(siblings, 9)), false);
-  await waitFor(() => assert.equal(document.activeElement, menu(9)));
-  assert.ok(siblings.contains(menu(9)), 'the menu opens on the sibling row, not in the head');
-  await f.user.keyboard('{Escape}');
-  await waitFor(() => assert.equal(screen.queryByRole('menu'), null));
+  await menuOpensOnThenCloses(f.user, siblings, 9, 'the menu opens on the sibling row, not in the head');
   await f.user.click(currentDispatch);
-  await waitFor(() => assert.equal(document.activeElement, menu(9)));
-  assert.ok(siblings.contains(menu(9)));
+  await menuOpensOn(siblings, 9, 'its Dispatch opens the menu on the sibling row');
 });
 
 test('⌘D on a focused sibling row opens that row’s Dispatch menu, and ⌘L locates its latest dispatch', async () => {
@@ -131,16 +139,10 @@ test('⌘D on a focused sibling row opens that row’s Dispatch menu, and ⌘L l
   const siblings = list('siblingIssues');
   rowButton(siblings, 12).focus();
   assert.equal(pressCommandKey('KeyD'), false);
-  await waitFor(() => assert.equal(document.activeElement, menu(12)));
-  assert.ok(siblings.contains(menu(12)), 'the menu opens on the sibling row, not in the head');
-  await f.user.keyboard('{Escape}');
-  await waitFor(() => assert.equal(screen.queryByRole('menu'), null));
+  await menuOpensOnThenCloses(f.user, siblings, 12, 'the menu opens on the sibling row, not in the head');
   rowButton(siblings, 9).focus();
   assert.equal(pressCommandKey('KeyD'), false);
-  await waitFor(() => assert.equal(document.activeElement, menu(9)));
-  assert.ok(siblings.contains(menu(9)), "the current issue's row opens its own menu, not the head's");
-  await f.user.keyboard('{Escape}');
-  await waitFor(() => assert.equal(screen.queryByRole('menu'), null));
+  await menuOpensOnThenCloses(f.user, siblings, 9, "the current issue's row opens its own menu, not the head's");
   rowButton(siblings, 13).focus();
   assert.equal(pressCommandKey('KeyD'), true, 'a row of another repository is not dispatched');
   assert.equal(screen.queryByRole('menu'), null, "nor does the detail issue's menu open in its place");

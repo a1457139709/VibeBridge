@@ -98,7 +98,7 @@ test('a forge without blocking highlights no relation and marks no row blocked',
   assert.deepEqual([blocked.openBlockers, blocked.unlistedBlockers], [[], 0]);
 });
 
-test('only open rows of this repository can be dispatched, the current issue included', () => {
+test('only open rows of this repository can be dispatched, the highlighted row included', () => {
   const rows = presentSubIssueRows(subIssues, { highlighted: subIssueKey(sub(4)), blocking: true });
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.dispatchable]),

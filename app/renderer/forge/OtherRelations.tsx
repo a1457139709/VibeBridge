@@ -22,10 +22,10 @@ export function OtherRelations({
   open(item: DetailItem): void;
 }) {
   const { t } = useLocalization();
-  const { blockers, unblocks } = presentOtherRelations(issue, { siblings, blocking });
-  const blockerNote = ({ unresolved, allResolved }: { unresolved: number; allResolved: boolean }) => {
-    if (unresolved) return t('unresolvedBlockers', { count: unresolved });
-    return allResolved ? t('blockersResolved') : undefined;
+  const { prerequisites, unlocks } = presentOtherRelations(issue, { siblings, blocking });
+  const prerequisitesNote = ({ unresolved, allResolved }: { unresolved: number; allResolved: boolean }) => {
+    if (unresolved) return t('unresolvedPrerequisites', { count: unresolved });
+    return allResolved ? t('prerequisitesResolved') : undefined;
   };
   const chips = ({ issues, unlisted }: { issues: RelatedIssue[]; unlisted: number }) => (
     <>
@@ -37,12 +37,12 @@ export function OtherRelations({
   );
   return (
     <section className="forge-box forge-other-relations" aria-label={t('otherRelations')}>
-      {blockers && (
-        <RelationRow name="prerequisites" note={blockerNote(blockers)}>
-          {chips(blockers)}
+      {prerequisites && (
+        <RelationRow name="prerequisites" note={prerequisitesNote(prerequisites)}>
+          {chips(prerequisites)}
         </RelationRow>
       )}
-      {unblocks && <RelationRow name="unlocks">{chips(unblocks)}</RelationRow>}
+      {unlocks && <RelationRow name="unlocks">{chips(unlocks)}</RelationRow>}
       <RelationRow
         name="pullRequestAbbreviation"
         note={issue.closingPullRequests.length ? undefined : t('noPullRequests')}

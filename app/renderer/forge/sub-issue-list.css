@@ -41,6 +41,7 @@
 }
 .forge-sub-issue {
   --forge-relation: var(--line);
+  --forge-sub-issue-background: var(--surface);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -49,7 +50,7 @@
   padding: 0 6px 0 0;
   border: 1px solid var(--forge-relation);
   border-radius: 6px;
-  background: var(--surface);
+  background: var(--forge-sub-issue-background);
   font-size: 11.5px;
   transition:
     opacity 0.12s,
@@ -73,7 +74,7 @@
 .forge-sub-issue[data-relation='blocksHighlighted'],
 .forge-sub-issue[data-relation='highlighted'],
 .forge-sub-issue[data-relation='blockedByHighlighted'] {
-  background: color-mix(in srgb, var(--forge-relation) 14%, var(--surface));
+  --forge-sub-issue-background: color-mix(in srgb, var(--forge-relation) 14%, var(--surface));
 }
 .forge-sub-issue[data-relation='unrelated'] {
   opacity: 0.35;
@@ -116,7 +117,7 @@
 .forge-sub-issue-dispatch .dispatch-button {
   height: 20px;
   padding: 0 7px;
-  box-shadow: -14px 0 8px -2px var(--surface);
+  box-shadow: -14px 0 8px -2px var(--forge-sub-issue-background);
 }
 .forge-sub-issue:hover .forge-sub-issue-dispatch,
 .forge-sub-issue:focus-within .forge-sub-issue-dispatch,

@@ -47,7 +47,7 @@ const closed = { state: 'closed', closedAs: 'completed' } as const;
 const elsewhere = (number: number, title: string) =>
   related(number, { title, url: `${testForgeUrl}/ada/other/issues/${number}`, path: 'ada/other' });
 
-test('other relations list every blocker and every issue this one blocks, closed ones included, and say how many blockers are unresolved', async () => {
+test('other relations list every prerequisite and every issue this one unlocks, closed ones included, and say how many prerequisites are unresolved', async () => {
   const { user, request } = await openIssue(
     detail(5, {
       title: 'Detail',
@@ -59,27 +59,31 @@ test('other relations list every blocker and every issue this one blocks, closed
       blocking: [related(8, { title: 'Waits on detail' }), related(9, { title: 'Done after detail', ...closed })],
     }),
   );
-  const blockers = shownRow('prerequisites');
-  assert.deepEqual(descriptionParts(blockers), [t('unresolvedBlockers', { count: 2 })]);
-  assert.equal(within(blockers).getAllByRole('button').length, 2, 'blockers of this repository open in the sidebar');
+  const prerequisites = shownRow('prerequisites');
+  assert.deepEqual(descriptionParts(prerequisites), [t('unresolvedPrerequisites', { count: 2 })]);
   assert.equal(
-    within(blockers)
+    within(prerequisites).getAllByRole('button').length,
+    2,
+    'prerequisites of this repository open in the sidebar',
+  );
+  assert.equal(
+    within(prerequisites)
       .getByRole('link', { name: nameIncluding('Blocker elsewhere') })
       .getAttribute('href'),
     `${testForgeUrl}/ada/other/issues/4`,
-    'a blocker of another repository opens in the browser',
+    'a prerequisite of another repository opens in the browser',
   );
-  assert.ok(within(blockers).getByRole('button', { name: nameIncluding('Closed blocker') }));
-  const unblocks = shownRow('unlocks');
-  assert.equal(within(unblocks).getAllByRole('button').length, 2);
-  assert.ok(within(unblocks).getByRole('button', { name: nameIncluding('Done after detail') }));
+  assert.ok(within(prerequisites).getByRole('button', { name: nameIncluding('Closed blocker') }));
+  const unlocks = shownRow('unlocks');
+  assert.equal(within(unlocks).getAllByRole('button').length, 2);
+  assert.ok(within(unlocks).getByRole('button', { name: nameIncluding('Done after detail') }));
   assert.equal(
     within(pane()).queryByRole('img', { name: t('blockedBy', { issues: '#2' }) }),
     null,
     'the head carries no blocked mark',
   );
 
-  await user.click(within(blockers).getByRole('button', { name: nameIncluding('Open blocker') }));
+  await user.click(within(prerequisites).getByRole('button', { name: nameIncluding('Open blocker') }));
   assert.equal((await request(2)).number, 2);
 });
 
@@ -97,7 +101,7 @@ test('a relation of another repository names that repository, and opens in the b
   }
 });
 
-test('blockers and blocked issues past those the forge listed are counted from its totals, with a link to the issue on the forge', async () => {
+test('prerequisites and unlocked issues past those the forge listed are counted from its totals, with a link to the issue on the forge', async () => {
   const listedBlockers = [related(2), related(3)];
   await openIssue(
     detail(5, { blockedBy: listedBlockers, blockedByTotal: 60, blocking: [related(8)], blockingTotal: 51 }),
@@ -115,12 +119,12 @@ test('blockers and blocked issues past those the forge listed are counted from i
   }
 });
 
-test('blockers that are all closed read as all resolved', async () => {
+test('prerequisites that are all closed read as all resolved', async () => {
   await openIssue(detail(5, { blockedBy: [related(3, closed)] }));
-  assert.deepEqual(descriptionParts(shownRow('prerequisites')), [t('blockersResolved')]);
+  assert.deepEqual(descriptionParts(shownRow('prerequisites')), [t('prerequisitesResolved')]);
 });
 
-test('an issue with no blockers and none it blocks still shows the pull request row, saying there is none', async () => {
+test('an issue with no prerequisites and none it unlocks still shows the pull request row, saying there is none', async () => {
   await openIssue(detail(5));
   assert.equal(relationRow('prerequisites'), null);
   assert.equal(relationRow('unlocks'), null);
@@ -167,7 +171,7 @@ test('an issue that lists its own sub-issues keeps every relation, though it has
   assert.equal(within(shownRow('prerequisites')).getAllByRole('button').length, 1);
 });
 
-test('a forge without blocking shows neither blocker row, but still the pull request row', async () => {
+test('a forge without blocking shows neither the prerequisites nor the unlocks row, but still the pull request row', async () => {
   await openIssue(detail(5, { blockedBy: [related(2)], blocking: [related(8)] }), { blocking: false });
   assert.equal(relationRow('prerequisites'), null);
   assert.equal(relationRow('unlocks'), null);
