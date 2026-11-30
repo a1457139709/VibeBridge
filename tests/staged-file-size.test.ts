@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 
 async function fixture() {
@@ -32,6 +32,7 @@ async function fixture() {
     for (const file of [
       'scripts/check-staged-file-size.mjs',
       'scripts/pre-commit.mjs',
+      'scripts/use-main-checkout-hooks.mjs',
       '.husky/pre-commit',
       '.gitattributes',
     ]) {
@@ -82,7 +83,7 @@ async function fixture() {
 test('prepare installs the hook; real commits accept 20,000 bytes and reject 20,001 bytes', async () => {
   const f = await fixture();
   try {
-    assert.equal(f.git('config', '--get', 'core.hooksPath').trim(), '.husky/_');
+    assert.equal(f.git('config', '--get', 'core.hooksPath').trim(), join(await realpath(f.directory), '.husky', '_'));
     await f.write('source.ts', 'a'.repeat(20000));
     f.git('add', '--', 'source.ts');
     assert.equal(f.commit().status, 0);
