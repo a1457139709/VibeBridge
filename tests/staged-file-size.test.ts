@@ -29,14 +29,20 @@ async function fixture() {
   try {
     await mkdir(`${directory}/scripts`);
     await mkdir(`${directory}/.husky`);
-    for (const file of ['scripts/check-staged-file-size.mjs', '.husky/pre-commit', '.gitattributes']) {
+    for (const file of [
+      'scripts/check-staged-file-size.mjs',
+      'scripts/pre-commit.mjs',
+      '.husky/pre-commit',
+      '.gitattributes',
+    ]) {
       await copyFile(file, `${directory}/${file}`);
     }
     const { scripts } = JSON.parse(await readFile('package.json', 'utf8'));
-    await writeFile(
-      `${directory}/package.json`,
-      JSON.stringify({ private: true, type: 'module', scripts: { prepare: scripts.prepare, check: 'node --version' } }),
+    const kept = new Set(['prepare', 'check:staged-size']);
+    const passing = Object.fromEntries(
+      Object.entries(scripts).map(([name, script]) => [name, kept.has(name) ? script : 'node --version']),
     );
+    await writeFile(`${directory}/package.json`, JSON.stringify({ private: true, type: 'module', scripts: passing }));
     await mkdir(`${directory}/node_modules/.bin`, { recursive: true });
     await symlink(resolve('node_modules/husky/bin.mjs'), `${directory}/node_modules/.bin/husky`);
     git('init', '--quiet');

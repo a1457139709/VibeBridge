@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-test('installed pre-commit blocks oversized staged files before working-tree checks and leaves the index untouched', async () => {
+test('installed pre-commit blocks oversized staged files before working-tree checks, runs every other check on the working tree, and leaves the index untouched', async () => {
   await mkdir('work/commit-gate', { recursive: true });
   const directory = await mkdtemp(resolve('work/commit-gate/repo-'));
   const env = {
@@ -36,27 +36,38 @@ test('installed pre-commit blocks oversized staged files before working-tree che
     await mkdir(`${directory}/scripts`);
     await mkdir(`${directory}/node_modules/.bin`, { recursive: true });
     await copyFile('scripts/check-staged-file-size.mjs', `${directory}/scripts/check-staged-file-size.mjs`);
+    await copyFile('scripts/pre-commit.mjs', `${directory}/scripts/pre-commit.mjs`);
     await symlink(resolve('node_modules/husky/bin.mjs'), `${directory}/node_modules/.bin/husky`);
     const check = (stage: string) => `import { appendFileSync, readFileSync } from 'node:fs';
 appendFileSync('checks.jsonl', JSON.stringify({ stage: '${stage}', input: readFileSync('sample.txt', 'utf8') }) + '\\n');
 if (process.env.FAIL_CHECK === '${stage}') { console.error('FAILED:${stage}'); process.exit(1); }`;
-    await writeFile(`${directory}/scripts/check-format.mjs`, check('format'));
-    await writeFile(`${directory}/scripts/check-source-paths.mjs`, check('source-paths'));
-    await writeFile(`${directory}/scripts/check-source-shape.mjs`, check('source-shape'));
-    await writeFile(`${directory}/scripts/check-test-waits.mjs`, check('test-waits'));
-    await writeFile(`${directory}/scripts/check-test-wording.mjs`, check('test-wording'));
-    await writeFile(`${directory}/scripts/check-forge-neutral-components.mjs`, check('forge-neutral-components'));
-    await writeFile(`${directory}/scripts/check-empty-catch-callbacks.mjs`, check('empty-catch-callbacks'));
-    await writeFile(`${directory}/scripts/check-empty-object-literals.mjs`, check('empty-object-literals'));
-    await writeFile(`${directory}/scripts/check-conditional-spreads.mjs`, check('conditional-spreads'));
-    await writeFile(`${directory}/scripts/check-comments.mjs`, check('comments'));
-    await writeFile(`${directory}/scripts/typecheck.mjs`, check('typecheck'));
-    await writeFile(`${directory}/scripts/test.mjs`, check('unit'));
-    await writeFile(`${directory}/scripts/test-components.mjs`, check('components'));
-    await writeFile(`${directory}/node_modules/.bin/tsc`, '#!/bin/sh\nexec node scripts/typecheck.mjs\n');
-    await chmod(`${directory}/node_modules/.bin/tsc`, 0o755);
-    await writeFile(`${directory}/node_modules/.bin/prettier`, '#!/bin/sh\nexec node scripts/check-format.mjs\n');
-    await chmod(`${directory}/node_modules/.bin/prettier`, 0o755);
+    const stages = [
+      'format',
+      'source-paths',
+      'source-shape',
+      'test-waits',
+      'test-wording',
+      'forge-neutral-components',
+      'empty-catch-callbacks',
+      'empty-object-literals',
+      'conditional-spreads',
+      'comments',
+      'lint',
+      'typecheck',
+    ];
+    for (const stage of stages) await writeFile(`${directory}/scripts/check-${stage}.mjs`, check(stage));
+    for (const [tool, stage] of [
+      ['oxfmt', 'format'],
+      ['oxlint', 'lint'],
+    ]) {
+      await writeFile(`${directory}/node_modules/.bin/${tool}`, `#!/bin/sh\nexec node scripts/check-${stage}.mjs\n`);
+      await chmod(`${directory}/node_modules/.bin/${tool}`, 0o755);
+    }
+    await mkdir(`${directory}/node_modules/typescript/bin`, { recursive: true });
+    await writeFile(
+      `${directory}/node_modules/typescript/bin/tsc`,
+      "import('../../../scripts/check-typecheck.mjs');\n",
+    );
     const installed = run('npm', ['run', 'prepare']);
     assert.equal(installed.status, 0, installed.stderr);
     assert.equal(git('config', '--get', 'core.hooksPath'), '.husky/_');
@@ -82,22 +93,16 @@ if (process.env.FAIL_CHECK === '${stage}') { console.error('FAILED:${stage}'); p
     await writeFile(`${directory}/sample.txt`, 'working tree');
     const staged = git('diff', '--cached'),
       unstaged = git('diff');
-    const stages = [
-      'format',
-      'source-paths',
-      'source-shape',
-      'test-waits',
-      'test-wording',
-      'forge-neutral-components',
-      'empty-catch-callbacks',
-      'empty-object-literals',
-      'conditional-spreads',
-      'comments',
-      'typecheck',
-      'unit',
-      'components',
-    ];
-    for (const [index, stage] of stages.entries()) {
+    const ranStages = async () =>
+      (await readFile(`${directory}/checks.jsonl`, 'utf8'))
+        .trim()
+        .split('\n')
+        .map(line => JSON.parse(line))
+        .sort((a, b) => a.stage.localeCompare(b.stage));
+    const everyStage = stages
+      .map(stage => ({ stage, input: 'working tree' }))
+      .sort((a, b) => a.stage.localeCompare(b.stage));
+    for (const stage of stages) {
       await writeFile(`${directory}/checks.jsonl`, '');
       const result = run('git', ['commit', '-m', `Fails ${stage}`], { FAIL_CHECK: stage });
       assert.notEqual(result.status, 0);
@@ -105,26 +110,12 @@ if (process.env.FAIL_CHECK === '${stage}') { console.error('FAILED:${stage}'); p
       assert.equal(git('rev-parse', 'HEAD'), originalHead);
       assert.equal(git('diff', '--cached'), staged);
       assert.equal(git('diff'), unstaged);
-      const checks = (await readFile(`${directory}/checks.jsonl`, 'utf8'))
-        .trim()
-        .split('\n')
-        .map(line => JSON.parse(line));
-      assert.deepEqual(
-        checks,
-        stages.slice(0, index + 1).map(stage => ({ stage, input: 'working tree' })),
-      );
+      assert.deepEqual(await ranStages(), everyStage);
     }
     await writeFile(`${directory}/checks.jsonl`, '');
     const committed = run('git', ['commit', '-m', 'All checks pass']);
     assert.equal(committed.status, 0, committed.stdout + committed.stderr);
-    const checks = (await readFile(`${directory}/checks.jsonl`, 'utf8'))
-      .trim()
-      .split('\n')
-      .map(line => JSON.parse(line));
-    assert.deepEqual(
-      checks,
-      stages.map(stage => ({ stage, input: 'working tree' })),
-    );
+    assert.deepEqual(await ranStages(), everyStage);
     assert.equal(git('show', 'HEAD:sample.txt'), 'staged');
     assert.equal(await readFile(`${directory}/sample.txt`, 'utf8'), 'working tree');
     assert.equal(git('diff'), unstaged);

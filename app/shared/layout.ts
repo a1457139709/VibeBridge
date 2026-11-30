@@ -43,7 +43,9 @@ export function layoutBoxes(layout: Layout | null) {
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 export type Drop =
-  { kind: 'split'; panel: string; side: Side } | { kind: 'swap'; panel: string } | { kind: 'fill'; side: Side };
+  | { kind: 'split'; panel: string; side: Side }
+  | { kind: 'swap'; panel: string }
+  | { kind: 'fill'; side: Side };
 
 const fillRatio = 0.5;
 const splitRatio = 0.5;

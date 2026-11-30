@@ -36,6 +36,12 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check:comments
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:test-wording
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:forge-neutral-components
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:conditional-spreads
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check:empty-catch-callbacks
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check:empty-object-literals

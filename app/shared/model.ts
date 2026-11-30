@@ -130,9 +130,12 @@ export type WorkbenchEvent =
   | { kind: 'error'; message: string }
   | ForgeSidebarEvent;
 export type DirectoryProblem =
-  { kind: 'missing' } | { kind: 'notDirectory' } | { kind: 'duplicate'; projectId: string; projectName: string };
+  | { kind: 'missing' }
+  | { kind: 'notDirectory' }
+  | { kind: 'duplicate'; projectId: string; projectName: string };
 export type DirectoryInspection =
-  { ok: true; directory: string; name: string } | { ok: false; problem: DirectoryProblem };
+  | { ok: true; directory: string; name: string }
+  | { ok: false; problem: DirectoryProblem };
 
 export function assignedAgents(draft: ProjectDraft): AgentType[] {
   return agentTypes.flatMap(type => Array.from({ length: draft.counts[type] }, () => type));

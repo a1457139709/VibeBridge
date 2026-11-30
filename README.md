@@ -60,7 +60,7 @@ npm run package
 
 ```sh
 npm run check                      # 运行本地无窗口检查
-npm run format                     # 用 Prettier 格式化源码，范围见 .prettierignore
+npm run format                     # 用 oxfmt 格式化 app、tests、scripts 下的源码
 git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过只改格式的提交
 ```
 

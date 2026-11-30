@@ -1,0 +1,7 @@
+{
+  "printWidth": 120,
+  "singleQuote": true,
+  "arrowParens": "avoid",
+  "sortPackageJson": false,
+  "ignorePatterns": ["**/*.html", "**/*.json"]
+}
