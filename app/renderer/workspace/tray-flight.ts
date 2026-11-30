@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import type { FlyIntoTrayCard } from '../panels/panel-location';
 import { errorMessage } from '../../shared/caught-error';
 import { playToEnd, type AnimationOutcome } from '../common/animation-outcome';
 
@@ -31,52 +32,62 @@ export async function flyIntoCard(panel: Element, card: Element): Promise<Animat
   );
 }
 
+const cardOf = (inside: Element, panelId: string) =>
+  inside.closest('.workspace')?.querySelector(`[data-tray-panel-id="${CSS.escape(panelId)}"]`);
+
 export function growExpandedPanel(slot: HTMLElement | null) {
   const panelId = slot?.dataset.panelId;
   if (!slot || !panelId) return;
-  const card = slot.closest('.workspace')?.querySelector(`[data-tray-panel-id="${CSS.escape(panelId)}"]`);
+  const card = cardOf(slot, panelId);
   if (card && canFly(slot)) growFromCard(slot, card);
 }
 
 export function useTrayFlight({
   expandedPanelId,
   canvas,
-  tray,
   collapse,
   report,
 }: {
   expandedPanelId: string | undefined;
-  canvas: Element | null;
-  tray: Element | null;
+  canvas: HTMLElement | null;
   collapse(): void;
   report(message: string): void;
 }) {
   const [landedPanelId, setLandedPanelId] = useState<string>();
-  const flyingPanelId = useRef<string>(undefined);
-  const flightOf = (panelId: string) => {
-    const slot = canvas?.querySelector(`[data-panel-id="${CSS.escape(panelId)}"]`),
-      card = tray?.querySelector(`[data-tray-panel-id="${CSS.escape(panelId)}"]`);
-    return card && canFly(slot) ? { slot, card } : undefined;
-  };
+  const [flyIntoTrayCard] = useState(() => {
+    const flying = new Set<string>();
+    const fly: FlyIntoTrayCard = async (canvasElement, panelId, stillWanted) => {
+      const slot = canvasElement.querySelector(`[data-panel-id="${CSS.escape(panelId)}"]`),
+        card = cardOf(canvasElement, panelId);
+      if (flying.has(panelId)) return 'inFlight';
+      if (!card || !canFly(slot)) return 'notFlown';
+      flying.add(panelId);
+      try {
+        const outcome = await flyIntoCard(slot, card);
+        if (outcome === 'cancelled' || !slot.isConnected) return 'notFlown';
+        if (!stillWanted()) {
+          for (const animation of slot.getAnimations()) animation.cancel();
+          return 'notFlown';
+        }
+        setLandedPanelId(panelId);
+        return 'landed';
+      } finally {
+        flying.delete(panelId);
+      }
+    };
+    return fly;
+  });
   const collapseIntoCard = () => {
-    const panelId = expandedPanelId;
-    if (!panelId) return;
-    const flight = flightOf(panelId);
-    if (!flight) {
+    if (!expandedPanelId) return;
+    if (!canvas) {
       collapse();
       return;
     }
-    if (flyingPanelId.current === panelId) return;
-    flyingPanelId.current = panelId;
-    const land = () => {
-      flyingPanelId.current = undefined;
-      if (!flight.slot.isConnected) return;
-      collapse();
-      setLandedPanelId(panelId);
-    };
-    void flyIntoCard(flight.slot, flight.card)
-      .finally(land)
+    void flyIntoTrayCard(canvas, expandedPanelId, () => true)
+      .then(flight => {
+        if (flight !== 'inFlight') collapse();
+      })
       .catch(error => report(errorMessage(error)));
   };
-  return { landedPanelId, landingEnded: () => setLandedPanelId(undefined), collapseIntoCard };
+  return { landedPanelId, landingEnded: () => setLandedPanelId(undefined), collapseIntoCard, flyIntoTrayCard };
 }

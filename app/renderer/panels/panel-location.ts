@@ -35,7 +35,7 @@ interface LocateOperation {
   panelId: string | undefined;
   runId: string | undefined;
   stage: 'outgoing' | 'activating' | 'presenting' | 'entering';
-  replacingFullAreaPanel: boolean;
+  departure: FullAreaDeparture;
   animated: boolean;
   animationDone: boolean;
   focusSettled: boolean;
@@ -48,6 +48,22 @@ const inTray = (project: ProjectView | undefined, id?: string) => !!project?.tra
 const resident = (project: ProjectView | undefined, id?: string) => !!project?.panels.some(panel => panel.id === id);
 const fullAreaPanel = (view: View) => view.expanded ?? view.maximized;
 export const inputTarget = (view: View) => fullAreaPanel(view) ?? view.selected;
+export type FullAreaDeparture = 'stay' | 'fade' | 'intoCard';
+export type TrayCardFlight = 'landed' | 'inFlight' | 'notFlown';
+export type FlyIntoTrayCard = (
+  canvas: HTMLElement,
+  panelId: string,
+  stillWanted: () => boolean,
+) => Promise<TrayCardFlight>;
+export function fullAreaDeparture(
+  source: { projectId: string | undefined; view: View },
+  target: { projectId: string; panelId: string | undefined; ephemeral: boolean },
+): FullAreaDeparture {
+  const leaving = fullAreaPanel(source.view);
+  if (!target.panelId || !leaving || (source.projectId === target.projectId && leaving === target.panelId))
+    return 'stay';
+  return source.projectId === target.projectId && source.view.expanded && !target.ephemeral ? 'intoCard' : 'fade';
+}
 function validView(project: ProjectView | undefined, view?: View): View {
   return {
     selected: resident(project, view?.selected) ? view?.selected : project?.panels[0]?.id,
@@ -105,6 +121,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
   let snapshot: Snapshot | undefined;
   let current: LocateOperation | undefined;
   let canvas: HTMLElement | undefined;
+  let flyIntoTrayCard: FlyIntoTrayCard | undefined;
   let animation: Animation | undefined;
   let animatedElement: HTMLElement | undefined;
   let frame: number | undefined;
@@ -204,6 +221,11 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (animation === own) animation = undefined;
     }
   }
+  async function leaveFullArea(operation: LocateOperation, source: HTMLElement, expanded: string | undefined) {
+    if (operation.departure !== 'intoCard') return animate(source, false);
+    if (!expanded || !flyIntoTrayCard) return false;
+    return (await flyIntoTrayCard(source, expanded, () => current === operation)) !== 'notFlown';
+  }
   function complete(operation: LocateOperation) {
     if (
       current !== operation ||
@@ -212,7 +234,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
       usableCanvas()?.dataset.projectId !== operation.projectId
     )
       return;
-    if (operation.replacingFullAreaPanel && !operation.animated) {
+    if (operation.departure !== 'stay' && !operation.animated) {
       const target = panel(operation.projectId, operation.panelId);
       if (target) {
         const { t } = localize(snapshot?.settings.language ?? 'en');
@@ -253,7 +275,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     if (!operation) return;
     if (operation.stage === 'presenting') {
       operation.stage = 'entering';
-      if (operation.animated) {
+      if (operation.animated && operation.departure === 'fade') {
         void animate(area, true).then(
           animated => {
             if (current !== operation) return;
@@ -279,11 +301,10 @@ function createLocator(showLocating: (locating: boolean) => void) {
     }
     const sourceProject = project(snapshot?.activeProjectId);
     const sourceView = sourceProject ? navigation.view(sourceProject.id) : {};
-    const sourceFullAreaPanel = fullAreaPanel(sourceView);
-    const replacingFullAreaPanel =
-      !!panelId &&
-      !!sourceFullAreaPanel &&
-      (snapshot?.activeProjectId !== projectId || sourceFullAreaPanel !== panelId);
+    const departure = fullAreaDeparture(
+      { projectId: sourceProject?.id, view: sourceView },
+      { projectId, panelId, ephemeral: inTray(target, panelId) },
+    );
     claimFocus(projectId);
     focusedKey = undefined;
     const operation: LocateOperation = {
@@ -291,8 +312,8 @@ function createLocator(showLocating: (locating: boolean) => void) {
       panelId: panelId ?? inputTarget(navigation.view(projectId)),
       runId,
       stage: 'outgoing',
-      replacingFullAreaPanel,
-      animated: replacingFullAreaPanel && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      departure,
+      animated: departure !== 'stay' && !matchMedia('(prefers-reduced-motion: reduce)').matches,
       animationDone: false,
       focusSettled: false,
       report: navigation.report,
@@ -301,7 +322,8 @@ function createLocator(showLocating: (locating: boolean) => void) {
     showLocating(true);
     try {
       const source = usableCanvas();
-      if (operation.animated) operation.animated = source ? await animate(source, false) : false;
+      if (operation.animated)
+        operation.animated = source ? await leaveFullArea(operation, source, sourceView.expanded) : false;
       if (current !== operation) return;
       if (panelId && inTray(target, panelId)) navigation.changeView(projectId, view => expandedView(view, panelId));
       else if (panelId)
@@ -363,13 +385,15 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (!current) focusProjectId = snapshot?.activeProjectId ?? undefined;
       schedule();
     },
-    connect(element: HTMLElement) {
+    connect(element: HTMLElement, fly: FlyIntoTrayCard) {
       canvas = element;
+      flyIntoTrayCard = fly;
       schedule();
       return () => {
         if (canvas !== element) return;
         if (animatedElement === element) animation?.cancel();
         canvas = undefined;
+        flyIntoTrayCard = undefined;
         focusedKey = undefined;
         if (frame !== undefined) cancelAnimationFrame(frame);
         frame = undefined;

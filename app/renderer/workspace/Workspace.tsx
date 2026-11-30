@@ -201,14 +201,6 @@ export function Workspace({
   const [tray, setTray] = useState<HTMLElement | null>(null);
   const positions = layoutBoxes(layout);
   const panelLocation = useWorkspacePanelLocation(location, project, [...positions.panels.keys()]);
-  const { connectCanvas } = panelLocation;
-  const attachCanvas = useCallback(
-    (element: HTMLDivElement) => {
-      setCanvas(element);
-      return connectCanvas(element);
-    },
-    [connectCanvas],
-  );
   const { selected: focused, maximized } = panelLocation;
   const expandedPanel = project.tray.find(panel => panel.id === panelLocation.expanded);
   const atPanelLimit = panelLimitReached(project);
@@ -216,10 +208,18 @@ export function Workspace({
   const flight = useTrayFlight({
     expandedPanelId: expandedPanel?.id,
     canvas,
-    tray,
     collapse: panelLocation.collapse,
     report,
   });
+  const { connectCanvas } = panelLocation;
+  const { flyIntoTrayCard } = flight;
+  const attachCanvas = useCallback(
+    (element: HTMLDivElement) => {
+      setCanvas(element);
+      return connectCanvas(element, flyIntoTrayCard);
+    },
+    [connectCanvas, flyIntoTrayCard],
+  );
   const saveLayout = (next: Layout) => {
     void window.workbench.saveLayout(project.id, next).catch(error => report(errorMessage(error)));
   };
