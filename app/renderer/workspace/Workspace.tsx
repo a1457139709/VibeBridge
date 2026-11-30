@@ -31,10 +31,11 @@ import { requireValue } from '../common/required';
 import type { ShortcutAction } from '../../shared/settings/shortcuts';
 import { errorMessage } from '../../shared/caught-error';
 import { inputTarget, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
-import { agentPanelTitle } from '../panels/panel-title';
+import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
 import { LayoutThumbnail } from './LayoutThumbnail';
+import { residentSlot } from './layout-slots';
 import { growExpandedPanel, useTrayFlight } from './tray-flight';
 import { ProjectSummary, type ProjectSummaryActions } from './ProjectSummary';
 
@@ -79,7 +80,7 @@ function AgentPanel({
   position,
   focused,
   inputTarget,
-  role,
+  slotRole,
   actions,
   select,
   focusChanged,
@@ -90,7 +91,7 @@ function AgentPanel({
   position: CSSProperties;
   focused: boolean;
   inputTarget: boolean;
-  role: SlotRole;
+  slotRole: SlotRole;
   actions: ReactNode;
   select(): void;
   focusChanged(): void;
@@ -98,10 +99,10 @@ function AgentPanel({
   headerClick(): void;
 }) {
   const { t } = useLocalization();
-  const title = panel.run?.title ?? t('untitled');
+  const title = sessionTitle(t, panel);
   const runId = panel.run?.id;
-  const expanded = role.kind === 'expanded';
-  const covered = role.kind === 'covered' || role.kind === 'revealed';
+  const expanded = slotRole.kind === 'expanded';
+  const covered = slotRole.kind === 'covered' || slotRole.kind === 'revealed';
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   useResizeObserver(element, () => {
     if (element && !expanded) fitPanel(element, runId);
@@ -145,7 +146,7 @@ function AgentPanel({
         </header>
         <TerminalView run={panel.run} />
       </div>
-      {role.kind === 'revealed' && <RevealedSegment panel={panel} reveal={role.reveal} />}
+      {slotRole.kind === 'revealed' && <RevealedSegment panel={panel} reveal={slotRole.reveal} />}
     </section>
   );
 }
@@ -226,7 +227,7 @@ export function Workspace({
     const expanded = expandedPanel?.id;
     panelLocation.collapse();
     void window.workbench.placeInLayout(project.id, panelId, next).catch(error => {
-      if (expanded) panelLocation.expandAgain(expanded);
+      if (expanded) panelLocation.restoreExpanded(expanded);
       report(errorMessage(error));
     });
   };
@@ -265,11 +266,11 @@ export function Workspace({
     position: CSSProperties,
     isFocused: boolean,
     action: ReactNode,
-    role: SlotRole,
+    slotRole: SlotRole,
   ) => (
     <AgentPanel
       key={panel.id}
-      role={role}
+      slotRole={slotRole}
       panel={panel}
       position={position}
       focused={isFocused}
@@ -369,7 +370,7 @@ export function Workspace({
                 }),
             visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
           };
-          const revealed = !!expandedPanel && (maximized === panel.id || (!maximized && box.y === 0));
+          const slot = residentSlot(panel.id, box, { maximized, trayPanelExpanded: !!expandedPanel });
           return agentPanel(
             panel,
             position,
@@ -385,11 +386,9 @@ export function Workspace({
                 ⤢
               </PanelAction>
             </>,
-            !expandedPanel
-              ? { kind: 'shown' }
-              : revealed
-                ? { kind: 'revealed', reveal: () => location.locatePanel(project.id, panel.id) }
-                : { kind: 'covered' },
+            slot === 'revealed'
+              ? { kind: 'revealed', reveal: () => location.locatePanel(project.id, panel.id) }
+              : { kind: slot },
           );
         })}
         {expandedPanel &&
@@ -445,7 +444,7 @@ export function Workspace({
                 panels={project.panels}
                 canvas={canvas}
                 selectedPanelId={expandedPanel ? undefined : focused}
-                maximized={!!maximized}
+                maximizedPanelId={maximized}
                 locate={panelId => location.locatePanel(project.id, panelId)}
               />
               <span className="dock-divider" aria-hidden="true" />

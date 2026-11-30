@@ -1,7 +1,7 @@
 import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { defaultSettings } from '../../app/shared/settings/settings';
@@ -11,7 +11,7 @@ import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
 import { expandedCards } from './support/panel-tray';
-import { selectElement } from './support/elements';
+import { inputTarget, residentActions } from './support/layout-area';
 
 afterEach(cleanup);
 before(() => {
@@ -68,9 +68,7 @@ function renderWorkbench(layout: Layout | null, residents: string[], tray: strin
 }
 
 const shown = () => screen.findByRole('button', { name: t('addPanel') });
-const inputTarget = () => selectElement('[data-input-target]').dataset.panelId;
 const position = () => ({ inputTarget: inputTarget(), expanded: expandedCards() });
-const residentActions = (id: string) => within(selectElement(`.canvas [data-panel-id="${id}"] .panel-actions`));
 
 test('the next-panel shortcut walks the resident panels, then the tray left to right, then wraps to the first resident panel', async () => {
   const user = renderWorkbench(twoResidents, ['left', 'right'], ['first-ephemeral', 'second-ephemeral']);

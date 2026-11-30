@@ -40,3 +40,5 @@ export function localize(language: Language) {
     text: localizeText,
   };
 }
+
+export type Translate = ReturnType<typeof localize>['t'];

@@ -11,7 +11,7 @@ import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
 import { expandedCards, tray } from './support/panel-tray';
-import { selectElement } from './support/elements';
+import { inputTarget, residentActions } from './support/layout-area';
 import { nameIncluding, summaryEntryName } from './support/accessible-names';
 
 afterEach(cleanup);
@@ -81,7 +81,6 @@ function renderWorkbench() {
 }
 
 const card = (id: string) => within(tray()).getByRole('button', { name: nameIncluding(title(id)) });
-const residentActions = (id: string) => within(selectElement(`.canvas [data-panel-id="${id}"] .panel-actions`));
 
 test('expanding and collapsing a tray panel leaves the maximized resident panel maximized and the layout unchanged', async () => {
   const user = renderWorkbench();
@@ -157,7 +156,6 @@ test('a tray panel that leaves the tray while expanded is not expanded when it r
 });
 
 const toggleExpandShortcut = '{Meta>}j{/Meta}';
-const inputTarget = () => selectElement('.canvas [data-input-target]').dataset.panelId;
 
 test('the expand shortcut collapses the expanded tray panel and returns input to the resident panel selected before it', async () => {
   const user = renderWorkbench();
