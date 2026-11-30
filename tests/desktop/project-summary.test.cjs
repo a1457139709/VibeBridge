@@ -4,9 +4,9 @@ const { runsOf, showing, statusOf, storedProjects } = require('./support/panel-v
 const { localize, t, named } = require('./support/localization.cjs');
 const { summaryStates, summaryEntry, entryLabel, entryLabels } = require('./support/summary-entries.cjs');
 
-const visiblePanels = evaluate =>
+const uncoveredPanels = evaluate =>
   evaluate(
-    '[...document.querySelectorAll(".canvas [data-panel-id]")].filter(panel => panel.checkVisibility({ visibilityProperty: true })).length',
+    '[...document.querySelectorAll(".canvas [data-panel-id]")].filter(panel => panel.checkVisibility({ visibilityProperty: true }) && !panel.querySelector(".agent-panel[inert]")).length',
   );
 
 module.exports = {
@@ -38,13 +38,13 @@ module.exports = {
     );
     await f.choose('done', second);
     await f.receiveInput(second, 'split-selection');
-    assert.equal(await visiblePanels(evaluate), 3);
+    assert.equal(await uncoveredPanels(evaluate), 3);
     await evaluate(
       `document.querySelector(${named(`[data-panel-id="${first.panelId}"] button`, t('enlargePanel'))}).click()`,
     );
     await f.choose('done', second);
     await f.receiveInput(second, 'maximized-selection');
-    assert.equal(await visiblePanels(evaluate), 1);
+    assert.equal(await uncoveredPanels(evaluate), 1);
     await click(t('settings'));
     assert.equal(await summaryShown(), false, 'the settings page shows no summary');
     await click(t('back'));
@@ -52,7 +52,7 @@ module.exports = {
     await click(t('restorePanel'));
     await f.choose('done', first);
     await f.receiveInput(first, 'restored-split-selection');
-    assert.equal(await visiblePanels(evaluate), 3);
+    assert.equal(await uncoveredPanels(evaluate), 3);
 
     await evaluate(
       `document.querySelector('[data-panel-id="${first.panelId}"] .terminal-container').style.display = 'none'`,
@@ -280,7 +280,7 @@ module.exports = {
     assert.deepEqual(storedProjects(current), storedProjects(saved));
     assert.ok(runsOf(current).every(run => !runsOf(saved).some(old => old.id === run.id)));
     await until(
-      async () => (await visiblePanels(evaluate)) === active.panels.length,
+      async () => (await uncoveredPanels(evaluate)) === active.panels.length,
       'reopened layout shows every panel',
     );
     assert.equal(await evaluate(`document.querySelectorAll(${named('.canvas button', t('restorePanel'))}).length`), 0);

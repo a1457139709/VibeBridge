@@ -22,9 +22,10 @@ module.exports = {
       evaluate(
         `document.activeElement?.classList.contains('xterm-helper-textarea') ? document.activeElement.closest('[data-panel-id]')?.dataset.panelId : undefined`,
       );
-    const visibleResidents = () =>
+    const uncoveredResidents = () =>
       evaluate(`${JSON.stringify(project.panels.map(panel => panel.id))}
-      .filter(id => document.querySelector('[data-panel-id="' + id + '"]').checkVisibility({ visibilityProperty: true })).length`);
+      .map(id => document.querySelector('[data-panel-id="' + id + '"]'))
+      .filter(panel => panel.checkVisibility({ visibilityProperty: true }) && !panel.querySelector('.agent-panel[inert]')).length`);
     const pressed = () =>
       evaluate(
         '[...document.querySelectorAll(".panel-tray .tray-card")].map(card => [card.dataset.trayPanelId, card.getAttribute("aria-pressed")])',
@@ -65,11 +66,11 @@ module.exports = {
       'first tray card pressed alone',
     );
     await until(async () => (await focusedPanel()) === first.id, 'first tray panel focused');
-    assert.equal(await visibleResidents(), 0);
+    assert.equal(await uncoveredResidents(), 0);
     assert.equal(
       await evaluate('document.querySelectorAll(".canvas .xterm-rows").length'),
       3,
-      'hidden resident terminals stay mounted',
+      'covered resident terminals stay mounted',
     );
     await typeInto(first, 'a');
 
@@ -110,14 +111,14 @@ module.exports = {
         ]),
       'both tray cards released after collapse',
     );
-    await until(async () => (await visibleResidents()) === 2, 'both resident panels visible after collapse');
+    await until(async () => (await uncoveredResidents()) === 2, 'both resident panels visible after collapse');
     assert.equal(await evaluate('document.querySelectorAll(".canvas [data-panel-id]").length'), 2);
     await evaluate(`document.querySelector('[data-tray-panel-id="${first.id}"]').click()`);
     await until(async () => (await focusedPanel()) === first.id, 'first tray panel focused after its card click');
     await typeInto(first, 'c');
     await evaluate(`document.querySelector('[data-tray-panel-id="${first.id}"]').click()`);
     await until(
-      async () => (await visibleResidents()) === 2,
+      async () => (await uncoveredResidents()) === 2,
       'both resident panels visible after clicking the open card',
     );
     assert.deepEqual(await pressed(), [
@@ -140,7 +141,7 @@ module.exports = {
     );
     await until(async () => (await tray()).length === 1, 'closed tray panel left the tray');
     await until(
-      async () => (await visibleResidents()) === 2,
+      async () => (await uncoveredResidents()) === 2,
       'both resident panels visible after closing the expanded tray panel',
     );
     assert.throws(() => process.kill(second.run.pid, 0));
@@ -150,7 +151,7 @@ module.exports = {
     await evaluate(`window.workbench.sendInput(${JSON.stringify(first.run.id)}, 'exit')`);
     await until(async () => (await tray()).length === 0, 'exited tray panel left the tray');
     await until(
-      async () => (await visibleResidents()) === 2,
+      async () => (await uncoveredResidents()) === 2,
       'both resident panels visible after the expanded tray panel exited',
     );
     assert.equal(await evaluate('document.querySelectorAll(".panel-tray .tray-card").length'), 0);
@@ -169,12 +170,12 @@ module.exports = {
       async () => JSON.stringify(await pressed()) === JSON.stringify([[third.id, 'false']]),
       'collapse released the expanded tray card',
     );
-    await until(async () => (await visibleResidents()) === 2, 'both resident panels visible after the collapse');
+    await until(async () => (await uncoveredResidents()) === 2, 'both resident panels visible after the collapse');
     await until(async () => residentIds.includes(await focusedPanel()), 'a resident panel focused after the collapse');
     const selectedResident = await focusedPanel();
     await shortcut('Enter', 'Enter');
     await until(
-      async () => (await visibleResidents()) === 1,
+      async () => (await uncoveredResidents()) === 1,
       'maximize shortcut maximized the selected resident panel',
     );
     assert.equal(
@@ -183,7 +184,7 @@ module.exports = {
       'the maximize shortcut still maximizes the selected resident panel',
     );
     await shortcut('Enter', 'Enter');
-    await until(async () => (await visibleResidents()) === 2, 'maximize shortcut restored both resident panels');
+    await until(async () => (await uncoveredResidents()) === 2, 'maximize shortcut restored both resident panels');
 
     await evaluate(`document.querySelector('[data-tray-panel-id="${third.id}"]').click()`);
     await until(
@@ -198,7 +199,7 @@ module.exports = {
     const firstResident = await focusedPanel();
     const lastResident = residentIds.find(id => id !== firstResident);
     await until(
-      async () => (await visibleResidents()) === 2,
+      async () => (await uncoveredResidents()) === 2,
       'both resident panels visible after the next-panel shortcut',
     );
     assert.deepEqual(await pressed(), [[third.id, 'false']]);
@@ -217,13 +218,16 @@ module.exports = {
       async () => JSON.stringify(await pressed()) === JSON.stringify([[third.id, 'false']]),
       'walking to a resident panel collapsed the tray panel',
     );
-    assert.equal(await visibleResidents(), 2, 'moving between resident panels does not maximize them');
+    assert.equal(await uncoveredResidents(), 2, 'moving between resident panels does not maximize them');
 
     await evaluate(`document.querySelector('[data-tray-panel-id="${third.id}"]').click()`);
     await until(async () => (await focusedPanel()) === third.id, 'third tray panel focused before the close shortcut');
     await shortcut('KeyW', 'W', true);
     await until(async () => (await tray()).length === 0, 'close shortcut removed the third tray panel');
-    await until(async () => (await visibleResidents()) === 2, 'both resident panels visible after the close shortcut');
+    await until(
+      async () => (await uncoveredResidents()) === 2,
+      'both resident panels visible after the close shortcut',
+    );
     assert.equal((await snapshot()).projects[0].panels.length, 2);
     console.log(
       'New panels joined the tray and expanded with terminal focus, one at a time; the add shortcut matched the toolbar; Escape reached the terminal without collapsing; collapse and card clicks kept the layout and runs; closing and exiting left the tray; panel shortcuts walked one ring through the resident panels and the tray, expanding tray panels and collapsing them on the way back.',
