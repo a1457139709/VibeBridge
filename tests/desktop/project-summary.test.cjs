@@ -2,12 +2,10 @@ const assert = require('node:assert/strict');
 const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const { runsOf, showing, statusOf, storedProjects } = require('./support/panel-views.cjs');
 const { localize, t, named } = require('./support/localization.cjs');
+const { workspaceView } = require('./support/workspace-view.cjs');
 const { summaryStates, summaryEntry, entryLabel, entryLabels } = require('./support/summary-entries.cjs');
 
-const uncoveredPanels = evaluate =>
-  evaluate(
-    '[...document.querySelectorAll(".canvas [data-panel-id]")].filter(panel => panel.checkVisibility({ visibilityProperty: true }) && !panel.querySelector(".agent-panel[inert]")).length',
-  );
+const layoutShown = { expanded: null, maximized: null };
 
 module.exports = {
   async run(context) {
@@ -38,13 +36,13 @@ module.exports = {
     );
     await f.choose('done', second);
     await f.receiveInput(second, 'split-selection');
-    assert.equal(await uncoveredPanels(evaluate), 3);
+    assert.deepEqual(await workspaceView(evaluate), layoutShown);
     await evaluate(
       `document.querySelector(${named(`[data-panel-id="${first.panelId}"] button`, t('enlargePanel'))}).click()`,
     );
     await f.choose('done', second);
     await f.receiveInput(second, 'maximized-selection');
-    assert.equal(await uncoveredPanels(evaluate), 1);
+    assert.deepEqual(await workspaceView(evaluate), { expanded: null, maximized: second.panelId });
     await click(t('settings'));
     assert.equal(await summaryShown(), false, 'the settings page shows no summary');
     await click(t('back'));
@@ -52,7 +50,7 @@ module.exports = {
     await click(t('restorePanel'));
     await f.choose('done', first);
     await f.receiveInput(first, 'restored-split-selection');
-    assert.equal(await uncoveredPanels(evaluate), 3);
+    assert.deepEqual(await workspaceView(evaluate), layoutShown);
 
     await evaluate(
       `document.querySelector('[data-panel-id="${first.panelId}"] .terminal-container').style.display = 'none'`,
@@ -280,9 +278,11 @@ module.exports = {
     assert.deepEqual(storedProjects(current), storedProjects(saved));
     assert.ok(runsOf(current).every(run => !runsOf(saved).some(old => old.id === run.id)));
     await until(
-      async () => (await uncoveredPanels(evaluate)) === active.panels.length,
+      async () =>
+        (await evaluate('document.querySelectorAll(".canvas [data-panel-id]").length')) === active.panels.length,
       'reopened layout shows every panel',
     );
+    assert.deepEqual(await workspaceView(evaluate), layoutShown, 'reopened layout has nothing expanded or maximized');
     assert.equal(await evaluate(`document.querySelectorAll(${named('.canvas button', t('restorePanel'))}).length`), 0);
 
     console.log('Reopening retained the saved layout, with fresh runs and no persisted temporary maximize.');

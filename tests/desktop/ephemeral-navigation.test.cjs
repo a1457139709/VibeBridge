@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { mkdir } = require('node:fs/promises');
+const { workspaceView } = require('./support/workspace-view.cjs');
 
 module.exports = {
   async run(context) {
@@ -56,11 +57,7 @@ module.exports = {
         ),
       'located tray panel focused',
     );
-    const resident = project.panels[0].id;
-    await until(
-      () => evaluate(`!!document.querySelector('[data-panel-id="${resident}"] .agent-panel[inert]')`),
-      'resident panel covered by the expanded tray panel',
-    );
+    assert.deepEqual(await workspaceView(evaluate), { expanded: trayPanelId, maximized: null });
     assert.equal(
       await evaluate(`document.querySelector('[data-locate-panel-id="${trayPanelId}"]').getAttribute('aria-current')`),
       'true',
