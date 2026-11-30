@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { holdToBaseline } from './ratchet.mjs';
 
 const baselineFile = join('scripts', 'test-wording-baseline.json');

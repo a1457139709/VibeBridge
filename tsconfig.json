@@ -10,6 +10,7 @@
     "noEmit": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "noUncheckedSideEffectImports": false,
     "types": ["node"]
   },
   "include": ["app", "tests", "vite.config.ts"]

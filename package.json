@@ -7,8 +7,8 @@
   "main": "dist/main.cjs",
   "scripts": {
     "prepare": "husky",
-    "format": "prettier --write .",
-    "check:format": "prettier --check .",
+    "format": "oxfmt app tests scripts",
+    "check:format": "oxfmt --check app tests scripts",
     "check:source-paths": "node scripts/check-source-paths.mjs",
     "check:source-shape": "node scripts/check-source-shape.mjs",
     "check:staged-size": "node scripts/check-staged-file-size.mjs",
@@ -22,7 +22,7 @@
     "check:lint": "oxlint",
     "prepare:runtime": "node scripts/prepare.mjs",
     "check": "npm run check:format && npm run check:source-paths && npm run check:source-shape && npm run check:test-waits && npm run check:test-wording && npm run check:forge-neutral-components && npm run check:empty-catch-callbacks && npm run check:empty-object-literals && npm run check:conditional-spreads && npm run check:comments && npm run check:lint && npm run typecheck && npm test && npm run test:components",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "test": "node scripts/test.mjs",
     "test:components": "node scripts/test-components.mjs",
     "test:desktop": "node scripts/test-desktop.mjs",
@@ -54,6 +54,7 @@
     "@types/node": "26.6.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@typescript/typescript6": "6.0.2",
     "css.escape": "1.5.1",
     "electron": "44.5.1",
     "esbuild": "0.28.2",
@@ -61,9 +62,9 @@
     "eslint-plugin-react-you-might-not-need-an-effect": "1.3.3",
     "husky": "9.1.7",
     "jsdom": "30.1.3",
+    "oxfmt": "0.81.0",
     "oxlint": "1.94.0",
-    "prettier": "3.9.10",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "vite": "7.3.6"
   }
 }
