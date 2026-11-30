@@ -35,6 +35,7 @@ import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
 import { LayoutThumbnail } from './LayoutThumbnail';
+import { residentSlot } from './layout-slots';
 import { growExpandedPanel, useTrayFlight } from './tray-flight';
 import { ProjectSummary, type ProjectSummaryActions } from './ProjectSummary';
 
@@ -369,7 +370,7 @@ export function Workspace({
                 }),
             visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
           };
-          const revealed = !!expandedPanel && (maximized === panel.id || (!maximized && box.y === 0));
+          const slot = residentSlot(panel.id, box, { maximized, trayPanelExpanded: !!expandedPanel });
           return agentPanel(
             panel,
             position,
@@ -385,11 +386,9 @@ export function Workspace({
                 ⤢
               </PanelAction>
             </>,
-            !expandedPanel
-              ? { kind: 'shown' }
-              : revealed
-                ? { kind: 'revealed', reveal: () => location.locatePanel(project.id, panel.id) }
-                : { kind: 'covered' },
+            slot === 'revealed'
+              ? { kind: 'revealed', reveal: () => location.locatePanel(project.id, panel.id) }
+              : { kind: slot },
           );
         })}
         {expandedPanel &&

@@ -47,6 +47,7 @@ export function LayoutThumbnail({
           'the resident panel a layout tile stands for',
         );
         const title = sessionTitle(t, panel);
+        const attention = attentionStates.find(state => state === panel.status);
         return (
           <button
             key={panelId}
@@ -62,8 +63,8 @@ export function LayoutThumbnail({
             }}
             onClick={() => locate(panelId)}
           >
-            {panel.status && attentionStates.includes(panel.status) && (
-              <span className={`thumbnail-status processing-${panel.status}`} role="img" aria-label={t(panel.status)} />
+            {attention && (
+              <span className={`thumbnail-status processing-${attention}`} role="img" aria-label={t(attention)} />
             )}
           </button>
         );

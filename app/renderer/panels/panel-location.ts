@@ -7,6 +7,7 @@ import { focusTerminal, terminalHasFocus } from './terminals';
 import { errorMessage } from '../../shared/caught-error';
 import { playToEnd } from '../common/animation-outcome';
 import { sessionTitle } from './panel-title';
+import { stepRing } from './panel-ring';
 
 interface View {
   selected?: string | undefined;
@@ -466,15 +467,13 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
     restoreExpanded: (panelId: string) => locator.restoreExpanded(views, project.id, panelId),
     expandAddedPanel: (panelId: string) => locator.expandAddedPanel(views, project.id, panelId),
     move(offset: -1 | 1) {
-      const current = view.expanded ?? view.selected;
-      const ring = [...order, ...project.tray.map(panel => panel.id)];
-      if (!ring.length) return false;
-      const index = current ? ring.indexOf(current) : offset === 1 ? -1 : 0;
-      const next = ring[(index + offset + ring.length) % ring.length];
-      if (next === current) return true;
-      if (inTray(project, next)) locator.applyPanelAction(views, project.id, next, 'expand');
-      else location.locatePanel(project.id, next);
-      return true;
+      const step = stepRing(
+        { residents: order, tray: project.tray.map(panel => panel.id), current: view.expanded ?? view.selected },
+        offset,
+      );
+      if (step?.kind === 'expand') locator.applyPanelAction(views, project.id, step.panelId, 'expand');
+      if (step?.kind === 'locate') location.locatePanel(project.id, step.panelId);
+      return !!step;
     },
   };
 }
