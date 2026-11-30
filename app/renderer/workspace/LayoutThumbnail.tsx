@@ -5,7 +5,7 @@ import { requireValue } from '../common/required';
 import type { Layout, PanelView } from '../../shared/model';
 import { layoutBoxes } from '../../shared/layout';
 import { attentionStates } from '../../shared/processing-status';
-import { agentPanelTitle } from '../panels/panel-title';
+import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 
 const thumbnailHeight = 30;
 const narrowest = 36;
@@ -17,14 +17,14 @@ export function LayoutThumbnail({
   panels,
   canvas,
   selectedPanelId,
-  maximized,
+  maximizedPanelId,
   locate,
 }: {
   layout: Layout;
   panels: PanelView[];
   canvas: HTMLElement | null;
   selectedPanelId: string | undefined;
-  maximized: boolean;
+  maximizedPanelId: string | undefined;
   locate(panelId: string): void;
 }) {
   const { t } = useLocalization();
@@ -38,7 +38,7 @@ export function LayoutThumbnail({
     <div
       role="group"
       aria-label={t('layoutThumbnail')}
-      className={`layout-thumbnail ${maximized ? 'maximized' : ''}`}
+      className="layout-thumbnail"
       style={{ width, height: thumbnailHeight }}
     >
       {[...layoutBoxes(layout).panels].map(([panelId, box]) => {
@@ -46,11 +46,11 @@ export function LayoutThumbnail({
           panels.find(item => item.id === panelId),
           'the resident panel a layout tile stands for',
         );
-        const title = panel.run?.title ?? t('untitled');
+        const title = sessionTitle(t, panel);
         return (
           <button
             key={panelId}
-            className={`thumbnail-tile ${panel.agent}`}
+            className={`thumbnail-tile ${panel.agent} ${maximizedPanelId && maximizedPanelId !== panelId ? 'hidden-behind' : ''}`}
             aria-label={agentPanelTitle(t, panel)}
             aria-current={panelId === selectedPanelId || undefined}
             data-hint={title}

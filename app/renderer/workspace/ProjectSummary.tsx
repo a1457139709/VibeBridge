@@ -7,7 +7,7 @@ import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useWindowEvent } from '../common/window-events';
 import { useDismissal } from '../common/popover';
 import { focusAfterUpdate } from '../common/focus';
-import { agentPanelTitle } from '../panels/panel-title';
+import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 
 const summaryStates = ['ready', 'needs-input', 'done', 'error'] as const satisfies readonly ProcessingState[];
 type SummaryState = (typeof summaryStates)[number];
@@ -155,7 +155,7 @@ export function ProjectSummary({
           </header>
           <ul>
             {members(open).map(panel => {
-              const title = panel.run?.title ?? t('untitled');
+              const title = sessionTitle(t, panel);
               return (
                 <li key={panel.run?.id} data-run-id={panel.run?.id}>
                   <button

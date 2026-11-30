@@ -39,7 +39,7 @@
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
-.layout-thumbnail.maximized .thumbnail-tile:not([aria-current='true']) {
+.thumbnail-tile.hidden-behind {
   opacity: 0.35;
 }
 .thumbnail-status {

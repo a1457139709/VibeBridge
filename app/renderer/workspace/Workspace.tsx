@@ -31,7 +31,7 @@ import { requireValue } from '../common/required';
 import type { ShortcutAction } from '../../shared/settings/shortcuts';
 import { errorMessage } from '../../shared/caught-error';
 import { inputTarget, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
-import { agentPanelTitle } from '../panels/panel-title';
+import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
 import { LayoutThumbnail } from './LayoutThumbnail';
@@ -79,7 +79,7 @@ function AgentPanel({
   position,
   focused,
   inputTarget,
-  role,
+  slotRole,
   actions,
   select,
   focusChanged,
@@ -90,7 +90,7 @@ function AgentPanel({
   position: CSSProperties;
   focused: boolean;
   inputTarget: boolean;
-  role: SlotRole;
+  slotRole: SlotRole;
   actions: ReactNode;
   select(): void;
   focusChanged(): void;
@@ -98,10 +98,10 @@ function AgentPanel({
   headerClick(): void;
 }) {
   const { t } = useLocalization();
-  const title = panel.run?.title ?? t('untitled');
+  const title = sessionTitle(t, panel);
   const runId = panel.run?.id;
-  const expanded = role.kind === 'expanded';
-  const covered = role.kind === 'covered' || role.kind === 'revealed';
+  const expanded = slotRole.kind === 'expanded';
+  const covered = slotRole.kind === 'covered' || slotRole.kind === 'revealed';
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   useResizeObserver(element, () => {
     if (element && !expanded) fitPanel(element, runId);
@@ -145,7 +145,7 @@ function AgentPanel({
         </header>
         <TerminalView run={panel.run} />
       </div>
-      {role.kind === 'revealed' && <RevealedSegment panel={panel} reveal={role.reveal} />}
+      {slotRole.kind === 'revealed' && <RevealedSegment panel={panel} reveal={slotRole.reveal} />}
     </section>
   );
 }
@@ -226,7 +226,7 @@ export function Workspace({
     const expanded = expandedPanel?.id;
     panelLocation.collapse();
     void window.workbench.placeInLayout(project.id, panelId, next).catch(error => {
-      if (expanded) panelLocation.expandAgain(expanded);
+      if (expanded) panelLocation.restoreExpanded(expanded);
       report(errorMessage(error));
     });
   };
@@ -265,11 +265,11 @@ export function Workspace({
     position: CSSProperties,
     isFocused: boolean,
     action: ReactNode,
-    role: SlotRole,
+    slotRole: SlotRole,
   ) => (
     <AgentPanel
       key={panel.id}
-      role={role}
+      slotRole={slotRole}
       panel={panel}
       position={position}
       focused={isFocused}
@@ -445,7 +445,7 @@ export function Workspace({
                 panels={project.panels}
                 canvas={canvas}
                 selectedPanelId={expandedPanel ? undefined : focused}
-                maximized={!!maximized}
+                maximizedPanelId={maximized}
                 locate={panelId => location.locatePanel(project.id, panelId)}
               />
               <span className="dock-divider" aria-hidden="true" />

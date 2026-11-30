@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { agentIcons } from '../common/agent-icons';
 import type { PanelView } from '../../shared/model';
-import { agentPanelTitle } from '../panels/panel-title';
+import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useId, type PointerEvent, type Ref } from 'react';
 
@@ -34,7 +34,7 @@ export function PanelTray({
       aria-describedby={panels.length ? undefined : hintId}
     >
       {panels.map(panel => {
-        const title = panel.run?.title ?? t('untitled');
+        const title = sessionTitle(t, panel);
         const expanded = panel.id === expandedPanelId;
         return (
           <button

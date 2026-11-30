@@ -23,7 +23,8 @@ import {
   withElements,
 } from './ForgeDisplay';
 import type { DetailItem } from '../../shared/forge/sidebar-data';
-import { checkDuration, checkTones, mergeStates, unlistedChecks, type Translate } from './merge-requirements';
+import { checkDuration, checkTones, mergeStates, unlistedChecks } from './merge-requirements';
+import type { Translate } from '../../shared/localization/localization';
 import './pull-request-detail.css';
 
 interface Props {

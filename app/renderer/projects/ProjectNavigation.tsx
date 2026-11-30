@@ -5,6 +5,7 @@ import { projectPanels, type PanelView, type ProjectView, type Snapshot } from '
 import { attentionStates } from '../../shared/processing-status';
 import { agentIcons } from '../common/agent-icons';
 import { inputTarget, type PanelLocation } from '../panels/panel-location';
+import { sessionTitle } from '../panels/panel-title';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import type { WidestOnResize } from '../common/region-widths';
 import { ProjectNavigationItem } from './ProjectManagement';
@@ -153,7 +154,7 @@ export function useProjectNavigation(
 
 function PanelLink({ panel, current, locate }: { panel: PanelView; current: boolean; locate(): void }) {
   const { t } = useLocalization();
-  const title = panel.run?.title ?? t('untitled');
+  const title = sessionTitle(t, panel);
   const { status } = panel;
   const label = status ? t('panelStateTitle', { state: t(status), title }) : title;
   return (

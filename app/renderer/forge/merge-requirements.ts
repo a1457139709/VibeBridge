@@ -6,7 +6,7 @@ import type {
   MergeState,
   PullRequestDetail,
 } from '../../shared/forge/forge';
-import type { localize } from '../../shared/localization/localization';
+import type { Translate } from '../../shared/localization/localization';
 
 export const checkTones: Record<CheckTone, { mark: string; tone: string }> = {
   passed: { mark: '✓', tone: 'open' },
@@ -37,7 +37,6 @@ export function checkDuration({
 export const unlistedChecks = ({ checks }: Pick<PullRequestDetail, 'checks'>) =>
   Math.max(0, checks.total - checks.listed.length);
 
-export type Translate = ReturnType<typeof localize>['t'];
 interface MergeContext {
   t: Translate;
   base: string;

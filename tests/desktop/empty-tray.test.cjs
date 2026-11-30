@@ -85,7 +85,10 @@ module.exports = {
     for (let card = 0; card < 8; card++) await evaluate(`window.workbench.addPanel(${projectId}, 'codex')`);
     await until(async () => (await tray()).length === 9, 'the tray holds as many cards as the panel limit allows');
     await until(
-      () => evaluate('document.querySelectorAll(".panel-tray .tray-card").length === 9'),
+      () =>
+        evaluate(
+          `document.querySelectorAll(${JSON.stringify(`section[aria-label=${JSON.stringify(t('panelTray'))}] button`)}).length === 9`,
+        ),
       'the tray draws every card',
     );
     assert.equal(await thumbnailWidth(), thumbnail, 'the thumbnail keeps its size beside a full tray');
