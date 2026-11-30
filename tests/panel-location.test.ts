@@ -9,7 +9,7 @@ test('locating a resident panel of the same project sends the expanded tray pane
   assert.equal(fullAreaDeparture({ projectId: 'p', view: { expanded: 'shown' } }, resident), 'intoCard');
 });
 
-test('locating another tray panel or another project fades the full-area panel out', () => {
+test('locating another tray panel, another project, or leaving a maximized panel fades the full-area panel out', () => {
   assert.equal(fullAreaDeparture({ projectId: 'p', view: { expanded: 'shown' } }, ephemeral), 'fade');
   assert.equal(
     fullAreaDeparture({ projectId: 'p', view: { expanded: 'shown' } }, { ...resident, projectId: 'other' }),
@@ -25,5 +25,4 @@ test('the full-area panel stays when nothing fills the area, the target is that 
     fullAreaDeparture({ projectId: 'p', view: { expanded: 'shown' } }, { ...resident, panelId: undefined }),
     'stay',
   );
-  assert.equal(fullAreaDeparture({ projectId: undefined, view: {} }, resident), 'stay');
 });

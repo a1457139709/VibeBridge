@@ -8,7 +8,6 @@ import { errorMessage } from '../../shared/caught-error';
 import { playToEnd } from '../common/animation-outcome';
 import { sessionTitle } from './panel-title';
 import { stepRing } from './panel-ring';
-import type { SendIntoCard } from '../workspace/tray-flight';
 
 interface View {
   selected?: string | undefined;
@@ -50,6 +49,12 @@ const resident = (project: ProjectView | undefined, id?: string) => !!project?.p
 const fullAreaPanel = (view: View) => view.expanded ?? view.maximized;
 export const inputTarget = (view: View) => fullAreaPanel(view) ?? view.selected;
 export type FullAreaDeparture = 'stay' | 'fade' | 'intoCard';
+export type TrayCardFlight = 'landed' | 'inFlight' | 'notFlown';
+export type FlyIntoTrayCard = (
+  canvas: HTMLElement,
+  panelId: string,
+  stillWanted: () => boolean,
+) => Promise<TrayCardFlight>;
 export function fullAreaDeparture(
   source: { projectId: string | undefined; view: View },
   target: { projectId: string; panelId: string | undefined; ephemeral: boolean },
@@ -116,7 +121,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
   let snapshot: Snapshot | undefined;
   let current: LocateOperation | undefined;
   let canvas: HTMLElement | undefined;
-  let sendIntoCard: SendIntoCard | undefined;
+  let flyIntoTrayCard: FlyIntoTrayCard | undefined;
   let animation: Animation | undefined;
   let animatedElement: HTMLElement | undefined;
   let frame: number | undefined;
@@ -216,15 +221,10 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (animation === own) animation = undefined;
     }
   }
-  async function leaveFullArea(views: Views, source: HTMLElement, departure: FullAreaDeparture) {
-    const projectId = source.dataset.projectId;
-    const leaving = projectId && views.view(projectId).expanded;
-    if (departure !== 'intoCard') return animate(source, false);
-    if (!projectId || !leaving || !sendIntoCard) return false;
-    const landing = await sendIntoCard(source, leaving);
-    if (landing === 'flown')
-      views.changeView(projectId, view => (view.expanded === leaving ? { ...view, expanded: undefined } : view));
-    return landing === 'flown';
+  async function leaveFullArea(operation: LocateOperation, source: HTMLElement, expanded: string | undefined) {
+    if (operation.departure !== 'intoCard') return animate(source, false);
+    if (!expanded || !flyIntoTrayCard) return false;
+    return (await flyIntoTrayCard(source, expanded, () => current === operation)) !== 'notFlown';
   }
   function complete(operation: LocateOperation) {
     if (
@@ -322,7 +322,8 @@ function createLocator(showLocating: (locating: boolean) => void) {
     showLocating(true);
     try {
       const source = usableCanvas();
-      if (operation.animated) operation.animated = source ? await leaveFullArea(navigation, source, departure) : false;
+      if (operation.animated)
+        operation.animated = source ? await leaveFullArea(operation, source, sourceView.expanded) : false;
       if (current !== operation) return;
       if (panelId && inTray(target, panelId)) navigation.changeView(projectId, view => expandedView(view, panelId));
       else if (panelId)
@@ -384,15 +385,15 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (!current) focusProjectId = snapshot?.activeProjectId ?? undefined;
       schedule();
     },
-    connect(element: HTMLElement, send: SendIntoCard) {
+    connect(element: HTMLElement, fly: FlyIntoTrayCard) {
       canvas = element;
-      sendIntoCard = send;
+      flyIntoTrayCard = fly;
       schedule();
       return () => {
         if (canvas !== element) return;
         if (animatedElement === element) animation?.cancel();
         canvas = undefined;
-        sendIntoCard = undefined;
+        flyIntoTrayCard = undefined;
         focusedKey = undefined;
         if (frame !== undefined) cancelAnimationFrame(frame);
         frame = undefined;

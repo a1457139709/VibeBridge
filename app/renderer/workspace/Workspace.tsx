@@ -212,13 +212,13 @@ export function Workspace({
     report,
   });
   const { connectCanvas } = panelLocation;
-  const { sendIntoCard } = flight;
+  const { flyIntoTrayCard } = flight;
   const attachCanvas = useCallback(
     (element: HTMLDivElement) => {
       setCanvas(element);
-      return connectCanvas(element, sendIntoCard);
+      return connectCanvas(element, flyIntoTrayCard);
     },
-    [connectCanvas, sendIntoCard],
+    [connectCanvas, flyIntoTrayCard],
   );
   const saveLayout = (next: Layout) => {
     void window.workbench.saveLayout(project.id, next).catch(error => report(errorMessage(error)));
