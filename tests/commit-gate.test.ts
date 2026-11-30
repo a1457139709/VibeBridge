@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { chmod, copyFile, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 test('installed pre-commit blocks oversized staged files before working-tree checks, runs every other check on the working tree, and leaves the index untouched', async () => {
   await mkdir('work/commit-gate', { recursive: true });
@@ -37,7 +37,6 @@ test('installed pre-commit blocks oversized staged files before working-tree che
     await mkdir(`${directory}/node_modules/.bin`, { recursive: true });
     await copyFile('scripts/check-staged-file-size.mjs', `${directory}/scripts/check-staged-file-size.mjs`);
     await copyFile('scripts/pre-commit.mjs', `${directory}/scripts/pre-commit.mjs`);
-    await copyFile('scripts/use-main-checkout-hooks.mjs', `${directory}/scripts/use-main-checkout-hooks.mjs`);
     await symlink(resolve('node_modules/husky/bin.mjs'), `${directory}/node_modules/.bin/husky`);
     const check = (stage: string) => `import { appendFileSync, readFileSync } from 'node:fs';
 appendFileSync('checks.jsonl', JSON.stringify({ stage: '${stage}', input: readFileSync('sample.txt', 'utf8') }) + '\\n');
@@ -71,7 +70,7 @@ if (process.env.FAIL_CHECK === '${stage}') { console.error('FAILED:${stage}'); p
     );
     const installed = run('npm', ['run', 'prepare']);
     assert.equal(installed.status, 0, installed.stderr);
-    assert.equal(git('config', '--get', 'core.hooksPath'), join(await realpath(directory), '.husky', '_'));
+    assert.equal(git('config', '--get', 'core.hooksPath'), '.husky/_');
     await writeFile(`${directory}/sample.txt`, 'x'.repeat(20001));
     git('add', 'sample.txt');
     await writeFile(`${directory}/sample.txt`, 'small unstaged replacement');
