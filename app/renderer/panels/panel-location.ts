@@ -10,6 +10,8 @@ import { playToEnd } from '../common/animation-outcome';
 interface View {
   selected?: string | undefined;
   maximized?: string | undefined;
+  expanded?: string | undefined;
+  lastExpanded?: string | undefined;
 }
 interface Host {
   snapshot: Snapshot | undefined;
@@ -31,27 +33,33 @@ interface LocateOperation {
   panelId: string | undefined;
   runId: string | undefined;
   stage: 'outgoing' | 'activating' | 'presenting' | 'entering';
-  changingMaximized: boolean;
+  replacingFullAreaPanel: boolean;
   animated: boolean;
   animationDone: boolean;
   focusSettled: boolean;
   report: ReportNotice;
 }
 
+type ViewAction = 'select' | 'focus' | 'toggleMaximize' | 'expand' | 'collapse';
+
 const inTray = (project: ProjectView | undefined, id?: string) => !!project?.tray.some(panel => panel.id === id);
 const resident = (project: ProjectView | undefined, id?: string) => !!project?.panels.some(panel => panel.id === id);
-const viewOf = (selected: string | undefined, maximized: string | undefined): View => ({
-  selected,
-  maximized,
-});
-const inputTarget = (view: View) => view.maximized ?? view.selected;
+const fullAreaPanel = (view: View) => view.expanded ?? view.maximized;
+export const inputTarget = (view: View) => fullAreaPanel(view) ?? view.selected;
 function validView(project: ProjectView | undefined, view?: View): View {
-  return viewOf(
-    resident(project, view?.selected) ? view?.selected : project?.panels[0]?.id,
-    resident(project, view?.maximized) || inTray(project, view?.maximized) ? view?.maximized : undefined,
-  );
+  return {
+    selected: resident(project, view?.selected) ? view?.selected : project?.panels[0]?.id,
+    maximized: resident(project, view?.maximized) ? view?.maximized : undefined,
+    expanded: inTray(project, view?.expanded) ? view?.expanded : undefined,
+    lastExpanded: inTray(project, view?.lastExpanded) ? view?.lastExpanded : undefined,
+  };
 }
-const sameView = (a: View, b: View) => a.selected === b.selected && a.maximized === b.maximized;
+const sameView = (a: View, b: View) =>
+  a.selected === b.selected &&
+  a.maximized === b.maximized &&
+  a.expanded === b.expanded &&
+  a.lastExpanded === b.lastExpanded;
+const expandedView = (view: View, panelId: string): View => ({ ...view, expanded: panelId, lastExpanded: panelId });
 
 function validViews(views: Record<string, View>, snapshot: Snapshot) {
   let changed = false;
@@ -182,7 +190,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
       usableCanvas()?.dataset.projectId !== operation.projectId
     )
       return;
-    if (operation.changingMaximized && !operation.animated) {
+    if (operation.replacingFullAreaPanel && !operation.animated) {
       const target = panel(operation.projectId, operation.panelId);
       if (target) {
         const { t } = localize(snapshot?.settings.language ?? 'en');
@@ -249,10 +257,11 @@ function createLocator(showLocating: (locating: boolean) => void) {
     }
     const sourceProject = project(snapshot?.activeProjectId);
     const sourceView = sourceProject ? navigation.view(sourceProject.id) : {};
-    const changingMaximized =
+    const sourceFullAreaPanel = fullAreaPanel(sourceView);
+    const replacingFullAreaPanel =
       !!panelId &&
-      !!sourceView.maximized &&
-      (snapshot?.activeProjectId !== projectId || sourceView.maximized !== panelId);
+      !!sourceFullAreaPanel &&
+      (snapshot?.activeProjectId !== projectId || sourceFullAreaPanel !== panelId);
     claimFocus(projectId);
     focusedKey = undefined;
     const operation: LocateOperation = {
@@ -260,8 +269,8 @@ function createLocator(showLocating: (locating: boolean) => void) {
       panelId: panelId ?? inputTarget(navigation.view(projectId)),
       runId,
       stage: 'outgoing',
-      changingMaximized,
-      animated: changingMaximized && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      replacingFullAreaPanel,
+      animated: replacingFullAreaPanel && !matchMedia('(prefers-reduced-motion: reduce)').matches,
       animationDone: false,
       focusSettled: false,
       report: navigation.report,
@@ -272,12 +281,14 @@ function createLocator(showLocating: (locating: boolean) => void) {
       const source = usableCanvas();
       if (operation.animated) operation.animated = source ? await animate(source, false) : false;
       if (current !== operation) return;
-      if (panelId && inTray(target, panelId))
-        navigation.changeView(projectId, view => ({ ...view, maximized: panelId }));
+      if (panelId && inTray(target, panelId)) navigation.changeView(projectId, view => expandedView(view, panelId));
       else if (panelId)
-        navigation.changeView(projectId, () =>
-          viewOf(panelId, resident(sourceProject, sourceView.maximized) ? panelId : undefined),
-        );
+        navigation.changeView(projectId, view => ({
+          ...view,
+          selected: panelId,
+          maximized: resident(sourceProject, sourceView.maximized) ? panelId : undefined,
+          expanded: undefined,
+        }));
       suspended = false;
       navigation.showWorkbench();
       operation.stage = 'activating';
@@ -292,21 +303,27 @@ function createLocator(showLocating: (locating: boolean) => void) {
       }
     }
   }
-  function applyPanelAction(
-    views: Views,
-    projectId: string,
-    panelId: string,
-    action: 'select' | 'focus' | 'toggleMaximize' = 'select',
-  ) {
+  function nextTrayView(previous: View, panelId: string, action: ViewAction): View | undefined {
+    if (action === 'expand') return expandedView(previous, panelId);
+    if (action === 'collapse') return previous.expanded === panelId ? { ...previous, expanded: undefined } : undefined;
+    if (action === 'toggleMaximize') return undefined;
+    return previous;
+  }
+  function nextResidentView(previous: View, panelId: string, action: ViewAction): View | undefined {
+    if (action === 'expand' || action === 'collapse') return undefined;
+    if (action === 'select' || action === 'focus') return { ...previous, selected: panelId };
+    if (previous.expanded) return undefined;
+    return { ...previous, selected: panelId, maximized: previous.maximized === panelId ? undefined : panelId };
+  }
+  function applyPanelAction(views: Views, projectId: string, panelId: string, action: ViewAction = 'select') {
     const target = project(projectId);
     const ephemeral = inTray(target, panelId);
     if (suspended || snapshot?.activeProjectId !== projectId || !(resident(target, panelId) || ephemeral)) return;
-    claimFocus(projectId);
     const previous = views.view(projectId);
+    const next = ephemeral ? nextTrayView(previous, panelId, action) : nextResidentView(previous, panelId, action);
+    if (!next) return;
+    claimFocus(projectId);
     if (action !== 'select' || inputTarget(previous) !== panelId) focusedKey = undefined;
-    const maximized =
-      action === 'toggleMaximize' ? (previous.maximized === panelId ? undefined : panelId) : previous.maximized;
-    const next = viewOf(ephemeral ? previous.selected : panelId, maximized);
     if (action === 'select') views.changeView(projectId, () => next);
     else {
       flushSync(() => views.changeView(projectId, () => next));
@@ -353,30 +370,30 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (!focusing && applyPanelAction(views, projectId, panelId)) focusedKey = focusKey(projectId, panelId);
     },
     collapse(views: Views, projectId: string) {
-      const open = views.view(projectId).maximized;
-      if (open && inTray(project(projectId), open)) applyPanelAction(views, projectId, open, 'toggleMaximize');
+      const expanded = views.view(projectId).expanded;
+      if (expanded) applyPanelAction(views, projectId, expanded, 'collapse');
     },
-    reopen(views: Views, projectId: string, panelId: string) {
+    expandAgain(views: Views, projectId: string, panelId: string) {
       if (suspended || snapshot?.activeProjectId !== projectId || !inTray(project(projectId), panelId)) return;
-      let reopened = false;
+      let expanded = false;
       flushSync(() =>
         views.changeView(projectId, view => {
-          if (view.maximized) return view;
-          reopened = true;
-          return { ...view, maximized: panelId };
+          if (view.expanded) return view;
+          expanded = true;
+          return expandedView(view, panelId);
         }),
       );
-      if (!reopened) return;
+      if (!expanded) return;
       claimFocus(projectId);
       focusedKey = undefined;
       focusInputTarget(projectId);
       schedule();
     },
-    openAddedPanel(views: Views, projectId: string, panelId: string) {
+    expandAddedPanel(views: Views, projectId: string, panelId: string) {
       if (suspended || snapshot?.activeProjectId !== projectId) return;
       claimFocus(projectId);
       focusedKey = undefined;
-      views.changeView(projectId, view => viewOf(view.selected, panelId));
+      views.changeView(projectId, view => expandedView(view, panelId));
       schedule();
     },
   };
@@ -435,15 +452,20 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
     focus: (panelId: string) => locator.applyPanelAction(views, project.id, panelId, 'focus'),
     selectFocusedPanel: (panelId: string) => locator.selectFocusedPanel(views, project.id, panelId),
     toggleMaximize: (panelId: string) => locator.applyPanelAction(views, project.id, panelId, 'toggleMaximize'),
-    openTrayPanel: (panelId: string) => {
-      if (view.maximized !== panelId) locator.applyPanelAction(views, project.id, panelId, 'toggleMaximize');
-    },
+    expand: (panelId: string) => locator.applyPanelAction(views, project.id, panelId, 'expand'),
     collapse: () => locator.collapse(views, project.id),
-    reopen: (panelId: string) => locator.reopen(views, project.id, panelId),
-    openAddedPanel: (panelId: string) => locator.openAddedPanel(views, project.id, panelId),
+    expandAgain: (panelId: string) => locator.expandAgain(views, project.id, panelId),
+    expandAddedPanel: (panelId: string) => locator.expandAddedPanel(views, project.id, panelId),
     move(offset: -1 | 1) {
-      if (!view.selected || !order.length) return;
-      location.locatePanel(project.id, order[(order.indexOf(view.selected) + offset + order.length) % order.length]);
+      const current = view.expanded ?? view.selected;
+      const ring = [...order, ...project.tray.map(panel => panel.id)];
+      if (!ring.length) return false;
+      const index = current ? ring.indexOf(current) : offset === 1 ? -1 : 0;
+      const next = ring[(index + offset + ring.length) % ring.length];
+      if (next === current) return true;
+      if (inTray(project, next)) locator.applyPanelAction(views, project.id, next, 'expand');
+      else location.locatePanel(project.id, next);
+      return true;
     },
   };
 }

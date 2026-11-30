@@ -36,7 +36,7 @@ module.exports = {
         .repositories.find(item => item.path === 'octo/desktop')))()`);
     await evaluate(`window.workbench.addPanel(${JSON.stringify(project.id)}, 'codex')`);
     await until(
-      async () => !!(await evaluate('!!document.querySelector(".panel-tray:not(.empty)")')),
+      async () => !!(await evaluate('!!document.querySelector(".panel-tray .tray-card")')),
       'tray shows its panel',
     );
     assert.ok((await evaluate('window.workbench.saveSettings({ sidebarCoexistence: "overlay" })')).ok);
@@ -54,14 +54,14 @@ module.exports = {
       'issue detail drawn',
     );
     const toolbar = await rect(evaluate, '.workspace-toolbar'),
-      tray = await rect(evaluate, '.panel-tray');
+      dock = await rect(evaluate, '.workspace-dock');
     const canvas = await rect(evaluate, '.canvas');
 
     const between = async () => {
       const box = await rect(evaluate, '.forge-detail');
-      return box?.top === toolbar.bottom && box.bottom === tray.top;
+      return box?.top === toolbar.bottom && box.bottom === dock.top;
     };
-    await until(between, 'the detail sits between the workspace toolbar and the tray');
+    await until(between, 'the detail sits between the workspace toolbar and the dock');
     const detail = await rect(evaluate, '.forge-detail');
     assert.ok(detail.left < canvas.right, 'the detail covers the layout area');
     assert.deepEqual(await rect(evaluate, '.canvas'), canvas, 'the layout area keeps its box');
@@ -75,7 +75,7 @@ module.exports = {
       const [area, detail] = [await rect(evaluate, '.canvas'), await rect(evaluate, '.forge-detail')];
       return !!area && !!detail && (area.right <= detail.left || area.right === area.left);
     }, 'squeezing detail ends the layout area at its left edge, or leaves it no width');
-    await until(between, 'the squeezing detail also sits between the workspace toolbar and the tray');
+    await until(between, 'the squeezing detail also sits between the workspace toolbar and the dock');
 
     await evaluate(`window.workbench.saveSidebar('forgeSidebar', { visible: true, width: 300 })`);
     await until(async () => {

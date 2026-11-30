@@ -205,6 +205,19 @@ test("clicking a panel's header gives its terminal keyboard focus at once", asyn
   assert.equal(f.focused(), 'second');
 });
 
+test("clicking a layout thumbnail tile gives that panel's terminal keyboard focus", async () => {
+  const f = await renderWorkbench();
+  await settle();
+  assert.equal(f.focused(), 'first');
+  await f.user.click(
+    within(screen.getByRole('group', { name: t('layoutThumbnail') })).getByRole('button', {
+      name: nameIncluding(title('second')),
+    }),
+  );
+  await settle();
+  assert.equal(f.focused(), 'second');
+});
+
 test('enlarging a panel gives its terminal keyboard focus at once, and restoring keeps it there', async () => {
   const f = await renderWorkbench();
   await settle();

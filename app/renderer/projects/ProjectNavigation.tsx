@@ -2,9 +2,9 @@ import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
 import type { DesktopAPI } from '../../shared/api';
 import { projectPanels, type PanelView, type ProjectView, type Snapshot } from '../../shared/model';
-import type { ProcessingState } from '../../shared/processing-status';
+import { attentionStates } from '../../shared/processing-status';
 import { agentIcons } from '../common/agent-icons';
-import type { PanelLocation } from '../panels/panel-location';
+import { inputTarget, type PanelLocation } from '../panels/panel-location';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import type { WidestOnResize } from '../common/region-widths';
 import { ProjectNavigationItem } from './ProjectManagement';
@@ -66,8 +66,7 @@ export function useProjectNavigation(
           {snapshot?.projects.map(project => {
             const expanded = expandedProjects[project.id] ?? snapshot.activeProjectId === project.id;
             const active = page === 'workbench' && snapshot.activeProjectId === project.id;
-            const { selected, maximized } = host.view(project.id);
-            const currentPanelId = active ? (maximized ?? selected) : undefined;
+            const currentPanelId = active ? inputTarget(host.view(project.id)) : undefined;
             const count = projectPanels(project).length;
             return (
               <section key={project.id} className="project-group" data-project-id={project.id}>
@@ -176,8 +175,6 @@ function PanelLink({ panel, current, locate }: { panel: PanelView; current: bool
     </button>
   );
 }
-
-const attentionStates: ProcessingState[] = ['needs-input', 'done', 'error'];
 
 function EphemeralGroup({
   project,

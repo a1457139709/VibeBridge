@@ -88,7 +88,7 @@ function renderNavigation(language: 'en' | 'zh-CN', state = snapshot()) {
     const navigation = useProjectNavigation({
       snapshot,
       page: 'workbench',
-      view: () => ({ selected: 'resident', maximized: 'finished' }),
+      view: () => ({ selected: 'resident', expanded: 'finished' }),
       openProject: () => {},
       openBinding: () => {},
       locatePanel: (project, panelId) => located.push(`${project}/${panelId}`),

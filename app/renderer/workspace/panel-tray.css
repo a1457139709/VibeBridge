@@ -1,25 +1,19 @@
 .panel-tray {
   --tray-card-minimum: 34px;
-  height: 41px;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 8px;
-  overflow: hidden;
-  border-top: 1px solid var(--line);
+  overflow-x: clip;
+  overflow-y: visible;
 }
-.panel-tray.empty {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  visibility: hidden;
-  background: var(--canvas);
-}
-.canvas.dragging:not(.placing) ~ .panel-tray.empty {
-  visibility: visible;
+.tray-hint {
+  color: var(--muted);
+  opacity: 0.6;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .tray-card {
   flex: 0 1 200px;
@@ -40,12 +34,52 @@
 .tray-card:hover {
   background: color-mix(in srgb, var(--brand) 6%, var(--surface));
 }
-.tray-card[aria-pressed='true'] {
+.panel-tray .tray-card[aria-pressed='true'] {
+  --fillet: 9px;
+  align-self: flex-start;
+  position: relative;
+  z-index: 6;
+  height: 42px;
+  margin-top: -8px;
+  padding-top: 8px;
+  overflow: visible;
   border-color: var(--brand);
-  background: color-mix(in srgb, var(--brand) 14%, var(--surface));
-  box-shadow:
-    inset 3px 0 var(--brand),
-    0 0 0 1px var(--brand);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: var(--surface);
+  font-weight: 600;
+}
+.panel-tray .tray-card[aria-pressed='true']:hover {
+  background: var(--surface);
+}
+.tray-card[aria-pressed='true']::before,
+.tray-card[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: var(--fillet);
+  height: var(--fillet);
+  pointer-events: none;
+}
+.tray-card[aria-pressed='true']::before {
+  left: calc(-1 * var(--fillet) - 1px);
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent calc(var(--fillet) - 1px),
+    var(--brand) calc(var(--fillet) - 1px),
+    var(--brand) var(--fillet),
+    var(--surface) var(--fillet)
+  );
+}
+.tray-card[aria-pressed='true']::after {
+  right: calc(-1 * var(--fillet) - 1px);
+  background: radial-gradient(
+    circle at 100% 100%,
+    transparent calc(var(--fillet) - 1px),
+    var(--brand) calc(var(--fillet) - 1px),
+    var(--brand) var(--fillet),
+    var(--surface) var(--fillet)
+  );
 }
 .tray-card.landed {
   animation: tray-card-landed 1s ease-out;

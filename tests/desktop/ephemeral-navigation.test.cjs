@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { mkdir } = require('node:fs/promises');
+const { workspaceView } = require('./support/workspace-view.cjs');
 
 module.exports = {
   async run(context) {
@@ -56,21 +57,14 @@ module.exports = {
         ),
       'located tray panel focused',
     );
-    const resident = project.panels[0].id;
-    await until(
-      () =>
-        evaluate(
-          `!document.querySelector('[data-panel-id="${resident}"]').checkVisibility({ visibilityProperty: true })`,
-        ),
-      'resident panel hidden behind the open tray panel',
-    );
+    assert.deepEqual(await workspaceView(evaluate), { expanded: trayPanelId, maximized: null });
     assert.equal(
       await evaluate(`document.querySelector('[data-locate-panel-id="${trayPanelId}"]').getAttribute('aria-current')`),
       'true',
     );
     console.log(
-      'The navigation listed the tray panel in a collapsed ephemeral group; its entry switched projects and opened' +
-        ' the panel as the ephemeral maximize without saving navigation preferences.',
+      'The navigation listed the tray panel in a collapsed ephemeral group; its entry switched projects and expanded' +
+        ' the panel over the layout without saving navigation preferences.',
     );
   },
 };

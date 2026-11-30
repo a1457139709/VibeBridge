@@ -29,21 +29,21 @@ const panels: PanelView[] = [
   },
 ];
 
-function renderTray(language: 'en' | 'zh-CN', openPanelId?: string) {
+function renderTray(language: 'en' | 'zh-CN', expandedPanelId?: string) {
   const calls: string[] = [];
-  const view = (open?: string) => (
+  const view = (expanded?: string) => (
     <Localization language={language}>
       <PanelTray
         panels={panels}
-        openPanelId={open}
+        expandedPanelId={expanded}
         landedPanelId={undefined}
-        open={id => calls.push(`open:${id}`)}
+        expand={id => calls.push(`expand:${id}`)}
         collapse={() => calls.push('collapse')}
       />
     </Localization>
   );
-  const result = render(view(openPanelId));
-  return { calls, rerender: (open?: string) => result.rerender(view(open)), user: userEvent.setup() };
+  const result = render(view(expandedPanelId));
+  return { calls, rerender: (expanded?: string) => result.rerender(view(expanded)), user: userEvent.setup() };
 }
 
 test("tray cards show each panel's Agent type, session title or placeholder and processing state, in tray order, with no add entry", () => {
@@ -70,7 +70,7 @@ test("tray cards show each panel's Agent type, session title or placeholder and 
   );
 });
 
-test('clicking a collapsed card opens it, and clicking the open card collapses it', async () => {
+test('clicking a collapsed card expands it, and clicking the expanded card collapses it', async () => {
   const { calls, rerender, user } = renderTray('zh-CN');
   const tray = screen.getByRole('region', { name: zh('panelTray') });
   const [titled, untitled] = within(tray).getAllByRole('button');
@@ -80,7 +80,7 @@ test('clicking a collapsed card opens it, and clicking the open card collapses i
     ['false', 'false'],
   );
   await user.click(untitled);
-  assert.deepEqual(calls, ['open:untitled']);
+  assert.deepEqual(calls, ['expand:untitled']);
   rerender('untitled');
   assert.deepEqual(
     [titled, untitled].map(card => card.getAttribute('aria-pressed')),
@@ -88,5 +88,5 @@ test('clicking a collapsed card opens it, and clicking the open card collapses i
   );
   await user.click(titled);
   await user.click(untitled);
-  assert.deepEqual(calls, ['open:untitled', 'open:titled', 'collapse']);
+  assert.deepEqual(calls, ['expand:untitled', 'expand:titled', 'collapse']);
 });
