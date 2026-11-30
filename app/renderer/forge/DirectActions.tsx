@@ -28,14 +28,14 @@ const methodNames = {
 } as const;
 const actionName = (action: DirectAction) =>
   (
-    ({
+    {
       closeIssue:
         action.kind === 'closeIssue' && action.reason === 'notPlanned' ? 'closeAsNotPlanned' : 'closeAsCompleted',
       reopenIssue: 'reopenIssue',
       merge: action.kind === 'merge' ? methodNames[action.method].name : 'mergeButton',
       closePullRequest: 'closePullRequest',
       reopenPullRequest: 'reopenPullRequest',
-    }) as const
+    } as const
   )[action.kind];
 
 export function ActionFailure({ actions }: { actions: Actions }) {

@@ -19,10 +19,8 @@ export const repositoryReferenceSchema = z.object({
 export const sameRepository = (a: RepositoryReference | null, b: RepositoryReference | null) =>
   a === b || (!!a && !!b && a.forge === b.forge && a.host === b.host && a.id === b.id);
 
-export const originElsewhereThanBinding = (
-  bound: RepositoryReference | null,
-  choices: RepositoryChoices | undefined,
-) => (bound && choices?.ok && choices.origin && !sameRepository(choices.origin, bound) ? choices.origin : null);
+export const originElsewhereThanBinding = (bound: RepositoryReference | null, choices: RepositoryChoices | undefined) =>
+  bound && choices?.ok && choices.origin && !sameRepository(choices.origin, bound) ? choices.origin : null;
 
 export interface ForgeCapabilities {
   subIssues: boolean;
@@ -212,7 +210,8 @@ export type CheckOutcome =
   | 'stale';
 export type CheckTone = 'passed' | 'failed' | 'pending' | 'neutral';
 export type CheckState =
-  { outcome: CheckOutcome; tone: CheckTone } | { outcome: 'unrecognized'; raw: string; tone: 'neutral' };
+  | { outcome: CheckOutcome; tone: CheckTone }
+  | { outcome: 'unrecognized'; raw: string; tone: 'neutral' };
 export type Check = CheckState & {
   workflow: string | null;
   name: string;
@@ -247,7 +246,8 @@ export interface PullRequestDetail extends Omit<PullRequestSummary, 'checks'> {
   canWrite: boolean;
 }
 export type PullRequestDetailResult =
-  { ok: true; pullRequest: PullRequestDetail } | { ok: false; failure: ForgeFailure };
+  | { ok: true; pullRequest: PullRequestDetail }
+  | { ok: false; failure: ForgeFailure };
 
 export const directActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('closeIssue'), number: itemNumberSchema, reason: z.enum(['completed', 'notPlanned']) }),
