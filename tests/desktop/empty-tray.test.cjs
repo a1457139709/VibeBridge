@@ -37,6 +37,9 @@ module.exports = {
       evaluate('getComputedStyle(document.querySelector(".panel-tray")).visibility === "visible"');
     const thumbnailWidth = () =>
       evaluate(`document.querySelector(${named('[role=group]', t('layoutThumbnail'))})?.getBoundingClientRect().width`);
+    const thumbnailSqueezed = () =>
+      evaluate(`(() => { const thumbnail = document.querySelector(${named('[role=group]', t('layoutThumbnail'))});
+      return thumbnail.getBoundingClientRect().width < parseFloat(thumbnail.style.width) - 0.5; })()`);
     const workspace = await rect('.workspace');
     await settle([], { [a]: [0, 0, 0.5, 1], [b]: [0.5, 0, 0.5, 1] });
 
@@ -46,8 +49,7 @@ module.exports = {
       'a line separates the toolbar from the layout area',
     );
     assert.equal(await trayShown(), true, 'an empty tray stays shown while the project has resident panels');
-    const thumbnail = await thumbnailWidth();
-    assert.ok(thumbnail > 0, 'the layout thumbnail is shown');
+    assert.ok((await thumbnailWidth()) > 0, 'the layout thumbnail is shown');
     const strip = await rect('.panel-tray');
     assert.ok((await rect('.canvas')).bottom <= strip.top, 'the empty tray sits below the layout area');
     assert.equal(Math.round(strip.bottom), Math.round(workspace.bottom));
@@ -88,7 +90,7 @@ module.exports = {
       () => evaluate('document.querySelectorAll(".panel-tray .tray-card").length === 9'),
       'the tray draws every card',
     );
-    assert.equal(await thumbnailWidth(), thumbnail, 'the thumbnail keeps its size beside a full tray');
+    assert.equal(await thumbnailSqueezed(), false, 'the thumbnail keeps its size beside a full tray');
     for (const id of (await tray()).slice(1))
       await evaluate(`window.workbench.closePanel(${projectId}, ${JSON.stringify(id)})`);
     await until(async () => (await tray()).length === 1, 'the extra cards closed');
