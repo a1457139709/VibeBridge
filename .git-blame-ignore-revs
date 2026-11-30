@@ -3,3 +3,6 @@
 
 # Format app, tests and scripts with Prettier (#231)
 dce9b741f16e71c0c1a402dc3588d87b1d6b7b35
+
+# Format app with oxfmt
+dbcb62e52dd2afc7938676f723830b9142a3b7ed
