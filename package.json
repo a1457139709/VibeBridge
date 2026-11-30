@@ -6,7 +6,7 @@
   "engines": { "node": "^22.22.2 || ^24.15.0 || >=26.0.0" },
   "main": "dist/main.cjs",
   "scripts": {
-    "prepare": "husky",
+    "prepare": "husky && node scripts/use-main-checkout-hooks.mjs",
     "format": "oxfmt app tests scripts",
     "check:format": "oxfmt --check app tests scripts",
     "check:source-paths": "node scripts/check-source-paths.mjs",
