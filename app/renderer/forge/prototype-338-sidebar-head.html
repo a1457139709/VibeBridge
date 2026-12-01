@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PROTOTYPE #338 · Forge 侧边栏头部：数据年龄与修改绑定</title>
+<!--
+  PROTOTYPE — throwaway. Issue #338.
+  Question: where does the data age go and what does it look like, and what compact
+  form replaces the long "修改绑定 / Change binding" text button in the Forge sidebar head?
+  Four variants on one page, switch with ?variant=A|B|C|D, the bottom bar, or ← →.
+  Everything is in memory; no backend. Styles copied from app/renderer/style.css and
+  app/renderer/forge/forge-sidebar.css so it sits next to the real UI.
+-->
+<style>
+:root {
+  font: 13px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  color: #303030; background: #f5f5f5;
+  --canvas: #f5f5f5; --surface: #fff; --line: #dedede; --muted: #737373; --hover: #ebebeb;
+  --accent: #303030; --focus: #737373;
+  --forge-open: #1a7f37; --forge-done: #8250df; --forge-skipped: #6e7781; --forge-failed: #cf222e;
+  --forge-pending: #9a6700; --forge-link: #0969da; --forge-row-hover: #0000000a;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color: #d4d4d4; background: #141414; color-scheme: dark;
+  --canvas: #141414; --surface: #1e1e1e; --line: #343434; --muted: #a1a1a1; --hover: #2b2b2b;
+  --accent: #e5e5e5; --focus: #a3a3a3; --navigation: #181818;
+  --forge-open: #3fb950; --forge-done: #a371f7; --forge-skipped: #8b949e; --forge-failed: #f85149;
+  --forge-pending: #d29922; --forge-link: #4493f8; --forge-row-hover: #ffffff08;
+}
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); min-height: 32px; padding: 0 12px; transition: background 140ms, border-color 140ms; }
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: .38; cursor: default; }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+svg { fill: currentColor; display: block; }
+
+/* ---------- fake app frame (not under evaluation) ---------- */
+.app-top { height: 36px; flex-shrink: 0; display: flex; align-items: center; padding: 0 10px; gap: 8px;
+  border-bottom: 1px solid var(--line); background: var(--navigation, var(--canvas)); color: var(--muted); font-size: 12px; }
+.app-top .grow { flex: 1; }
+.app-body { flex: 1; min-height: 0; display: flex; }
+.workspace { flex: 1; min-width: 0; display: grid; place-items: center; color: var(--muted); font-size: 12px;
+  background: repeating-linear-gradient(135deg, transparent 0 12px, color-mix(in srgb, var(--line) 35%, transparent) 12px 13px); }
+
+/* ---------- real sidebar styles ---------- */
+.forge-sidebar { position: relative; min-width: 0; width: var(--w); display: flex; flex-direction: column;
+  min-height: 0; border-left: 1px solid var(--line); background: var(--canvas); font-size: 12px; }
+.forge-sidebar-head { height: 32px; flex-shrink: 0; display: flex; align-items: center; padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--line); background: var(--navigation, var(--canvas)); gap: 0; }
+.forge-sidebar-repository { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forge-head-action { display: grid; place-items: center; width: 26px; height: 24px; min-height: 0; padding: 0; border: 0;
+  background: none; color: var(--muted); position: relative; }
+.forge-head-action:hover:not(:disabled) { color: inherit; }
+.forge-head-text { min-height: 24px; margin-right: 2px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.spinning svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.forge-stale { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 11px;
+  background: color-mix(in srgb, var(--forge-pending) 14%, transparent); color: var(--forge-pending); }
+.forge-stale button, .link-button { border: 0; background: none !important; padding: 0; min-height: 0; font-size: 11px; color: inherit; text-decoration: underline; }
+.forge-tabs { flex-shrink: 0; display: flex; gap: 16px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.forge-tabs button { border: 0; border-radius: 0; background: none !important; padding: 8px 0 7px; min-height: 0;
+  border-bottom: 2px solid transparent; font-size: 12px; color: var(--muted); }
+.forge-tabs button.on { border-bottom-color: #fd8c73; color: inherit; font-weight: 600; }
+.forge-filters { flex-shrink: 0; padding: 8px 12px 0; display: flex; flex-direction: column; gap: 4px; }
+.forge-search { height: 28px; font: inherit; font-size: 12px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: inherit; }
+.forge-filter-row { display: flex; align-items: center; gap: 12px; height: 30px; }
+.forge-state { color: var(--muted); }
+.forge-state.on { color: inherit; font-weight: 600; }
+.forge-state span { font-weight: 400; }
+.forge-spacer { flex: 1; }
+.forge-scroll { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--line); }
+.forge-row { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.forge-row:hover { background: var(--forge-row-hover); }
+.forge-icon { display: inline-flex; flex-shrink: 0; margin-top: 2px; }
+.forge-open { color: var(--forge-open); } .forge-done { color: var(--forge-done); }
+.forge-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.forge-row-title { font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.forge-row-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--muted); }
+
+/* ---------- hover hint (mimics HoverHints) ---------- */
+.hint { position: fixed; z-index: 100; pointer-events: none; padding: 4px 8px; border-radius: 5px; font-size: 11px;
+  background: #303030; color: #fff; white-space: nowrap; box-shadow: 0 4px 12px #0003; }
+:root[data-theme='dark'] .hint { background: #e5e5e5; color: #202020; }
+
+/* ---------- shared popover (real .forge-popover) ---------- */
+.pop-root { position: relative; display: flex; min-width: 0; }
+.forge-popover { position: absolute; z-index: 40; top: calc(100% + 4px); width: 220px; padding: 4px 0; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px #0005; display: flex; flex-direction: column; }
+.forge-popover.right { right: 0; } .forge-popover.left { left: 0; }
+.forge-popover > button { display: flex; align-items: center; gap: 8px; border: 0; border-radius: 0; background: none; text-align: left;
+  font-size: 12px; padding: 5px 12px; min-height: 0; }
+.forge-popover > button:hover { background: var(--hover); }
+.forge-popover > button svg { color: var(--muted); flex-shrink: 0; }
+.forge-popover .sep { height: 1px; background: var(--line); margin: 4px 0; }
+.forge-popover .info { padding: 4px 12px; font-size: 11px; color: var(--muted); }
+
+/* ---------- Variant A: age text + icon button in head ---------- */
+.a-age { font-size: 11px; color: var(--muted); white-space: nowrap; margin: 0 4px 0 8px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.a-age.old { color: var(--forge-pending); }
+
+/* ---------- Variant B: repo-name menu + age pill ---------- */
+.b-repo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 6px; margin-left: -6px;
+  border: 0; background: none; font-weight: 600; text-align: left; }
+.b-repo .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-repo svg { color: var(--muted); flex-shrink: 0; }
+.b-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; height: 22px; padding: 0 8px 0 6px; margin-left: 6px;
+  border-radius: 999px; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0;
+  background: color-mix(in srgb, var(--muted) 8%, transparent); }
+.b-pill.old { color: var(--forge-pending); border-color: color-mix(in srgb, var(--forge-pending) 45%, transparent);
+  background: color-mix(in srgb, var(--forge-pending) 12%, transparent); }
+.b-pill.failed { color: var(--forge-pending); border-color: color-mix(in srgb, var(--forge-pending) 45%, transparent);
+  background: color-mix(in srgb, var(--forge-pending) 12%, transparent); }
+
+/* ---------- Variant C: footer status line + overflow menu ---------- */
+.c-foot { flex-shrink: 0; height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-top: 1px solid var(--line);
+  font-size: 11px; color: var(--muted); background: var(--navigation, var(--canvas)); white-space: nowrap; overflow: hidden; }
+.c-foot .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--forge-open); flex-shrink: 0; }
+.c-foot.old .dot, .c-foot.failed .dot { background: var(--forge-pending); }
+.c-foot.failed, .c-foot.old { color: var(--forge-pending); background: color-mix(in srgb, var(--forge-pending) 10%, var(--canvas)); }
+.c-foot .ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.c-foot .grow { flex: 1; }
+
+/* ---------- Variant D: quiet when fresh ---------- */
+.d-dot { position: absolute; top: 3px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--forge-pending);
+  box-shadow: 0 0 0 2px var(--navigation, var(--canvas)); }
+.d-strip { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 11px;
+  border-bottom: 1px solid var(--line); color: var(--forge-pending); background: color-mix(in srgb, var(--forge-pending) 14%, transparent); }
+.d-strip svg { flex-shrink: 0; }
+.d-strip .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- prototype chrome (NOT part of the design) ---------- */
+.proto-panel { position: fixed; left: 12px; bottom: 64px; z-index: 200; width: 250px; padding: 10px 12px; border-radius: 10px;
+  font: 12px/1.4 ui-monospace, Menlo, monospace; background: #1b1b1fef; color: #e8e8e8; box-shadow: 0 10px 30px #0006; }
+.proto-panel h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .06em; color: #ffcc4d; }
+.proto-panel label { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 5px 0; }
+.proto-panel select, .proto-panel input { font: inherit; background: #2c2c32; color: #eee; border: 1px solid #444; border-radius: 4px; }
+.proto-panel select { padding: 1px 2px; }
+.proto-panel .seg { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
+.proto-panel .seg button { min-height: 0; padding: 1px 6px; font: inherit; border-radius: 4px; background: #2c2c32; border: 1px solid #444; color: #ccc; }
+.proto-panel .seg button.on { background: #ffcc4d; color: #111; border-color: #ffcc4d; }
+.proto-panel pre { margin: 8px 0 0; padding: 6px; border-radius: 6px; background: #0006; font-size: 10.5px; white-space: pre-wrap; color: #b9f6ca; }
+.proto-panel .note { margin-top: 6px; color: #aaa; font-size: 10.5px; }
+.proto-panel.min > :not(h4) { display: none; }
+.proto-panel h4 { cursor: pointer; }
+.switcher { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 4px;
+  padding: 4px; border-radius: 999px; background: #ffcc4d; color: #111; box-shadow: 0 8px 24px #0005; font: 600 12px ui-monospace, Menlo, monospace; }
+.switcher button { min-height: 0; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: #0000; color: #111; font-size: 15px; }
+.switcher button:hover { background: #0001 !important; }
+.switcher .label { padding: 0 10px; white-space: nowrap; }
+.toast { position: fixed; top: 48px; left: 50%; transform: translateX(-50%); z-index: 220; padding: 6px 12px; border-radius: 6px;
+  font: 12px ui-monospace, Menlo, monospace; background: #ffcc4d; color: #111; box-shadow: 0 4px 16px #0004; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app-top"><span>VibeBridge</span><span class="grow"></span><span>PROTOTYPE · #338</span></div>
+<div class="app-body">
+  <div class="workspace">（面板区域，不在评估范围）</div>
+  <aside class="forge-sidebar" id="sidebar"></aside>
+</div>
+<div class="proto-panel" id="panel"></div>
+<div class="switcher" id="switcher"></div>
+<div class="hint" id="hint" hidden></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ICONS = {"SyncIcon":"<path d=\"M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z\"></path>","LinkIcon":"<path d=\"m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z\"></path>","GearIcon":"<path d=\"M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.038.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0Zm-.571 1.525c-.036.003-.108.036-.137.146l-.289 1.105c-.147.561-.549.967-.998 1.189-.173.086-.34.183-.5.29-.417.278-.97.423-1.529.27l-1.103-.303c-.109-.03-.175.016-.195.045-.22.312-.412.644-.573.99-.014.031-.021.11.059.19l.815.806c.411.406.562.957.53 1.456a4.709 4.709 0 0 0 0 .582c.032.499-.119 1.05-.53 1.456l-.815.806c-.081.08-.073.159-.059.19.162.346.353.677.573.989.02.03.085.076.195.046l1.102-.303c.56-.153 1.113-.008 1.53.27.161.107.328.204.501.29.447.222.85.629.997 1.189l.289 1.105c.029.109.101.143.137.146a6.6 6.6 0 0 0 1.142 0c.036-.003.108-.036.137-.146l.289-1.105c.147-.561.549-.967.998-1.189.173-.086.34-.183.5-.29.417-.278.97-.423 1.529-.27l1.103.303c.109.029.175-.016.195-.045.22-.313.411-.644.573-.99.014-.031.021-.11-.059-.19l-.815-.806c-.411-.406-.562-.957-.53-1.456a4.709 4.709 0 0 0 0-.582c-.032-.499.119-1.05.53-1.456l.815-.806c.081-.08.073-.159.059-.19a6.464 6.464 0 0 0-.573-.989c-.02-.03-.085-.076-.195-.046l-1.102.303c-.56.153-1.113.008-1.53-.27a4.44 4.44 0 0 0-.501-.29c-.447-.222-.85-.629-.997-1.189l-.289-1.105c-.029-.11-.101-.143-.137-.146a6.6 6.6 0 0 0-1.142 0ZM11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9.5 8a1.5 1.5 0 1 0-3.001.001A1.5 1.5 0 0 0 9.5 8Z\"></path>","KebabHorizontalIcon":"<path d=\"M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z\"></path>","TriangleDownIcon":"<path d=\"m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z\"></path>","IssueOpenedIcon":"<path d=\"M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z\"></path><path d=\"M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z\"></path>","IssueClosedIcon":"<path d=\"M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5Z\"></path><path d=\"M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z\"></path>","RepoIcon":"<path d=\"M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z\"></path>","ClockIcon":"<path d=\"M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z\"></path>","AlertIcon":"<path d=\"M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z\"></path>","ChevronDownIcon":"<path d=\"M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z\"></path>","SidebarCollapseIcon":"<path d=\"M6.823 7.823a.25.25 0 0 1 0 .354l-2.396 2.396A.25.25 0 0 1 4 10.396V5.604a.25.25 0 0 1 .427-.177Z\"></path><path d=\"M1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25V1.75C0 .784.784 0 1.75 0ZM1.5 1.75v12.5c0 .138.112.25.25.25H9.5v-13H1.75a.25.25 0 0 0-.25.25ZM11 14.5h3.25a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25H11Z\"></path>","GitPullRequestIcon":"<path d=\"M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z\"></path>","CheckIcon":"<path d=\"M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z\"></path>","PencilIcon":"<path d=\"M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z\"></path>","ArrowSwitchIcon":"<path d=\"M5.22 14.78a.75.75 0 0 0 1.06-1.06L4.56 12h8.69a.75.75 0 0 0 0-1.5H4.56l1.72-1.72a.75.75 0 0 0-1.06-1.06l-3 3a.75.75 0 0 0 0 1.06l3 3Zm5.56-6.5a.75.75 0 1 1-1.06-1.06l1.72-1.72H2.75a.75.75 0 0 1 0-1.5h8.69L9.72 2.28a.75.75 0 0 1 1.06-1.06l3 3a.75.75 0 0 1 0 1.06l-3 3Z\"></path>","UnlinkIcon":"<path d=\"M12.914 5.914a2 2 0 0 0-2.828-2.828l-.837.837a.75.75 0 1 1-1.06-1.061l.836-.837a3.5 3.5 0 1 1 4.95 4.95l-.195.194a.75.75 0 0 1-1.06-1.06l.194-.195Zm-1.87 3.482a.759.759 0 0 1-.07.079c-.63.63-1.468 1.108-2.343 1.263-.89.159-1.86-.017-2.606-.763a.75.75 0 1 1 1.06-1.06c.329.327.767.438 1.284.347.493-.088 1.018-.36 1.445-.752l-1.247-.897a.709.709 0 0 1-.01-.008l-.295-.212c-.94-.597-1.984-.499-2.676.193l-2.5 2.5a2 2 0 1 0 2.828 2.828l.837-.836a.75.75 0 0 1 1.06 1.06l-.836.837a3.5 3.5 0 0 1-4.95-4.95l2.5-2.5a3.472 3.472 0 0 1 1.354-.848L2.312 3.109a.75.75 0 0 1 .876-1.218l5.93 4.27c.115.074.226.155.335.24l6.235 4.49a.75.75 0 0 1-.876 1.218l-3.768-2.713Z\"></path>","LinkExternalIcon":"<path d=\"M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.784 2.784 2 3.75 2Zm6.854-1h4.146a.25.25 0 0 1 .25.25v4.146a.25.25 0 0 1-.427.177L13.03 4.03 9.28 7.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.75-3.75-1.543-1.543A.25.25 0 0 1 10.604 1Z\"></path>","CopyIcon":"<path d=\"M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z\"></path><path d=\"M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z\"></path>","SkipIcon":"<path d=\"M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z\"></path>"};
+const icon = (name, size = 16) =>
+  `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true">${ICONS[name]}</svg>`;
+
+const VARIANTS = {
+  A: '头部文字年龄 + 图标按钮',
+  B: '仓库名菜单 + 年龄胶囊刷新',
+  C: '底部状态栏 + ⋯ 菜单',
+  D: '新鲜时安静，过时才出声',
+};
+const KEYS = Object.keys(VARIANTS);
+
+// Prototype assumption: data older than this while the window is in front counts as "may be stale".
+// Background updates run every 5 min, so anything past 10 min means at least one missed update.
+const STALE_AFTER_MIN = 10;
+
+const STRINGS = {
+  zh: {
+    repo: 'a1457139709/VibeBridge', refresh: '刷新', refreshing: '正在更新…', changeBinding: '修改绑定',
+    changeBindingMenu: '修改绑定…', openOnForge: '在 GitHub 打开 ↗', copyPath: '复制仓库路径', more: '更多',
+    justNow: '刚刚', minutesAgo: '{n} 分钟前', hoursAgo: '{n} 小时前',
+    updatedAgo: '{age}更新', updatedAgoSep: '{age}更新', fetchedAt: '数据取回于 {age}（{clock}）',
+    autoEvery: '每 5 分钟自动更新', stale: '数据可能已过时', retry: '重试',
+    failedAge: '更新失败，显示的是{age}的数据', oldAge: '{age}的数据，可能已过时', updateFailed: '更新失败',
+    failDetail: 'gh: HTTP 502 Bad Gateway (api.github.com)',
+    issues: 'Issues', prs: 'Pull requests', search: '搜索标题，或输入 #编号', open: 'Open', closed: 'Closed', labels: 'Labels',
+    workspace: '（面板区域，不在评估范围）', bindingView: '→ 进入「修改绑定」视图（原型桩）', opened: '→ 在浏览器打开（原型桩）', copied: '→ 已复制（原型桩）',
+  },
+  en: {
+    repo: 'a1457139709/VibeBridge', refresh: 'Refresh', refreshing: 'Updating…', changeBinding: 'Change binding',
+    changeBindingMenu: 'Change binding…', openOnForge: 'Open on GitHub ↗', copyPath: 'Copy repository path', more: 'More',
+    justNow: 'just now', minutesAgo: '{n}m ago', hoursAgo: '{n}h ago',
+    updatedAgo: 'Updated {age}', updatedAgoSep: 'Updated {age}', fetchedAt: 'Data fetched {age} ({clock})',
+    autoEvery: 'updates every 5 min', stale: 'Data may be stale', retry: 'Retry',
+    failedAge: 'Update failed; showing data from {age}', oldAge: 'Data from {age} may be stale', updateFailed: 'Update failed',
+    failDetail: 'gh: HTTP 502 Bad Gateway (api.github.com)',
+    issues: 'Issues', prs: 'Pull requests', search: 'Search titles, or type #number', open: 'Open', closed: 'Closed', labels: 'Labels',
+    workspace: '(panels area, not under evaluation)', bindingView: '→ Opens the Change binding view (stub)', opened: '→ Opens in browser (stub)', copied: '→ Copied (stub)',
+  },
+};
+
+const BINDING_ICONS = ['LinkIcon', 'ArrowSwitchIcon', 'GearIcon', 'PencilIcon', 'RepoIcon'];
+
+const params = new URLSearchParams(location.search);
+const state = {
+  variant: KEYS.includes(params.get('variant')) ? params.get('variant') : 'A',
+  lang: 'zh',
+  theme: 'light',
+  width: 360,
+  ageMin: 3,
+  status: 'idle', // idle | loading | failed
+  bindingIcon: 'LinkIcon',
+  menu: null,
+};
+
+const T = (key, vars = {}) => STRINGS[state.lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+function ageText(min = state.ageMin) {
+  if (min < 1) return T('justNow');
+  if (min < 60) return T('minutesAgo', { n: min });
+  return T('hoursAgo', { n: Math.floor(min / 60) });
+}
+function clock(min = state.ageMin) {
+  const d = new Date(Date.now() - min * 60000);
+  return d.toTimeString().slice(0, 5);
+}
+// zh glues "3 分钟前" + "更新" without a space; "刚刚更新" reads fine too.
+const isOld = () => state.ageMin >= STALE_AFTER_MIN;
+const loading = () => state.status === 'loading';
+const failed = () => state.status === 'failed';
+
+/* ---------- shared pieces ---------- */
+const refreshButton = (extraHint = '', withDot = false) => `
+  <button class="forge-head-action ${loading() ? 'spinning' : ''}" data-act="refresh" aria-label="${T('refresh')}"
+    data-hint="${T('refresh')}${extraHint}" ${loading() ? 'disabled style="opacity:1"' : ''}>
+    ${icon('SyncIcon', 14)}${withDot ? '<span class="d-dot"></span>' : ''}
+  </button>`;
+const staleBanner = () => failed()
+  ? `<div class="forge-stale" data-hint="${T('failDetail')}"><span>${T('stale')}</span><button data-act="refresh" ${loading() ? 'disabled' : ''}>${T('retry')}</button></div>`
+  : '';
+
+function body() {
+  const rows = [
+    { n: 412, title: state.lang === 'zh' ? 'Forge 侧边栏头部显示数据年龄' : 'Show data age in the Forge sidebar head', done: false, meta: 'redAndWhite · 2h' },
+    { n: 338, title: state.lang === 'zh' ? 'Forge 侧边栏缓存让已关闭的 issue 和 pull request 看起来仍是 open' : 'Forge sidebar cache makes closed issues and pull requests look open', done: false, meta: 'a1457139709 · 6d' },
+    { n: 401, title: state.lang === 'zh' ? '列表查询里 subIssues 的嵌套连接成本过高' : 'Nested connections under subIssues make list queries expensive', done: true, meta: 'a1457139709 · 1d' },
+    { n: 396, title: state.lang === 'zh' ? '派发菜单在窄宽度下被截断' : 'Dispatch menu is clipped at narrow widths', done: false, meta: 'redAndWhite · 3d' },
+    { n: 377, title: state.lang === 'zh' ? '终端面板切换时丢失滚动位置' : 'Terminal panel loses scroll position when switching', done: false, meta: 'a1457139709 · 9d' },
+  ];
+  return `
+    <nav class="forge-tabs"><button class="on">${T('issues')}</button><button>${T('prs')}</button></nav>
+    <div class="forge-filters">
+      <input class="forge-search" placeholder="${T('search')}" />
+      <div class="forge-filter-row">
+        <span class="forge-state on">${T('open')} <span>24</span></span>
+        <span class="forge-state">${T('closed')} <span>311</span></span>
+        <span class="forge-spacer"></span>
+        <span class="forge-state">${T('labels')} ▾</span>
+      </div>
+    </div>
+    <div class="forge-scroll">
+      ${rows.map(r => `
+        <div class="forge-row">
+          <span class="forge-icon ${r.done ? 'forge-done' : 'forge-open'}">${icon(r.done ? 'IssueClosedIcon' : 'IssueOpenedIcon')}</span>
+          <div class="forge-row-main">
+            <span class="forge-row-title">${r.title}</span>
+            <span class="forge-row-meta"><span>#${r.n}</span><span>${r.meta}</span></span>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function menu(id, side, items) {
+  if (state.menu !== id) return '';
+  return `<div class="forge-popover ${side}" role="menu">${items.join('')}</div>`;
+}
+const menuItem = (act, iconName, label) =>
+  `<button role="menuitem" data-act="${act}">${iconName ? icon(iconName, 14) : '<span style="width:14px"></span>'}<span>${label}</span></button>`;
+
+/* ---------- Variant A ---------- */
+function VariantA() {
+  const age = loading() ? T('refreshing') : ageText();
+  const warn = failed() || isOld();
+  return `
+    <header class="forge-sidebar-head">
+      <span class="forge-sidebar-repository" role="heading">${T('repo')}</span>
+      <span class="a-age ${warn ? 'old' : ''}" data-hint="${T('fetchedAt', { age: ageText(), clock: clock() })}">${age}</span>
+      <button class="forge-head-action" data-act="binding" aria-label="${T('changeBinding')}" data-hint="${T('changeBinding')}">${icon(state.bindingIcon, 14)}</button>
+      ${refreshButton()}
+    </header>
+    ${staleBanner()}
+    ${body()}`;
+}
+
+/* ---------- Variant B ---------- */
+function VariantB() {
+  const cls = failed() ? 'failed' : isOld() ? 'old' : '';
+  const label = loading() ? T('refreshing') : failed() ? `${T('updateFailed')} · ${ageText()}` : ageText();
+  const hint = failed() ? `${T('failDetail')} — ${T('retry')}` : `${T('refresh')} · ${T('fetchedAt', { age: ageText(), clock: clock() })}`;
+  return `
+    <header class="forge-sidebar-head">
+      <div class="pop-root" style="flex:1">
+        <button class="b-repo" data-act="menu:repo" aria-haspopup="menu" aria-expanded="${state.menu === 'repo'}">
+          ${icon('RepoIcon', 14)}<span class="name">${T('repo')}</span>${icon('TriangleDownIcon', 14)}
+        </button>
+        ${menu('repo', 'left', [
+          menuItem('binding', state.bindingIcon, T('changeBindingMenu')),
+          menuItem('external', 'LinkExternalIcon', T('openOnForge')),
+          menuItem('copy', 'CopyIcon', T('copyPath')),
+        ])}
+      </div>
+      <button class="b-pill ${cls} ${loading() ? 'spinning' : ''}" data-act="refresh" data-hint="${hint}" ${loading() ? 'disabled style="opacity:1"' : ''}>
+        ${icon(failed() ? 'AlertIcon' : 'SyncIcon', 12)}<span>${label}</span>
+      </button>
+    </header>
+    ${body()}`;
+}
+
+/* ---------- Variant C ---------- */
+function VariantC() {
+  const cls = failed() ? 'failed' : isOld() ? 'old' : '';
+  let text;
+  if (loading()) text = `<span class="ell">${T('refreshing')}</span>`;
+  else if (failed()) text = `<span class="ell" data-hint="${T('failDetail')}">${T('failedAge', { age: ageText() })}</span><span class="grow"></span><button class="link-button" data-act="refresh">${T('retry')}</button>`;
+  else if (isOld()) text = `<span class="ell">${T('oldAge', { age: ageText() })}</span>`;
+  else text = `<span class="ell" data-hint="${T('fetchedAt', { age: ageText(), clock: clock() })}">${T('updatedAgo', { age: ageText() })} · ${T('autoEvery')}</span>`;
+  return `
+    <header class="forge-sidebar-head">
+      <span class="forge-sidebar-repository" role="heading">${T('repo')}</span>
+      ${refreshButton()}
+      <div class="pop-root">
+        <button class="forge-head-action" data-act="menu:more" aria-label="${T('more')}" data-hint="${T('more')}" aria-haspopup="menu">${icon('KebabHorizontalIcon', 14)}</button>
+        ${menu('more', 'right', [
+          menuItem('binding', state.bindingIcon, T('changeBindingMenu')),
+          menuItem('external', 'LinkExternalIcon', T('openOnForge')),
+          menuItem('copy', 'CopyIcon', T('copyPath')),
+        ])}
+      </div>
+    </header>
+    ${body()}
+    <footer class="c-foot ${cls}"><span class="dot"></span>${text}</footer>`;
+}
+
+/* ---------- Variant D ---------- */
+function VariantD() {
+  const loud = failed() || isOld();
+  const strip = loading() && loud
+    ? `<div class="d-strip">${icon('ClockIcon', 12)}<span class="grow">${T('refreshing')}</span></div>`
+    : failed()
+      ? `<div class="d-strip" data-hint="${T('failDetail')}">${icon('AlertIcon', 12)}<span class="grow">${T('failedAge', { age: ageText() })}</span><button class="link-button" data-act="refresh">${T('retry')}</button></div>`
+      : isOld()
+        ? `<div class="d-strip">${icon('ClockIcon', 12)}<span class="grow">${T('oldAge', { age: ageText() })}</span><button class="link-button" data-act="refresh">${T('refresh')}</button></div>`
+        : '';
+  return `
+    <header class="forge-sidebar-head">
+      <span class="forge-sidebar-repository" role="heading">${T('repo')}</span>
+      <button class="forge-head-action" data-act="binding" aria-label="${T('changeBinding')}" data-hint="${T('changeBinding')}">${icon(state.bindingIcon, 14)}</button>
+      ${refreshButton(` · ${T('updatedAgo', { age: ageText() })}`, loud && !loading())}
+    </header>
+    ${strip}
+    ${body()}`;
+}
+
+const RENDER = { A: VariantA, B: VariantB, C: VariantC, D: VariantD };
+
+/* ---------- prototype chrome ---------- */
+const seg = (key, options, fmt = v => v) =>
+  `<span class="seg">${options.map(o => `<button data-set="${key}" data-val="${o}" class="${String(state[key]) === String(o) ? 'on' : ''}">${fmt(o)}</button>`).join('')}</span>`;
+
+function renderPanel() {
+  const p = document.getElementById('panel');
+  const min = p.classList.contains('min');
+  p.innerHTML = `
+    <h4 data-act="toggle-panel">PROTOTYPE 控制台 ${min ? '▸' : '▾'}</h4>
+    <label>语言 ${seg('lang', ['zh', 'en'])}</label>
+    <label>主题 ${seg('theme', ['light', 'dark'])}</label>
+    <label>宽度 <input type="range" min="240" max="600" step="10" value="${state.width}" data-set="width" style="width:110px"> <span>${state.width}</span></label>
+    <label>数据年龄 ${seg('ageMin', [0, 3, 12, 45, 130], v => (v < 60 ? v + 'm' : Math.floor(v / 60) + 'h'))}</label>
+    <label>状态 ${seg('status', ['idle', 'loading', 'failed'])}</label>
+    <label>绑定图标 <select data-set="bindingIcon">${BINDING_ICONS.map(n => `<option ${n === state.bindingIcon ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <pre>${JSON.stringify({ variant: state.variant, lang: state.lang, theme: state.theme, width: state.width, ageMin: state.ageMin, status: state.status, staleAfterMin: STALE_AFTER_MIN, bindingIcon: state.bindingIcon, menu: state.menu }, null, 1)}</pre>
+    <div class="note">点刷新 → 1.2s 后年龄归零。≥${STALE_AFTER_MIN}m 视为可能过时（原型假设）。</div>`;
+}
+
+function renderSwitcher() {
+  document.getElementById('switcher').innerHTML = `
+    <button data-act="prev" aria-label="previous variant">←</button>
+    <span class="label">${state.variant} (${VARIANTS[state.variant]})</span>
+    <button data-act="next" aria-label="next variant">→</button>`;
+}
+
+function render() {
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  const sb = document.getElementById('sidebar');
+  sb.style.setProperty('--w', state.width + 'px');
+  sb.innerHTML = RENDER[state.variant]();
+  document.querySelector('.workspace').textContent = T('workspace');
+  renderPanel();
+  renderSwitcher();
+}
+
+function setVariant(v) {
+  state.variant = v;
+  state.menu = null;
+  const url = new URL(location.href);
+  url.searchParams.set('variant', v);
+  history.replaceState(null, '', url);
+  render();
+}
+const cycle = d => setVariant(KEYS[(KEYS.indexOf(state.variant) + d + KEYS.length) % KEYS.length]);
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+let refreshTimer;
+function refresh() {
+  if (loading()) return;
+  state.status = 'loading';
+  state.menu = null;
+  render();
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    state.status = 'idle';
+    state.ageMin = 0;
+    render();
+  }, 1200);
+}
+
+document.addEventListener('click', e => {
+  const set = e.target.closest('[data-set][data-val]');
+  if (set) {
+    const k = set.dataset.set, v = set.dataset.val;
+    state[k] = typeof state[k] === 'number' ? Number(v) : v;
+    if (k === 'status' && v !== 'loading') clearTimeout(refreshTimer);
+    render();
+    return;
+  }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) { if (state.menu) { state.menu = null; render(); } return; }
+  if (act === 'prev') return cycle(-1);
+  if (act === 'next') return cycle(1);
+  if (act === 'toggle-panel') { document.getElementById('panel').classList.toggle('min'); return renderPanel(); }
+  if (act === 'refresh') return refresh();
+  if (act.startsWith('menu:')) { const m = act.slice(5); state.menu = state.menu === m ? null : m; return render(); }
+  state.menu = null;
+  render();
+  if (act === 'binding') toast(T('bindingView'));
+  if (act === 'external') toast(T('opened'));
+  if (act === 'copy') toast(T('copied'));
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset?.set;
+  if (!k) return;
+  state[k] = k === 'width' ? Number(e.target.value) : e.target.value;
+  render();
+  if (k === 'width') document.querySelector('[data-set="width"]').focus();
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (e.key === 'ArrowLeft') cycle(-1);
+  if (e.key === 'ArrowRight') cycle(1);
+  if (e.key === 'Escape' && state.menu) { state.menu = null; render(); }
+});
+
+// hover hints
+const hint = document.getElementById('hint');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-hint]');
+  if (!el) { hint.hidden = true; return; }
+  hint.textContent = el.dataset.hint;
+  hint.hidden = false;
+  const r = el.getBoundingClientRect(), h = hint.getBoundingClientRect();
+  hint.style.top = r.bottom + 6 + 'px';
+  hint.style.left = Math.max(8, Math.min(innerWidth - h.width - 8, r.left + r.width / 2 - h.width / 2)) + 'px';
+});
+
+render();
+</script>
+</body>
+</html>
