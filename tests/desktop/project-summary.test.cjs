@@ -26,7 +26,7 @@ module.exports = {
     const counted = await f.snapshot();
     assert.deepEqual(
       summaryStates.map(state => showing(counted, f.projectId, state).length),
-      [0, 1, 2, 0],
+      [0, 0, 1, 2, 0],
     );
     assert.deepEqual(
       await evaluate(
@@ -124,8 +124,10 @@ module.exports = {
       'summary counts 3 done after returning',
     );
 
+    let busyRun;
     for (let i = 0; i < 7; i++) {
       const result = await evaluate(`window.workbench.addPanel(${JSON.stringify(f.projectId)}, 'codex')`);
+      busyRun ??= result.launch.run;
       await f.send(result.launch.run, {
         payload: { hook_event_name: 'Stop' },
         output: `\x1b]2;Long session ${i} ${'title '.repeat(40)} | project\x07`,
@@ -194,6 +196,11 @@ module.exports = {
         }
       }
     }
+    await f.send(busyRun, { payload: { hook_event_name: 'UserPromptSubmit', turn_id: 'busy-turn' } });
+    await until(
+      async () => showing(await f.snapshot(), f.projectId, 'busy').length === 1,
+      'summary project has a busy panel',
+    );
     for (const language of ['en', 'zh-CN']) {
       await evaluate(`window.workbench.saveSettings({ language: ${JSON.stringify(language)} })`);
       await until(
@@ -202,6 +209,8 @@ module.exports = {
       );
       for (const [width, collapsed] of [
         [1280, false],
+        [800, false],
+        [580, true],
         [480, true],
       ]) {
         window.setContentSize(width, 480);
@@ -229,7 +238,11 @@ module.exports = {
           await until(
             async () => {
               toolbar = await measure();
-              return toolbar.centred && toolbar.entries.every(entry => entry.named === !collapsed);
+              return (
+                toolbar.centred &&
+                toolbar.entries.some(entry => entry.label === entryLabel('busy', 1, language)) &&
+                toolbar.entries.every(entry => entry.named === !collapsed)
+              );
             },
             `toolbar laid out at ${width}px with entries ${collapsed ? 'collapsed' : 'named'}`,
             { context: () => `toolbar: ${JSON.stringify(toolbar)}` },
@@ -240,7 +253,7 @@ module.exports = {
             [localize(language).t('addPanel')],
             'no project name, directory or panel count',
           );
-          assert.equal(toolbar.entries.length, 4);
+          assert.equal(toolbar.entries.length, 5);
           for (const entry of toolbar.entries) {
             assert.ok(entry.inside, `${entry.label} at ${width}px`);
             assert.equal(entry.hint, entry.label);
@@ -264,7 +277,7 @@ module.exports = {
     );
     await writeFile(`${directory}/summary-expected.json`, JSON.stringify(await f.snapshot()));
     console.log(
-      'Summary lists preserve real input recipients, source viewing mode, records and runs; projection, keyboard, constrained geometry and the four-entry narrow collapse passed.',
+      'Summary lists preserve real input recipients, source viewing mode, records and runs; projection, keyboard, constrained geometry and the five-entry narrow collapse passed.',
     );
   },
   async reopen({ evaluate, until, directory }) {

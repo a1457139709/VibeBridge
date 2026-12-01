@@ -9,7 +9,7 @@ import { useDismissal } from '../common/popover';
 import { focusAfterUpdate } from '../common/focus';
 import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 
-const summaryStates = ['ready', 'needs-input', 'done', 'error'] as const satisfies readonly ProcessingState[];
+const summaryStates = ['ready', 'busy', 'needs-input', 'done', 'error'] as const satisfies readonly ProcessingState[];
 type SummaryState = (typeof summaryStates)[number];
 
 export interface ProjectSummaryActions {

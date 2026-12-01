@@ -96,8 +96,8 @@
     gap: 0;
   }
   .summary-entry {
-    gap: 4px;
-    padding: 0 6px;
+    gap: 2px;
+    padding: 0 4px;
   }
   .summary-name {
     display: none;

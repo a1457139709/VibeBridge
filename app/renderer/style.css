@@ -517,6 +517,11 @@ hr {
   font-size: 19px;
   padding: 0 6px;
 }
+@container workspace-toolbar (max-width: 560px) {
+  .workspace-toolbar > button {
+    padding: 0 4px;
+  }
+}
 .canvas {
   flex: 1;
   position: relative;
