@@ -93,6 +93,7 @@ test('the workspace toolbar holds the project summary of resident and tray panel
       .map(button => button.getAttribute('aria-label')),
     [
       summaryEntryName(0, 'ready'),
+      summaryEntryName(0, 'busy'),
       summaryEntryName(1, 'needs-input'),
       summaryEntryName(2, 'done'),
       summaryEntryName(0, 'error'),

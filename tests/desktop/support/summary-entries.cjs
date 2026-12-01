@@ -1,7 +1,7 @@
 const { localize } = require('./localization.cjs');
 const { showing } = require('./panel-views.cjs');
 
-const summaryStates = ['ready', 'needs-input', 'done', 'error'];
+const summaryStates = ['ready', 'busy', 'needs-input', 'done', 'error'];
 const summaryEntry = state => `document.querySelector('.summary-entry:has(> .processing-${state})')`;
 const entryLabel = (state, count, language = 'en') => {
   const { t } = localize(language);
