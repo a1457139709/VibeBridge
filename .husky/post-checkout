@@ -1,0 +1,13 @@
+[ "$1" = "0000000000000000000000000000000000000000" ] || exit 0
+[ -e node_modules ] && exit 0
+
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+[ "$main" = "$(pwd -P)" ] && exit 0
+[ -d "$main/node_modules" ] || exit 0
+
+if git diff --quiet "$(git -C "$main" rev-parse HEAD)" HEAD -- package-lock.json; then
+  ln -s "$main/node_modules" node_modules
+  echo "post-checkout: linked node_modules to $main/node_modules"
+else
+  echo "post-checkout: package-lock.json differs from $main, so node_modules was not linked; run npm ci here" >&2
+fi
