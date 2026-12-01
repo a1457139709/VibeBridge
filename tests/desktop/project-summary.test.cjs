@@ -124,10 +124,10 @@ module.exports = {
       'summary counts 3 done after returning',
     );
 
-    const longRuns = [];
+    let busyRun;
     for (let i = 0; i < 7; i++) {
       const result = await evaluate(`window.workbench.addPanel(${JSON.stringify(f.projectId)}, 'codex')`);
-      longRuns.push(result.launch.run);
+      busyRun ??= result.launch.run;
       await f.send(result.launch.run, {
         payload: { hook_event_name: 'Stop' },
         output: `\x1b]2;Long session ${i} ${'title '.repeat(40)} | project\x07`,
@@ -196,7 +196,7 @@ module.exports = {
         }
       }
     }
-    await f.send(longRuns[0], { payload: { hook_event_name: 'UserPromptSubmit', turn_id: 'width' } });
+    await f.send(busyRun, { payload: { hook_event_name: 'UserPromptSubmit', turn_id: 'busy-turn' } });
     await until(
       async () => showing(await f.snapshot(), f.projectId, 'busy').length === 1,
       'summary project has a busy panel',
@@ -238,7 +238,11 @@ module.exports = {
           await until(
             async () => {
               toolbar = await measure();
-              return toolbar.centred && toolbar.entries.every(entry => entry.named === !collapsed);
+              return (
+                toolbar.centred &&
+                toolbar.entries.some(entry => entry.label === entryLabel('busy', 1, language)) &&
+                toolbar.entries.every(entry => entry.named === !collapsed)
+              );
             },
             `toolbar laid out at ${width}px with entries ${collapsed ? 'collapsed' : 'named'}`,
             { context: () => `toolbar: ${JSON.stringify(toolbar)}` },

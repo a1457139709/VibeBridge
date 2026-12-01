@@ -32,6 +32,12 @@ const panel = (id: string, status: ProcessingState): PanelView => ({
   status,
 });
 
+const panelIds = ['first', 'second', 'third', 'fresh', 'working', 'background'];
+const busyMembers = () =>
+  within(screen.getByRole('dialog', { name: t('busy') }))
+    .queryAllByRole('listitem')
+    .map(item => panelIds.find(id => within(item).queryByRole('button', { name: titled(id) })));
+
 function fixture() {
   const snapshot: Snapshot = {
     navigation: { visible: true, width: 212 },
@@ -157,15 +163,16 @@ test("summary counts the current project's panels by state in fixed order and al
   );
   assert.deepEqual(located.at(-1), 'fresh');
   await user.click(within(bar).getByRole('button', { name: summaryEntryName(2, 'busy') }));
-  const busy = screen.getByRole('dialog', { name: t('busy') });
-  assert.deepEqual(
-    within(busy)
-      .getAllByRole('listitem')
-      .map(member => member.dataset.runId),
-    ['working', 'background'],
+  assert.deepEqual(busyMembers(), ['working', 'background']);
+  await user.click(
+    within(screen.getByRole('dialog', { name: t('busy') })).getByRole('button', { name: titled('background') }),
   );
-  await user.click(within(busy).getByRole('button', { name: titled('background') }));
   assert.deepEqual(located.at(-1), 'background');
+  await user.click(within(bar).getByRole('button', { name: summaryEntryName(2, 'busy') }));
+  await user.click(
+    within(screen.getByRole('dialog', { name: t('busy') })).getByRole('button', { name: titled('working') }),
+  );
+  assert.deepEqual(located.at(-1), 'working');
 });
 
 test('keyboard users can choose members, switch lists and return to the triggering entry on Escape or close', async () => {
@@ -233,21 +240,20 @@ test('an open busy list follows panels starting and finishing and stays open onc
   const { user, member, update } = fixture();
   await user.click(await screen.findByRole('button', { name: summaryEntryName(2, 'busy') }));
   const list = screen.getByRole('dialog', { name: t('busy') });
-  const shown = () =>
-    within(list)
-      .queryAllByRole('listitem')
-      .map(member => member.dataset.runId);
+  assert.equal(document.activeElement, within(list).getByRole('button', { name: titled('working') }));
   member('working').status = 'done';
   member('fresh').status = 'busy';
   await update();
-  assert.ok(screen.getByRole('button', { name: summaryEntryName(2, 'busy') }));
-  assert.deepEqual(shown(), ['fresh', 'background']);
+  screen.getByRole('button', { name: summaryEntryName(2, 'busy') });
+  assert.deepEqual(busyMembers(), ['fresh', 'background']);
+  assert.equal(document.activeElement, within(list).getByRole('button', { name: titled('fresh') }));
   member('fresh').status = 'needs-input';
   member('background').status = 'done';
   await update();
   assert.equal(screen.getByRole<HTMLButtonElement>('button', { name: summaryEntryName(0, 'busy') }).disabled, true);
   assert.equal(screen.getByRole('dialog', { name: t('busy') }), list);
-  assert.deepEqual(shown(), []);
+  assert.deepEqual(busyMembers(), []);
+  assert.equal(document.activeElement, screen.getByRole('button', { name: t('closePanelList') }));
 });
 
 test('clicking blank space in the summary dismisses the list', async () => {
