@@ -4,6 +4,7 @@ import type { ForgeSidebarPresence } from '../app/shared/forge/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { lastOf } from './support/expected';
 import {
+  answersTakenIn,
   byNumber,
   detail,
   detailTitle,
@@ -134,6 +135,58 @@ test('a direct action or dispatch reported on an item reads its row by number an
   await dispatched;
   assert.equal(detailTitle(shownDetail()), 'Closed', 'the open detail stays on its item');
   assert.equal(lists()?.issues.loaded?.items[2].title, 'Dispatched');
+});
+
+test('an open detail whose state differs from its row reads that row by number once, and the row shows the new state where it was', async () => {
+  const sidebar = sidebarData();
+  const { data, reads, lists } = sidebar;
+  await shownIssues(sidebar, [4, 3, 2]);
+  const closed = { state: 'closed', closedAs: 'completed' } as const;
+  const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
+  reads[1].answer(detail(3, 'Closed', closed));
+  await answersTakenIn();
+  assert.deepEqual(
+    reads.slice(2).map(({ query, item, byNumber }) => query ?? item ?? byNumber),
+    [{ kind: 'issue', numbers: [3] }],
+    'only the row is read, by its number',
+  );
+  reads[2].answer(byNumber([{ ...issue(3), title: 'Closed', ...closed }]));
+  await opened;
+  assert.deepEqual(
+    lists()?.issues.loaded?.items.map(({ number, state, closedAs }) => ({ number, state, closedAs })),
+    [
+      { number: 4, state: 'open', closedAs: null },
+      { number: 3, state: 'closed', closedAs: 'completed' },
+      { number: 2, state: 'open', closedAs: null },
+    ],
+    'the row no longer open stays in place with its new state',
+  );
+  assert.equal(reads.length, 3);
+});
+
+test('an open detail reads no row when its state matches the row, its row is not loaded, or the other tab shows', async () => {
+  const sidebar = sidebarData();
+  const { data, reads } = sidebar;
+  await shownIssues(sidebar, [4, 3]);
+  const closed = { state: 'closed', closedAs: 'completed' } as const;
+  const opens = [
+    { why: 'state matches', number: 3, answer: detail(3), tab: 'issues' },
+    { why: 'row not loaded', number: 9, answer: detail(9, 'Closed', closed), tab: 'issues' },
+    { why: 'other tab shows', number: 4, answer: detail(4, 'Closed', closed), tab: 'pullRequests' },
+  ] as const;
+  for (const { why, number, answer, tab } of opens) {
+    if (tab === 'pullRequests') {
+      const shown = data.showList('alpha', { tab, filter: openNoFilter });
+      lastOf(reads).answer({ ...page([]), items: [] });
+      await shown;
+    }
+    const count = reads.length;
+    const opened = data.showDetail('alpha', { kind: 'issue', number });
+    lastOf(reads).answer(answer);
+    await opened;
+    await answersTakenIn();
+    assert.equal(reads.length, count + 1, `only the detail is read when the ${why}`);
+  }
 });
 
 test('showing the sidebar again pushes the cached rows at once, then updates the first page in place', async () => {

@@ -6,6 +6,7 @@ import {
   forgeSidebarPresenceSchema,
   sameItem,
   type DetailItem,
+  type DetailResult,
   type FailedPage,
   type ForgeListItems,
   type ForgeListTab,
@@ -38,6 +39,11 @@ interface OpenDetail {
   reading: Promise<void> | null;
 }
 
+type DetailRow = 'rowToMatch' | 'rowRead';
+const sameState = (row: ForgeListItems[ForgeListTab], result: DetailResult) =>
+  'issue' in result
+    ? row.state === result.issue.state && 'closedAs' in row && row.closedAs === result.issue.closedAs
+    : 'pullRequest' in result && row.state === result.pullRequest.state;
 const tabOf = (item: DetailItem): ForgeListTab => (item.kind === 'issue' ? 'issues' : 'pullRequests');
 function tabList<T extends ForgeListTab>(lists: ForgeLists, tab: T): TabList<ForgeListItems[T]> {
   const tabs: { [K in ForgeListTab]: TabList<ForgeListItems[K]> } = lists;
@@ -117,7 +123,7 @@ export class ForgeSidebarData {
     const shown = this.lists.get(projectId);
     const tab = tabOf(changed);
     await Promise.all([
-      opened && this.loadDetail(projectId, changed),
+      opened && this.loadDetail(projectId, changed, 'rowRead'),
       shown &&
         this.loadByNumber(projectId, shown, tab, [changed.number]).then(
           failed => failed && this.keepFailure(projectId, shown, tab, failed),
@@ -256,13 +262,13 @@ export class ForgeSidebarData {
     if (open && sameItem(open.item, item)) return;
     await this.details.readAhead(projectId, item, readItem(this.sources, projectId, item));
   }
-  private loadDetail(projectId: string, item: DetailItem) {
+  private loadDetail(projectId: string, item: DetailItem, row: DetailRow = 'rowToMatch') {
     const open: OpenDetail = { item, reading: null };
     this.openDetails.set(projectId, open);
-    open.reading = this.readOpenDetail(projectId, open).finally(() => (open.reading = null));
+    open.reading = this.readOpenDetail(projectId, open, row).finally(() => (open.reading = null));
     return open.reading;
   }
-  private async readOpenDetail(projectId: string, open: OpenDetail) {
+  private async readOpenDetail(projectId: string, open: OpenDetail, row: DetailRow) {
     const { item } = open;
     const binding = this.bindings.get(projectId);
     const result = await (this.details.takeReadAhead(projectId, item) ?? readItem(this.sources, projectId, item));
@@ -272,6 +278,16 @@ export class ForgeSidebarData {
     const detail: ShownDetail =
       kept && !result.ok ? { item, result: kept, failed: result.failure } : { item, result, failed: null };
     this.sources.emit({ kind: 'forgeDetail', projectId, detail });
+    if (row === 'rowToMatch' && result.ok) await this.rereadDifferingRow(projectId, item, result);
+  }
+  private async rereadDifferingRow(projectId: string, item: DetailItem, result: DetailResult) {
+    const shown = this.lists.get(projectId);
+    const tab = tabOf(item);
+    if (!shown || shown.view.tab !== tab) return;
+    const row = tabList(shown.lists, tab).loaded?.items.find(listed => listed.number === item.number);
+    if (!row || sameState(row, result)) return;
+    const failed = await this.loadByNumber(projectId, shown, tab, [item.number]);
+    if (failed) this.keepFailure(projectId, shown, tab, failed);
   }
 
   private settle(projectId: string, shown: KeptLists, lists: ForgeLists) {
