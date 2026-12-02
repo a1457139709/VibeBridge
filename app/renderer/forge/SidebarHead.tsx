@@ -1,4 +1,4 @@
-import { SyncIcon } from '@primer/octicons-react';
+import { LinkIcon, SyncIcon } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
 
 export function SidebarHead({
@@ -19,8 +19,13 @@ export function SidebarHead({
         {title}
       </span>
       {changeBinding && (
-        <button className="forge-head-text" onClick={changeBinding}>
-          {t('changeBinding')}
+        <button
+          className="forge-head-action"
+          aria-label={t('changeBinding')}
+          data-hint={t('changeBinding')}
+          onClick={changeBinding}
+        >
+          <LinkIcon size={14} />
         </button>
       )}
       <button
