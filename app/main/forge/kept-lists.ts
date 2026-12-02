@@ -24,6 +24,8 @@ export const emptyLists = (view: ForgeListView): KeptLists => ({
   settled: Promise.resolve(),
 });
 
+export const fetchedNow = () => new Date().toISOString();
+
 export const sameFilter = (a: ListFilter, b: ListFilter) =>
   a.search === b.search && a.state === b.state && a.labels.join('\n') === b.labels.join('\n');
 
@@ -51,7 +53,6 @@ export function joinedPages<Item extends { number: number }>(
   last: Page<Item>,
   items: Item[],
   pageEnds: number[],
-  fetchedAt: string,
 ): { rows: TabList<Item>; pageEnds: number[] } {
   if (!last.ok) return { rows: { ...previous, failed: last }, pageEnds: previousEnds };
   const { ok: _, ...page } = last;
@@ -75,7 +76,7 @@ export function joinedPages<Item extends { number: number }>(
       pageEnds: previousEnds,
     };
   }
-  return { rows: { failed: null, loaded: { ...page, filter, items, fetchedAt } }, pageEnds };
+  return { rows: { failed: null, loaded: { ...page, filter, items, fetchedAt: fetchedNow() } }, pageEnds };
 }
 
 export function pagesThroughRows(kept: KeptLists) {

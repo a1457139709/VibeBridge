@@ -21,6 +21,7 @@ import {
 import { KeptDetails } from './kept-details';
 import {
   emptyLists,
+  fetchedNow,
   joinedPages,
   pagesThroughRows,
   replacedInPlace,
@@ -187,8 +188,8 @@ export class ForgeSidebarData {
   private keepFetched(projectId: string, shown: KeptLists, tab: ForgeListTab, filter: ListFilter) {
     const { loaded } = shown.lists[tab];
     if (this.lists.get(projectId) !== shown || !loaded || !sameFilter(loaded.filter, filter)) return;
-    const fetchedAt = new Date().toISOString();
-    this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: { ...loaded, fetchedAt } } });
+    const fetched = { ...loaded, fetchedAt: fetchedNow() };
+    this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: fetched } });
   }
   private async loadByNumber(projectId: string, shown: KeptLists, tab: ForgeListTab, numbers: number[]) {
     const before = shown.lists[tab].loaded;
@@ -266,9 +267,8 @@ export class ForgeSidebarData {
     }
     shown.request.finish(ticket);
     const last = page.ok && labels ? { ...page, labels } : page;
-    const fetchedAt = new Date().toISOString();
     const previous = tabList(shown.lists, tab);
-    const joined = joinedPages(previous, shown.pageEnds[tab], filter, joining, last, items, pageEnds, fetchedAt);
+    const joined = joinedPages(previous, shown.pageEnds[tab], filter, joining, last, items, pageEnds);
     shown.pageEnds[tab] = joined.pageEnds;
     this.settle(projectId, shown, { ...shown.lists, [tab]: joined.rows, loading: false });
     return page.ok;
