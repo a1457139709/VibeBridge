@@ -10,7 +10,9 @@ import {
   detailItemSchema,
   forgeListViewSchema,
   forgeSidebarPresenceSchema,
+  detailIn,
   sameItem,
+  sameState,
   type DetailItem,
   type DetailResult,
   type FailedPage,
@@ -48,10 +50,6 @@ interface OpenDetail {
   reading: Promise<DetailResult | null> | null;
 }
 
-const sameState = (row: ForgeListItems[ForgeListTab], result: DetailResult) =>
-  'issue' in result
-    ? row.state === result.issue.state && 'closedAs' in row && row.closedAs === result.issue.closedAs
-    : 'pullRequest' in result && row.state === result.pullRequest.state;
 const rowsToRead = (loaded: LoadedList<{ number: number }> | null, numbers: number[]) => {
   const held = new Set(loaded?.items.map(row => row.number));
   return numbers.filter(number => held.has(number)).slice(0, itemsPerRead);
@@ -309,12 +307,12 @@ export class ForgeSidebarData {
     this.sources.emit({ kind: 'forgeDetail', projectId, detail });
     return result;
   }
-  private async rereadDifferingRow(projectId: string, item: DetailItem, result: DetailResult) {
+  private async rereadDifferingRow(projectId: string, item: DetailItem, result: Extract<DetailResult, { ok: true }>) {
     const shown = this.lists.get(projectId);
     const tab = tabOf(item);
     if (!shown || shown.view.tab !== tab) return;
     const row = tabList(shown.lists, tab).loaded?.items.find(listed => listed.number === item.number);
-    if (!row || sameState(row, result)) return;
+    if (!row || sameState(row, detailIn(result))) return;
     await this.loadByNumber(projectId, shown, tab, [item.number]);
   }
 
