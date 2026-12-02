@@ -165,10 +165,22 @@ export function relativeTime(iso: string, { t, language }: ReturnType<typeof use
           : date.toLocaleDateString(language);
 }
 
-export function RelativeTime({ iso }: { iso: string }) {
+export function RelativeTime({
+  iso,
+  className,
+  describe = time => time,
+}: {
+  iso: string;
+  className?: string | undefined;
+  describe?(time: string): string;
+}) {
   const localization = useLocalization();
   return (
-    <time dateTime={iso} data-hint={new Date(iso).toLocaleString(localization.language)}>
+    <time
+      className={className}
+      dateTime={iso}
+      data-hint={describe(new Date(iso).toLocaleString(localization.language))}
+    >
       {relativeTime(iso, localization)}
     </time>
   );

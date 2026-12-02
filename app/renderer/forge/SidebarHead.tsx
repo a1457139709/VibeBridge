@@ -1,23 +1,20 @@
 import { LinkIcon, SyncIcon } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
 import { useRedrawnEvery } from '../common/timer';
-import { relativeTime } from './ForgeDisplay';
+import { RelativeTime } from './ForgeDisplay';
 import type { DataAge } from './data-age';
 
-const ageRedrawn = 60_000;
+const ageRedrawInterval = 60_000;
 
 function FetchedAge({ fetchedAt, failed }: { fetchedAt: string; failed: boolean }) {
-  const localization = useLocalization();
-  useRedrawnEvery(ageRedrawn);
-  const time = new Date(fetchedAt).toLocaleString(localization.language);
+  const { t } = useLocalization();
+  useRedrawnEvery(ageRedrawInterval);
   return (
-    <time
+    <RelativeTime
+      iso={fetchedAt}
       className={`forge-data-age ${failed ? 'failed' : ''}`}
-      dateTime={fetchedAt}
-      data-hint={localization.t('dataFetchedAt', { time })}
-    >
-      {relativeTime(fetchedAt, localization)}
-    </time>
+      describe={time => t('dataFetchedAt', { time })}
+    />
   );
 }
 
