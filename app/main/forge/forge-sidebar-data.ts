@@ -74,18 +74,19 @@ export class ForgeSidebarData {
     const watched = this.watched();
     if (watched !== before) await this.updates.watch(watched);
   }
-  showList(projectId: string, view: ForgeListView) {
+  async showList(projectId: string, view: ForgeListView) {
     const declared = forgeListViewSchema.parse(view);
     const keptLists = this.useLists(projectId);
     if (keptLists && keptLists.view.tab === declared.tab && sameFilter(keptLists.view.filter, declared.filter)) {
       this.settle(projectId, keptLists, keptLists.lists);
-      return keptLists.settled;
+      await keptLists.settled;
+      return;
     }
     const shown = keptLists ?? this.add(projectId, declared);
     shown.view = declared;
     const loaded = shown.lists[declared.tab].loaded;
     const kept = !!loaded && sameFilter(loaded.filter, declared.filter);
-    return this.load(projectId, shown, declared.tab, declared.filter, kept ? 'update' : 'replace');
+    await this.load(projectId, shown, declared.tab, declared.filter, kept ? 'update' : 'replace');
   }
   async showRows(projectId: string, numbers: number[]) {
     const shown = this.lists.get(projectId);
@@ -95,7 +96,7 @@ export class ForgeSidebarData {
     const shown = this.useLists(projectId);
     const loaded = shown?.lists[shown.view.tab].loaded;
     if (!shown || !loaded?.nextCursor) return;
-    return this.load(projectId, shown, shown.view.tab, loaded.filter, 'append');
+    await this.load(projectId, shown, shown.view.tab, loaded.filter, 'append');
   }
   async refresh(projectId: string) {
     const shown = this.useLists(projectId);
@@ -177,7 +178,7 @@ export class ForgeSidebarData {
   private async updateShownTab(projectId: string, shown: KeptLists) {
     const { tab, filter } = shown.view;
     const [joined, failed] = await Promise.all([
-      this.loadJoined(projectId, shown, tab, filter, 'update'),
+      this.load(projectId, shown, tab, filter, 'update'),
       this.loadByNumber(projectId, shown, tab, shown.rows),
     ]);
     if (failed) this.keepFailure(projectId, shown, tab, failed);
@@ -227,17 +228,6 @@ export class ForgeSidebarData {
     return shown;
   }
   private load<T extends ForgeListTab>(
-    projectId: string,
-    shown: KeptLists,
-    tab: T,
-    filter: ListFilter,
-    joining: Joining,
-    pages = 1,
-  ) {
-    void this.loadJoined(projectId, shown, tab, filter, joining, pages);
-    return shown.settled;
-  }
-  private loadJoined<T extends ForgeListTab>(
     projectId: string,
     shown: KeptLists,
     tab: T,
