@@ -53,6 +53,8 @@ export const chineseForgeSidebar: Record<keyof typeof englishForgeSidebar, strin
   noMatchingPullRequests: '没有符合条件的 pull request',
   loadingPullRequests: '读取 pull request…',
   dataMayBeStale: '数据可能已过期',
+  updatingData: '正在更新…',
+  dataFetchedAt: '数据取回于 {time}',
   issueDetail: 'Issue 详情',
   issueCrumb: 'Issue #{number}',
   openOnForge: '在 {forge} 打开 ↗',

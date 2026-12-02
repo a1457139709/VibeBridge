@@ -51,6 +51,7 @@ export function joinedPages<Item extends { number: number }>(
   last: Page<Item>,
   items: Item[],
   pageEnds: number[],
+  fetchedAt: string,
 ): { rows: TabList<Item>; pageEnds: number[] } {
   if (!last.ok) return { rows: { ...previous, failed: last }, pageEnds: previousEnds };
   const { ok: _, ...page } = last;
@@ -59,7 +60,7 @@ export function joinedPages<Item extends { number: number }>(
     const numbers = new Set(held.items.map(item => item.number));
     const joined = [...held.items, ...items.filter(item => !numbers.has(item.number))];
     return {
-      rows: { failed: null, loaded: { ...page, filter, items: joined } },
+      rows: { failed: null, loaded: { ...page, filter, items: joined, fetchedAt: held.fetchedAt } },
       pageEnds: [...previousEnds, joined.length],
     };
   }
@@ -67,11 +68,14 @@ export function joinedPages<Item extends { number: number }>(
     const cursor = previousEnds.length > 1 ? held.nextCursor : page.nextCursor;
     const updated = updatedInPlace(held.items, items);
     return {
-      rows: { failed: null, loaded: { ...page, filter, items: updated, nextCursor: cursor } },
+      rows: {
+        failed: null,
+        loaded: { ...page, filter, items: updated, nextCursor: cursor, fetchedAt: held.fetchedAt },
+      },
       pageEnds: previousEnds,
     };
   }
-  return { rows: { failed: null, loaded: { ...page, filter, items } }, pageEnds };
+  return { rows: { failed: null, loaded: { ...page, filter, items, fetchedAt } }, pageEnds };
 }
 
 export function pagesThroughRows(kept: KeptLists) {

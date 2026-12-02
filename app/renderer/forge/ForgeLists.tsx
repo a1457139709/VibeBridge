@@ -34,6 +34,7 @@ import { IssueTree, issueRowOf, moveOrOpenRow, PullRequestRow, rowTitleIn } from
 import { VirtualRows } from './VirtualRows';
 import { useScrolledRows } from './scrolled-rows';
 import { SidebarHead } from './SidebarHead';
+import { presentDataAge } from './data-age';
 import { StaleNotice } from './StaleNotice';
 import { useRowResting } from './row-resting';
 
@@ -263,7 +264,16 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       {declaredList.request !== listRequest && (
         <Timeout key={listRequest} delay={typing ? typingDelay : 0} onTimeout={showList} />
       )}
-      <SidebarHead title={project.repository.path} refresh={refresh} loading={loading} changeBinding={changeBinding} />
+      <SidebarHead
+        title={project.repository.path}
+        refresh={refresh}
+        loading={loading}
+        changeBinding={changeBinding}
+        dataAge={presentDataAge({
+          fetchedAt: loaded?.fetchedAt ?? null,
+          loading: loading || declaredList.request !== listRequest,
+        })}
+      />
     </>
   );
   const fill = (body: React.ReactNode) => (

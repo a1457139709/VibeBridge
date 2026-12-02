@@ -27,7 +27,7 @@ export const forgeListViewSchema = z.object({
 export type ForgeListView = z.infer<typeof forgeListViewSchema>;
 
 export type FailedPage = Extract<Page<unknown>, { ok: false }>;
-export type LoadedList<Item> = ListPage<Item> & { filter: ListFilter };
+export type LoadedList<Item> = ListPage<Item> & { filter: ListFilter; fetchedAt: string };
 export interface TabList<Item> {
   loaded: LoadedList<Item> | null;
   failed: FailedPage | null;

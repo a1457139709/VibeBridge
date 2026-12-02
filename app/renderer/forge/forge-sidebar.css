@@ -120,6 +120,14 @@
   flex: 1;
   min-width: 0;
 }
+.forge-data-age {
+  flex-shrink: 0;
+  margin: 0 4px 0 8px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .forge-head-action {
   flex-shrink: 0;
   display: grid;

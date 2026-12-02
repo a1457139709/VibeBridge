@@ -54,6 +54,8 @@ export const englishForgeSidebar = {
   noMatchingPullRequests: 'No matching pull requests',
   loadingPullRequests: 'Loading pull requests…',
   dataMayBeStale: 'Data may be stale',
+  updatingData: 'Updating…',
+  dataFetchedAt: 'Data fetched {time}',
   issueDetail: 'Issue detail',
   issueCrumb: 'Issue #{number}',
   openOnForge: 'Open on {forge} ↗',

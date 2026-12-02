@@ -1,16 +1,34 @@
 import { LinkIcon, SyncIcon } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
+import { useRedrawnEvery } from '../common/timer';
+import { relativeTime } from './ForgeDisplay';
+import type { DataAge } from './data-age';
+
+const ageRedrawn = 60_000;
+
+function FetchedAge({ fetchedAt }: { fetchedAt: string }) {
+  const localization = useLocalization();
+  useRedrawnEvery(ageRedrawn);
+  const time = new Date(fetchedAt).toLocaleString(localization.language);
+  return (
+    <time className="forge-data-age" dateTime={fetchedAt} data-hint={localization.t('dataFetchedAt', { time })}>
+      {relativeTime(fetchedAt, localization)}
+    </time>
+  );
+}
 
 export function SidebarHead({
   title,
   refresh,
   loading = false,
   changeBinding,
+  dataAge = { kind: 'none' },
 }: {
   title: string;
   refresh?(): void;
   loading?: boolean;
   changeBinding?(): void;
+  dataAge?: DataAge;
 }) {
   const { t } = useLocalization();
   return (
@@ -18,6 +36,8 @@ export function SidebarHead({
       <span className="forge-sidebar-repository" role="heading" aria-level={2}>
         {title}
       </span>
+      {dataAge.kind === 'updating' && <span className="forge-data-age">{t('updatingData')}</span>}
+      {dataAge.kind === 'fetched' && <FetchedAge fetchedAt={dataAge.fetchedAt} />}
       {changeBinding && (
         <button
           className="forge-head-action"

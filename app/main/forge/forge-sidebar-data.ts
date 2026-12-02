@@ -164,11 +164,18 @@ export class ForgeSidebarData {
   }
   private async updateShownTab(projectId: string, shown: KeptLists) {
     const { tab, filter } = shown.view;
-    const [, failed] = await Promise.all([
-      this.load(projectId, shown, tab, filter, 'update'),
+    const [joined, failed] = await Promise.all([
+      this.loadJoined(projectId, shown, tab, filter, 'update'),
       this.loadByNumber(projectId, shown, tab, shown.rows),
     ]);
     if (failed) this.keepFailure(projectId, shown, tab, failed);
+    else if (joined) this.keepFetched(projectId, shown, tab, filter);
+  }
+  private keepFetched(projectId: string, shown: KeptLists, tab: ForgeListTab, filter: ListFilter) {
+    const { loaded } = shown.lists[tab];
+    if (this.lists.get(projectId) !== shown || !loaded || !sameFilter(loaded.filter, filter)) return;
+    const fetchedAt = new Date().toISOString();
+    this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: { ...loaded, fetchedAt } } });
   }
   private async loadByNumber(projectId: string, shown: KeptLists, tab: ForgeListTab, numbers: number[]) {
     const before = shown.lists[tab].loaded;
@@ -216,8 +223,20 @@ export class ForgeSidebarData {
     joining: Joining,
     pages = 1,
   ) {
-    shown.settled = this.loadPages(projectId, shown, shown.request.start(), tab, filter, joining, pages);
+    void this.loadJoined(projectId, shown, tab, filter, joining, pages);
     return shown.settled;
+  }
+  private loadJoined<T extends ForgeListTab>(
+    projectId: string,
+    shown: KeptLists,
+    tab: T,
+    filter: ListFilter,
+    joining: Joining,
+    pages = 1,
+  ) {
+    const loading = this.loadPages(projectId, shown, shown.request.start(), tab, filter, joining, pages);
+    shown.settled = loading.then(() => undefined);
+    return loading;
   }
   private async loadPages<T extends ForgeListTab>(
     projectId: string,
@@ -236,7 +255,7 @@ export class ForgeSidebarData {
     let labels = cursor === null ? null : (before.loaded?.labels ?? null);
     let page = await readPage(this.sources, projectId, tab, { filter, cursor });
     for (;;) {
-      if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return;
+      if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return false;
       if (!page.ok) break;
       labels ??= page.labels;
       items.push(...page.items);
@@ -246,9 +265,12 @@ export class ForgeSidebarData {
     }
     shown.request.finish(ticket);
     const last = page.ok && labels ? { ...page, labels } : page;
-    const joined = joinedPages(tabList(shown.lists, tab), shown.pageEnds[tab], filter, joining, last, items, pageEnds);
+    const fetchedAt = new Date().toISOString();
+    const previous = tabList(shown.lists, tab);
+    const joined = joinedPages(previous, shown.pageEnds[tab], filter, joining, last, items, pageEnds, fetchedAt);
     shown.pageEnds[tab] = joined.pageEnds;
     this.settle(projectId, shown, { ...shown.lists, [tab]: joined.rows, loading: false });
+    return page.ok;
   }
   private async readAhead(projectId: string, item: DetailItem) {
     if (this.watched() !== projectId || this.details.holds(projectId, item)) return;

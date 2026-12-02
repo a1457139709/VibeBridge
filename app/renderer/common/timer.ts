@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 export function Timeout({ delay, paused = false, onTimeout }: { delay: number; paused?: boolean; onTimeout(): void }) {
   const timedOut = useEffectEvent(onTimeout);
@@ -29,4 +29,12 @@ export function wait(delay: number, signal: AbortSignal) {
       reject(signal.reason);
     });
   });
+}
+
+export function useRedrawnEvery(interval: number) {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => redraw(count => count + 1), interval);
+    return () => clearInterval(timer);
+  }, [interval]);
 }

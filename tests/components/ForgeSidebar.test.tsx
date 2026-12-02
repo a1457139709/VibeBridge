@@ -10,6 +10,7 @@ import { testForge, testForgeRepository } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
 import { requireInstance, selectElement } from './support/elements';
 import { t } from './support/localization';
+import { issue, page } from './support/forge-lists';
 import {
   bindButton,
   boundProject,
@@ -360,4 +361,14 @@ test('the bound head offers Change binding as a hinted icon button before Refres
   await user.click(screen.getByRole('button', { name: unboundProject }));
   await waitFor(() => assert.equal(repositoryTitle(), t('noRepositoryBound')));
   assert.equal(within(openedSidebar()).queryByRole('button', { name: t('changeBinding') }), null);
+  assert.equal(openedSidebar().querySelector('header time'), null, 'an unbound head shows no data age');
+});
+
+test('the bound head shows when the list shown was fetched', async context => {
+  const fetchedAt = '2026-12-02T08:00:00.000Z';
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse(fetchedAt) });
+  renderWorkbench({ visible: true, width: 380 }, { issuePage: async () => page([issue(1)]) });
+  await shownSidebar();
+  const head = () => selectElement('header', openedSidebar());
+  await waitFor(() => assert.equal(selectElement('time', head()).getAttribute('datetime'), fetchedAt));
 });
