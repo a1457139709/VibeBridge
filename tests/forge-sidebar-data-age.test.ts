@@ -15,43 +15,43 @@ import {
 
 const fetchedFirst = '2026-12-02T08:00:00.000Z';
 const minute = 60_000;
-const atFetchedFirst = (t: TestContext) =>
-  t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: Date.parse(fetchedFirst) });
+const atFetchedFirst = (context: TestContext) =>
+  context.mock.timers.enable({ apis: ['Date', 'setInterval'], now: Date.parse(fetchedFirst) });
 const behind = { visible: true, foreground: false, projectId: 'alpha' };
 const inFront = { ...behind, foreground: true };
 const failedPage = { ok: false, failure: { kind: 'transient', detail: 'HTTP 502', forge }, account: null } as const;
 const minutesLater = (count: number) => new Date(Date.parse(fetchedFirst) + count * minute).toISOString();
 
-test('a list loaded for the first time was fetched when its answer came', async t => {
-  atFetchedFirst(t);
+test('a list loaded for the first time was fetched when its answer came', async context => {
+  atFetchedFirst(context);
   const { data, reads, lists } = sidebarData();
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
-  t.mock.timers.tick(minute);
+  context.mock.timers.tick(minute);
   reads[0].answer(page([1]));
   await shown;
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(1));
 });
 
-test('a refresh fetches the list again when it settles', async t => {
-  atFetchedFirst(t);
+test('a refresh fetches the list again when it settles', async context => {
+  atFetchedFirst(context);
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
-  t.mock.timers.tick(3 * minute);
+  context.mock.timers.tick(3 * minute);
   const refreshed = data.refresh('alpha');
   lastOf(reads).answer(page([1, 2]));
   await refreshed;
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(3));
 });
 
-test('a background update fetches the list again only when its first page and its visible rows both read', async t => {
-  atFetchedFirst(t);
+test('a background update fetches the list again only when its first page and its visible rows both read', async context => {
+  atFetchedFirst(context);
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [3, 2]);
   await data.showRows('alpha', [3, 2]);
   const update = async (answer: { page: boolean; rows: boolean }) => {
-    t.mock.timers.tick(5 * minute);
+    context.mock.timers.tick(5 * minute);
     await data.reportPresence(behind);
     const updated = data.reportPresence(inFront);
     const [search, rows] = reads.slice(-2);
@@ -74,18 +74,18 @@ test('a background update fetches the list again only when its first page and it
   assert.equal(read?.failed, null);
 });
 
-test('a failed refresh keeps when the list was fetched, and a retry that reads fetches it again', async t => {
-  atFetchedFirst(t);
+test('a failed refresh keeps when the list was fetched, and a retry that reads fetches it again', async context => {
+  atFetchedFirst(context);
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
-  t.mock.timers.tick(2 * minute);
+  context.mock.timers.tick(2 * minute);
   const refreshed = data.refresh('alpha');
   lastOf(reads).answer(failedPage);
   await refreshed;
   assert.equal(lists()?.issues.loaded?.fetchedAt, fetchedFirst, 'a failed refresh keeps it');
   assert.ok(lists()?.issues.failed, 'and the tab keeps the failure');
-  t.mock.timers.tick(minute);
+  context.mock.timers.tick(minute);
   const retried = data.refresh('alpha');
   lastOf(reads).answer(page([1]));
   await retried;
@@ -93,13 +93,13 @@ test('a failed refresh keeps when the list was fetched, and a retry that reads f
   assert.equal(lists()?.issues.failed, null, 'and clears the failure');
 });
 
-test('loading more and reloading a changed row keep when the list was fetched', async t => {
-  atFetchedFirst(t);
+test('loading more and reloading a changed row keep when the list was fetched', async context => {
+  atFetchedFirst(context);
   const { data, reads, lists } = sidebarData();
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([2], 'next'));
   await shown;
-  t.mock.timers.tick(minute);
+  context.mock.timers.tick(minute);
   const more = data.loadMore('alpha');
   lastOf(reads).answer(page([1]));
   await more;
@@ -112,48 +112,48 @@ test('loading more and reloading a changed row keep when the list was fetched', 
   assert.equal(lists()?.issues.loaded?.fetchedAt, fetchedFirst, 'reloading a changed row keeps it');
 });
 
-test('each filter carries when its own list was fetched, and the cached view shows its own again', async t => {
-  atFetchedFirst(t);
+test('each filter carries when its own list was fetched, and the cached view shows its own again', async context => {
+  atFetchedFirst(context);
   const { data, reads, lists } = sidebarData();
   const shownOpen = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([1]));
   await shownOpen;
-  t.mock.timers.tick(2 * minute);
+  context.mock.timers.tick(2 * minute);
   const searched = { ...openNoFilter, search: 'x' };
   const shownSearch = data.showList('alpha', { tab: 'issues', filter: searched });
   lastOf(reads).answer(page([1]));
   await shownSearch;
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(2), 'a new filter brings its own time');
-  t.mock.timers.tick(2 * minute);
+  context.mock.timers.tick(2 * minute);
   const pullRequests = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
   lastOf(reads).answer({ ...page([]), items: [] });
   await pullRequests;
   assert.equal(lists()?.pullRequests.loaded?.fetchedAt, minutesLater(4), 'the other tab carries its own');
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(2), 'and leaves the issues their own');
-  t.mock.timers.tick(minute);
+  context.mock.timers.tick(minute);
   void data.showList('alpha', { tab: 'issues', filter: searched });
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(2), 'the cached view is pushed with its time');
 });
 
-test('after the binding is forgotten the next load is fetched anew', async t => {
-  atFetchedFirst(t);
+test('after the binding is forgotten the next load is fetched anew', async context => {
+  atFetchedFirst(context);
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
   data.forget('alpha');
-  t.mock.timers.tick(7 * minute);
+  context.mock.timers.tick(7 * minute);
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   lastOf(reads).answer(page([1]));
   await shown;
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(7));
 });
 
-test('rereading a row whose state differs from its open detail keeps when the list was fetched', async t => {
-  atFetchedFirst(t);
+test('rereading a row whose state differs from its open detail keeps when the list was fetched', async context => {
+  atFetchedFirst(context);
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  t.mock.timers.tick(minute);
+  context.mock.timers.tick(minute);
   const closed = { state: 'closed', closedAs: 'completed' } as const;
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   lastOf(reads).answer(detail(3, 'Closed', closed));
