@@ -203,6 +203,33 @@ test('an open pull request detail whose state differs from its row reads that ro
   assert.equal(reads.length, 3);
 });
 
+test('a background update that reads a visible row by number does not read it again when the open detail differs from it', async () => {
+  const sidebar = sidebarData();
+  const { data, reads, lists } = sidebar;
+  await shownIssues(sidebar, [3, 2]);
+  await data.showRows('alpha', [3, 2]);
+  const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
+  lastOf(reads).answer(detail(3));
+  await opened;
+  const count = reads.length;
+  await data.reportPresence({ visible: true, foreground: false, projectId: 'alpha' });
+  const updated = data.reportPresence({ visible: true, foreground: true, projectId: 'alpha' });
+  await answersTakenIn();
+  const closed = { state: 'closed', closedAs: 'completed' } as const;
+  const update = reads.slice(count);
+  update.find(read => read.query)?.answer(page([3, 2]));
+  update.find(read => read.item)?.answer(detail(3, 'Closed', closed));
+  update.find(read => read.byNumber)?.answer(byNumber([{ ...issue(3), ...closed }, issue(2)]));
+  await answersTakenIn();
+  assert.deepEqual(
+    reads.slice(count).flatMap(read => read.byNumber ?? []),
+    [{ kind: 'issue', numbers: [3, 2] }],
+    'the row is read by number once',
+  );
+  await updated;
+  assert.equal(lists()?.issues.loaded?.items[0].state, 'closed');
+});
+
 test('an open detail reads no row when its state matches the row, its row is not loaded, or the other tab shows', async () => {
   const sidebar = sidebarData();
   const { data, reads } = sidebar;
