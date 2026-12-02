@@ -7,7 +7,6 @@ import {
   failed,
   issue,
   labelsFilter,
-  pullRequest,
   openNoFilter,
   page,
   refresh,
@@ -16,6 +15,7 @@ import {
   stateFilter,
   stubSidebarApis,
 } from './support/forge-lists';
+import { pullRequest } from '../support/pull-requests';
 import { testForge } from './support/forge';
 import { t } from './support/localization';
 import { selectElement } from './support/elements';

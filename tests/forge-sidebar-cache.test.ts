@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPartial } from '@total-typescript/shoehorn';
-import type { PullRequestDetail, PullRequestSummary } from '../app/shared/forge/forge';
+import type { PullRequestDetail } from '../app/shared/forge/forge';
 import type { ForgeSidebarPresence } from '../app/shared/forge/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { lastOf } from './support/expected';
+import { pullRequest } from './support/pull-requests';
 import {
   answersTakenIn,
   byNumber,
@@ -17,16 +18,6 @@ import {
   shownIssues,
   sidebarData,
 } from './support/sidebar-data-sources';
-
-const pullRequest = (number: number): PullRequestSummary => ({
-  number,
-  title: `Change ${number}`,
-  state: 'open',
-  createdAt: '2026-01-01T00:00:00.000Z',
-  author: 'lin',
-  checks: 'none',
-  labels: [],
-});
 
 test('nothing updates while the sidebar is hidden or its window is behind; showing it, returning to the project or bringing the window to the front updates the shown tab', async () => {
   const sidebar = sidebarData();
