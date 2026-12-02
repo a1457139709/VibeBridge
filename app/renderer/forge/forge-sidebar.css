@@ -121,6 +121,7 @@
   min-width: 0;
 }
 .forge-head-action {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 26px;
@@ -130,14 +131,11 @@
   background: none;
   color: var(--muted);
 }
-.forge-head-text {
-  min-height: 24px;
-  margin-right: 2px;
-  padding: 0 8px;
-  font-size: 12px;
-}
 .forge-head-action svg {
   fill: currentColor;
+}
+.forge-head-action:hover:not(:disabled) {
+  color: inherit;
 }
 .forge-head-action:disabled {
   opacity: 0.5;
