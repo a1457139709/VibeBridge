@@ -1,5 +1,5 @@
 import { LatestRequest } from '../../shared/latest-request';
-import type { ItemsByNumber, ListFilter, Page } from '../../shared/forge/forge';
+import { sameFilter, type ItemsByNumber, type ListFilter, type Page } from '../../shared/forge/forge';
 import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../shared/forge/sidebar-data';
 
 export interface KeptLists {
@@ -25,9 +25,6 @@ export const emptyLists = (view: ForgeListView): KeptLists => ({
 });
 
 export const fetchedNow = () => new Date().toISOString();
-
-export const sameFilter = (a: ListFilter, b: ListFilter) =>
-  a.search === b.search && a.state === b.state && a.labels.join('\n') === b.labels.join('\n');
 
 export function replacedInPlace<Item extends { number: number }>(rows: Item[], fresh: Item[]) {
   const answered = new Map(fresh.map(item => [item.number, item]));

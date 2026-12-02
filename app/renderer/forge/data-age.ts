@@ -1,15 +1,20 @@
+import { sameFilter, type ListFilter } from '../../shared/forge/forge';
+
 export type DataAge = { kind: 'none' } | { kind: 'updating' } | { kind: 'fetched'; fetchedAt: string; failed: boolean };
 
 export function presentDataAge({
-  fetchedAt,
+  loaded,
+  filter,
   loading,
   failed,
 }: {
-  fetchedAt: string | null;
+  loaded: { fetchedAt: string; filter: ListFilter } | null;
+  filter: ListFilter;
   loading: boolean;
   failed: boolean;
 }): DataAge {
-  if (fetchedAt === null) return { kind: 'none' };
+  if (loaded === null) return { kind: 'none' };
   if (loading) return { kind: 'updating' };
-  return { kind: 'fetched', fetchedAt, failed };
+  if (!sameFilter(loaded.filter, filter)) return { kind: 'none' };
+  return { kind: 'fetched', fetchedAt: loaded.fetchedAt, failed };
 }

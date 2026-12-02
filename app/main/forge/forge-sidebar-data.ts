@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { itemNumberSchema, itemsPerRead, type ItemsByNumber, type ListFilter } from '../../shared/forge/forge';
+import {
+  itemNumberSchema,
+  itemsPerRead,
+  sameFilter,
+  type ItemsByNumber,
+  type ListFilter,
+} from '../../shared/forge/forge';
 import {
   detailItemSchema,
   forgeListViewSchema,
@@ -24,7 +30,6 @@ import {
   joinedPages,
   pagesThroughRows,
   replacedInPlace,
-  sameFilter,
   updatedWithRows,
   type Joining,
   type KeptLists,
