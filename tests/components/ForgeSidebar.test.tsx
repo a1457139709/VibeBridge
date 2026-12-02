@@ -345,14 +345,11 @@ test("Edit project's link on an unbound project makes it current and opens the s
   assert.ok(opened.contains(document.activeElement), 'focus moves into the sidebar');
 });
 
-test('the bound head offers Change binding as a hinted icon button before Refresh that opens the repository chooser, and an unbound head has none', async () => {
+test('the bound head offers Change binding as a hinted icon button before Refresh that opens the repository chooser, and an unbound head offers only Refresh', async () => {
   const { user } = renderWorkbench({ visible: true, width: 380 });
   await shownSidebar();
   await waitFor(() => assert.equal(repositoryTitle(), 'ada/bound'));
-  const head = requireValue(
-    within(openedSidebar()).getAllByRole('heading').at(0)?.closest('header'),
-    'the sidebar head',
-  );
+  const head = sidebarHead();
   const changeBinding = within(head).getByRole('button', { name: t('changeBinding') });
   assert.deepEqual(within(head).getAllByRole('button'), [
     changeBinding,
@@ -363,8 +360,8 @@ test('the bound head offers Change binding as a hinted icon button before Refres
   await within(openedSidebar()).findByRole('searchbox', { name: t('searchRepositories') });
   await user.click(screen.getByRole('button', { name: unboundProject }));
   await waitFor(() => assert.equal(repositoryTitle(), t('noRepositoryBound')));
-  assert.equal(within(openedSidebar()).queryByRole('button', { name: t('changeBinding') }), null);
-  assert.equal(sidebarHead().querySelector('time'), null, 'an unbound head shows no data age');
+  const unboundHead = within(sidebarHead());
+  assert.deepEqual(unboundHead.getAllByRole('button'), [unboundHead.getByRole('button', { name: t('refresh') })]);
 });
 
 test('the bound head shows when the list shown was fetched', async context => {
