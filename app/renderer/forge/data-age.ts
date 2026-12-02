@@ -9,7 +9,7 @@ export function presentDataAge({
   loading: boolean;
   failed: boolean;
 }): DataAge {
-  if (loading) return { kind: 'updating' };
   if (fetchedAt === null) return { kind: 'none' };
+  if (loading) return { kind: 'updating' };
   return { kind: 'fetched', fetchedAt, failed };
 }
