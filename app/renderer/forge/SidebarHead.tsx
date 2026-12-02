@@ -40,7 +40,11 @@ export function SidebarHead({
       <span className="forge-sidebar-repository" role="heading" aria-level={2}>
         {title}
       </span>
-      {dataAge.kind === 'updating' && <span className="forge-data-age">{t('updatingData')}</span>}
+      {dataAge.kind === 'updating' && (
+        <span className="forge-data-age" role="status">
+          {t('updatingData')}
+        </span>
+      )}
       {dataAge.kind === 'fetched' && <FetchedAge fetchedAt={dataAge.fetchedAt} failed={dataAge.failed} />}
       {changeBinding && (
         <button

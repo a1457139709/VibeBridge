@@ -28,7 +28,10 @@ import {
   queryForgeSidebar,
   repositoryOption,
   repositoryTitle,
+  statusMessages,
 } from './support/sidebar-queries';
+
+const sidebarHead = () => selectElement('header', openedSidebar());
 
 afterEach(cleanup);
 before(() => {
@@ -361,7 +364,7 @@ test('the bound head offers Change binding as a hinted icon button before Refres
   await user.click(screen.getByRole('button', { name: unboundProject }));
   await waitFor(() => assert.equal(repositoryTitle(), t('noRepositoryBound')));
   assert.equal(within(openedSidebar()).queryByRole('button', { name: t('changeBinding') }), null);
-  assert.equal(openedSidebar().querySelector('header time'), null, 'an unbound head shows no data age');
+  assert.equal(sidebarHead().querySelector('time'), null, 'an unbound head shows no data age');
 });
 
 test('the bound head shows when the list shown was fetched', async context => {
@@ -369,6 +372,17 @@ test('the bound head shows when the list shown was fetched', async context => {
   context.mock.timers.enable({ apis: ['Date'], now: Date.parse(fetchedAt) });
   renderWorkbench({ visible: true, width: 380 }, { issuePage: async () => page([issue(1)]) });
   await shownSidebar();
-  const head = () => selectElement('header', openedSidebar());
-  await waitFor(() => assert.equal(selectElement('time', head()).getAttribute('datetime'), fetchedAt));
+  await waitFor(() => assert.equal(selectElement('time', sidebarHead()).getAttribute('datetime'), fetchedAt));
+});
+
+test('the bound head shows the list is updating while a refresh loads it again', async () => {
+  const pages = [async () => page([issue(1)]), () => new Promise<never>(() => {})];
+  const { user } = renderWorkbench(
+    { visible: true, width: 380 },
+    { issuePage: () => requireValue(pages.shift(), 'an issue page')() },
+  );
+  await shownSidebar();
+  await waitFor(() => selectElement('time', sidebarHead()));
+  await user.click(within(sidebarHead()).getByRole('button', { name: t('refresh') }));
+  await waitFor(() => assert.deepEqual(statusMessages(sidebarHead()), [t('updatingData')]));
 });
