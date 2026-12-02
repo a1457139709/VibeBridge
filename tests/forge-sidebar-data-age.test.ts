@@ -74,6 +74,43 @@ test('a background update fetches the list again only when its first page and it
   assert.equal(read?.failed, null);
 });
 
+test('a background update pushes its settled list once, with its age and failure, whichever read answers first', async context => {
+  atFetchedFirst(context);
+  const sidebar = sidebarData();
+  const { data, reads, events } = sidebar;
+  await shownIssues(sidebar, [3, 2]);
+  await data.showRows('alpha', [3, 2]);
+  const answers = [
+    { first: 'page', rows: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(5), failed: false },
+    { first: 'rows', rows: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(10), failed: false },
+    { first: 'page', rows: failedPage, fetchedAt: minutesLater(10), failed: true },
+    { first: 'rows', rows: failedPage, fetchedAt: minutesLater(10), failed: true },
+  ] as const;
+  for (const { first, rows, fetchedAt, failed } of answers) {
+    context.mock.timers.tick(5 * minute);
+    await data.reportPresence(behind);
+    const count = events.length;
+    const updated = data.reportPresence(inFront);
+    const [search, byNumberRead] = reads.slice(-2);
+    const answerPage = () => search.answer(page([3, 2]));
+    const answerRows = () => byNumberRead.answer(rows);
+    if (first === 'page') answerPage();
+    else answerRows();
+    await answersTakenIn();
+    if (first === 'page') answerRows();
+    else answerPage();
+    await updated;
+    const settled = events
+      .slice(count)
+      .flatMap(event => (event.kind === 'forgeLists' && !event.lists.loading ? [event.lists.issues] : []));
+    assert.deepEqual(
+      settled.map(issues => ({ fetchedAt: issues.loaded?.fetchedAt, failed: !!issues.failed })),
+      [{ fetchedAt, failed }],
+      `the ${first} answering first`,
+    );
+  }
+});
+
 test('a failed refresh keeps when the list was fetched, and a retry that reads fetches it again', async context => {
   atFetchedFirst(context);
   const sidebar = sidebarData();

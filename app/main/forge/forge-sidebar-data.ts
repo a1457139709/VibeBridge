@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { itemNumberSchema, itemsPerRead, type ListFilter } from '../../shared/forge/forge';
+import { itemNumberSchema, itemsPerRead, type ItemsByNumber, type ListFilter } from '../../shared/forge/forge';
 import {
   detailItemSchema,
   forgeListViewSchema,
@@ -21,11 +21,11 @@ import {
 import { KeptDetails } from './kept-details';
 import {
   emptyLists,
-  fetchedNow,
   joinedPages,
   pagesThroughRows,
   replacedInPlace,
   sameFilter,
+  updatedWithRows,
   type Joining,
   type KeptLists,
 } from './kept-lists';
@@ -35,6 +35,7 @@ import { readByNumber, readItem, readPage, readRepositoryChoices, type ForgeSide
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
 
 const projectsKept = 5;
+type RowsReader = () => Promise<ItemsByNumber<ForgeListItems[ForgeListTab]> | null>;
 const noRowsRead: readonly number[] = [];
 
 interface OpenDetail {
@@ -131,10 +132,7 @@ export class ForgeSidebarData {
     const tab = tabOf(changed);
     await Promise.all([
       opened && this.loadDetail(projectId, changed),
-      shown &&
-        this.loadByNumber(projectId, shown, tab, [changed.number]).then(
-          failed => failed && this.keepFailure(projectId, shown, tab, failed),
-        ),
+      shown && this.loadByNumber(projectId, shown, tab, [changed.number]),
     ]);
   }
   reportRestingOn(projectId: string, item: DetailItem | null) {
@@ -183,20 +181,19 @@ export class ForgeSidebarData {
   }
   private async updateShownTab(projectId: string, shown: KeptLists) {
     const { tab, filter } = shown.view;
-    const [joined, failed] = await Promise.all([
-      this.load(projectId, shown, tab, filter, 'update'),
-      this.loadByNumber(projectId, shown, tab, shown.rows),
-    ]);
-    if (failed) this.keepFailure(projectId, shown, tab, failed);
-    else if (joined) this.keepFetched(projectId, shown, tab, filter);
-  }
-  private keepFetched(projectId: string, shown: KeptLists, tab: ForgeListTab, filter: ListFilter) {
-    const { loaded } = shown.lists[tab];
-    if (this.lists.get(projectId) !== shown || !loaded || !sameFilter(loaded.filter, filter)) return;
-    const fetched = { ...loaded, fetchedAt: fetchedNow() };
-    this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: fetched } });
+    await this.load(projectId, shown, tab, filter, 'update', 1, () =>
+      this.readRowsByNumber(projectId, shown, tab, shown.rows),
+    );
   }
   private async loadByNumber(projectId: string, shown: KeptLists, tab: ForgeListTab, numbers: number[]) {
+    const read = await this.readRowsByNumber(projectId, shown, tab, numbers);
+    const { loaded } = shown.lists[tab];
+    if (!read || !loaded) return;
+    if (!read.ok) return this.keepFailure(projectId, shown, tab, read);
+    const items = replacedInPlace<ForgeListItems[ForgeListTab]>(loaded.items, read.items);
+    this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: { ...loaded, items } } });
+  }
+  private async readRowsByNumber(projectId: string, shown: KeptLists, tab: ForgeListTab, numbers: number[]) {
     const before = shown.lists[tab].loaded;
     const asked = rowsToRead(before, numbers);
     if (!before || !asked.length) return null;
@@ -205,10 +202,7 @@ export class ForgeSidebarData {
     const loaded = shown.lists[tab].loaded;
     if (this.lists.get(projectId) !== shown || this.bindings.get(projectId) !== binding) return null;
     if (!loaded || !sameFilter(loaded.filter, before.filter)) return null;
-    if (!read.ok) return read;
-    const items = replacedInPlace<ForgeListItems[ForgeListTab]>(loaded.items, read.items);
-    this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: { ...loaded, items } } });
-    return null;
+    return read;
   }
   private keepFailure(projectId: string, shown: KeptLists, tab: ForgeListTab, failed: FailedPage) {
     if (this.lists.get(projectId) !== shown || shown.lists[tab].failed) return;
@@ -240,10 +234,10 @@ export class ForgeSidebarData {
     filter: ListFilter,
     joining: Joining,
     pages = 1,
+    readRows: RowsReader | null = null,
   ) {
-    const loading = this.loadPages(projectId, shown, shown.request.start(), tab, filter, joining, pages);
-    shown.settled = loading.then(() => undefined);
-    return loading;
+    shown.settled = this.loadPages(projectId, shown, shown.request.start(), tab, filter, joining, pages, readRows);
+    return shown.settled;
   }
   private async loadPages<T extends ForgeListTab>(
     projectId: string,
@@ -253,6 +247,7 @@ export class ForgeSidebarData {
     filter: ListFilter,
     joining: Joining,
     pages: number,
+    readRows: RowsReader | null,
   ) {
     const before = tabList(shown.lists, tab);
     this.settle(projectId, shown, { ...shown.lists, loading: true });
@@ -260,9 +255,11 @@ export class ForgeSidebarData {
     const pageEnds: number[] = [];
     let cursor = joining === 'append' ? (before.loaded?.nextCursor ?? null) : null;
     let labels = cursor === null ? null : (before.loaded?.labels ?? null);
-    let page = await readPage(this.sources, projectId, tab, { filter, cursor });
+    const firstPage = readPage(this.sources, projectId, tab, { filter, cursor });
+    const rowsReading = readRows && readRows();
+    let page = await firstPage;
     for (;;) {
-      if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return false;
+      if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return;
       if (!page.ok) break;
       labels ??= page.labels;
       items.push(...page.items);
@@ -270,13 +267,14 @@ export class ForgeSidebarData {
       if (!(cursor = page.nextCursor) || --pages < 1) break;
       page = await readPage(this.sources, projectId, tab, { filter, cursor });
     }
+    const rows = rowsReading && (await rowsReading);
+    if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return;
     shown.request.finish(ticket);
     const last = page.ok && labels ? { ...page, labels } : page;
-    const previous = tabList(shown.lists, tab);
-    const joined = joinedPages(previous, shown.pageEnds[tab], filter, joining, last, items, pageEnds);
+    const joined = joinedPages(tabList(shown.lists, tab), shown.pageEnds[tab], filter, joining, last, items, pageEnds);
     shown.pageEnds[tab] = joined.pageEnds;
-    this.settle(projectId, shown, { ...shown.lists, [tab]: joined.rows, loading: false });
-    return page.ok;
+    const settled = rowsReading ? updatedWithRows(joined.rows, rows) : joined.rows;
+    this.settle(projectId, shown, { ...shown.lists, [tab]: settled, loading: false });
   }
   private async readAhead(projectId: string, item: DetailItem) {
     if (this.watched() !== projectId || this.details.holds(projectId, item)) return;
@@ -312,8 +310,7 @@ export class ForgeSidebarData {
     if (!shown || shown.view.tab !== tab) return;
     const row = tabList(shown.lists, tab).loaded?.items.find(listed => listed.number === item.number);
     if (!row || sameState(row, result)) return;
-    const failed = await this.loadByNumber(projectId, shown, tab, [item.number]);
-    if (failed) this.keepFailure(projectId, shown, tab, failed);
+    await this.loadByNumber(projectId, shown, tab, [item.number]);
   }
 
   private settle(projectId: string, shown: KeptLists, lists: ForgeLists) {

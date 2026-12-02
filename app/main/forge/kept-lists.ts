@@ -1,5 +1,5 @@
 import { LatestRequest } from '../../shared/latest-request';
-import type { ListFilter, Page } from '../../shared/forge/forge';
+import type { ItemsByNumber, ListFilter, Page } from '../../shared/forge/forge';
 import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../shared/forge/sidebar-data';
 
 export interface KeptLists {
@@ -89,4 +89,15 @@ export function pagesThroughRows(kept: KeptLists) {
   if (holding >= 0) return holding + 1;
   const pastLoaded = last + 1 - (ends.at(-1) ?? 0);
   return Math.max(ends.length + Math.ceil(pastLoaded / (ends[0] || 1)), 1);
+}
+
+export function updatedWithRows<Item extends { number: number }>(
+  rows: TabList<Item>,
+  read: ItemsByNumber<Item> | null,
+): TabList<Item> {
+  const { loaded, failed } = rows;
+  if (!loaded) return rows;
+  if (read && !read.ok) return { loaded, failed: failed ?? read };
+  const items = read ? replacedInPlace(loaded.items, read.items) : loaded.items;
+  return { failed, loaded: { ...loaded, items, fetchedAt: failed ? loaded.fetchedAt : fetchedNow() } };
 }
