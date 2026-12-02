@@ -230,6 +230,36 @@ test('a background update that reads a visible row by number does not read it ag
   assert.equal(lists()?.issues.loaded?.items[0].state, 'closed');
 });
 
+test('a refresh reads the open detail and the list again and no row by number, even when the detail differs from its row', async () => {
+  const sidebar = sidebarData();
+  const { data, reads } = sidebar;
+  await shownIssues(sidebar, [3, 2]);
+  const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
+  lastOf(reads).answer(detail(3));
+  await opened;
+  const count = reads.length;
+  const refreshed = data.refresh('alpha');
+  const closed = { state: 'closed', closedAs: 'completed' } as const;
+  reads
+    .slice(count)
+    .find(read => read.item)
+    ?.answer(detail(3, 'Closed', closed));
+  await answersTakenIn();
+  reads
+    .slice(count)
+    .find(read => read.query)
+    ?.answer(page([3, 2]));
+  await answersTakenIn();
+  assert.deepEqual(
+    reads.slice(count).map(({ query, item, byNumber }) => query ?? item ?? byNumber),
+    [
+      { filter: openNoFilter, cursor: null },
+      { kind: 'issue', number: 3 },
+    ],
+  );
+  await refreshed;
+});
+
 test('an open detail reads no row when its state matches the row, its row is not loaded, or the other tab shows', async () => {
   const sidebar = sidebarData();
   const { data, reads } = sidebar;

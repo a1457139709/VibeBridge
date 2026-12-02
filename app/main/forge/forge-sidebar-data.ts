@@ -35,6 +35,7 @@ import { readByNumber, readItem, readPage, readRepositoryChoices, type ForgeSide
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
 
 const projectsKept = 5;
+const noRowsRead: readonly number[] = [];
 
 interface OpenDetail {
   item: DetailItem;
@@ -103,7 +104,7 @@ export class ForgeSidebarData {
     const shown = this.useLists(projectId);
     await Promise.all([
       shown && this.load(projectId, shown, shown.view.tab, shown.view.filter, 'replace', pagesThroughRows(shown)),
-      this.rereadOpenDetail(projectId, []),
+      this.rereadOpenDetail(projectId),
     ]);
   }
   async showDetail(projectId: string, item: DetailItem | null) {
@@ -119,7 +120,7 @@ export class ForgeSidebarData {
       this.openDetails.set(projectId, { item: declared, reading: null });
       return;
     }
-    await this.loadDetailMatchingRow(projectId, declared, []);
+    await this.loadDetailMatchingRow(projectId, declared, noRowsRead);
   }
   async reloadChanged(projectId: string, item: DetailItem) {
     const changed = detailItemSchema.parse(item);
@@ -169,10 +170,14 @@ export class ForgeSidebarData {
     const rowsRead = updating ? rowsToRead(updating.lists[updating.view.tab].loaded, updating.rows) : [];
     await Promise.all([
       shown && (updating ? this.updateShownTab(projectId, updating) : shown.settled),
-      this.rereadOpenDetail(projectId, rowsRead),
+      this.rereadOpenDetailMatchingRow(projectId, rowsRead),
     ]);
   }
-  private rereadOpenDetail(projectId: string, rowsRead: number[]) {
+  private rereadOpenDetail(projectId: string) {
+    const open = this.openDetails.get(projectId);
+    return open && (open.reading ?? this.loadDetail(projectId, open.item));
+  }
+  private rereadOpenDetailMatchingRow(projectId: string, rowsRead: readonly number[]) {
     const open = this.openDetails.get(projectId);
     return open && (open.reading ?? this.loadDetailMatchingRow(projectId, open.item, rowsRead));
   }
@@ -279,7 +284,7 @@ export class ForgeSidebarData {
     if (open && sameItem(open.item, item)) return;
     await this.details.readAhead(projectId, item, readItem(this.sources, projectId, item));
   }
-  private async loadDetailMatchingRow(projectId: string, item: DetailItem, rowsRead: number[]) {
+  private async loadDetailMatchingRow(projectId: string, item: DetailItem, rowsRead: readonly number[]) {
     const result = await this.loadDetail(projectId, item);
     if (result?.ok && !rowsRead.includes(item.number)) await this.rereadDifferingRow(projectId, item, result);
   }
