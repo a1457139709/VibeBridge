@@ -6,12 +6,16 @@ import type { DataAge } from './data-age';
 
 const ageRedrawn = 60_000;
 
-function FetchedAge({ fetchedAt }: { fetchedAt: string }) {
+function FetchedAge({ fetchedAt, failed }: { fetchedAt: string; failed: boolean }) {
   const localization = useLocalization();
   useRedrawnEvery(ageRedrawn);
   const time = new Date(fetchedAt).toLocaleString(localization.language);
   return (
-    <time className="forge-data-age" dateTime={fetchedAt} data-hint={localization.t('dataFetchedAt', { time })}>
+    <time
+      className={`forge-data-age ${failed ? 'failed' : ''}`}
+      dateTime={fetchedAt}
+      data-hint={localization.t('dataFetchedAt', { time })}
+    >
       {relativeTime(fetchedAt, localization)}
     </time>
   );
@@ -37,7 +41,7 @@ export function SidebarHead({
         {title}
       </span>
       {dataAge.kind === 'updating' && <span className="forge-data-age">{t('updatingData')}</span>}
-      {dataAge.kind === 'fetched' && <FetchedAge fetchedAt={dataAge.fetchedAt} />}
+      {dataAge.kind === 'fetched' && <FetchedAge fetchedAt={dataAge.fetchedAt} failed={dataAge.failed} />}
       {changeBinding && (
         <button
           className="forge-head-action"

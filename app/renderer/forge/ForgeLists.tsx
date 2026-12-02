@@ -272,6 +272,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         dataAge={presentDataAge({
           fetchedAt: loaded?.fetchedAt ?? null,
           loading: loading || declaredList.request !== listRequest,
+          failed: lists[tab].failed !== null,
         })}
       />
     </>

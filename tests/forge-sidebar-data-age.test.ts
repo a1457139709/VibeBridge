@@ -74,6 +74,25 @@ test('a background update fetches the list again only when its first page and it
   assert.equal(read?.failed, null);
 });
 
+test('a failed refresh keeps when the list was fetched, and a retry that reads fetches it again', async t => {
+  atFetchedFirst(t);
+  const sidebar = sidebarData();
+  const { data, reads, lists } = sidebar;
+  await shownIssues(sidebar, [1]);
+  t.mock.timers.tick(2 * minute);
+  const refreshed = data.refresh('alpha');
+  lastOf(reads).answer(failedPage);
+  await refreshed;
+  assert.equal(lists()?.issues.loaded?.fetchedAt, fetchedFirst, 'a failed refresh keeps it');
+  assert.ok(lists()?.issues.failed, 'and the tab keeps the failure');
+  t.mock.timers.tick(minute);
+  const retried = data.refresh('alpha');
+  lastOf(reads).answer(page([1]));
+  await retried;
+  assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(3), 'a retry that reads fetches it again');
+  assert.equal(lists()?.issues.failed, null, 'and clears the failure');
+});
+
 test('loading more and reloading a changed row keep when the list was fetched', async t => {
   atFetchedFirst(t);
   const { data, reads, lists } = sidebarData();
