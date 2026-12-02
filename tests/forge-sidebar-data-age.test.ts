@@ -2,7 +2,16 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { openNoFilter } from './support/bound-workbench';
 import { lastOf } from './support/expected';
-import { byNumber, forge, issue, page, shownIssues, sidebarData } from './support/sidebar-data-sources';
+import {
+  answersTakenIn,
+  byNumber,
+  detail,
+  forge,
+  issue,
+  page,
+  shownIssues,
+  sidebarData,
+} from './support/sidebar-data-sources';
 
 const fetchedFirst = '2026-12-02T08:00:00.000Z';
 const minute = 60_000;
@@ -118,4 +127,21 @@ test('after the binding is forgotten the next load is fetched anew', async t => 
   lastOf(reads).answer(page([1]));
   await shown;
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(7));
+});
+
+test('rereading a row whose state differs from its open detail keeps when the list was fetched', async t => {
+  atFetchedFirst(t);
+  const sidebar = sidebarData();
+  const { data, reads, lists } = sidebar;
+  await shownIssues(sidebar, [3, 2]);
+  t.mock.timers.tick(minute);
+  const closed = { state: 'closed', closedAs: 'completed' } as const;
+  const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
+  lastOf(reads).answer(detail(3, 'Closed', closed));
+  await answersTakenIn();
+  assert.deepEqual(lastOf(reads).byNumber, { kind: 'issue', numbers: [3] });
+  lastOf(reads).answer(byNumber([{ ...issue(3), ...closed }]));
+  await opened;
+  assert.equal(lists()?.issues.loaded?.items[0].state, 'closed');
+  assert.equal(lists()?.issues.loaded?.fetchedAt, fetchedFirst);
 });
