@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fromPartial } from '@total-typescript/shoehorn';
+import type { PullRequestDetail, PullRequestSummary } from '../app/shared/forge/forge';
 import type { ForgeSidebarPresence } from '../app/shared/forge/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { lastOf } from './support/expected';
@@ -15,6 +17,16 @@ import {
   shownIssues,
   sidebarData,
 } from './support/sidebar-data-sources';
+
+const pullRequest = (number: number): PullRequestSummary => ({
+  number,
+  title: `Change ${number}`,
+  state: 'open',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  author: 'lin',
+  checks: 'none',
+  labels: [],
+});
 
 test('nothing updates while the sidebar is hidden or its window is behind; showing it, returning to the project or bringing the window to the front updates the shown tab', async () => {
   const sidebar = sidebarData();
@@ -160,6 +172,33 @@ test('an open detail whose state differs from its row reads that row by number o
       { number: 2, state: 'open', closedAs: null },
     ],
     'the row no longer open stays in place with its new state',
+  );
+  assert.equal(reads.length, 3);
+});
+
+test('an open pull request detail whose state differs from its row reads that row by number once, and the row shows the new state where it was', async () => {
+  const sidebar = sidebarData();
+  const { data, reads, lists } = sidebar;
+  void data.reportPresence({ visible: true, foreground: true, projectId: 'alpha' });
+  const shown = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
+  lastOf(reads).answer({ ...page([]), items: [pullRequest(8), pullRequest(7)] });
+  await shown;
+  const opened = data.showDetail('alpha', { kind: 'pullRequest', number: 8 });
+  lastOf(reads).answer({ ok: true, pullRequest: fromPartial<PullRequestDetail>({ number: 8, state: 'merged' }) });
+  await answersTakenIn();
+  assert.deepEqual(
+    lastOf(reads).byNumber,
+    { kind: 'pullRequest', numbers: [8] },
+    'only the row is read, by its number',
+  );
+  lastOf(reads).answer({ ok: true, items: [{ ...pullRequest(8), state: 'merged' }] });
+  await opened;
+  assert.deepEqual(
+    lists()?.pullRequests.loaded?.items.map(({ number, state }) => ({ number, state })),
+    [
+      { number: 8, state: 'merged' },
+      { number: 7, state: 'open' },
+    ],
   );
   assert.equal(reads.length, 3);
 });
