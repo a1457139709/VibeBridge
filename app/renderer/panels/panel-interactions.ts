@@ -28,6 +28,8 @@ interface Saved {
   tray: string;
 }
 
+type GestureKind = 'drag' | 'resize';
+
 interface Grab {
   event: PointerEvent;
   handle: HTMLElement;
@@ -40,7 +42,7 @@ interface GesturePreview<T> {
 }
 
 interface TrackedGesture<T> {
-  kind: 'drag' | 'resize';
+  kind: GestureKind;
   context: PanelGestureContext;
   grab: Grab;
   preview: GesturePreview<T>;
@@ -48,7 +50,7 @@ interface TrackedGesture<T> {
 }
 
 interface Gesture {
-  kind: 'drag' | 'resize';
+  kind: GestureKind;
   context: PanelGestureContext;
   base: string;
   bounds: DOMRect;

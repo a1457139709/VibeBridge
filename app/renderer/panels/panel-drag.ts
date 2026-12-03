@@ -37,13 +37,13 @@ const nearest = (box: DOMRect, x: number, y: number): Side =>
     ] as const
   ).reduce((best, edge) => (edge[1] < best[1] ? edge : best))[0];
 
-interface DropTargets {
+interface DropScene {
   canvas: DOMRect;
   panels: { id: string; box: DOMRect }[];
   source: string;
 }
 
-export function dropAt({ canvas, panels, source }: DropTargets, x: number, y: number): Drop | undefined {
+export function dropAt({ canvas, panels, source }: DropScene, x: number, y: number): Drop | undefined {
   if (!inside(canvas, x, y)) return;
   const side = nearest(canvas, x, y);
   if (

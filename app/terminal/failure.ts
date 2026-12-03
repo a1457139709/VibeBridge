@@ -1,11 +1,12 @@
 import { writeFile } from 'node:fs/promises';
 
-export async function recordFailure(
-  file: string,
-  source: 'main' | 'terminal',
-  message: string,
-  cleanupError?: unknown,
-) {
+interface Failure {
+  source: 'main' | 'terminal';
+  message: string;
+  cleanupError?: unknown;
+}
+
+export async function recordFailure(file: string, { source, message, cleanupError }: Failure) {
   await writeFile(
     file,
     JSON.stringify(
