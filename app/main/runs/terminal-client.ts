@@ -89,7 +89,7 @@ export class TerminalClient {
             cleanupError = error;
             onFailure(errorMessage(error));
           }
-          await recordFailure(faultFile, { source: 'terminal', message: error.message, cleanupError });
+          await recordFailure(faultFile, 'terminal', error.message, cleanupError);
         })().catch(error => onFailure(message('failureRecordFailed', { reason: nestedMessage(error.message) })));
       }
     };

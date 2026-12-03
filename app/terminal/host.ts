@@ -214,11 +214,12 @@ process.on('disconnect', () => {
       cleanupError = error;
     }
     if (unexpected)
-      await recordFailure(workbenchVariable('VIBEBRIDGE_FAULT_FILE'), {
-        source: 'main',
-        message: message('mainDisconnected'),
+      await recordFailure(
+        workbenchVariable('VIBEBRIDGE_FAULT_FILE'),
+        'main',
+        message('mainDisconnected'),
         cleanupError,
-      });
+      );
     else if (cleanupError) console.error(cleanupError);
   })()
     .catch(error => console.error(message('failureRecordFailed', { reason: nestedMessage(error.message) })))
