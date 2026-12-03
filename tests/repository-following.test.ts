@@ -203,8 +203,8 @@ test("a new repository at a deleted bound repository's path is not the bound one
   }
 });
 
-test("following a renamed repository keeps the project's kept rows; rebinding or unbinding drops them at once", async context => {
-  const { double, f, projectId, id } = await boundToTools(context, 'kept-rows-binding');
+test("following a renamed repository leaves the project's cached rows in the cache; rebinding or unbinding drops them at once", async context => {
+  const { double, f, projectId, id } = await boundToTools(context, 'cached-rows-binding');
   const shownAtOnce = async () => {
     let first: ForgeLists | undefined;
     const stop = f.workbench.subscribe(event => {
@@ -221,7 +221,7 @@ test("following a renamed repository keeps the project's kept rows; rebinding or
     await showList(f.workbench, projectId);
     await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
     await refreshList(f.workbench, projectId);
-    assert.deepEqual(await shownAtOnce(), openNoFilter, 'the rows stay kept once the binding follows the rename');
+    assert.deepEqual(await shownAtOnce(), openNoFilter, 'the rows stay cached once the binding follows the rename');
     await bindListed(f.workbench, projectId, 'acme/forge');
     assert.equal(await shownAtOnce(), undefined, 'no rows of the repository bound before show');
     await f.workbench.unbindRepository(projectId);

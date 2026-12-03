@@ -2,41 +2,41 @@ import { LatestRequest } from '../../shared/latest-request';
 import { sameFilter, type ItemsByNumber, type ListFilter, type Page } from '../../shared/forge/forge';
 import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../shared/forge/sidebar-data';
 
-export interface KeptLists {
+export interface CachedLists {
   view: ForgeListView;
   lists: ForgeLists;
   pageEnds: Record<ForgeListTab, number[]>;
-  rows: number[];
+  inView: number[];
   request: LatestRequest;
   settled: Promise<void>;
 }
 
 export type Joining = 'replace' | 'update' | 'append';
 
-const noRows = { loaded: null, failed: null };
+const nothingLoaded = { loaded: null, failed: null };
 
-export const emptyLists = (view: ForgeListView): KeptLists => ({
+export const emptyLists = (view: ForgeListView): CachedLists => ({
   view,
-  lists: { issues: noRows, pullRequests: noRows, loading: false },
+  lists: { issues: nothingLoaded, pullRequests: nothingLoaded, loading: false },
   pageEnds: { issues: [], pullRequests: [] },
-  rows: [],
+  inView: [],
   request: new LatestRequest(),
   settled: Promise.resolve(),
 });
 
 export const fetchedNow = () => new Date().toISOString();
 
-export function replacedInPlace<Item extends { number: number }>(rows: Item[], fresh: Item[]) {
+export function replacedInPlace<Item extends { number: number }>(items: Item[], fresh: Item[]) {
   const answered = new Map(fresh.map(item => [item.number, item]));
-  return rows.map(row => answered.get(row.number) ?? row);
+  return items.map(item => answered.get(item.number) ?? item);
 }
 
-export function updatedInPlace<Item extends { number: number }>(rows: Item[], fresh: Item[]) {
-  const updated = replacedInPlace(rows, fresh);
-  const held = new Set(rows.map(row => row.number));
+export function updatedInPlace<Item extends { number: number }>(items: Item[], fresh: Item[]) {
+  const updated = replacedInPlace(items, fresh);
+  const held = new Set(items.map(item => item.number));
   let at = 0;
   for (const item of fresh) {
-    if (held.has(item.number)) at = updated.findIndex(row => row.number === item.number) + 1;
+    if (held.has(item.number)) at = updated.findIndex(existing => existing.number === item.number) + 1;
     else updated.splice(at++, 0, item);
   }
   return updated;
@@ -50,15 +50,15 @@ export function joinedPages<Item extends { number: number }>(
   last: Page<Item>,
   items: Item[],
   pageEnds: number[],
-): { rows: TabList<Item>; pageEnds: number[] } {
-  if (!last.ok) return { rows: { ...previous, failed: last }, pageEnds: previousEnds };
+): { tabList: TabList<Item>; pageEnds: number[] } {
+  if (!last.ok) return { tabList: { ...previous, failed: last }, pageEnds: previousEnds };
   const { ok: _, ...page } = last;
   const held = previous.loaded && sameFilter(previous.loaded.filter, filter) ? previous.loaded : null;
   if (joining === 'append' && held) {
     const numbers = new Set(held.items.map(item => item.number));
     const joined = [...held.items, ...items.filter(item => !numbers.has(item.number))];
     return {
-      rows: { failed: null, loaded: { ...page, filter, items: joined, fetchedAt: held.fetchedAt } },
+      tabList: { failed: null, loaded: { ...page, filter, items: joined, fetchedAt: held.fetchedAt } },
       pageEnds: [...previousEnds, joined.length],
     };
   }
@@ -66,35 +66,35 @@ export function joinedPages<Item extends { number: number }>(
     const cursor = previousEnds.length > 1 ? held.nextCursor : page.nextCursor;
     const updated = updatedInPlace(held.items, items);
     return {
-      rows: {
+      tabList: {
         failed: null,
         loaded: { ...page, filter, items: updated, nextCursor: cursor, fetchedAt: held.fetchedAt },
       },
       pageEnds: previousEnds,
     };
   }
-  return { rows: { failed: null, loaded: { ...page, filter, items, fetchedAt: fetchedNow() } }, pageEnds };
+  return { tabList: { failed: null, loaded: { ...page, filter, items, fetchedAt: fetchedNow() } }, pageEnds };
 }
 
-export function pagesThroughRows(kept: KeptLists) {
-  const { tab } = kept.view;
-  const items: { number: number }[] = kept.lists[tab].loaded?.items ?? [];
-  const rendered = new Set(kept.rows);
-  const last = items.findLastIndex(item => rendered.has(item.number));
-  const ends = kept.pageEnds[tab];
+export function pagesThroughView(cached: CachedLists) {
+  const { tab } = cached.view;
+  const items: { number: number }[] = cached.lists[tab].loaded?.items ?? [];
+  const inView = new Set(cached.inView);
+  const last = items.findLastIndex(item => inView.has(item.number));
+  const ends = cached.pageEnds[tab];
   const holding = ends.findIndex(end => end > last);
   if (holding >= 0) return holding + 1;
   const pastLoaded = last + 1 - (ends.at(-1) ?? 0);
   return Math.max(ends.length + Math.ceil(pastLoaded / (ends[0] || 1)), 1);
 }
 
-export function updatedWithRows<Item extends { number: number }>(
-  rows: TabList<Item>,
-  read: ItemsByNumber<Item> | null,
+export function updatedWithListedItems<Item extends { number: number }>(
+  tabList: TabList<Item>,
+  listedItemsRead: ItemsByNumber<Item> | null,
 ): TabList<Item> {
-  const { loaded, failed } = rows;
-  if (!loaded) return rows;
-  if (read && !read.ok) return { loaded, failed: failed ?? read };
-  const items = read ? replacedInPlace(loaded.items, read.items) : loaded.items;
+  const { loaded, failed } = tabList;
+  if (!loaded) return tabList;
+  if (listedItemsRead && !listedItemsRead.ok) return { loaded, failed: failed ?? listedItemsRead };
+  const items = listedItemsRead ? replacedInPlace(loaded.items, listedItemsRead.items) : loaded.items;
   return { failed, loaded: { ...loaded, items, fetchedAt: failed ? loaded.fetchedAt : fetchedNow() } };
 }

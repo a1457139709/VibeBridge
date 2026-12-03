@@ -2,34 +2,15 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
 import { holdToBaseline } from './ratchet.mjs';
+import { lineOf, linesByFile, listSources, parseSource } from './source-files.mjs';
 
 const roots = ['app', 'scripts', 'tests'];
-const skipped = new Set(['node_modules', 'dist']);
 const source = /\.(?:[cm]?[jt]s|[jt]sx|css)$/;
 const directive = /^\/[/*]\s*(?:@ts-expect-error|prettier-ignore)\b/;
 const baselineFile = join('scripts', 'comment-baseline.json');
 
-async function listSources(directory) {
-  let entries;
-  try {
-    entries = await readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    if (error.code === 'ENOENT') return [];
-    throw error;
-  }
-  const files = [];
-  for (const entry of entries) {
-    const path = directory === '.' ? entry.name : join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (directory !== '.' && !skipped.has(entry.name)) files.push(...(await listSources(path)));
-    } else if (entry.isFile() && source.test(entry.name)) files.push(path);
-  }
-  return files;
-}
-
 function scriptCommentLines(file, text) {
-  const kind = file.endsWith('.tsx') || file.endsWith('.jsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+  const tree = parseSource(file, text);
   const starts = new Set();
   const collect = ranges => {
     for (const range of ranges ?? []) starts.add(range.pos);
@@ -42,7 +23,7 @@ function scriptCommentLines(file, text) {
   visit(tree);
   return [...starts]
     .filter(start => !text.startsWith('#!', start) && !directive.test(text.slice(start)))
-    .map(start => tree.getLineAndCharacterOfPosition(start).line + 1);
+    .map(start => lineOf(tree, start));
 }
 
 function styleCommentLines(text) {
@@ -68,14 +49,17 @@ function styleCommentLines(text) {
 }
 
 async function findComments() {
-  const found = new Map();
-  const files = [...(await listSources('.')), ...(await Promise.all(roots.map(listSources))).flat()];
-  for (const file of files.sort()) {
+  const topLevel = (await readdir('.', { withFileTypes: true }))
+    .filter(entry => entry.isFile() && source.test(entry.name))
+    .map(entry => entry.name);
+  const files = [...topLevel, ...(await listSources(roots, source))].sort();
+  const found = [];
+  for (const file of files) {
     const text = await readFile(file, 'utf8');
     const lines = file.endsWith('.css') ? styleCommentLines(text) : scriptCommentLines(file, text);
-    if (lines.length) found.set(file.split('\\').join('/'), lines);
+    found.push(...lines.map(line => [file, line]));
   }
-  return found;
+  return linesByFile(found);
 }
 
 try {

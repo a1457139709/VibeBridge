@@ -50,7 +50,7 @@ test('a request that fails outside the forge is a transient failure with its rea
   });
 });
 
-test('Load more continues the filter of the rows shown, and each tab keeps its own rows', async () => {
+test('Load more continues the filter of the rows shown, and the cache holds rows for each tab', async () => {
   const { data, reads, lists } = sidebarData();
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([9], 'next'));
@@ -181,7 +181,7 @@ test('a refresh reloads every page from the first through the one holding the la
     reads[index].answer(page([...numbers], cursor));
     await more;
   }
-  await data.showRows('alpha', [3, 4]);
+  await data.showItems('alpha', [3, 4]);
   const refreshed = data.refresh('alpha');
   assert.deepEqual(reads[3].query, { filter: openNoFilter, cursor: null });
   reads[3].answer(page([1, 2], 'p2'));
@@ -215,7 +215,7 @@ test('after a background update adds rows, a refresh still reloads through the p
   const updated = data.reportPresence({ ...behind, foreground: true });
   reads[3].answer(page([8, 7], 'p2'));
   await updated;
-  await data.showRows('alpha', [5, 6]);
+  await data.showItems('alpha', [5, 6]);
   const refreshed = data.refresh('alpha');
   for (const [count, cursor, answer] of [
     [5, null, page([8, 7], 'p2')],
@@ -253,14 +253,14 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
   const failing = data.showDetail('alpha', item);
   reads[0].answer({ ok: false, failure });
   await failing;
-  assert.deepEqual(shownDetail(), { item, result: { ok: false, failure }, failed: null }, 'nothing is kept to show');
+  assert.deepEqual(shownDetail(), { item, result: { ok: false, failure }, failed: null }, 'nothing is cached to show');
   const opened = data.showDetail('alpha', item);
   reads[1].answer(detail(3, 'Before'));
   await opened;
   const rereads = {
     refresh: () => data.refresh('alpha'),
     'direct action': () => data.reloadChanged('alpha', item),
-    'reopening the kept detail': () => data.showDetail('alpha', item),
+    'reopening the cached detail': () => data.showDetail('alpha', item),
   };
   for (const [reread, start] of Object.entries(rereads)) {
     const settled = start();

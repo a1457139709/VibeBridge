@@ -32,7 +32,7 @@ export interface DesktopAPI {
   showForgeList(projectId: string, view: ForgeListView): Promise<void>;
   reportForgeSidebarPresence(presence: ForgeSidebarPresence): Promise<void>;
   loadMoreForgeList(projectId: string): Promise<void>;
-  showForgeRows(projectId: string, numbers: number[]): Promise<void>;
+  showForgeItems(projectId: string, numbers: number[]): Promise<void>;
   refreshForgeList(projectId: string): Promise<void>;
   showRepositoryChoices(projectId: string): Promise<void>;
   showForgeDetail(projectId: string, item: DetailItem | null): Promise<void>;
@@ -70,7 +70,7 @@ export const desktopChannels = {
   showForgeList: 'workbench:show-forge-list',
   reportForgeSidebarPresence: 'workbench:report-forge-sidebar-presence',
   loadMoreForgeList: 'workbench:load-more-forge-list',
-  showForgeRows: 'workbench:show-forge-rows',
+  showForgeItems: 'workbench:show-forge-items',
   refreshForgeList: 'workbench:refresh-forge-list',
   showRepositoryChoices: 'workbench:show-repository-choices',
   showForgeDetail: 'workbench:show-forge-detail',

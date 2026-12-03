@@ -46,7 +46,7 @@ test('a detail read ahead opens at once without asking the forge again', async c
   assert.equal(detailTitle(shownDetail()), 'Read ahead');
 });
 
-test('a kept detail is not read ahead, and opening one still on its way waits for that read', async context => {
+test('a cached detail is not read ahead, and opening one still on its way waits for that read', async context => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const sidebar = sidebarData();
   const { data, reads, shownDetail } = sidebar;
@@ -56,10 +56,10 @@ test('a kept detail is not read ahead, and opening one still on its way waits fo
   await opened;
   await data.showDetail('alpha', null);
   const before = reads.length;
-  const restedOnKept = data.reportRestingOn('alpha', three);
+  const restedOnCached = data.reportRestingOn('alpha', three);
   context.mock.timers.tick(150);
-  await restedOnKept;
-  assert.equal(reads.length, before, 'a kept detail is not read ahead');
+  await restedOnCached;
+  assert.equal(reads.length, before, 'a cached detail is not read ahead');
 
   const two = { kind: 'issue', number: 2 } as const;
   const rested = data.reportRestingOn('alpha', two);
@@ -138,7 +138,7 @@ test('nothing is read ahead while the sidebar is hidden or its window is behind'
   assert.equal(reads.length, before);
 });
 
-test('a read ahead on its way when a direct action changes its item is not kept: opening the item asks the forge again', async context => {
+test('a read ahead on its way when a direct action changes its item is not cached: opening the item asks the forge again', async context => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const sidebar = sidebarData();
   const { data, reads, shownDetail } = sidebar;

@@ -26,7 +26,7 @@ const loadMore = () => within(forgeSidebar()).getByRole('button', { name: t('loa
 afterEach(cleanup);
 before(stubSidebarApis);
 
-test('search, state and labels are sent to the forge, each tab keeps its own, and switching back to a project shows its filter and kept rows while they update', async () => {
+test('search, state and labels are sent to the forge, the cache holds a filter for each tab, and switching back to a project shows its filter and cached rows while they update', async () => {
   const { user, request, snapshot } = renderWorkbench();
   const [alpha, beta] = snapshot.projects;
   (await request(1)).answer(page([issue(1)]));
@@ -94,13 +94,13 @@ test('search, state and labels are sent to the forge, each tab keeps its own, an
     requireInstance(within(forgeSidebar()).getByRole('searchbox', { name: t('searchIssues') }), HTMLInputElement).value,
     '#4',
   );
-  assert.ok(statusMessages().includes(t('noMatchingIssues')), 'its kept rows show while they update');
+  assert.ok(statusMessages().includes(t('noMatchingIssues')), 'its cached rows show while they update');
   assert.equal(refresh().getAttribute('aria-busy'), 'true');
   alphaRequest.answer(page([issue(4)]));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 4']));
 });
 
-test('reopening the sidebar or bringing the window to the front shows the kept rows at once and updates them in place, with a stale notice when that fails', async () => {
+test('reopening the sidebar or bringing the window to the front shows the cached rows at once and updates them in place, with a stale notice when that fails', async () => {
   const { user, request } = renderWorkbench();
   (await request(1)).answer(page([issue(1)], 'next'));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 1']));
@@ -108,7 +108,7 @@ test('reopening the sidebar or bringing the window to the front shows the kept r
   await user.click(screen.getByRole('button', { name: t('openForgeSidebar', { forge: testForge.name }) }));
   const reopened = await request(2);
   assert.deepEqual(reopened.query, { filter: openNoFilter, cursor: null });
-  assert.deepEqual(rows(), ['Issue 1'], 'the kept rows show before the forge answers');
+  assert.deepEqual(rows(), ['Issue 1'], 'the cached rows show before the forge answers');
   assert.equal(refresh().getAttribute('aria-busy'), 'true');
   reopened.answer(page([issue(2), issue(1)], 'next'));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 2', 'Issue 1']));

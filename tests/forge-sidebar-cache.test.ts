@@ -42,7 +42,7 @@ test('nothing updates while the sidebar is hidden or its window is behind; showi
       [['alpha', { filter: openNoFilter, cursor: null }]],
       `the first page updates once ${trigger}`,
     );
-    assert.deepEqual([numbers(lists()), lists()?.loading], [[1], true], 'the kept rows show meanwhile');
+    assert.deepEqual([numbers(lists()), lists()?.loading], [[1], true], 'the cached rows show meanwhile');
     lastOf(reads).answer(page([1]));
     await updated;
   }
@@ -61,7 +61,7 @@ test('an update reported while the first page is still loading joins it', async 
   assert.deepEqual(numbers(lists()), [1]);
 });
 
-test('a failed update keeps the rows beside the failure, and is not retried', async () => {
+test('a failed update leaves the cached rows beside the failure, and is not retried', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
@@ -74,7 +74,7 @@ test('a failed update keeps the rows beside the failure, and is not retried', as
   assert.equal(reads.length, 2, 'nothing retries the failed update');
 });
 
-test('forgetting a project, as a binding change does, drops its kept rows and details, and a read on its way for the old binding is not kept', async () => {
+test('forgetting a project, as a binding change does, drops its cached rows and details, and a read on its way for the old binding is not cached', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists, shownDetail, events } = sidebar;
   await shownIssues(sidebar, [1]);
@@ -198,7 +198,7 @@ test('a background update that reads a visible row by number does not read it ag
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  await data.showRows('alpha', [3, 2]);
+  await data.showItems('alpha', [3, 2]);
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   lastOf(reads).answer(detail(3));
   await opened;
@@ -251,22 +251,16 @@ test('a refresh reads the open detail and the list again and no row by number, e
   await refreshed;
 });
 
-test('an open detail reads no row when its state matches the row, its row is not loaded, or the other tab shows', async () => {
+test('an open detail reads no row when its state matches the row or its row is not loaded', async () => {
   const sidebar = sidebarData();
   const { data, reads } = sidebar;
   await shownIssues(sidebar, [4, 3]);
   const closed = { state: 'closed', closedAs: 'completed' } as const;
   const opens = [
-    { why: 'state matches', number: 3, answer: detail(3), tab: 'issues' },
-    { why: 'row not loaded', number: 9, answer: detail(9, 'Closed', closed), tab: 'issues' },
-    { why: 'other tab shows', number: 4, answer: detail(4, 'Closed', closed), tab: 'pullRequests' },
-  ] as const;
-  for (const { why, number, answer, tab } of opens) {
-    if (tab === 'pullRequests') {
-      const shown = data.showList('alpha', { tab, filter: openNoFilter });
-      lastOf(reads).answer({ ...page([]), items: [] });
-      await shown;
-    }
+    { why: 'state matches', number: 3, answer: detail(3) },
+    { why: 'row not loaded', number: 9, answer: detail(9, 'Closed', closed) },
+  ];
+  for (const { why, number, answer } of opens) {
     const count = reads.length;
     const opened = data.showDetail('alpha', { kind: 'issue', number });
     lastOf(reads).answer(answer);
@@ -274,6 +268,21 @@ test('an open detail reads no row when its state matches the row, its row is not
     await answersTakenIn();
     assert.equal(reads.length, count + 1, `only the detail is read when the ${why}`);
   }
+});
+
+test('an open detail reads no row when the other tab shows, even when its state differs from the row', async () => {
+  const sidebar = sidebarData();
+  const { data, reads } = sidebar;
+  await shownIssues(sidebar, [4, 3]);
+  const shown = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
+  lastOf(reads).answer({ ...page([]), items: [] });
+  await shown;
+  const count = reads.length;
+  const opened = data.showDetail('alpha', { kind: 'issue', number: 4 });
+  lastOf(reads).answer(detail(4, 'Closed', { state: 'closed', closedAs: 'completed' }));
+  await opened;
+  await answersTakenIn();
+  assert.equal(reads.length, count + 1);
 });
 
 test('showing the sidebar again pushes the cached rows at once, then updates the first page in place', async () => {
@@ -297,13 +306,13 @@ test('showing the sidebar again pushes the cached rows at once, then updates the
   assert.equal(lists()?.loading, false);
 });
 
-test('the lists of the 5 projects shown last are kept; showing a sixth drops those shown longest ago', async () => {
+test('the lists of the 5 projects shown last are cached; showing a sixth drops those shown longest ago', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   for (const projectId of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']) await shownIssues(sidebar, [1], projectId);
   const count = reads.length;
   void data.showList('p2', { tab: 'issues', filter: openNoFilter });
-  assert.deepEqual(numbers(lists('p2')), [1], 'a kept project shows its rows at once');
+  assert.deepEqual(numbers(lists('p2')), [1], 'a cached project shows its rows at once');
   void data.showList('p1', { tab: 'issues', filter: openNoFilter });
   assert.deepEqual(lists('p1')?.issues.loaded, null, 'the project shown longest ago starts empty');
   assert.deepEqual(
@@ -334,7 +343,7 @@ test('a project whose lists were dropped for a sixth updates afresh once shown a
   await updated;
 });
 
-test("each tab keeps only its latest filter's rows, and switching to a kept tab shows them at once while they update", async () => {
+test("the cache holds each tab's rows for its latest filter only, and switching to a cached tab shows them at once while they update", async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
@@ -348,26 +357,30 @@ test("each tab keeps only its latest filter's rows, and switching to a kept tab 
   assert.deepEqual(
     [lists()?.pullRequests.loaded?.items, lists()?.loading],
     [[], true],
-    'kept rows show while updating',
+    'cached rows show while updating',
   );
   assert.deepEqual(reads[3].query, { filter: openNoFilter, cursor: null });
   reads[3].answer(page([]));
   void data.showList('alpha', { tab: 'issues', filter: openNoFilter });
-  assert.deepEqual(reads[4].query, { filter: openNoFilter, cursor: null }, 'an earlier filter of the tab is not kept');
+  assert.deepEqual(
+    reads[4].query,
+    { filter: openNoFilter, cursor: null },
+    'an earlier filter of the tab is not cached',
+  );
   assert.deepEqual(numbers(lists()), [5], 'the rows of the latest filter show until the first page answers');
 });
 
-test('the 50 details used last are kept across projects: a kept one shows at once when opened, then updates', async () => {
+test('the 50 details used last are cached across projects: a cached one shows at once when opened, then updates', async () => {
   const { data, reads, shownDetail } = sidebarData();
   for (let number = 1; number <= 51; number++) {
     const opened = data.showDetail(number % 2 ? 'alpha' : 'beta', { kind: 'issue', number });
-    lastOf(reads).answer(detail(number, `Kept ${number}`));
+    lastOf(reads).answer(detail(number, `Cached ${number}`));
     await opened;
   }
   const count = reads.length;
   void data.showDetail('beta', { kind: 'issue', number: 2 });
-  assert.equal(detailTitle(shownDetail('beta')), 'Kept 2', 'a kept detail shows before the forge answers');
+  assert.equal(detailTitle(shownDetail('beta')), 'Cached 2', 'a cached detail shows before the forge answers');
   assert.deepEqual(reads[count].item, { kind: 'issue', number: 2 }, 'and is read again');
   void data.showDetail('alpha', { kind: 'issue', number: 1 });
-  assert.equal(detailTitle(shownDetail('alpha')), 'Kept 51', 'the detail used longest ago is not kept');
+  assert.equal(detailTitle(shownDetail('alpha')), 'Cached 51', 'the detail used longest ago is not cached');
 });

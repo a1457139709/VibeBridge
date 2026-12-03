@@ -1,23 +1,12 @@
-import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
 import { holdToBaseline } from './ratchet.mjs';
+import { lineOf, linesByFile, listTests, programOf } from './source-files.mjs';
 
 const baselineFile = join('scripts', 'test-wording-baseline.json');
 const textQuery = /^(?:get|query|find)(?:All)?ByText$/;
 const labelQuery = /^(?:get|query|find)(?:All)?By(?:LabelText|PlaceholderText|AltText|Title|DisplayValue)$/;
 const roleQuery = /^(?:get|query|find)(?:All)?ByRole$/;
-
-async function listTests(directory) {
-  const files = [];
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (path !== join('tests', 'fixtures')) files.push(...(await listTests(path)));
-    } else if (entry.isFile() && /\.tsx?$/.test(entry.name)) files.push(path);
-  }
-  return files;
-}
 
 function wordingLines(checker, tree) {
   const declarationsOf = identifier => {
@@ -103,7 +92,7 @@ function wordingLines(checker, tree) {
 
   const lines = [];
   const visit = node => {
-    if (wordingQuery(node)) lines.push(tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1);
+    if (wordingQuery(node)) lines.push(lineOf(tree, node.getStart(tree)));
     ts.forEachChild(node, visit);
   };
   visit(tree);
@@ -111,17 +100,16 @@ function wordingLines(checker, tree) {
 }
 
 async function findWordingQueries() {
-  const files = (await listTests('tests')).sort();
-  const program = ts.createProgram(files, { noResolve: true, noLib: true, types: [], jsx: ts.JsxEmit.Preserve });
+  const files = await listTests(/\.tsx?$/);
+  const program = programOf(files);
   const checker = program.getTypeChecker();
-  const found = new Map();
-  for (const file of files) {
-    const tree = program.getSourceFile(file);
-    if (!tree) throw new Error(`${file} could not be parsed`);
-    const lines = wordingLines(checker, tree);
-    if (lines.length) found.set(file.split('\\').join('/'), lines);
-  }
-  return found;
+  return linesByFile(
+    files.flatMap(file => {
+      const tree = program.getSourceFile(file);
+      if (!tree) throw new Error(`${file} could not be parsed`);
+      return wordingLines(checker, tree).map(line => [file, line]);
+    }),
+  );
 }
 
 try {

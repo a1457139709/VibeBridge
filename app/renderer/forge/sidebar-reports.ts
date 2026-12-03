@@ -25,7 +25,7 @@ export function useShownForgeRows(projectId: string, numbers: number[], failed: 
   const [shown, setShown] = useState(numbers);
   if (!sameNumbers(shown, numbers)) setShown(numbers);
   useEffect(() => {
-    void window.workbench.showForgeRows(projectId, shown).catch(reportFailure);
+    void window.workbench.showForgeItems(projectId, shown).catch(reportFailure);
   }, [projectId, shown]);
 }
 

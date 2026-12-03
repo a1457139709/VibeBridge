@@ -1,10 +1,10 @@
 import type { DetailItem, DetailResult } from '../../shared/forge/sidebar-data';
 
-const detailsKept = 50;
+const detailsCached = 50;
 
 const keyOf = (projectId: string, { kind, number }: DetailItem) => `${projectId}\n${kind}\n${number}`;
 
-export class KeptDetails {
+export class DetailCache {
   private answers = new Map<string, DetailResult>();
   private unopened = new Set<string>();
   private readsAhead = new Map<string, Promise<DetailResult>>();
@@ -15,19 +15,19 @@ export class KeptDetails {
   }
   use(projectId: string, item: DetailItem) {
     const key = keyOf(projectId, item);
-    const kept = this.answers.get(key);
-    if (kept) {
+    const cached = this.answers.get(key);
+    if (cached) {
       this.answers.delete(key);
-      this.answers.set(key, kept);
+      this.answers.set(key, cached);
     }
-    return kept;
+    return cached;
   }
-  keep(projectId: string, item: DetailItem, result: DetailResult) {
+  store(projectId: string, item: DetailItem, result: DetailResult) {
     const key = keyOf(projectId, item);
     this.answers.delete(key);
     this.answers.set(key, result);
     for (const oldest of this.answers.keys()) {
-      if (this.answers.size <= detailsKept) break;
+      if (this.answers.size <= detailsCached) break;
       this.answers.delete(oldest);
       this.unopened.delete(oldest);
     }
@@ -39,7 +39,7 @@ export class KeptDetails {
     if (this.readsAhead.get(key) !== read) return;
     this.readsAhead.delete(key);
     if (!result.ok) return;
-    this.keep(projectId, item, result);
+    this.store(projectId, item, result);
     this.unopened.add(key);
   }
   openUnopened(projectId: string, item: DetailItem) {

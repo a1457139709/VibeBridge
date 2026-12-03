@@ -210,7 +210,7 @@ void app.whenReady().then(async () => {
     await loginPathMerged;
     return workbench.forgeSidebar.loadMore(id);
   });
-  handle('showForgeRows', (workbench, id, numbers) => workbench.forgeSidebar.showRows(id, numbers));
+  handle('showForgeItems', (workbench, id, numbers) => workbench.forgeSidebar.showItems(id, numbers));
   handle('refreshForgeList', async (workbench, id) => {
     await loginPathMerged;
     return workbench.forgeSidebar.refresh(id);

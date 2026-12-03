@@ -193,9 +193,9 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
     saveLayout: async () => {},
     inspectDirectory: async directory => ({ ok: true, directory, name: directory }),
     ...sidebarCalls,
-    showForgeRows: (projectId, numbers) => {
+    showForgeItems: (projectId, numbers) => {
       shownRows.push(numbers);
-      return sidebarCalls.showForgeRows(projectId, numbers);
+      return sidebarCalls.showForgeItems(projectId, numbers);
     },
     ...calls,
   });

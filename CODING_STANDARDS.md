@@ -46,6 +46,12 @@ A name states what its code does or holds, read at the call site without opening
 
 Review each new or changed name by reading its call site alone and asking whether it says what happens there.
 
+## Functions
+
+A function takes at most three parameters. Beyond that, its values travel as one object named for what they describe, so each call site reads them by name. `npm run check:lint` enforces it with oxlint's `max-params`, holding existing functions to `scripts/max-params-baseline.json`, a baseline that only shrinks.
+
+A function earns its name by hiding more than it shows: calling it is simpler than reading its body. A module-local function (an unexported function or a private method) whose body is a single call or `new` expression of at most 100 characters, optionally awaited, and which is referenced only as a direct call, at most twice, is written inline where it is used. `npm run check:source-shape` enforces it, holding existing functions to `scripts/shallow-function-baseline.json`; a type guard is exempt, since inlining it loses the narrowing.
+
 ## Failure handling
 
 A caught error goes to one of three places: it is rethrown, it is reported to the user, or the code falls back as designed. A designed fallback points to the spec, ADR, or issue resolution that sets it.
@@ -54,7 +60,7 @@ A caught error goes to one of three places: it is rethrown, it is reported to th
 - When callers act differently depending on why something failed, the failures stay distinct. When every caller does the same thing whatever the cause, the lower layer may fold them into one result: inspecting a directory treats every path it cannot read as an invalid path.
 - A `??` fallback is for a value the design lets be absent. A value that should exist and is missing raises an error.
 - Errors are not logged: VibeBridge has no logging or diagnostics yet.
-- Lint exceptions are listed per file in the lint configuration, never as inline disable directives (`docs/adr/0010-code-carries-no-comments.md`).
+- Lint exceptions are listed per file in the lint configuration or a shrinking baseline, never as inline disable directives (`docs/adr/0010-code-carries-no-comments.md`).
 
 How a failure is shaped and carried across processes is under **Assertions** in **Tests**.
 
@@ -70,6 +76,10 @@ How a failure is shaped and carried across processes is under **Assertions** in 
 ### Data
 
 Each test creates the data it needs and cleans it up, so a clean checkout passes without artifacts left by earlier tasks. Fixtures are named by the behaviour they stand for.
+
+### Branches
+
+A test body has no branches. Each case of a table-driven test carries the data and setup it needs, or becomes its own test. `npm run check:test-branches` enforces it for an `if` or conditional expression whose condition contains a `===` or `!==` comparison with a string literal, inside a `test(...)` callback or a desktop test's exported `run`, holding existing tests to `scripts/test-branch-baseline.json`, a baseline that only shrinks.
 
 ### Assertions
 

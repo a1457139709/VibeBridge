@@ -67,7 +67,7 @@ test('an update reported while one runs joins it: no read is asked twice, and th
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   reads[1].answer(detail(3));
   await opened;
-  await data.showRows('alpha', [3, 2]);
+  await data.showItems('alpha', [3, 2]);
   await data.reportPresence({ ...inFront, foreground: false });
   const updating = data.reportPresence(inFront);
   const count = reads.length;
@@ -167,7 +167,7 @@ test('a background update asks the first page, the rendered rows by number and t
   const opened = data.showDetail('alpha', { kind: 'issue', number: 4 });
   reads[2].answer(detail(4));
   await opened;
-  await data.showRows('alpha', [3, 2]);
+  await data.showItems('alpha', [3, 2]);
   await data.reportPresence({ ...inFront, foreground: false });
   const updated = data.reportPresence(inFront);
   assert.deepEqual(
@@ -191,7 +191,7 @@ test('a failed read of the rendered rows shows beside the rows once the first pa
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [2, 1]);
-  await data.showRows('alpha', [1]);
+  await data.showItems('alpha', [1]);
   await data.reportPresence({ ...inFront, foreground: false });
   const updated = data.reportPresence(inFront);
   const failure = { kind: 'transient', detail: 'HTTP 502', forge } as const;

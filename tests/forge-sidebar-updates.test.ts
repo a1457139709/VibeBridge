@@ -27,14 +27,14 @@ const asked = (calls: string[][]) =>
 const behind = (projectId: string) => ({ visible: true, foreground: false, projectId });
 const inFront = (projectId: string) => ({ visible: true, foreground: true, projectId });
 
-test('a background update searches the first page again and reads the visible rows past it by number, without a search', async context => {
+test('a background update searches the first page again and rereads the listed items in view past it by number, without a search', async context => {
   const double = await ghDouble(context, { ...forgeAccount, issues: thirtyIssues });
   const f = await boundWorkbench('visible-rows');
   try {
     await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
     await shownLists(f.workbench, f.projectId, () => f.workbench.forgeSidebar.loadMore(f.projectId));
-    await f.workbench.forgeSidebar.showRows(f.projectId, [3, 2, 1]);
+    await f.workbench.forgeSidebar.showItems(f.projectId, [3, 2, 1]);
     await double.set({
       ...forgeAccount,
       issues: thirtyIssues
@@ -95,7 +95,7 @@ test('the visible pull request rows are read by number, in the shape the list pa
   try {
     await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId, 'pullRequests');
-    await f.workbench.forgeSidebar.showRows(f.projectId, [12]);
+    await f.workbench.forgeSidebar.showItems(f.projectId, [12]);
     const merged = pull(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
     await double.set({ ...forgeAccount, pullRequests: [merged, pull(13)] });
     await double.calls();
@@ -128,7 +128,7 @@ test('the three parts of a background update are asked at once: each waits for t
     await showList(f.workbench, f.projectId);
     await shownLists(f.workbench, f.projectId, () => f.workbench.forgeSidebar.loadMore(f.projectId));
     await shownDetail(f.workbench, f.projectId, { kind: 'issue', number: 30 });
-    await f.workbench.forgeSidebar.showRows(f.projectId, [2]);
+    await f.workbench.forgeSidebar.showItems(f.projectId, [2]);
     await double.set({ ...forgeAccount, issues: thirtyIssues, answerOnceAsked: 3 });
     await double.calls();
     let lists: ForgeLists | undefined;
