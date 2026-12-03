@@ -69,14 +69,11 @@ interface SourceRead {
 }
 
 export function sidebarData() {
-  const reads: {
+  const reads: (SourceRead & {
     projectId: string;
-    query: ListQuery | undefined;
-    item: DetailItem | undefined;
-    byNumber: SourceRead['byNumber'];
     answer(value: SourceAnswer): void;
     fail(error: Error): void;
-  }[] = [];
+  })[] = [];
   const waiting: (() => void)[] = [];
   const read = <Answer extends SourceAnswer>(projectId: string, { query, item, byNumber }: SourceRead = {}) =>
     new Promise<Answer>((answer, fail) => {

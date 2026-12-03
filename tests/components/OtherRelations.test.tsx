@@ -179,9 +179,9 @@ test('a forge without blocking shows neither the prerequisites nor the unlocks r
 });
 
 test('the pull request row lists every pull request that closes the issue on merge, each with its state and checks conclusion', async () => {
-  const pull = (shown: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
-    ...shown,
-    url: `${repositoryUrl}/pull/${shown.number}`,
+  const pull = (reference: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
+    ...reference,
+    url: `${repositoryUrl}/pull/${reference.number}`,
   });
   const closing = [
     pull({ number: 40, title: 'Passing', state: 'open', checks: 'passed' }),

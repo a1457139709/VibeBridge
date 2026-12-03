@@ -49,8 +49,11 @@ export const refreshList = (workbench: Workbench, projectId: string) =>
 
 export async function shownDetail(
   workbench: Workbench,
-  { projectId, item }: { projectId: string; item: DetailItem },
-  declare: () => Promise<void> = () => workbench.forgeSidebar.showDetail(projectId, item),
+  projectId: string,
+  {
+    item,
+    declare = () => workbench.forgeSidebar.showDetail(projectId, item),
+  }: { item: DetailItem; declare?: (() => Promise<void>) | undefined },
 ): Promise<DetailResult> {
   let shown: DetailResult | null = null;
   const stop = workbench.subscribe(event => {
@@ -67,7 +70,7 @@ export async function shownDetail(
   return shown;
 }
 export async function issueDetail(workbench: Workbench, projectId: string, number: number): Promise<IssueDetailResult> {
-  const result = await shownDetail(workbench, { projectId, item: { kind: 'issue', number } });
+  const result = await shownDetail(workbench, projectId, { item: { kind: 'issue', number } });
   if ('pullRequest' in result) throw new Error(`The detail shows pull request ${number}`);
   return result;
 }
@@ -76,7 +79,7 @@ export async function pullRequestDetail(
   projectId: string,
   number: number,
 ): Promise<PullRequestDetailResult> {
-  const result = await shownDetail(workbench, { projectId, item: { kind: 'pullRequest', number } });
+  const result = await shownDetail(workbench, projectId, { item: { kind: 'pullRequest', number } });
   if ('issue' in result) throw new Error(`The detail shows issue ${number}`);
   return result;
 }

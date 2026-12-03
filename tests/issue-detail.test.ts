@@ -183,9 +183,9 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
       { ...ref(4, 'Sibling'), path: null },
     ]);
     assert.deepEqual([result.issue.blockedByTotal, result.issue.blockingTotal], [3, 2]);
-    const pull = (shown: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
-      ...shown,
-      url: `https://github.com/octo/tools/pull/${shown.number}`,
+    const pull = (reference: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
+      ...reference,
+      url: `https://github.com/octo/tools/pull/${reference.number}`,
     });
     assert.deepEqual(result.issue.closingPullRequests, [
       pull({ number: 40, title: 'Open with checks', state: 'open', checks: 'passed' }),

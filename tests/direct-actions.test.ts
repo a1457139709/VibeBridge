@@ -74,10 +74,13 @@ test('a direct action reported on an issue reloads its detail, and its row shows
       (await f.workbench.performDirectAction(f.projectId, { kind: 'closeIssue', number: 3, reason: 'completed' })).ok,
     );
     let lists: ForgeLists | undefined;
-    const detail = await shownDetail(f.workbench, { projectId: f.projectId, item }, async () => {
-      lists = await shownLists(f.workbench, f.projectId, () =>
-        f.workbench.forgeSidebar.reloadChanged(f.projectId, item),
-      );
+    const detail = await shownDetail(f.workbench, f.projectId, {
+      item,
+      declare: async () => {
+        lists = await shownLists(f.workbench, f.projectId, () =>
+          f.workbench.forgeSidebar.reloadChanged(f.projectId, item),
+        );
+      },
     });
     assert.deepEqual(
       lists?.issues.loaded?.items.map(row => [row.number, row.state]),

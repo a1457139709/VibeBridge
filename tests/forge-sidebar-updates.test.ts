@@ -127,20 +127,19 @@ test('the three parts of a background update are asked at once: each waits for t
     await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
     await shownLists(f.workbench, f.projectId, () => f.workbench.forgeSidebar.loadMore(f.projectId));
-    await shownDetail(f.workbench, { projectId: f.projectId, item: { kind: 'issue', number: 30 } });
+    await shownDetail(f.workbench, f.projectId, { item: { kind: 'issue', number: 30 } });
     await f.workbench.forgeSidebar.showItems(f.projectId, [2]);
     await double.set({ ...forgeAccount, issues: thirtyIssues, answerOnceAsked: 3 });
     await double.calls();
     let lists: ForgeLists | undefined;
-    const detail = await shownDetail(
-      f.workbench,
-      { projectId: f.projectId, item: { kind: 'issue', number: 30 } },
-      async () => {
+    const detail = await shownDetail(f.workbench, f.projectId, {
+      item: { kind: 'issue', number: 30 },
+      declare: async () => {
         lists = await shownLists(f.workbench, f.projectId, () =>
           f.workbench.forgeSidebar.reportPresence(inFront(f.projectId)),
         );
       },
-    );
+    });
     assert.deepEqual((await double.calls().then(asked)).sort(), ['detail 30', 'issue 2', 'search']);
     assert.equal(lists?.issues.failed, null);
     assert.equal(detail.ok, true);
