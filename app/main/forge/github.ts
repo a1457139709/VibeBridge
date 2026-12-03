@@ -159,21 +159,21 @@ const listedPullRequest = (pull: z.infer<typeof listedPullRequestSchema>): PullR
   labels: pull.labels.nodes,
 });
 
-interface ItemSelection<Node extends z.ZodType> {
+interface ByNumberRequest<Node extends z.ZodType> {
   item: 'issue' | 'pullRequest';
   fields: string;
   node: Node;
 }
 
-interface PageSelection<T> {
+interface ListPageRequest<T> {
   kind: 'issue' | 'pr';
-  query: string;
+  pageQuery: string;
   schema: z.ZodType<T>;
 }
 
 async function byNumber<Node extends z.ZodType>(
   { host, path }: RepositoryReference,
-  { item, fields, node }: ItemSelection<Node>,
+  { item, fields, node }: ByNumberRequest<Node>,
   numbers: number[],
 ) {
   const [owner, name] = path.split('/');
@@ -221,13 +221,13 @@ async function withLaterLabelPages({ host, path }: RepositoryReference, firstPag
 
 async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
   repository: RepositoryReference,
-  { kind, query, schema }: PageSelection<T>,
+  { kind, pageQuery, schema }: ListPageRequest<T>,
   { filter, cursor }: ListQuery,
 ) {
   const { host, path } = repository;
   const [owner, name] = path.split('/');
   const data = await graphql(host, {
-    query,
+    query: pageQuery,
     variables: {
       owner,
       name,
@@ -350,7 +350,7 @@ export const github: Forge = {
   async issues(repository, query) {
     const { data, frame } = await listPage(
       repository,
-      { kind: 'issue', query: issuePageQuery, schema: issuePageSchema },
+      { kind: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
       query,
     );
     return answered(data.repository, {
@@ -361,7 +361,7 @@ export const github: Forge = {
   async pullRequests(repository, query) {
     const { data, frame } = await listPage(
       repository,
-      { kind: 'pr', query: pullRequestPageQuery, schema: pullRequestPageSchema },
+      { kind: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
       query,
     );
     return answered(data.repository, { items: data.search.nodes.map(listedPullRequest), ...frame });

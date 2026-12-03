@@ -35,7 +35,7 @@ export interface ForgeSidebarSources {
 
 interface SourceRead<T> {
   read: () => Promise<T>;
-  failed: (failure: ForgeFailure) => T;
+  onFailure: (failure: ForgeFailure) => T;
 }
 
 type TabPageQuery<T extends ForgeListTab> = ListQuery & { tab: T };
@@ -48,12 +48,12 @@ interface ListedItemNumbers {
 async function fromSources<T>(
   sources: ForgeSidebarSources,
   projectId: string,
-  { read, failed }: SourceRead<T>,
+  { read, onFailure }: SourceRead<T>,
 ): Promise<T> {
   try {
     return await read();
   } catch (error) {
-    return failed({ kind: 'transient', detail: errorMessage(error), forge: sources.forge(projectId) });
+    return onFailure({ kind: 'transient', detail: errorMessage(error), forge: sources.forge(projectId) });
   }
 }
 
@@ -68,7 +68,7 @@ export function readPage<T extends ForgeListTab>(
   };
   return fromSources(sources, projectId, {
     read: reads[tab],
-    failed: failure => ({ ok: false, failure, account: null }),
+    onFailure: failure => ({ ok: false, failure, account: null }),
   });
 }
 
@@ -77,24 +77,24 @@ export function readByNumber(
   projectId: string,
   { tab, numbers }: ListedItemNumbers,
 ): Promise<ItemsByNumber<ForgeListItems[ForgeListTab]>> {
-  const read = tab === 'issues' ? sources.issuesByNumber : sources.pullRequestsByNumber;
+  const readNumbers = tab === 'issues' ? sources.issuesByNumber : sources.pullRequestsByNumber;
   return fromSources<ItemsByNumber<ForgeListItems[ForgeListTab]>>(sources, projectId, {
-    read: () => read(projectId, numbers),
-    failed: failure => ({ ok: false, failure, account: null }),
+    read: () => readNumbers(projectId, numbers),
+    onFailure: failure => ({ ok: false, failure, account: null }),
   });
 }
 
 export function readItem(sources: ForgeSidebarSources, projectId: string, item: DetailItem): Promise<DetailResult> {
-  const read = item.kind === 'issue' ? sources.issueDetail : sources.pullRequestDetail;
+  const readDetail = item.kind === 'issue' ? sources.issueDetail : sources.pullRequestDetail;
   return fromSources<DetailResult>(sources, projectId, {
-    read: () => read(projectId, item.number),
-    failed: failure => ({ ok: false, failure }),
+    read: () => readDetail(projectId, item.number),
+    onFailure: failure => ({ ok: false, failure }),
   });
 }
 
 export function readRepositoryChoices(sources: ForgeSidebarSources, projectId: string): Promise<RepositoryChoices> {
   return fromSources<RepositoryChoices>(sources, projectId, {
     read: () => sources.repositoryChoices(projectId),
-    failed: failure => ({ ok: false, failure }),
+    onFailure: failure => ({ ok: false, failure }),
   });
 }

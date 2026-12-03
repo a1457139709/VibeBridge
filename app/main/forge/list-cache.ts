@@ -47,7 +47,7 @@ interface PagedTabList<Item> {
   pageEnds: number[];
 }
 
-interface PagesRead<Item> {
+interface PagesToJoin<Item> {
   filter: ListFilter;
   joining: Joining;
   last: Page<Item>;
@@ -57,7 +57,7 @@ interface PagesRead<Item> {
 
 export function joinedPages<Item extends { number: number }>(
   { tabList: previous, pageEnds: previousEnds }: PagedTabList<Item>,
-  { filter, joining, last, items, pageEnds }: PagesRead<Item>,
+  { filter, joining, last, items, pageEnds }: PagesToJoin<Item>,
 ): PagedTabList<Item> {
   if (!last.ok) return { tabList: { ...previous, failed: last }, pageEnds: previousEnds };
   const { ok: _, ...page } = last;
