@@ -23,8 +23,8 @@ for (const [request, args] of [
   ['saveSettings', [{ language: 'fr' }]],
   ['createProject', [{ name: 'Tools', directory: '/tools', total: 1, counts: { codex: 1 } }]],
   ['saveSidebar', ['toolbar', { visible: true, width: 240 }]],
-  ['placeInLayout', ['project-a', 'panel-a', null]],
-  ['resizeRun', ['run-a', '80', 24]],
+  ['placeInLayout', ['project-a', { panelId: 'panel-a', layout: null }]],
+  ['resizeRun', ['run-a', { cols: '80', rows: 24 }]],
   ['sendInput', ['run-a']],
   ['deleteProject', ['project-a', 'project-b']],
 ] as const) {
@@ -35,10 +35,9 @@ for (const [request, args] of [
 
 test('arguments the contract gives a request are read as sent', () => {
   const layout = { axis: 'row', ratio: 0.5, first: { panel: 'panel-a' }, second: { panel: 'panel-b' } };
-  assert.deepEqual(desktopRequestArguments.placeInLayout.parse(['project-a', 'panel-a', layout]), [
+  assert.deepEqual(desktopRequestArguments.placeInLayout.parse(['project-a', { panelId: 'panel-a', layout }]), [
     'project-a',
-    'panel-a',
-    layout,
+    { panelId: 'panel-a', layout },
   ]);
   assert.deepEqual(desktopRequestArguments.saveSidebar.parse(['forgeSidebar', { visible: false, width: 380 }]), [
     'forgeSidebar',

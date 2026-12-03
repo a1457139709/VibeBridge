@@ -73,8 +73,8 @@ function ensure(runId: string): Screen {
       if (screens.get(runId) === screen) report(errorMessage(error));
     });
   });
-  terminal.onResize(({ cols, rows }) => {
-    void window.workbench.resizeRun(runId, cols, rows).catch(error => report(errorMessage(error)));
+  terminal.onResize(size => {
+    void window.workbench.resizeRun(runId, size).catch(error => report(errorMessage(error)));
   });
   terminal.attachCustomKeyEventHandler(event => {
     if (

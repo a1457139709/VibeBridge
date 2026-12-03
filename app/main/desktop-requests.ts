@@ -13,13 +13,15 @@ const projectDraftSchema = z.object({
   total: z.number(),
   counts: z.record(agentTypeSchema, z.number()),
 });
-const projectEditSchema = z.object({ name: z.string(), directory: z.string() });
+const projectEditSchema = z.object({ name: z.string(), directory: z.string(), restart: z.boolean() });
+const panelPlacementSchema = z.object({ panelId: id, layout: layoutSchema });
+const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() });
 const itemNumbersSchema = z.array(z.number());
 
 export const desktopRequestArguments: { [R in DesktopRequest]: z.ZodType<Parameters<DesktopAPI[R]>> } = {
   fetchSnapshot: z.tuple([]),
   createProject: z.tuple([projectDraftSchema]),
-  editProject: z.tuple([id, projectEditSchema, z.boolean()]),
+  editProject: z.tuple([id, projectEditSchema]),
   deleteProject: z.tuple([id]),
   inspectDirectory: z.tuple([z.string()]),
   fetchRepositoryChoices: z.tuple([id, z.string()]),
@@ -40,14 +42,14 @@ export const desktopRequestArguments: { [R in DesktopRequest]: z.ZodType<Paramet
   activateProject: z.tuple([id]),
   addPanel: z.tuple([id, agentTypeSchema]),
   closePanel: z.tuple([id, id]),
-  placeInLayout: z.tuple([id, id, layoutSchema]),
+  placeInLayout: z.tuple([id, panelPlacementSchema]),
   moveToTray: z.tuple([id, id]),
   saveLayout: z.tuple([id, layoutSchema.nullable()]),
   saveSidebar: z.tuple([sidebarSchema, sidebarPreferencesSchema]),
   saveSettings: z.tuple([settingsPatchSchema]),
   checkCommand: z.tuple([z.string()]),
   sendInput: z.tuple([id, z.string()]),
-  resizeRun: z.tuple([id, z.number(), z.number()]),
+  resizeRun: z.tuple([id, terminalSizeSchema]),
   acknowledgeOutput: z.tuple([id, z.number()]),
   reportRendererReady: z.tuple([]),
   quit: z.tuple([]),

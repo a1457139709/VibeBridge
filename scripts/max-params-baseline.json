@@ -1,6 +1,5 @@
 {
   "app/main/dispatch.ts": 3,
-  "app/main/electron.ts": 3,
   "app/main/forge/github-cli.ts": 2,
   "app/main/forge/github.ts": 3,
   "app/main/forge/list-cache.ts": 1,

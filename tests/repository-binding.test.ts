@@ -213,8 +213,8 @@ test('saving a project edit leaves its binding as it was, without gh: an unbound
     setOrigin(moved, 'https://github.com/acme/forge.git');
     double.uninstall();
 
-    await f.workbench.editProject(unbound.id, { name: 'Renamed', directory: f.directory }, false);
-    await f.workbench.editProject(bound.id, { name: 'Moved', directory: moved }, false);
+    await f.workbench.editProject(unbound.id, { name: 'Renamed', directory: f.directory, restart: false });
+    await f.workbench.editProject(bound.id, { name: 'Moved', directory: moved, restart: false });
     const expected = [
       ['Renamed', f.directory, null],
       ['Moved', moved, tools],

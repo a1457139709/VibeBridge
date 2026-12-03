@@ -18,33 +18,36 @@ test('editing a name or the same real directory preserves panels, layout and the
     const before = f.workbench.snapshot();
     const link = join(f.directory, 'alias');
     await symlink(f.directory, link);
-    const edited = await f.workbench.editProject(project.id, { name: ' Renamed ', directory: link }, true);
+    const edited = await f.workbench.editProject(project.id, { name: ' Renamed ', directory: link, restart: true });
     assert.deepEqual(edited.project, { ...project, name: 'Renamed' });
     assert.deepEqual(edited.launches, []);
     assert.deepEqual(runsOf(f.workbench.snapshot()), runsOf(before));
     await f.workbench.runs.input(runsOf(before)[0].id, 'rename-survives');
     await until(() => f.output(runsOf(before)[0].id).includes('INPUT:rename-survives'));
-    await f.workbench.editProject(project.id, { name: 'Renamed', directory: link }, false);
+    await f.workbench.editProject(project.id, { name: 'Renamed', directory: link, restart: false });
     assert.deepEqual(runsOf(f.workbench.snapshot()), runsOf(before));
     for (const name of ['', '  ', 'line\nbreak', 'bad\u001bname']) {
       await assert.rejects(
-        f.workbench.editProject(project.id, { name, directory: f.directory }, false),
+        f.workbench.editProject(project.id, { name, directory: f.directory, restart: false }),
         /nameRequired|nameControls/,
       );
     }
     const file = join(f.directory, 'file');
     await writeFile(file, 'keep');
     for (const directory of ['', file, join(f.directory, 'missing')]) {
-      await assert.rejects(f.workbench.editProject(project.id, { name: 'Invalid', directory }, false), {
+      await assert.rejects(f.workbench.editProject(project.id, { name: 'Invalid', directory, restart: false }), {
         message: envelope({ id: 'directoryInvalid' }),
       });
     }
     const elsewhere = join(f.directory, 'elsewhere');
     await mkdir(elsewhere);
     await f.create('Other', elsewhere);
-    await assert.rejects(f.workbench.editProject(project.id, { name: 'Invalid', directory: elsewhere }, false), {
-      message: envelope({ id: 'duplicateEdit', values: { name: 'Other' } }),
-    });
+    await assert.rejects(
+      f.workbench.editProject(project.id, { name: 'Invalid', directory: elsewhere, restart: false }),
+      {
+        message: envelope({ id: 'duplicateEdit', values: { name: 'Other' } }),
+      },
+    );
     assert.equal(f.workbench.snapshot().projects[0].name, 'Renamed');
   } finally {
     await f.close();
@@ -73,7 +76,11 @@ test('directory restart saves first, cleans descendants and preserves project la
     await f.workbench.runs.input(oldRuns[0].id, 'child');
     await until(() => /CHILD:(\d+)/.test(f.output(oldRuns[0].id)));
     const child = Number(firstCapture(f.output(oldRuns[0].id), /CHILD:(\d+)/));
-    const result = await f.workbench.editProject(project.id, { name: 'New directory', directory: target }, true);
+    const result = await f.workbench.editProject(project.id, {
+      name: 'New directory',
+      directory: target,
+      restart: true,
+    });
     assert.equal(result.error, undefined);
     assert.equal(result.launches.length, 2);
     assert.ok(result.launches.every(launch => launch.outcome === 'started'));
@@ -105,8 +112,11 @@ test('changing directory without restart keeps original cwd and identity and use
     const old = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(old.id).includes(`:${f.directory}`));
     const { project: second } = await f.create('Other', other);
-    await assert.rejects(f.workbench.editProject(project.id, { name: 'Duplicate', directory: other }, false), /Other/);
-    const result = await f.workbench.editProject(project.id, { name: 'Moved', directory: target }, false);
+    await assert.rejects(
+      f.workbench.editProject(project.id, { name: 'Duplicate', directory: other, restart: false }),
+      /Other/,
+    );
+    const result = await f.workbench.editProject(project.id, { name: 'Moved', directory: target, restart: false });
     assert.deepEqual(result.launches, []);
     await f.workbench.activateProject(project.id);
     await f.workbench.activateProject(second.id);
@@ -135,7 +145,11 @@ test('changing directory without restart keeps original cwd and identity and use
     try {
       const before = reopened.snapshot().projects.find(item => item.id === project.id);
       assert.ok(before);
-      const saved = await reopened.editProject(project.id, { name: 'Unvisited', directory: f.directory }, true);
+      const saved = await reopened.editProject(project.id, {
+        name: 'Unvisited',
+        directory: f.directory,
+        restart: true,
+      });
       assert.deepEqual(saved.launches, []);
       assert.deepEqual(runsOf(reopened.snapshot()), []);
       assert.deepEqual(saved.project.panels, before.panels);
@@ -215,7 +229,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
     });
     settings.agents.claude.command = '/vibebridge-test/missing-agent';
     await f.workbench.saveSettings(settings);
-    const result = await f.workbench.editProject(project.id, { name: 'Mixed moved', directory: target }, true);
+    const result = await f.workbench.editProject(project.id, { name: 'Mixed moved', directory: target, restart: true });
     assert.deepEqual(
       result.launches.map(launch => launch.outcome),
       ['started', 'failed'],
@@ -227,7 +241,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
     assert.equal(f.workbench.snapshot().projects[0].directory, target);
     await until(() => f.output(result.launches[0].run.id).includes(`:${target}`));
     for (const panel of project.panels) await f.workbench.closePanel(project.id, panel.id);
-    const empty = await f.workbench.editProject(project.id, { name: 'Empty', directory: f.directory }, true);
+    const empty = await f.workbench.editProject(project.id, { name: 'Empty', directory: f.directory, restart: true });
     assert.deepEqual(empty.project.panels, []);
     assert.equal(empty.project.layout, null);
     assert.deepEqual(empty.launches, []);
@@ -247,14 +261,14 @@ test('failed saves do not mutate names or stop runs and failed deletion keeps al
     const run = runsOf(f.workbench.snapshot())[0];
     database = new DatabaseSync(join(f.directory, 'projects.sqlite'));
     database.exec('BEGIN IMMEDIATE');
-    const unchanged = await f.workbench.editProject(
-      project.id,
-      { name: project.name, directory: project.directory },
-      false,
-    );
+    const unchanged = await f.workbench.editProject(project.id, {
+      name: project.name,
+      directory: project.directory,
+      restart: false,
+    });
     assert.deepEqual(unchanged.project, project);
     await assert.rejects(
-      f.workbench.editProject(project.id, { name: 'Unsaved', directory: target }, true),
+      f.workbench.editProject(project.id, { name: 'Unsaved', directory: target, restart: true }),
       /projectStorageFailed/,
     );
     assert.deepEqual(storedProjects(f.workbench.snapshot()), [project]);
@@ -297,11 +311,11 @@ test('a terminal stop timeout reports a saved edit and leaves panel records inta
     await until(() => /HOST:(\d+)/.test(f.output(run.id)));
     host = Number(firstCapture(f.output(run.id), /HOST:(\d+)/));
     process.kill(host, 'SIGSTOP');
-    const result = await f.workbench.editProject(
-      project.id,
-      { name: 'Saved with stop failure', directory: target },
-      true,
-    );
+    const result = await f.workbench.editProject(project.id, {
+      name: 'Saved with stop failure',
+      directory: target,
+      restart: true,
+    });
     assert.ok(result.error);
     assert.match(result.error, /projectRestartFailed/);
     assert.deepEqual(result.launches, []);
@@ -365,11 +379,11 @@ test('a start response timeout returns an explicit per-panel uncertain result wh
       }
     });
     try {
-      const result = await f.workbench.editProject(
-        project.id,
-        { name: 'Saved before start timeout', directory: target },
-        true,
-      );
+      const result = await f.workbench.editProject(project.id, {
+        name: 'Saved before start timeout',
+        directory: target,
+        restart: true,
+      });
       assert.equal(result.project.directory, target);
       assert.equal(result.launches.length, 1);
       const [launch] = result.launches;

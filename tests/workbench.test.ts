@@ -90,7 +90,7 @@ test('confirmed projects start independent runs in the selected directory and re
     await until(() => output(runs[1].id).includes('INPUT:unique-target'));
     assert.ok(!output(runs[0].id).includes('unique-target'));
     assert.ok(!output(runs[2].id).includes('unique-target'));
-    await workbench.runs.resize(runs[1].id, 93, 27);
+    await workbench.runs.resize(runs[1].id, { cols: 93, rows: 27 });
     await until(() => output(runs[1].id).includes('SIZE:93x27'));
     assert.deepEqual(await workbench.inspectDirectory(`${dataDirectory}/.`), {
       ok: false,

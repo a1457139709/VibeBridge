@@ -28,10 +28,10 @@ for (const language of ['en', 'zh-CN'] as const) {
     const calls: unknown[] = [];
     provideWorkbench({
       inspectDirectory: async directory => ({ ok: true, directory, name: directory }),
-      editProject: async (id, edit, restart) => {
-        calls.push([id, edit, restart]);
+      editProject: async (id, edit) => {
+        calls.push([id, edit]);
         return {
-          project: { ...project, ...edit },
+          project: { ...project, name: edit.name, directory: edit.directory },
           launches: [
             { outcome: 'failed', run: { id: 'run', projectId: id, panelId: 'panel', state: 'failed' }, agent: 'pi' },
           ],
@@ -64,7 +64,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       }),
     );
     await user.click(screen.getByRole('button', { name: t('changeAndRestart') }));
-    assert.deepEqual(calls, [['project', { name: project.name, directory: '/原样/new' }, true]]);
+    assert.deepEqual(calls, [['project', { name: project.name, directory: '/原样/new', restart: true }]]);
     const result = screen.getByRole('dialog');
     assert.equal(within(result).getByRole('status').textContent, t('projectSaved', { name: project.name }));
     assert.deepEqual(

@@ -34,13 +34,13 @@ function editor(repository: RepositoryReference | null, choices = listed) {
     repository,
     ...testForgeView,
   };
-  const edits: { edit: ProjectEdit; restart: boolean }[] = [];
+  const edits: ProjectEdit[] = [];
   provideWorkbench({
     inspectDirectory: async directory => ({ ok: true, directory, name: directory }),
     fetchRepositoryChoices: async (_id, directory) => choices(directory),
-    editProject: async (_id, edit, restart) => {
-      edits.push({ edit, restart });
-      return { project: { ...project, ...edit }, launches: [] };
+    editProject: async (_id, edit) => {
+      edits.push(edit);
+      return { project: { ...project, name: edit.name, directory: edit.directory }, launches: [] };
     },
   });
   render(
@@ -97,7 +97,7 @@ for (const [state, repository, path, sidebarHint] of [
     await user.type(name, 'Renamed');
     await user.click(screen.getByRole('button', { name: t('saveChanges') }));
     await closed();
-    assert.deepEqual(edits, [{ edit: { name: 'Renamed', directory: '/work/project' }, restart: false }]);
+    assert.deepEqual(edits, [{ name: 'Renamed', directory: '/work/project', restart: false }]);
   });
 
 test('a moved directory whose origin points elsewhere than the binding says so after saving, and the binding stays', async () => {
@@ -114,7 +114,7 @@ test('a moved directory whose origin points elsewhere than the binding says so a
   assert.ok(impactRegion().textContent?.includes('/work/project → /work/moved'));
   await user.click(screen.getByRole('button', { name: t('changeAndRestart') }));
   await closed();
-  assert.deepEqual(edits, [{ edit: { name: 'Project', directory: '/work/moved' }, restart: true }]);
+  assert.deepEqual(edits, [{ name: 'Project', directory: '/work/moved', restart: true }]);
 });
 
 test('a moved directory whose repositories cannot be listed still saves', async () => {
@@ -126,5 +126,5 @@ test('a moved directory whose repositories cannot be listed still saves', async 
   await moveDirectory(user);
   await user.click(screen.getByRole('button', { name: t('changeWithoutRestart') }));
   await closed();
-  assert.deepEqual(edits, [{ edit: { name: 'Project', directory: '/work/moved' }, restart: false }]);
+  assert.deepEqual(edits, [{ name: 'Project', directory: '/work/moved', restart: false }]);
 });

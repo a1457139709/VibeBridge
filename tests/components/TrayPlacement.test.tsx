@@ -6,7 +6,7 @@ import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { t } from './support/localization';
 import { defaultSettings } from '../../app/shared/settings/settings';
-import type { Layout, Snapshot } from '../../app/shared/model';
+import type { PanelPlacement, Snapshot } from '../../app/shared/model';
 import type { WorkbenchEvent } from '../../app/shared/model';
 import { deferred, provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
@@ -34,7 +34,7 @@ before(() => {
 
 function renderWorkbench(resident = false) {
   const placed = deferred<void>();
-  const requests: [string, string, Layout][] = [];
+  const requests: [string, PanelPlacement][] = [];
   const moved: [string, string][] = [];
   const listeners = new Set<(event: WorkbenchEvent) => void>();
   const snapshot: Snapshot = {
@@ -137,7 +137,7 @@ test('a rejected placement leaves the expanded tray panel expanded', async () =>
   assert.ok(screen.getByRole('button', { name: t('collapsePanel') }));
 
   drag(card);
-  assert.deepEqual(requests, [['project', 'ephemeral', { panel: 'ephemeral' }]]);
+  assert.deepEqual(requests, [['project', { panelId: 'ephemeral', layout: { panel: 'ephemeral' } }]]);
   await act(async () => {
     placed.reject(new Error('The layout does not match.'));
     await assert.rejects(placed.promise);

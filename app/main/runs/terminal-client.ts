@@ -2,7 +2,7 @@ import { message, nestedMessage } from '../../shared/messages';
 import { fork, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { TerminalEvent } from '../../shared/model';
+import type { TerminalEvent, TerminalSize } from '../../shared/model';
 import { stopProcesses, type ProcessIdentity } from '../../terminal/processes';
 import { recordFailure } from '../../terminal/failure';
 import { errorMessage } from '../../shared/caught-error';
@@ -138,10 +138,10 @@ export class TerminalClient {
   input(runId: string, data: string) {
     return this.request({ operation: 'input', value: { runId, data } }, completionSchema);
   }
-  resize(runId: string, cols: number, rows: number) {
+  resize(runId: string, size: TerminalSize) {
     return this.closing
       ? Promise.resolve()
-      : this.request({ operation: 'resize', value: { runId, cols, rows } }, completionSchema);
+      : this.request({ operation: 'resize', value: { runId, ...size } }, completionSchema);
   }
   stop(runId: string) {
     return this.request({ operation: 'stop', value: { runId } }, completionSchema);

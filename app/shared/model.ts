@@ -78,11 +78,20 @@ export interface ProjectCreation {
 export interface ProjectEdit {
   name: string;
   directory: string;
+  restart: boolean;
 }
 export interface ProjectEditResult {
   project: Project;
   launches: LaunchResult[];
   error?: string;
+}
+export interface PanelPlacement {
+  panelId: string;
+  layout: Layout;
+}
+export interface TerminalSize {
+  cols: number;
+  rows: number;
 }
 export interface PanelCreation {
   panel: Panel;
