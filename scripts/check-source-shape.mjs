@@ -1,22 +1,13 @@
-import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
 import { holdToBaseline } from './ratchet.mjs';
+import { lineOf, linesByFile, listSources, readSource } from './source-files.mjs';
 
 const workbench = join('app', 'main', 'workbench.ts');
 const shallowBaselineFile = join('scripts', 'shallow-function-baseline.json');
-const shallowBodyLength = 100;
-const shallowCalls = 2;
+const maxShallowBodyLength = 100;
+const maxShallowCalls = 2;
 const failures = [];
-
-const parse = async file =>
-  ts.createSourceFile(
-    file,
-    await readFile(file, 'utf8'),
-    ts.ScriptTarget.Latest,
-    true,
-    file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
 
 const fieldCall = node =>
   ts.isCallExpression(node) &&
@@ -42,27 +33,20 @@ function findForwarders(source) {
 }
 
 async function checkWorkbench() {
-  const source = await parse(workbench);
+  const source = await readSource(workbench);
   for (const { node, target } of findForwarders(source)) {
-    const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-    failures.push(`${workbench}:${line + 1}: ${node.name.getText(source)} only forwards to ${target}`);
+    const line = lineOf(source, node.getStart(source));
+    failures.push(`${workbench}:${line}: ${node.name.getText(source)} only forwards to ${target}`);
   }
 }
 
-async function listSources(directory) {
-  const entries = await readdir(directory, { recursive: true, withFileTypes: true });
-  return entries
-    .filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name))
-    .map(entry => join(entry.parentPath, entry.name));
-}
-
-const exported = node => node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword);
+const isExported = node => node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword);
 const isPrivate = node => node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.PrivateKeyword);
 
 function declaredFunctions(source) {
   const found = [];
   const visit = node => {
-    if (ts.isVariableStatement(node) && !exported(node))
+    if (ts.isVariableStatement(node) && !isExported(node))
       for (const declaration of node.declarationList.declarations) {
         const { initializer } = declaration;
         if (
@@ -72,7 +56,7 @@ function declaredFunctions(source) {
         )
           found.push({ name: declaration.name, fn: initializer, method: false });
       }
-    if (ts.isFunctionDeclaration(node) && node.name && !exported(node))
+    if (ts.isFunctionDeclaration(node) && node.name && !isExported(node))
       found.push({ name: node.name, fn: node, method: false });
     if (ts.isMethodDeclaration(node) && isPrivate(node) && ts.isIdentifier(node.name))
       found.push({ name: node.name, fn: node, method: true });
@@ -116,29 +100,25 @@ function findShallowFunctions(source) {
   for (const { name, fn, method } of declaredFunctions(source)) {
     if (fn.type && ts.isTypePredicateNode(fn.type)) continue;
     const body = returnedExpression(fn.body);
-    if (!wrappedCall(body) || body.getText(source).length > shallowBodyLength) continue;
+    if (!wrappedCall(body) || body.getText(source).length > maxShallowBodyLength) continue;
     const uses = references(source, name);
-    if (uses.length > shallowCalls || !uses.every(use => calledDirectly(use, method))) continue;
-    found.push(source.getLineAndCharacterOfPosition(name.getStart(source)).line + 1);
+    if (uses.length > maxShallowCalls || !uses.every(use => calledDirectly(use, method))) continue;
+    found.push(lineOf(source, name.getStart(source)));
   }
   return found;
 }
 
 async function checkShallowFunctions() {
-  const found = new Map();
-  for (const file of await listSources('app')) {
-    const lines = findShallowFunctions(await parse(file));
-    if (lines.length) found.set(file, lines);
-  }
+  const sources = await Promise.all((await listSources(['app'], /\.tsx?$/)).map(readSource));
   await holdToBaseline({
     baselineFile: shallowBaselineFile,
-    found,
+    found: linesByFile(sources.flatMap(source => findShallowFunctions(source).map(line => [source.fileName, line]))),
     counted: 'shallow functions',
     updateCommand: 'check:source-shape',
     explanation: added => `A function hides more than it shows (CODING_STANDARDS.md, Functions):\n${added}
 
-Each is a module-local function whose body is a single call under ${shallowBodyLength} characters, called directly at most
-${shallowCalls} times. Write the call where it is used.`,
+Each is a module-local function whose body is a single call of at most ${maxShallowBodyLength} characters, called directly at most
+${maxShallowCalls} times. Write the call where it is used.`,
   });
 }
 

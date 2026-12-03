@@ -1,20 +1,9 @@
-import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
 import { holdToBaseline } from './ratchet.mjs';
+import { lineOf, linesByFile, listTests, readSource } from './source-files.mjs';
 
 const baselineFile = join('scripts', 'test-branch-baseline.json');
-
-async function listTests(directory) {
-  const files = [];
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (path !== join('tests', 'fixtures')) files.push(...(await listTests(path)));
-    } else if (entry.isFile() && /\.tsx?$/.test(entry.name)) files.push(path);
-  }
-  return files;
-}
 
 const unwrapped = node => (ts.isParenthesizedExpression(node) ? unwrapped(node.expression) : node);
 
@@ -40,8 +29,7 @@ const isStringLiteralBranch = node =>
 function branchLines(source) {
   const lines = [];
   const visit = (node, inTest) => {
-    if (inTest && isStringLiteralBranch(node))
-      lines.push(source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1);
+    if (inTest && isStringLiteralBranch(node)) lines.push(lineOf(source, node.getStart(source)));
     const callback = isTestCall(node) ? node.arguments.find(argument => ts.isFunctionLike(argument)) : undefined;
     ts.forEachChild(node, child => visit(child, inTest || child === callback));
   };
@@ -50,19 +38,9 @@ function branchLines(source) {
 }
 
 async function findBranches() {
-  const found = new Map();
-  for (const file of (await listTests('tests')).sort()) {
-    const source = ts.createSourceFile(
-      file,
-      await readFile(file, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-      file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-    );
-    const lines = branchLines(source);
-    if (lines.length) found.set(file.split('\\').join('/'), lines);
-  }
-  return found;
+  const files = await listTests(/\.tsx?$/);
+  const sources = await Promise.all(files.map(readSource));
+  return linesByFile(sources.flatMap(source => branchLines(source).map(line => [source.fileName, line])));
 }
 
 try {
