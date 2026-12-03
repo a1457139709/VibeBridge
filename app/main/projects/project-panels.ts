@@ -23,15 +23,26 @@ import type { ProjectStore } from '../persistence/storage';
 import type { RunSupervision } from '../runs/run-supervision';
 import type { DispatchTargets } from '../dispatch';
 
+interface ProjectPanelsDependencies {
+  store: Pick<ProjectStore, 'save'>;
+  supervision: RunSupervision;
+  agents: () => Settings['agents'];
+  changed: () => void;
+}
+
 export class ProjectPanels {
   private startedProjects = new Set<string>();
   private trays = new Map<string, Panel[]>();
-  constructor(
-    private store: Pick<ProjectStore, 'save'>,
-    private supervision: RunSupervision,
-    private agents: () => Settings['agents'],
-    private changed: () => void,
-  ) {}
+  private store: Pick<ProjectStore, 'save'>;
+  private supervision: RunSupervision;
+  private agents: () => Settings['agents'];
+  private changed: () => void;
+  constructor({ store, supervision, agents, changed }: ProjectPanelsDependencies) {
+    this.store = store;
+    this.supervision = supervision;
+    this.agents = agents;
+    this.changed = changed;
+  }
   view(project: Project): { panels: PanelView[]; tray: PanelView[] } {
     const view = (panel: Panel) => this.supervision.panelView(panel);
     return { panels: project.panels.map(view), tray: this.tray(project.id).map(view) };

@@ -61,15 +61,34 @@ interface PendingDispatch {
   dispatch: UnrecordedDispatch;
 }
 
+interface DispatchesDependencies {
+  store: ProjectStore;
+  supervision: RunSupervision;
+  changed: () => void;
+  report: (message: string) => void;
+}
+
+interface DispatchingProject {
+  projectId: string;
+  repository: RepositoryReference;
+  targets: DispatchTargets;
+}
+
 export class Dispatches {
   private pending: PendingDispatch[] = [];
+  private store: ProjectStore;
+  private supervision: RunSupervision;
+  private changed: () => void;
+  private report: (message: string) => void;
   constructor(
     private records: DispatchRecord[],
-    private store: ProjectStore,
-    private supervision: RunSupervision,
-    private changed: () => void,
-    private report: (message: string) => void,
-  ) {}
+    { store, supervision, changed, report }: DispatchesDependencies,
+  ) {
+    this.store = store;
+    this.supervision = supervision;
+    this.changed = changed;
+    this.report = report;
+  }
 
   withDispatches(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
     const where = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
@@ -109,11 +128,9 @@ export class Dispatches {
   }
 
   async dispatch(
-    projectId: string,
-    repository: RepositoryReference,
+    { projectId, repository, targets }: DispatchingProject,
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
-    targets: DispatchTargets,
   ) {
     const { issue, workflowId, commandId, target, invertDelivery: invert } = dispatchRequestSchema.parse(request);
     const found = workflowCommand(workflowId, commandId);
@@ -138,7 +155,7 @@ export class Dispatches {
     const panelId =
       target.kind === 'new'
         ? await this.toNewPanel(dispatchContent(target.agent), delivery, targets)
-        : await this.toPanel(target.panelId, dispatchContent, delivery, targets);
+        : await this.toPanel(targets.panel(target.panelId), dispatchContent, delivery);
     return { delivery, panelId };
   }
 
@@ -174,12 +191,10 @@ export class Dispatches {
   }
 
   private async toPanel(
-    panelId: string,
+    panel: PanelView | undefined,
     dispatchContent: (agent: AgentType) => DispatchContent,
     delivery: Delivery,
-    targets: DispatchTargets,
   ) {
-    const panel = targets.panel(panelId);
     if (!panel) throw new Error(message('panelMissing'));
     const run = panel.run;
     if (!run || !isLiveRun(run)) throw new Error(message('dispatchTargetUnavailable'));

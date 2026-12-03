@@ -75,12 +75,15 @@ export class Workbench {
   private dispatches: Dispatches;
   private quitting = false;
   private quitPromise?: Promise<void>;
+  private store: ProjectStore;
+  private settingsFile: SettingsFile;
   private constructor(
     dataDirectory: string,
-    private store: ProjectStore,
-    private settingsFile: SettingsFile,
+    { store, settingsFile }: { store: ProjectStore; settingsFile: SettingsFile },
     stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] },
   ) {
+    this.store = store;
+    this.settingsFile = settingsFile;
     this.bindings = new RepositoryBindings(stored.bindings, store);
     this.forgeSidebar = new ForgeSidebarData({
       issuePage: (projectId, query) => issuePage(this.boundRepository(projectId), query),
@@ -105,19 +108,18 @@ export class Workbench {
           }).catch(error => this.reportError(error.message));
       },
     });
-    this.panels = new ProjectPanels(
+    this.panels = new ProjectPanels({
       store,
-      this.runs,
-      () => this.state.settings.agents,
-      () => this.publishSnapshot(),
-    );
-    this.dispatches = new Dispatches(
-      stored.dispatches,
+      supervision: this.runs,
+      agents: () => this.state.settings.agents,
+      changed: () => this.publishSnapshot(),
+    });
+    this.dispatches = new Dispatches(stored.dispatches, {
       store,
-      this.runs,
-      () => this.publishSnapshot(),
-      message => this.reportError(message),
-    );
+      supervision: this.runs,
+      changed: () => this.publishSnapshot(),
+      report: message => this.reportError(message),
+    });
   }
   static async open(dataDirectory: string, systemDark = false) {
     const settingsFile = new SettingsFile(dataDirectory);
@@ -132,7 +134,7 @@ export class Workbench {
     try {
       store = await ProjectStore.open(dataDirectory);
       const { bindings, dispatches, ...projects } = await store.load();
-      const workbench = new Workbench(dataDirectory, store, settingsFile, { bindings, dispatches });
+      const workbench = new Workbench(dataDirectory, { store, settingsFile }, { bindings, dispatches });
       Object.assign(workbench.state, projects, { settings, settingsConflicts: settingsConflicts(settings), errors });
       workbench.state.startupTheme = settings.theme;
       workbench.state.resolvedTheme =
@@ -292,11 +294,9 @@ export class Workbench {
       const project = this.project(projectId);
       const repository = this.bindings.require(projectId);
       return this.dispatches.dispatch(
-        projectId,
-        repository,
+        { projectId, repository, targets: this.panels.targets(project) },
         request,
         this.state.settings.workflows,
-        this.panels.targets(project),
       );
     });
   }
