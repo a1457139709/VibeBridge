@@ -26,7 +26,7 @@ import {
   type ShownRepositoryChoices,
   type TabList,
 } from '../../shared/forge/sidebar-data';
-import { KeptDetails } from './kept-details';
+import { DetailCache } from './detail-cache';
 import {
   emptyLists,
   joinedPages,
@@ -34,16 +34,16 @@ import {
   replacedInPlace,
   updatedWithRows,
   type Joining,
-  type KeptLists,
-} from './kept-lists';
+  type CachedLists,
+} from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
 import { readByNumber, readItem, readPage, readRepositoryChoices, type ForgeSidebarSources } from './sidebar-reads';
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
 
-const projectsKept = 5;
+const projectsCached = 5;
 type RowsReader = () => Promise<ItemsByNumber<ForgeListItems[ForgeListTab]> | null>;
-const noRowsRead: readonly number[] = [];
+const noRowsRereading: readonly number[] = [];
 
 interface OpenDetail {
   item: DetailItem;
@@ -61,9 +61,9 @@ function tabList<T extends ForgeListTab>(lists: ForgeLists, tab: T): TabList<For
 }
 
 export class ForgeSidebarData {
-  private lists = new Map<string, KeptLists>();
+  private lists = new Map<string, CachedLists>();
   private openDetails = new Map<string, OpenDetail>();
-  private details = new KeptDetails();
+  private details = new DetailCache();
   private choices = new Map<string, { request: LatestRequest; choices: ShownRepositoryChoices }>();
   private bindings = new Map<string, number>();
   private presence: ForgeSidebarPresence | null = null;
@@ -82,17 +82,17 @@ export class ForgeSidebarData {
   }
   async showList(projectId: string, view: ForgeListView) {
     const declared = forgeListViewSchema.parse(view);
-    const keptLists = this.useLists(projectId);
-    if (keptLists && keptLists.view.tab === declared.tab && sameFilter(keptLists.view.filter, declared.filter)) {
-      this.settle(projectId, keptLists, keptLists.lists);
-      await keptLists.settled;
+    const cachedLists = this.useLists(projectId);
+    if (cachedLists && cachedLists.view.tab === declared.tab && sameFilter(cachedLists.view.filter, declared.filter)) {
+      this.settle(projectId, cachedLists, cachedLists.lists);
+      await cachedLists.settled;
       return;
     }
-    const shown = keptLists ?? this.add(projectId, declared);
+    const shown = cachedLists ?? this.add(projectId, declared);
     shown.view = declared;
     const loaded = shown.lists[declared.tab].loaded;
-    const kept = !!loaded && sameFilter(loaded.filter, declared.filter);
-    await this.load(projectId, shown, declared.tab, declared.filter, kept ? 'update' : 'replace');
+    const cachedFilterLoaded = !!loaded && sameFilter(loaded.filter, declared.filter);
+    await this.load(projectId, shown, declared.tab, declared.filter, cachedFilterLoaded ? 'update' : 'replace');
   }
   async showRows(projectId: string, numbers: number[]) {
     const shown = this.lists.get(projectId);
@@ -117,14 +117,14 @@ export class ForgeSidebarData {
       return;
     }
     const declared = detailItemSchema.parse(item);
-    const kept = this.details.use(projectId, declared);
-    if (kept)
-      this.sources.emit({ kind: 'forgeDetail', projectId, detail: { item: declared, result: kept, failed: null } });
-    if (kept && this.details.openUnopened(projectId, declared)) {
+    const cached = this.details.use(projectId, declared);
+    if (cached)
+      this.sources.emit({ kind: 'forgeDetail', projectId, detail: { item: declared, result: cached, failed: null } });
+    if (cached && this.details.openUnopened(projectId, declared)) {
       this.openDetails.set(projectId, { item: declared, reading: null });
       return;
     }
-    await this.loadDetailMatchingRow(projectId, declared, noRowsRead);
+    await this.loadDetailMatchingRow(projectId, declared, noRowsRereading);
   }
   async reloadChanged(projectId: string, item: DetailItem) {
     const changed = detailItemSchema.parse(item);
@@ -168,35 +168,35 @@ export class ForgeSidebarData {
   private async updateShownData(projectId: string) {
     const shown = this.useLists(projectId);
     const updating = shown && !shown.request.pending ? shown : null;
-    const rowsRead = updating ? rowsToRead(updating.lists[updating.view.tab].loaded, updating.rows) : [];
+    const rowsRereading = updating ? rowsToRead(updating.lists[updating.view.tab].loaded, updating.rows) : [];
     await Promise.all([
       shown && (updating ? this.updateShownTab(projectId, updating) : shown.settled),
-      this.rereadOpenDetailMatchingRow(projectId, rowsRead),
+      this.rereadOpenDetailMatchingRow(projectId, rowsRereading),
     ]);
   }
   private rereadOpenDetail(projectId: string) {
     const open = this.openDetails.get(projectId);
     return open && (open.reading ?? this.loadDetail(projectId, open.item));
   }
-  private rereadOpenDetailMatchingRow(projectId: string, rowsRead: readonly number[]) {
+  private rereadOpenDetailMatchingRow(projectId: string, rowsRereading: readonly number[]) {
     const open = this.openDetails.get(projectId);
-    return open && (open.reading ?? this.loadDetailMatchingRow(projectId, open.item, rowsRead));
+    return open && (open.reading ?? this.loadDetailMatchingRow(projectId, open.item, rowsRereading));
   }
-  private async updateShownTab(projectId: string, shown: KeptLists) {
+  private async updateShownTab(projectId: string, shown: CachedLists) {
     const { tab, filter } = shown.view;
     await this.load(projectId, shown, tab, filter, 'update', 1, () =>
       this.readRowsByNumber(projectId, shown, tab, shown.rows),
     );
   }
-  private async loadByNumber(projectId: string, shown: KeptLists, tab: ForgeListTab, numbers: number[]) {
+  private async loadByNumber(projectId: string, shown: CachedLists, tab: ForgeListTab, numbers: number[]) {
     const read = await this.readRowsByNumber(projectId, shown, tab, numbers);
     const { loaded } = shown.lists[tab];
     if (!read || !loaded) return;
-    if (!read.ok) return this.keepFailure(projectId, shown, tab, read);
+    if (!read.ok) return this.storeFailure(projectId, shown, tab, read);
     const items = replacedInPlace<ForgeListItems[ForgeListTab]>(loaded.items, read.items);
     this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: { ...loaded, items } } });
   }
-  private async readRowsByNumber(projectId: string, shown: KeptLists, tab: ForgeListTab, numbers: number[]) {
+  private async readRowsByNumber(projectId: string, shown: CachedLists, tab: ForgeListTab, numbers: number[]) {
     const before = shown.lists[tab].loaded;
     const asked = rowsToRead(before, numbers);
     if (!before || !asked.length) return null;
@@ -207,7 +207,7 @@ export class ForgeSidebarData {
     if (!loaded || !sameFilter(loaded.filter, before.filter)) return null;
     return read;
   }
-  private keepFailure(projectId: string, shown: KeptLists, tab: ForgeListTab, failed: FailedPage) {
+  private storeFailure(projectId: string, shown: CachedLists, tab: ForgeListTab, failed: FailedPage) {
     if (this.lists.get(projectId) !== shown || shown.lists[tab].failed) return;
     this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], failed } });
   }
@@ -223,7 +223,7 @@ export class ForgeSidebarData {
     const shown = emptyLists(view);
     this.lists.set(projectId, shown);
     for (const oldest of this.lists.keys()) {
-      if (this.lists.size <= projectsKept) break;
+      if (this.lists.size <= projectsCached) break;
       this.lists.delete(oldest);
       this.openDetails.delete(oldest);
       this.updates.forget(oldest);
@@ -232,7 +232,7 @@ export class ForgeSidebarData {
   }
   private load<T extends ForgeListTab>(
     projectId: string,
-    shown: KeptLists,
+    shown: CachedLists,
     tab: T,
     filter: ListFilter,
     joining: Joining,
@@ -244,7 +244,7 @@ export class ForgeSidebarData {
   }
   private async loadPages<T extends ForgeListTab>(
     projectId: string,
-    shown: KeptLists,
+    shown: CachedLists,
     ticket: RequestTicket,
     tab: T,
     filter: ListFilter,
@@ -285,9 +285,9 @@ export class ForgeSidebarData {
     if (open && sameItem(open.item, item)) return;
     await this.details.readAhead(projectId, item, readItem(this.sources, projectId, item));
   }
-  private async loadDetailMatchingRow(projectId: string, item: DetailItem, rowsRead: readonly number[]) {
+  private async loadDetailMatchingRow(projectId: string, item: DetailItem, rowsRereading: readonly number[]) {
     const result = await this.loadDetail(projectId, item);
-    if (result?.ok && !rowsRead.includes(item.number)) await this.rereadDifferingRow(projectId, item, result);
+    if (result?.ok && !rowsRereading.includes(item.number)) await this.rereadDifferingRow(projectId, item, result);
   }
   private loadDetail(projectId: string, item: DetailItem) {
     const open: OpenDetail = { item, reading: null };
@@ -299,11 +299,11 @@ export class ForgeSidebarData {
     const { item } = open;
     const binding = this.bindings.get(projectId);
     const result = await (this.details.takeReadAhead(projectId, item) ?? readItem(this.sources, projectId, item));
-    if (result.ok && this.bindings.get(projectId) === binding) this.details.keep(projectId, item, result);
+    if (result.ok && this.bindings.get(projectId) === binding) this.details.store(projectId, item, result);
     if (this.openDetails.get(projectId) !== open) return null;
-    const kept = result.ok ? undefined : this.details.use(projectId, item);
+    const cached = result.ok ? undefined : this.details.use(projectId, item);
     const detail: ShownDetail =
-      kept && !result.ok ? { item, result: kept, failed: result.failure } : { item, result, failed: null };
+      cached && !result.ok ? { item, result: cached, failed: result.failure } : { item, result, failed: null };
     this.sources.emit({ kind: 'forgeDetail', projectId, detail });
     return result;
   }
@@ -316,7 +316,7 @@ export class ForgeSidebarData {
     await this.loadByNumber(projectId, shown, tab, [item.number]);
   }
 
-  private settle(projectId: string, shown: KeptLists, lists: ForgeLists) {
+  private settle(projectId: string, shown: CachedLists, lists: ForgeLists) {
     shown.lists = lists;
     this.sources.emit({ kind: 'forgeLists', projectId, lists });
   }

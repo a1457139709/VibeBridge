@@ -42,7 +42,7 @@ test('nothing updates while the sidebar is hidden or its window is behind; showi
       [['alpha', { filter: openNoFilter, cursor: null }]],
       `the first page updates once ${trigger}`,
     );
-    assert.deepEqual([numbers(lists()), lists()?.loading], [[1], true], 'the kept rows show meanwhile');
+    assert.deepEqual([numbers(lists()), lists()?.loading], [[1], true], 'the cached rows show meanwhile');
     lastOf(reads).answer(page([1]));
     await updated;
   }
@@ -74,7 +74,7 @@ test('a failed update keeps the rows beside the failure, and is not retried', as
   assert.equal(reads.length, 2, 'nothing retries the failed update');
 });
 
-test('forgetting a project, as a binding change does, drops its kept rows and details, and a read on its way for the old binding is not kept', async () => {
+test('forgetting a project, as a binding change does, drops its cached rows and details, and a read on its way for the old binding is not cached', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists, shownDetail, events } = sidebar;
   await shownIssues(sidebar, [1]);
@@ -297,13 +297,13 @@ test('showing the sidebar again pushes the cached rows at once, then updates the
   assert.equal(lists()?.loading, false);
 });
 
-test('the lists of the 5 projects shown last are kept; showing a sixth drops those shown longest ago', async () => {
+test('the lists of the 5 projects shown last are cached; showing a sixth drops those shown longest ago', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   for (const projectId of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']) await shownIssues(sidebar, [1], projectId);
   const count = reads.length;
   void data.showList('p2', { tab: 'issues', filter: openNoFilter });
-  assert.deepEqual(numbers(lists('p2')), [1], 'a kept project shows its rows at once');
+  assert.deepEqual(numbers(lists('p2')), [1], 'a cached project shows its rows at once');
   void data.showList('p1', { tab: 'issues', filter: openNoFilter });
   assert.deepEqual(lists('p1')?.issues.loaded, null, 'the project shown longest ago starts empty');
   assert.deepEqual(
@@ -334,7 +334,7 @@ test('a project whose lists were dropped for a sixth updates afresh once shown a
   await updated;
 });
 
-test("each tab keeps only its latest filter's rows, and switching to a kept tab shows them at once while they update", async () => {
+test("each tab keeps only its latest filter's rows, and switching to a cached tab shows them at once while they update", async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
@@ -348,26 +348,30 @@ test("each tab keeps only its latest filter's rows, and switching to a kept tab 
   assert.deepEqual(
     [lists()?.pullRequests.loaded?.items, lists()?.loading],
     [[], true],
-    'kept rows show while updating',
+    'cached rows show while updating',
   );
   assert.deepEqual(reads[3].query, { filter: openNoFilter, cursor: null });
   reads[3].answer(page([]));
   void data.showList('alpha', { tab: 'issues', filter: openNoFilter });
-  assert.deepEqual(reads[4].query, { filter: openNoFilter, cursor: null }, 'an earlier filter of the tab is not kept');
+  assert.deepEqual(
+    reads[4].query,
+    { filter: openNoFilter, cursor: null },
+    'an earlier filter of the tab is not cached',
+  );
   assert.deepEqual(numbers(lists()), [5], 'the rows of the latest filter show until the first page answers');
 });
 
-test('the 50 details used last are kept across projects: a kept one shows at once when opened, then updates', async () => {
+test('the 50 details used last are cached across projects: a cached one shows at once when opened, then updates', async () => {
   const { data, reads, shownDetail } = sidebarData();
   for (let number = 1; number <= 51; number++) {
     const opened = data.showDetail(number % 2 ? 'alpha' : 'beta', { kind: 'issue', number });
-    lastOf(reads).answer(detail(number, `Kept ${number}`));
+    lastOf(reads).answer(detail(number, `Cached ${number}`));
     await opened;
   }
   const count = reads.length;
   void data.showDetail('beta', { kind: 'issue', number: 2 });
-  assert.equal(detailTitle(shownDetail('beta')), 'Kept 2', 'a kept detail shows before the forge answers');
+  assert.equal(detailTitle(shownDetail('beta')), 'Cached 2', 'a cached detail shows before the forge answers');
   assert.deepEqual(reads[count].item, { kind: 'issue', number: 2 }, 'and is read again');
   void data.showDetail('alpha', { kind: 'issue', number: 1 });
-  assert.equal(detailTitle(shownDetail('alpha')), 'Kept 51', 'the detail used longest ago is not kept');
+  assert.equal(detailTitle(shownDetail('alpha')), 'Cached 51', 'the detail used longest ago is not cached');
 });

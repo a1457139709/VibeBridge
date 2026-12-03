@@ -253,14 +253,14 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
   const failing = data.showDetail('alpha', item);
   reads[0].answer({ ok: false, failure });
   await failing;
-  assert.deepEqual(shownDetail(), { item, result: { ok: false, failure }, failed: null }, 'nothing is kept to show');
+  assert.deepEqual(shownDetail(), { item, result: { ok: false, failure }, failed: null }, 'nothing is cached to show');
   const opened = data.showDetail('alpha', item);
   reads[1].answer(detail(3, 'Before'));
   await opened;
   const rereads = {
     refresh: () => data.refresh('alpha'),
     'direct action': () => data.reloadChanged('alpha', item),
-    'reopening the kept detail': () => data.showDetail('alpha', item),
+    'reopening the cached detail': () => data.showDetail('alpha', item),
   };
   for (const [reread, start] of Object.entries(rereads)) {
     const settled = start();
