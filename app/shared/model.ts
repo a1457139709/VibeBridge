@@ -89,10 +89,8 @@ export interface PanelPlacement {
   panelId: string;
   layout: Layout;
 }
-export interface TerminalSize {
-  cols: number;
-  rows: number;
-}
+export const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() });
+export type TerminalSize = z.infer<typeof terminalSizeSchema>;
 export interface PanelCreation {
   panel: Panel;
   launch: LaunchResult;

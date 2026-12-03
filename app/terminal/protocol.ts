@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CommandCheck, Run, TerminalEvent } from '../shared/model';
+import { terminalSizeSchema, type CommandCheck, type Run, type TerminalEvent } from '../shared/model';
 import type { ProcessIdentity } from './processes';
 
 export const runSchema: z.ZodType<Run> = z.object({
@@ -52,7 +52,7 @@ const operationSchema = z.discriminatedUnion('operation', [
   z.object({
     id: requestIdSchema,
     operation: z.literal('resize'),
-    value: z.object({ runId: z.string(), cols: z.number(), rows: z.number() }),
+    value: terminalSizeSchema.extend({ runId: z.string() }),
   }),
   z.object({ id: requestIdSchema, operation: z.literal('stop'), value: z.object({ runId: z.string() }) }),
   z.object({ id: requestIdSchema, operation: z.literal('shutdown') }),

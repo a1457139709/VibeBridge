@@ -3,7 +3,13 @@ import type { DesktopAPI, DesktopRequest } from '../shared/api';
 import { dispatchRequestSchema } from '../shared/dispatch';
 import { directActionSchema, repositoryReferenceSchema } from '../shared/forge/forge';
 import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from '../shared/forge/sidebar-data';
-import { agentTypeSchema, layoutSchema, sidebarPreferencesSchema, sidebarSchema } from '../shared/model';
+import {
+  agentTypeSchema,
+  layoutSchema,
+  sidebarPreferencesSchema,
+  sidebarSchema,
+  terminalSizeSchema,
+} from '../shared/model';
 import { settingsPatchSchema } from '../shared/settings/settings';
 
 const id = z.string();
@@ -15,7 +21,6 @@ const projectDraftSchema = z.object({
 });
 const projectEditSchema = z.object({ name: z.string(), directory: z.string(), restart: z.boolean() });
 const panelPlacementSchema = z.object({ panelId: id, layout: layoutSchema });
-const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() });
 const itemNumbersSchema = z.array(z.number());
 
 export const desktopRequestArguments: { [R in DesktopRequest]: z.ZodType<Parameters<DesktopAPI[R]>> } = {
