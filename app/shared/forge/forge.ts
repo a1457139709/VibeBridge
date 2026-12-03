@@ -108,6 +108,8 @@ export const listQuerySchema = z.object({
 });
 export type ListQuery = z.infer<typeof listQuerySchema>;
 export type ListFilter = ListQuery['filter'];
+export const sameFilter = (a: ListFilter, b: ListFilter) =>
+  a.search === b.search && a.state === b.state && a.labels.join('\n') === b.labels.join('\n');
 
 export interface ListPage<Item> {
   items: Item[];

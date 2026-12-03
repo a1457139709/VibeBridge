@@ -8,7 +8,8 @@ import type { DirectAction, DirectActionResult, IssueDetail, PullRequestDetail }
 import { deferred, provideWorkbench } from './workbench';
 import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
 import { testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
-import { issue as listedIssue, pullRequest as listedPullRequest } from './forge-lists';
+import { issue as listedIssue } from './forge-lists';
+import { pullRequest as listedPullRequest } from '../../support/pull-requests';
 import { requireValue } from '../../../app/renderer/common/required';
 import { t } from './localization';
 import { detailHeading, forgeSidebar } from './sidebar-queries';

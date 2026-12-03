@@ -27,7 +27,7 @@ export const forgeListViewSchema = z.object({
 export type ForgeListView = z.infer<typeof forgeListViewSchema>;
 
 export type FailedPage = Extract<Page<unknown>, { ok: false }>;
-export type LoadedList<Item> = ListPage<Item> & { filter: ListFilter };
+export type LoadedList<Item> = ListPage<Item> & { filter: ListFilter; fetchedAt: string };
 export interface TabList<Item> {
   loaded: LoadedList<Item> | null;
   failed: FailedPage | null;
@@ -40,6 +40,12 @@ export const detailItemSchema = z.object({ kind: z.enum(['issue', 'pullRequest']
 export type DetailItem = z.infer<typeof detailItemSchema>;
 export const sameItem = (a: DetailItem | null, b: DetailItem | null) => a?.kind === b?.kind && a?.number === b?.number;
 export type DetailResult = IssueDetailResult | PullRequestDetailResult;
+export const detailIn = (result: Extract<DetailResult, { ok: true }>) =>
+  'issue' in result ? result.issue : result.pullRequest;
+const closedAsOf = (item: ForgeListItems[ForgeListTab] | ReturnType<typeof detailIn>) =>
+  'closedAs' in item ? item.closedAs : null;
+export const sameState = (row: ForgeListItems[ForgeListTab], detail: ReturnType<typeof detailIn>) =>
+  row.state === detail.state && closedAsOf(row) === closedAsOf(detail);
 export interface ShownDetail {
   item: DetailItem;
   result: DetailResult;

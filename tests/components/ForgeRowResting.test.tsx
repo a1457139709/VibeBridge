@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { act, cleanup, waitFor, within } from '@testing-library/react';
 import type { DetailItem } from '../../app/shared/forge/sidebar-data';
-import { issue, page, pullRequest, refresh, renderWorkbench, rows, stubSidebarApis } from './support/forge-lists';
+import { issue, page, refresh, renderWorkbench, rows, stubSidebarApis } from './support/forge-lists';
+import { pullRequest } from '../support/pull-requests';
 import { selectElement } from './support/elements';
 import { forgeSidebar } from './support/sidebar-queries';
 

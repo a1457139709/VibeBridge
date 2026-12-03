@@ -1,5 +1,5 @@
 import { LatestRequest } from '../../shared/latest-request';
-import type { ListFilter, Page } from '../../shared/forge/forge';
+import { sameFilter, type ItemsByNumber, type ListFilter, type Page } from '../../shared/forge/forge';
 import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../shared/forge/sidebar-data';
 
 export interface KeptLists {
@@ -24,8 +24,7 @@ export const emptyLists = (view: ForgeListView): KeptLists => ({
   settled: Promise.resolve(),
 });
 
-export const sameFilter = (a: ListFilter, b: ListFilter) =>
-  a.search === b.search && a.state === b.state && a.labels.join('\n') === b.labels.join('\n');
+export const fetchedNow = () => new Date().toISOString();
 
 export function replacedInPlace<Item extends { number: number }>(rows: Item[], fresh: Item[]) {
   const answered = new Map(fresh.map(item => [item.number, item]));
@@ -59,7 +58,7 @@ export function joinedPages<Item extends { number: number }>(
     const numbers = new Set(held.items.map(item => item.number));
     const joined = [...held.items, ...items.filter(item => !numbers.has(item.number))];
     return {
-      rows: { failed: null, loaded: { ...page, filter, items: joined } },
+      rows: { failed: null, loaded: { ...page, filter, items: joined, fetchedAt: held.fetchedAt } },
       pageEnds: [...previousEnds, joined.length],
     };
   }
@@ -67,11 +66,14 @@ export function joinedPages<Item extends { number: number }>(
     const cursor = previousEnds.length > 1 ? held.nextCursor : page.nextCursor;
     const updated = updatedInPlace(held.items, items);
     return {
-      rows: { failed: null, loaded: { ...page, filter, items: updated, nextCursor: cursor } },
+      rows: {
+        failed: null,
+        loaded: { ...page, filter, items: updated, nextCursor: cursor, fetchedAt: held.fetchedAt },
+      },
       pageEnds: previousEnds,
     };
   }
-  return { rows: { failed: null, loaded: { ...page, filter, items } }, pageEnds };
+  return { rows: { failed: null, loaded: { ...page, filter, items, fetchedAt: fetchedNow() } }, pageEnds };
 }
 
 export function pagesThroughRows(kept: KeptLists) {
@@ -84,4 +86,15 @@ export function pagesThroughRows(kept: KeptLists) {
   if (holding >= 0) return holding + 1;
   const pastLoaded = last + 1 - (ends.at(-1) ?? 0);
   return Math.max(ends.length + Math.ceil(pastLoaded / (ends[0] || 1)), 1);
+}
+
+export function updatedWithRows<Item extends { number: number }>(
+  rows: TabList<Item>,
+  read: ItemsByNumber<Item> | null,
+): TabList<Item> {
+  const { loaded, failed } = rows;
+  if (!loaded) return rows;
+  if (read && !read.ok) return { loaded, failed: failed ?? read };
+  const items = read ? replacedInPlace(loaded.items, read.items) : loaded.items;
+  return { failed, loaded: { ...loaded, items, fetchedAt: failed ? loaded.fetchedAt : fetchedNow() } };
 }

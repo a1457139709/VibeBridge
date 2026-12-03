@@ -60,16 +60,6 @@ export const issue = (number: number, extra: Partial<ListedIssue> = {}): ListedI
   subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
   ...extra,
 });
-export const pullRequest = (number: number, extra: Partial<PullRequestSummary> = {}): PullRequestSummary => ({
-  number,
-  title: `Change ${number}`,
-  state: 'open',
-  createdAt: new Date(Date.now() - 2 * 86400e3).toISOString(),
-  author: 'lin',
-  checks: 'none',
-  labels: [],
-  ...extra,
-});
 export const page = <Item = ListedIssue,>(items: Item[], cursor: string | null = null): Page<Item> => ({
   ok: true,
   items,

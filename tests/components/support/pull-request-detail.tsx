@@ -17,7 +17,8 @@ import { deferred, provideWorkbench } from './workbench';
 import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { t } from './localization';
-import { issue as listedIssue, pullRequest as listedPullRequest } from './forge-lists';
+import { issue as listedIssue } from './forge-lists';
+import { pullRequest as listedPullRequest } from '../../support/pull-requests';
 import { forgeSidebar, detailHeading } from './sidebar-queries';
 
 export const repositoryUrl = `${testForgeUrl}/ada/alpha`;

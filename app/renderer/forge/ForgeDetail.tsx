@@ -10,7 +10,7 @@ import type {
   IssueDetail,
   RepositoryReference,
 } from '../../shared/forge/forge';
-import type { DetailItem, ShownDetail } from '../../shared/forge/sidebar-data';
+import { detailIn, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
 import type { ProjectView } from '../../shared/model';
 import { linkedItem } from './ForgeDisplay';
 import { idleActions, type Actions, type ActionState } from './DirectActions';
@@ -82,7 +82,7 @@ export function ForgeDetailPane({
   const forItem = loaded?.item.kind === kind && loaded.item.number === number ? loaded : null;
   const result = forItem?.result ?? null;
   const stale = forItem?.failed ?? null;
-  const loadedItem = result?.ok ? ('issue' in result ? result.issue : result.pullRequest) : null;
+  const loadedItem = result?.ok ? detailIn(result) : null;
   const perform = async (action: DirectAction) => {
     const performedIn = shownDocument;
     setActionState({ performing: action, failed: null });

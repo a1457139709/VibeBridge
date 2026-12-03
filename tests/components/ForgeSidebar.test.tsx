@@ -10,6 +10,7 @@ import { testForge, testForgeRepository } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
 import { requireInstance, selectElement } from './support/elements';
 import { t } from './support/localization';
+import { issue, page } from './support/forge-lists';
 import {
   bindButton,
   boundProject,
@@ -27,7 +28,10 @@ import {
   queryForgeSidebar,
   repositoryOption,
   repositoryTitle,
+  statusMessages,
 } from './support/sidebar-queries';
+
+const sidebarHead = () => selectElement('header', openedSidebar());
 
 afterEach(cleanup);
 before(() => {
@@ -339,4 +343,43 @@ test("Edit project's link on an unbound project makes it current and opens the s
   await waitFor(() => assert.equal(repositoryTitle(), t('noRepositoryBound')));
   assert.equal(within(opened).queryByRole('button', { name: t('bindingBack') }), null);
   assert.ok(opened.contains(document.activeElement), 'focus moves into the sidebar');
+});
+
+test('the bound head offers Change binding as a hinted icon button before Refresh that opens the repository chooser, and an unbound head offers only Refresh', async () => {
+  const { user } = renderWorkbench({ visible: true, width: 380 });
+  await shownSidebar();
+  await waitFor(() => assert.equal(repositoryTitle(), 'ada/bound'));
+  const head = sidebarHead();
+  const changeBinding = within(head).getByRole('button', { name: t('changeBinding') });
+  assert.deepEqual(within(head).getAllByRole('button'), [
+    changeBinding,
+    within(head).getByRole('button', { name: t('refresh') }),
+  ]);
+  assert.equal(changeBinding.getAttribute('data-hint'), t('changeBinding'));
+  await user.click(changeBinding);
+  await within(openedSidebar()).findByRole('searchbox', { name: t('searchRepositories') });
+  await user.click(screen.getByRole('button', { name: unboundProject }));
+  await waitFor(() => assert.equal(repositoryTitle(), t('noRepositoryBound')));
+  const unboundHead = within(sidebarHead());
+  assert.deepEqual(unboundHead.getAllByRole('button'), [unboundHead.getByRole('button', { name: t('refresh') })]);
+});
+
+test('the bound head shows when the list shown was fetched', async context => {
+  const fetchedAt = '2026-12-02T08:00:00.000Z';
+  context.mock.timers.enable({ apis: ['Date'], now: Date.parse(fetchedAt) });
+  renderWorkbench({ visible: true, width: 380 }, { issuePage: async () => page([issue(1)]) });
+  await shownSidebar();
+  await waitFor(() => assert.equal(selectElement('time', sidebarHead()).getAttribute('datetime'), fetchedAt));
+});
+
+test('the bound head shows the list is updating while a refresh loads it again', async () => {
+  const pages = [async () => page([issue(1)]), () => new Promise<never>(() => {})];
+  const { user } = renderWorkbench(
+    { visible: true, width: 380 },
+    { issuePage: () => requireValue(pages.shift(), 'an issue page')() },
+  );
+  await shownSidebar();
+  await waitFor(() => selectElement('time', sidebarHead()));
+  await user.click(within(sidebarHead()).getByRole('button', { name: t('refresh') }));
+  await waitFor(() => assert.deepEqual(statusMessages(sidebarHead()), [t('updatingData')]));
 });

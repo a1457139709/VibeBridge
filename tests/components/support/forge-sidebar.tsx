@@ -61,7 +61,7 @@ export function renderWorkbench(
     origin: null,
     repositories: [testForgeRepository('ada/unbound')],
   };
-  const { fetchRepositoryChoices: repositoryChoices, ...calls } = api;
+  const { fetchRepositoryChoices: repositoryChoices, issuePage, ...calls } = api;
   provideWorkbench({
     fetchSnapshot: async () => structuredClone(snapshot),
     reportRendererReady: async () => {},
@@ -85,7 +85,7 @@ export function renderWorkbench(
     ...forgeSidebarData(
       {
         repositoryChoices: repositoryChoices ?? (async () => choices),
-        issuePage: () => new Promise(() => {}),
+        issuePage: issuePage ?? (() => new Promise(() => {})),
       },
       event => {
         for (const listener of listeners) listener(event);
