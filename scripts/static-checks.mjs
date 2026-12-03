@@ -8,6 +8,7 @@ export const staticChecks = [
   'check:source-shape',
   'check:test-waits',
   'check:test-wording',
+  'check:test-branches',
   'check:forge-neutral-components',
   'check:empty-catch-callbacks',
   'check:empty-object-literals',

@@ -251,22 +251,16 @@ test('a refresh reads the open detail and the list again and no row by number, e
   await refreshed;
 });
 
-test('an open detail reads no row when its state matches the row, its row is not loaded, or the other tab shows', async () => {
+test('an open detail reads no row when its state matches the row or its row is not loaded', async () => {
   const sidebar = sidebarData();
   const { data, reads } = sidebar;
   await shownIssues(sidebar, [4, 3]);
   const closed = { state: 'closed', closedAs: 'completed' } as const;
   const opens = [
-    { why: 'state matches', number: 3, answer: detail(3), tab: 'issues' },
-    { why: 'row not loaded', number: 9, answer: detail(9, 'Closed', closed), tab: 'issues' },
-    { why: 'other tab shows', number: 4, answer: detail(4, 'Closed', closed), tab: 'pullRequests' },
-  ] as const;
-  for (const { why, number, answer, tab } of opens) {
-    if (tab === 'pullRequests') {
-      const shown = data.showList('alpha', { tab, filter: openNoFilter });
-      lastOf(reads).answer({ ...page([]), items: [] });
-      await shown;
-    }
+    { why: 'state matches', number: 3, answer: detail(3) },
+    { why: 'row not loaded', number: 9, answer: detail(9, 'Closed', closed) },
+  ];
+  for (const { why, number, answer } of opens) {
     const count = reads.length;
     const opened = data.showDetail('alpha', { kind: 'issue', number });
     lastOf(reads).answer(answer);
@@ -274,6 +268,21 @@ test('an open detail reads no row when its state matches the row, its row is not
     await answersTakenIn();
     assert.equal(reads.length, count + 1, `only the detail is read when the ${why}`);
   }
+});
+
+test('an open detail reads no row when the other tab shows, even when its state differs from the row', async () => {
+  const sidebar = sidebarData();
+  const { data, reads } = sidebar;
+  await shownIssues(sidebar, [4, 3]);
+  const shown = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
+  lastOf(reads).answer({ ...page([]), items: [] });
+  await shown;
+  const count = reads.length;
+  const opened = data.showDetail('alpha', { kind: 'issue', number: 4 });
+  lastOf(reads).answer(detail(4, 'Closed', { state: 'closed', closedAs: 'completed' }));
+  await opened;
+  await answersTakenIn();
+  assert.equal(reads.length, count + 1);
 });
 
 test('showing the sidebar again pushes the cached rows at once, then updates the first page in place', async () => {

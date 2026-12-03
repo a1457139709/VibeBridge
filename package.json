@@ -16,6 +16,7 @@
     "check:test-waits": "node scripts/check-test-waits.mjs",
     "check:comments": "node scripts/check-comments.mjs",
     "check:test-wording": "node scripts/check-test-wording.mjs",
+    "check:test-branches": "node scripts/check-test-branches.mjs",
     "check:forge-neutral-components": "node scripts/check-forge-neutral-components.mjs",
     "check:empty-catch-callbacks": "node scripts/check-empty-catch-callbacks.mjs",
     "check:empty-object-literals": "node scripts/check-empty-object-literals.mjs",

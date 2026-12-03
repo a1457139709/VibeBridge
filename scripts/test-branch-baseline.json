@@ -1,0 +1,17 @@
+{
+  "tests/components/IssueDetail.test.tsx": 1,
+  "tests/components/ProcessingStatus.test.tsx": 1,
+  "tests/components/ProjectSummary.test.tsx": 2,
+  "tests/components/SettingsPage.test.tsx": 1,
+  "tests/components/Setup.test.tsx": 2,
+  "tests/forge-sidebar-data-age.test.ts": 2,
+  "tests/lifecycle.test.ts": 1,
+  "tests/panels.test.ts": 6,
+  "tests/pi-status.test.ts": 2,
+  "tests/processing-status.test.ts": 1,
+  "tests/project-management.test.ts": 2,
+  "tests/projects.test.ts": 1,
+  "tests/run-supervision.test.ts": 1,
+  "tests/titles.test.ts": 1,
+  "tests/workbench.test.ts": 2
+}

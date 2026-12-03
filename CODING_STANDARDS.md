@@ -77,6 +77,10 @@ How a failure is shaped and carried across processes is under **Assertions** in 
 
 Each test creates the data it needs and cleans it up, so a clean checkout passes without artifacts left by earlier tasks. Fixtures are named by the behaviour they stand for.
 
+### Branches
+
+A test body has no branches. Each case of a table-driven test carries the data and setup it needs, or becomes its own test. `npm run check:test-branches` enforces it for an `if` or conditional expression that compares with a string literal inside a `test(...)` callback, holding existing tests to `scripts/test-branch-baseline.json`, a baseline that only shrinks.
+
 ### Assertions
 
 A test confirms the program's **behaviour**: the state it ends in, the data it produces, the requests it sends. Wording is presentation and confirms nothing.
