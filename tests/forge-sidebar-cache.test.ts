@@ -61,7 +61,7 @@ test('an update reported while the first page is still loading joins it', async 
   assert.deepEqual(numbers(lists()), [1]);
 });
 
-test('a failed update keeps the rows beside the failure, and is not retried', async () => {
+test('a failed update leaves the cached rows beside the failure, and is not retried', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
@@ -343,7 +343,7 @@ test('a project whose lists were dropped for a sixth updates afresh once shown a
   await updated;
 });
 
-test("each tab keeps only its latest filter's rows, and switching to a cached tab shows them at once while they update", async () => {
+test("the cache holds each tab's rows for its latest filter only, and switching to a cached tab shows them at once while they update", async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);

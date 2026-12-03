@@ -203,7 +203,7 @@ test("a new repository at a deleted bound repository's path is not the bound one
   }
 });
 
-test("following a renamed repository keeps the project's cached rows; rebinding or unbinding drops them at once", async context => {
+test("following a renamed repository leaves the project's cached rows in the cache; rebinding or unbinding drops them at once", async context => {
   const { double, f, projectId, id } = await boundToTools(context, 'cached-rows-binding');
   const shownAtOnce = async () => {
     let first: ForgeLists | undefined;

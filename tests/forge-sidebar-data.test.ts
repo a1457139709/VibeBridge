@@ -50,7 +50,7 @@ test('a request that fails outside the forge is a transient failure with its rea
   });
 });
 
-test('Load more continues the filter of the rows shown, and each tab keeps its own rows', async () => {
+test('Load more continues the filter of the rows shown, and the cache holds rows for each tab', async () => {
   const { data, reads, lists } = sidebarData();
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([9], 'next'));

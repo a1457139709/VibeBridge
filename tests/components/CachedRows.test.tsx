@@ -26,7 +26,7 @@ const loadMore = () => within(forgeSidebar()).getByRole('button', { name: t('loa
 afterEach(cleanup);
 before(stubSidebarApis);
 
-test('search, state and labels are sent to the forge, each tab keeps its own, and switching back to a project shows its filter and cached rows while they update', async () => {
+test('search, state and labels are sent to the forge, the cache holds a filter for each tab, and switching back to a project shows its filter and cached rows while they update', async () => {
   const { user, request, snapshot } = renderWorkbench();
   const [alpha, beta] = snapshot.projects;
   (await request(1)).answer(page([issue(1)]));
