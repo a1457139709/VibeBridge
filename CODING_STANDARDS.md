@@ -46,6 +46,11 @@ A name states what its code does or holds, read at the call site without opening
 
 Review each new or changed name by reading its call site alone and asking whether it says what happens there.
 
+## Functions
+
+A function takes at most three parameters. Beyond that, its values travel as one object named for what they describe, so each call site reads them by name. `npm run check:lint` enforces it with oxlint's `max-params`, holding existing functions to `scripts/max-params-baseline.json`, a baseline that only shrinks.
+
+
 ## Failure handling
 
 A caught error goes to one of three places: it is rethrown, it is reported to the user, or the code falls back as designed. A designed fallback points to the spec, ADR, or issue resolution that sets it.
@@ -54,7 +59,7 @@ A caught error goes to one of three places: it is rethrown, it is reported to th
 - When callers act differently depending on why something failed, the failures stay distinct. When every caller does the same thing whatever the cause, the lower layer may fold them into one result: inspecting a directory treats every path it cannot read as an invalid path.
 - A `??` fallback is for a value the design lets be absent. A value that should exist and is missing raises an error.
 - Errors are not logged: VibeBridge has no logging or diagnostics yet.
-- Lint exceptions are listed per file in the lint configuration, never as inline disable directives (`docs/adr/0010-code-carries-no-comments.md`).
+- Lint exceptions are listed per file in the lint configuration or a shrinking baseline, never as inline disable directives (`docs/adr/0010-code-carries-no-comments.md`).
 
 How a failure is shaped and carried across processes is under **Assertions** in **Tests**.
 
