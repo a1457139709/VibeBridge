@@ -37,13 +37,13 @@ const nearest = (box: DOMRect, x: number, y: number): Side =>
     ] as const
   ).reduce((best, edge) => (edge[1] < best[1] ? edge : best))[0];
 
-export function dropAt(
-  canvas: DOMRect,
-  panels: { id: string; box: DOMRect }[],
-  source: string,
-  x: number,
-  y: number,
-): Drop | undefined {
+interface DropTargets {
+  canvas: DOMRect;
+  panels: { id: string; box: DOMRect }[];
+  source: string;
+}
+
+export function dropAt({ canvas, panels, source }: DropTargets, x: number, y: number): Drop | undefined {
   if (!inside(canvas, x, y)) return;
   const side = nearest(canvas, x, y);
   if (
@@ -140,7 +140,7 @@ export function createDragPreview({
     });
     return element;
   };
-  const layer = (image: HTMLElement, box: DOMRect, label: string, className: string) => {
+  const layer = (image: HTMLElement, { box, label, className }: { box: DOMRect; label: string; className: string }) => {
     const wrapper = figure(className, label, box);
     wrapper.append(image);
     return wrapper;
@@ -169,12 +169,11 @@ export function createDragPreview({
     hidden.classList.add('panel-drag-hidden');
     element.append(
       resident
-        ? layer(
-            frozenCopy(other.image),
-            dragged.box,
-            agentNames[other.panel.agent],
-            `panel-preview-image ${other.panel.agent}`,
-          )
+        ? layer(frozenCopy(other.image), {
+            box: dragged.box,
+            label: agentNames[other.panel.agent],
+            className: `panel-preview-image ${other.panel.agent}`,
+          })
         : outline(agent, placed(result)),
     );
     return element;
@@ -222,9 +221,7 @@ export function createDragPreview({
     if (trayArea && inside(trayArea, x, y)) return { kind: 'tray' };
     if (!original) return inside(area, x, y) ? { kind: 'fill', side: nearest(area, x, y) } : undefined;
     return dropAt(
-      dropArea,
-      images.map(image => ({ id: image.panel.id, box: image.slot })),
-      source.id,
+      { canvas: dropArea, panels: images.map(image => ({ id: image.panel.id, box: image.slot })), source: source.id },
       x,
       y,
     );
@@ -238,12 +235,11 @@ export function createDragPreview({
       if (!resident) canvas.classList.add('placing');
       for (const slot of covering) slot.classList.add('panel-drag-hidden');
       dragged.element.classList.add('panel-drag-hidden');
-      ghost = layer(
-        frozenCopy(dragged.image),
-        dragged.box,
-        t('draggingPanel', { agent }),
-        `panel-drag-image ${source.agent}`,
-      );
+      ghost = layer(frozenCopy(dragged.image), {
+        box: dragged.box,
+        label: t('draggingPanel', { agent }),
+        className: `panel-drag-image ${source.agent}`,
+      });
       document.body.append(ghost);
     }
     const image = requireValue(ghost, 'the drag image');

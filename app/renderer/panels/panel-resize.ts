@@ -3,13 +3,19 @@ import { layoutBoxes, type Divider } from '../../shared/layout';
 import { panelMinimumSize } from './panel-measurement';
 import { requireElement, requireValue } from '../common/required';
 
-export function createResizePreview(
-  canvas: HTMLElement,
-  layout: Layout,
-  divider: Divider,
-  event: PointerEvent,
-  present: (layout: Layout) => void,
-) {
+export function createResizePreview({
+  event,
+  canvas,
+  layout,
+  divider,
+  present,
+}: {
+  event: PointerEvent;
+  canvas: HTMLElement;
+  layout: Layout;
+  divider: Divider;
+  present(layout: Layout): void;
+}) {
   const positions = layoutBoxes(layout);
   const bounds = canvas.getBoundingClientRect();
   const original = structuredClone(layout);

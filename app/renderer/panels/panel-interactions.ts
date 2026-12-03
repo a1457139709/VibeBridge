@@ -28,6 +28,25 @@ interface Saved {
   tray: string;
 }
 
+interface Grab {
+  event: PointerEvent;
+  handle: HTMLElement;
+}
+
+interface GesturePreview<T> {
+  move(event: PointerEvent): void;
+  result(event: PointerEvent): T | undefined;
+  dispose(): void;
+}
+
+interface TrackedGesture<T> {
+  kind: 'drag' | 'resize';
+  context: PanelGestureContext;
+  grab: Grab;
+  preview: GesturePreview<T>;
+  commit(result: T): void;
+}
+
 interface Gesture {
   kind: 'drag' | 'resize';
   context: PanelGestureContext;
@@ -82,18 +101,7 @@ export function createPanelGestures() {
     if (areaChanged(gesture)) gesture.cancel();
     if (active === gesture) gesture.frame = requestAnimationFrame(() => watch(gesture));
   };
-  const track = <T>(
-    kind: 'drag' | 'resize',
-    context: PanelGestureContext,
-    event: PointerEvent,
-    handle: HTMLElement,
-    preview: {
-      move(event: PointerEvent): void;
-      result(event: PointerEvent): T | undefined;
-      dispose(): void;
-    },
-    commit: (result: T) => void,
-  ) => {
+  const track = <T>({ kind, context, grab: { event, handle }, preview, commit }: TrackedGesture<T>) => {
     const base = JSON.stringify(context.shownLayout);
     const gesture: Gesture = {
       kind,
@@ -129,7 +137,8 @@ export function createPanelGestures() {
   };
   return {
     cancel,
-    startDrag(context: PanelGestureContext, event: PointerEvent, handle: HTMLElement, panelId: string) {
+    startDrag(context: PanelGestureContext, grab: Grab, panelId: string) {
+      const { event, handle } = grab;
       const control = event.target instanceof Element ? event.target.closest('button, [role="menu"]') : null;
       if (control && control !== handle) return;
       const panels = residentPanels(context.project);
@@ -155,23 +164,36 @@ export function createPanelGestures() {
           suppressClick = true;
         },
       });
-      track('drag', context, event, handle, preview, result => {
-        if (result.kind === 'tray') context.moveToTray(panelId);
-        else if (resident) {
-          context.present(result.layout);
-          context.commitLayout(result.layout);
-        } else context.placeInLayout(panelId, result.layout);
+      track({
+        kind: 'drag',
+        context,
+        grab,
+        preview,
+        commit: result => {
+          if (result.kind === 'tray') context.moveToTray(panelId);
+          else if (resident) {
+            context.present(result.layout);
+            context.commitLayout(result.layout);
+          } else context.placeInLayout(panelId, result.layout);
+        },
       });
     },
-    startResize(context: PanelGestureContext, event: PointerEvent, handle: HTMLElement, divider: Divider) {
+    startResize(context: PanelGestureContext, grab: Grab, divider: Divider) {
+      const { event } = grab;
       const layout = context.shownLayout;
       if (!available(context, event) || !layout) return;
       event.preventDefault();
-      const preview = createResizePreview(context.canvas, layout, divider, event, context.present);
+      const preview = createResizePreview({ event, canvas: context.canvas, layout, divider, present: context.present });
       if (preview)
-        track('resize', context, event, handle, preview, next => {
-          context.present(next);
-          context.commitLayout(next);
+        track({
+          kind: 'resize',
+          context,
+          grab,
+          preview,
+          commit: next => {
+            context.present(next);
+            context.commitLayout(next);
+          },
         });
     },
     snapshotArrived(project: ProjectView | undefined) {
