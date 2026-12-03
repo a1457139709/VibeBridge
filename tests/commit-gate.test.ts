@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { staticChecks } from '../scripts/static-checks.mjs';
 
 test('installed pre-commit blocks oversized staged files before working-tree checks, runs every other check on the working tree, and leaves the index untouched', async () => {
   await mkdir('work/commit-gate', { recursive: true });
@@ -30,43 +31,28 @@ test('installed pre-commit blocks oversized staged files before working-tree che
     git('commit', '-qm', 'Initial');
     const originalHead = git('rev-parse', 'HEAD');
     const { scripts } = JSON.parse(await readFile('package.json', 'utf8'));
-    await writeFile(`${directory}/package.json`, JSON.stringify({ private: true, type: 'module', scripts }));
+    const fakeScripts = Object.fromEntries(staticChecks.map(stage => [stage, `node record-check.mjs ${stage}`]));
+    await writeFile(
+      `${directory}/package.json`,
+      JSON.stringify({
+        private: true,
+        type: 'module',
+        scripts: { ...fakeScripts, prepare: scripts.prepare, 'check:staged-size': scripts['check:staged-size'] },
+      }),
+    );
     await mkdir(`${directory}/.husky`);
     await copyFile('.husky/pre-commit', `${directory}/.husky/pre-commit`);
     await mkdir(`${directory}/scripts`);
     await mkdir(`${directory}/node_modules/.bin`, { recursive: true });
-    await copyFile('scripts/check-staged-file-size.mjs', `${directory}/scripts/check-staged-file-size.mjs`);
-    await copyFile('scripts/pre-commit.mjs', `${directory}/scripts/pre-commit.mjs`);
+    for (const script of ['check-staged-file-size.mjs', 'pre-commit.mjs', 'static-checks.mjs'])
+      await copyFile(`scripts/${script}`, `${directory}/scripts/${script}`);
     await symlink(resolve('node_modules/husky/bin.mjs'), `${directory}/node_modules/.bin/husky`);
-    const check = (stage: string) => `import { appendFileSync, readFileSync } from 'node:fs';
-appendFileSync('checks.jsonl', JSON.stringify({ stage: '${stage}', input: readFileSync('sample.txt', 'utf8') }) + '\\n');
-if (process.env.FAIL_CHECK === '${stage}') { console.error('FAILED:${stage}'); process.exit(1); }`;
-    const stages = [
-      'format',
-      'source-paths',
-      'source-shape',
-      'test-waits',
-      'test-wording',
-      'forge-neutral-components',
-      'empty-catch-callbacks',
-      'empty-object-literals',
-      'conditional-spreads',
-      'comments',
-      'lint',
-      'typecheck',
-    ];
-    for (const stage of stages) await writeFile(`${directory}/scripts/check-${stage}.mjs`, check(stage));
-    for (const [tool, stage] of [
-      ['oxfmt', 'format'],
-      ['oxlint', 'lint'],
-    ]) {
-      await writeFile(`${directory}/node_modules/.bin/${tool}`, `#!/bin/sh\nexec node scripts/check-${stage}.mjs\n`);
-      await chmod(`${directory}/node_modules/.bin/${tool}`, 0o755);
-    }
-    await mkdir(`${directory}/node_modules/typescript/bin`, { recursive: true });
     await writeFile(
-      `${directory}/node_modules/typescript/bin/tsc`,
-      "import('../../../scripts/check-typecheck.mjs');\n",
+      `${directory}/record-check.mjs`,
+      `import { appendFileSync, readFileSync } from 'node:fs';
+const stage = process.argv[2];
+appendFileSync('checks.jsonl', JSON.stringify({ stage, input: readFileSync('sample.txt', 'utf8') }) + '\\n');
+if (process.env.FAIL_CHECK === stage) { console.error('FAILED:' + stage); process.exit(1); }`,
     );
     const installed = run('npm', ['run', 'prepare']);
     assert.equal(installed.status, 0, installed.stderr);
@@ -99,10 +85,10 @@ if (process.env.FAIL_CHECK === '${stage}') { console.error('FAILED:${stage}'); p
         .split('\n')
         .map(line => JSON.parse(line))
         .sort((a, b) => a.stage.localeCompare(b.stage));
-    const everyStage = stages
+    const everyStage = staticChecks
       .map(stage => ({ stage, input: 'working tree' }))
       .sort((a, b) => a.stage.localeCompare(b.stage));
-    for (const stage of stages) {
+    for (const stage of staticChecks) {
       await writeFile(`${directory}/checks.jsonl`, '');
       const result = run('git', ['commit', '-m', `Fails ${stage}`], { FAIL_CHECK: stage });
       assert.notEqual(result.status, 0);
