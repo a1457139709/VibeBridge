@@ -50,7 +50,7 @@ Review each new or changed name by reading its call site alone and asking whethe
 
 A function takes at most three parameters. Beyond that, its values travel as one object named for what they describe, so each call site reads them by name. `npm run check:lint` enforces it with oxlint's `max-params`, holding existing functions to `scripts/max-params-baseline.json`, a baseline that only shrinks.
 
-A function earns its name by hiding more than it shows: calling it is simpler than reading its body. A module-local function whose body is a single short call, called directly at most twice, is written inline where it is used. `npm run check:source-shape` enforces it, holding existing functions to `scripts/shallow-function-baseline.json`; a type guard is exempt, since inlining it loses the narrowing.
+A function earns its name by hiding more than it shows: calling it is simpler than reading its body. A module-local function (an unexported function or a private method) whose body is a single call or `new` expression of at most 100 characters, optionally awaited, and which is referenced only as a direct call, at most twice, is written inline where it is used. `npm run check:source-shape` enforces it, holding existing functions to `scripts/shallow-function-baseline.json`; a type guard is exempt, since inlining it loses the narrowing.
 
 ## Failure handling
 
