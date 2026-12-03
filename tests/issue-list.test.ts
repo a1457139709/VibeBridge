@@ -82,7 +82,7 @@ test('the search, open or closed state and labels all narrow the page, and a clo
   const f = await boundWorkbench('issue-filters');
   try {
     const numbers = async (filter: Partial<ListFilter>) => {
-      const { issues } = await showList(f.workbench, f.projectId, 'issues', { ...openNoFilter, ...filter });
+      const { issues } = await showList(f.workbench, f.projectId, { filter: { ...openNoFilter, ...filter } });
       assert.ok(issues.loaded);
       return issues.loaded.items.map(issue => issue.number);
     };
@@ -92,7 +92,7 @@ test('the search, open or closed state and labels all narrow the page, and a clo
     assert.deepEqual(await numbers({ search: '12' }), [12]);
     assert.deepEqual(await numbers({ labels: ['bug', 'good first issue'] }), [1], 'every chosen label must be present');
     assert.deepEqual(await numbers({ state: 'closed' }), [3]);
-    const closed = (await showList(f.workbench, f.projectId, 'issues', { ...openNoFilter, state: 'closed' })).issues
+    const closed = (await showList(f.workbench, f.projectId, { filter: { ...openNoFilter, state: 'closed' } })).issues
       .loaded;
     assert.ok(closed);
     assert.deepEqual(closed.items[0], {
@@ -111,7 +111,7 @@ test('the search, open or closed state and labels all narrow the page, and a clo
     assert.deepEqual(closed.labels, [bug, ui], 'the page carries the labels the repository defines');
     assert.deepEqual(closed.counts, { open: 3, closed: 1 });
     const labelled = (
-      await showList(f.workbench, f.projectId, 'issues', { ...openNoFilter, labels: ['good first issue'] })
+      await showList(f.workbench, f.projectId, { filter: { ...openNoFilter, labels: ['good first issue'] } })
     ).issues.loaded;
     assert.ok(labelled);
     assert.deepEqual(labelled.counts, { open: 1, closed: 1 }, 'the counts follow the search and labels, not the state');
@@ -370,7 +370,7 @@ test('a repository with more labels than one page carries every label, in both l
   try {
     const lists = await showList(f.workbench, f.projectId);
     assert.deepEqual(lists.issues.loaded?.labels, manyLabels);
-    const pulls = await showList(f.workbench, f.projectId, 'pullRequests');
+    const pulls = await showList(f.workbench, f.projectId, { tab: 'pullRequests' });
     assert.deepEqual(pulls.pullRequests.loaded?.labels, manyLabels);
   } finally {
     await f.close();

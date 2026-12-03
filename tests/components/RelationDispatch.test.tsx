@@ -72,8 +72,7 @@ async function menuOpensOn(scope: HTMLElement, number: number, message: string) 
 }
 async function menuOpensOnThenCloses(
   user: Awaited<ReturnType<typeof listed>>['user'],
-  scope: HTMLElement,
-  number: number,
+  { scope, number }: { scope: HTMLElement; number: number },
   message: string,
 ) {
   await menuOpensOn(scope, number, message);
@@ -123,7 +122,11 @@ test("the current issue's sibling row offers dispatch by button and right click,
   const [currentDispatch, ...others] = within(siblings).getAllByRole('button', { name: t('dispatch') });
   assert.equal(others.length, 1, 'the other open sibling of this repository dispatches too');
   assert.equal(fireEvent.contextMenu(rowButton(siblings, 9)), false);
-  await menuOpensOnThenCloses(f.user, siblings, 9, 'the menu opens on the sibling row, not in the head');
+  await menuOpensOnThenCloses(
+    f.user,
+    { scope: siblings, number: 9 },
+    'the menu opens on the sibling row, not in the head',
+  );
   await f.user.click(currentDispatch);
   await menuOpensOn(siblings, 9, 'its Dispatch opens the menu on the sibling row');
 });
@@ -139,10 +142,18 @@ test('⌘D on a focused sibling row opens that row’s Dispatch menu, and ⌘L l
   const siblings = list('siblingIssues');
   rowButton(siblings, 12).focus();
   assert.equal(pressCommandKey('KeyD'), false);
-  await menuOpensOnThenCloses(f.user, siblings, 12, 'the menu opens on the sibling row, not in the head');
+  await menuOpensOnThenCloses(
+    f.user,
+    { scope: siblings, number: 12 },
+    'the menu opens on the sibling row, not in the head',
+  );
   rowButton(siblings, 9).focus();
   assert.equal(pressCommandKey('KeyD'), false);
-  await menuOpensOnThenCloses(f.user, siblings, 9, "the current issue's row opens its own menu, not the head's");
+  await menuOpensOnThenCloses(
+    f.user,
+    { scope: siblings, number: 9 },
+    "the current issue's row opens its own menu, not the head's",
+  );
   rowButton(siblings, 13).focus();
   assert.equal(pressCommandKey('KeyD'), true, 'a row of another repository is not dispatched');
   assert.equal(screen.queryByRole('menu'), null, "nor does the detail issue's menu open in its place");

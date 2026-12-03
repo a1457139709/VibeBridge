@@ -90,13 +90,17 @@ export const commandNamed = (skill: string, deliveries: Delivery[] = ['submit', 
 export const newTargetName = (agent: AgentType) => t('dispatchNew', { agent: agentNames[agent] });
 export const command = (skill: string, delivery: Delivery) => [skill, t(deliveryMessage[delivery])];
 export const newTarget = (agent: AgentType) => [newTargetName(agent), t('ephemeralPanel')];
-export const panelTarget = (agent: AgentType, status: ProcessingState, title: string, resident: boolean) => [
-  agentNames[agent],
-  t(status),
+export const panelTarget = ({
+  agent,
+  status,
   title,
-  t(status),
-  t(resident ? 'residentPanel' : 'ephemeralPanel'),
-];
+  resident,
+}: {
+  agent: AgentType;
+  status: ProcessingState;
+  title: string;
+  resident: boolean;
+}) => [agentNames[agent], t(status), title, t(status), t(resident ? 'residentPanel' : 'ephemeralPanel')];
 
 export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => ({
   ...summary(number),

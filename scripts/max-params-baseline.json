@@ -15,15 +15,5 @@
   "app/renderer/panels/panel-resize.ts": 1,
   "app/renderer/workspace/Workspace.tsx": 1,
   "app/shared/layout.ts": 1,
-  "app/terminal/failure.ts": 1,
-  "tests/components/OtherRelations.test.tsx": 1,
-  "tests/components/RelationDispatch.test.tsx": 1,
-  "tests/components/support/dispatch.ts": 1,
-  "tests/fixtures/gh-cli-details.cjs": 2,
-  "tests/fixtures/gh-cli.cjs": 3,
-  "tests/issue-detail.test.ts": 1,
-  "tests/stored-projects.test.ts": 1,
-  "tests/support/bound-workbench.ts": 2,
-  "tests/support/sidebar-data-sources.ts": 1,
-  "tests/titles.test.ts": 1
+  "app/terminal/failure.ts": 1
 }

@@ -62,22 +62,23 @@ type SourceAnswer = {
     : never;
 }[keyof ForgeSidebarSources];
 
+interface SourceRead {
+  query?: ListQuery | undefined;
+  item?: DetailItem | undefined;
+  byNumber?: { kind: DetailItem['kind']; numbers: number[] } | undefined;
+}
+
 export function sidebarData() {
   const reads: {
     projectId: string;
     query: ListQuery | undefined;
     item: DetailItem | undefined;
-    byNumber: { kind: DetailItem['kind']; numbers: number[] } | undefined;
+    byNumber: SourceRead['byNumber'];
     answer(value: SourceAnswer): void;
     fail(error: Error): void;
   }[] = [];
   const waiting: (() => void)[] = [];
-  const read = <Answer extends SourceAnswer>(
-    projectId: string,
-    query?: ListQuery,
-    item?: DetailItem,
-    byNumber?: { kind: DetailItem['kind']; numbers: number[] },
-  ) =>
+  const read = <Answer extends SourceAnswer>(projectId: string, { query, item, byNumber }: SourceRead = {}) =>
     new Promise<Answer>((answer, fail) => {
       reads.push({ projectId, query, item, byNumber, answer: (value: Answer) => answer(value), fail });
       for (const wake of waiting.splice(0)) wake();
@@ -88,14 +89,13 @@ export function sidebarData() {
   };
   const events: ForgeSidebarEvent[] = [];
   const data = new ForgeSidebarData({
-    issuePage: read,
-    pullRequestPage: read,
-    issuesByNumber: (projectId, numbers) => read(projectId, undefined, undefined, { kind: 'issue', numbers }),
-    pullRequestsByNumber: (projectId, numbers) =>
-      read(projectId, undefined, undefined, { kind: 'pullRequest', numbers }),
+    issuePage: (projectId, query) => read(projectId, { query }),
+    pullRequestPage: (projectId, query) => read(projectId, { query }),
+    issuesByNumber: (projectId, numbers) => read(projectId, { byNumber: { kind: 'issue', numbers } }),
+    pullRequestsByNumber: (projectId, numbers) => read(projectId, { byNumber: { kind: 'pullRequest', numbers } }),
     repositoryChoices: projectId => read(projectId),
-    issueDetail: (projectId, number) => read(projectId, undefined, { kind: 'issue', number }),
-    pullRequestDetail: (projectId, number) => read(projectId, undefined, { kind: 'pullRequest', number }),
+    issueDetail: (projectId, number) => read(projectId, { item: { kind: 'issue', number } }),
+    pullRequestDetail: (projectId, number) => read(projectId, { item: { kind: 'pullRequest', number } }),
     forge: () => forge,
     emit: event => events.push(event),
   });
