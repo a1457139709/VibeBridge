@@ -181,7 +181,7 @@ test('a refresh reloads every page from the first through the one holding the la
     reads[index].answer(page([...numbers], cursor));
     await more;
   }
-  await data.showRows('alpha', [3, 4]);
+  await data.showItems('alpha', [3, 4]);
   const refreshed = data.refresh('alpha');
   assert.deepEqual(reads[3].query, { filter: openNoFilter, cursor: null });
   reads[3].answer(page([1, 2], 'p2'));
@@ -215,7 +215,7 @@ test('after a background update adds rows, a refresh still reloads through the p
   const updated = data.reportPresence({ ...behind, foreground: true });
   reads[3].answer(page([8, 7], 'p2'));
   await updated;
-  await data.showRows('alpha', [5, 6]);
+  await data.showItems('alpha', [5, 6]);
   const refreshed = data.refresh('alpha');
   for (const [count, cursor, answer] of [
     [5, null, page([8, 7], 'p2')],

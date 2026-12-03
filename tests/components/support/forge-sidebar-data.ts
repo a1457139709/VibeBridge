@@ -50,7 +50,7 @@ export function forgeSidebarData(
     showForgeList: (projectId, view) => data.showList(projectId, view),
     reportForgeSidebarPresence: presence => data.reportPresence(presence),
     loadMoreForgeList: projectId => data.loadMore(projectId),
-    showForgeRows: (projectId, numbers) => data.showRows(projectId, numbers),
+    showForgeItems: (projectId, numbers) => data.showItems(projectId, numbers),
     refreshForgeList: projectId => data.refresh(projectId),
     showRepositoryChoices: projectId => data.showRepositoryChoices(projectId),
     showForgeDetail: (projectId, item) => data.showDetail(projectId, item),

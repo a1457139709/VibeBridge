@@ -28,7 +28,7 @@ export const desktopRequestArguments: { [R in DesktopRequest]: z.ZodType<Paramet
   showForgeList: z.tuple([id, forgeListViewSchema]),
   reportForgeSidebarPresence: z.tuple([forgeSidebarPresenceSchema]),
   loadMoreForgeList: z.tuple([id]),
-  showForgeRows: z.tuple([id, itemNumbersSchema]),
+  showForgeItems: z.tuple([id, itemNumbersSchema]),
   refreshForgeList: z.tuple([id]),
   showRepositoryChoices: z.tuple([id]),
   showForgeDetail: z.tuple([id, detailItemSchema.nullable()]),

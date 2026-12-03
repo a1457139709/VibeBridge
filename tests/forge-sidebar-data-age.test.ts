@@ -44,32 +44,39 @@ test('a refresh fetches the list again when it settles', async context => {
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(3));
 });
 
-test('a background update fetches the list again only when its first page and its visible rows both read', async context => {
+test('a background update fetches the list again only when its first page and its listed items in view both read', async context => {
   atFetchedFirst(context);
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  await data.showRows('alpha', [3, 2]);
-  const update = async (answer: { page: boolean; rows: boolean }) => {
+  await data.showItems('alpha', [3, 2]);
+  const update = async (answer: { page: boolean; listedItems: boolean }) => {
     context.mock.timers.tick(5 * minute);
     await data.reportPresence(behind);
     const updated = data.reportPresence(inFront);
-    const [search, rows] = reads.slice(-2);
-    assert.ok(search.query && rows.byNumber, 'the update searches the first page and reads the visible rows');
+    const [search, listedItems] = reads.slice(-2);
+    assert.ok(
+      search.query && listedItems.byNumber,
+      'the update searches the first page and rereads the listed items in view',
+    );
     if (answer.page) search.answer(page([3, 2]));
     else search.answer(failedPage);
-    if (answer.rows) rows.answer(byNumber([issue(3), issue(2)]));
-    else rows.answer(failedPage);
+    if (answer.listedItems) listedItems.answer(byNumber([issue(3), issue(2)]));
+    else listedItems.answer(failedPage);
     await updated;
     return lists()?.issues;
   };
-  const searchFailed = await update({ page: false, rows: true });
+  const searchFailed = await update({ page: false, listedItems: true });
   assert.equal(searchFailed?.loaded?.fetchedAt, fetchedFirst, 'a failed search keeps when the list was fetched');
   assert.ok(searchFailed?.failed, 'and the tab keeps the failure');
-  const rowsFailed = await update({ page: true, rows: false });
-  assert.equal(rowsFailed?.loaded?.fetchedAt, fetchedFirst, 'a failed read of the visible rows keeps it too');
-  assert.ok(rowsFailed?.failed);
-  const read = await update({ page: true, rows: true });
+  const listedItemsFailed = await update({ page: true, listedItems: false });
+  assert.equal(
+    listedItemsFailed?.loaded?.fetchedAt,
+    fetchedFirst,
+    'a failed reread of the listed items in view keeps it too',
+  );
+  assert.ok(listedItemsFailed?.failed);
+  const read = await update({ page: true, listedItems: true });
   assert.equal(read?.loaded?.fetchedAt, minutesLater(15), 'an update that reads both fetches the list again');
   assert.equal(read?.failed, null);
 });
@@ -79,25 +86,25 @@ test('a background update pushes its settled list once, with its age and failure
   const sidebar = sidebarData();
   const { data, reads, events } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  await data.showRows('alpha', [3, 2]);
+  await data.showItems('alpha', [3, 2]);
   const answers = [
-    { first: 'page', rows: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(5), failed: false },
-    { first: 'rows', rows: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(10), failed: false },
-    { first: 'page', rows: failedPage, fetchedAt: minutesLater(10), failed: true },
-    { first: 'rows', rows: failedPage, fetchedAt: minutesLater(10), failed: true },
+    { first: 'page', listedItems: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(5), failed: false },
+    { first: 'listedItems', listedItems: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(10), failed: false },
+    { first: 'page', listedItems: failedPage, fetchedAt: minutesLater(10), failed: true },
+    { first: 'listedItems', listedItems: failedPage, fetchedAt: minutesLater(10), failed: true },
   ] as const;
-  for (const { first, rows, fetchedAt, failed } of answers) {
+  for (const { first, listedItems, fetchedAt, failed } of answers) {
     context.mock.timers.tick(5 * minute);
     await data.reportPresence(behind);
     const count = events.length;
     const updated = data.reportPresence(inFront);
     const [search, byNumberRead] = reads.slice(-2);
     const answerPage = () => search.answer(page([3, 2]));
-    const answerRows = () => byNumberRead.answer(rows);
+    const answerListedItems = () => byNumberRead.answer(listedItems);
     if (first === 'page') answerPage();
-    else answerRows();
+    else answerListedItems();
     await answersTakenIn();
-    if (first === 'page') answerRows();
+    if (first === 'page') answerListedItems();
     else answerPage();
     await updated;
     const settled = events

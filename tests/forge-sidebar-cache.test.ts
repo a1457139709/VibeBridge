@@ -198,7 +198,7 @@ test('a background update that reads a visible row by number does not read it ag
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  await data.showRows('alpha', [3, 2]);
+  await data.showItems('alpha', [3, 2]);
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   lastOf(reads).answer(detail(3));
   await opened;
