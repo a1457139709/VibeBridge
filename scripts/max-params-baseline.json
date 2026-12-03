@@ -4,7 +4,7 @@
   "app/main/forge/forge-sidebar-data.ts": 5,
   "app/main/forge/github-cli.ts": 2,
   "app/main/forge/github.ts": 3,
-  "app/main/forge/kept-lists.ts": 1,
+  "app/main/forge/list-cache.ts": 1,
   "app/main/forge/sidebar-reads.ts": 3,
   "app/main/persistence/storage-worker.ts": 1,
   "app/main/projects/project-panels.ts": 1,

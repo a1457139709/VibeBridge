@@ -2,7 +2,7 @@ import { LatestRequest } from '../../shared/latest-request';
 import { sameFilter, type ItemsByNumber, type ListFilter, type Page } from '../../shared/forge/forge';
 import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../shared/forge/sidebar-data';
 
-export interface KeptLists {
+export interface CachedLists {
   view: ForgeListView;
   lists: ForgeLists;
   pageEnds: Record<ForgeListTab, number[]>;
@@ -15,7 +15,7 @@ export type Joining = 'replace' | 'update' | 'append';
 
 const noRows = { loaded: null, failed: null };
 
-export const emptyLists = (view: ForgeListView): KeptLists => ({
+export const emptyLists = (view: ForgeListView): CachedLists => ({
   view,
   lists: { issues: noRows, pullRequests: noRows, loading: false },
   pageEnds: { issues: [], pullRequests: [] },
@@ -76,12 +76,12 @@ export function joinedPages<Item extends { number: number }>(
   return { rows: { failed: null, loaded: { ...page, filter, items, fetchedAt: fetchedNow() } }, pageEnds };
 }
 
-export function pagesThroughRows(kept: KeptLists) {
-  const { tab } = kept.view;
-  const items: { number: number }[] = kept.lists[tab].loaded?.items ?? [];
-  const rendered = new Set(kept.rows);
+export function pagesThroughRows(cached: CachedLists) {
+  const { tab } = cached.view;
+  const items: { number: number }[] = cached.lists[tab].loaded?.items ?? [];
+  const rendered = new Set(cached.rows);
   const last = items.findLastIndex(item => rendered.has(item.number));
-  const ends = kept.pageEnds[tab];
+  const ends = cached.pageEnds[tab];
   const holding = ends.findIndex(end => end > last);
   if (holding >= 0) return holding + 1;
   const pastLoaded = last + 1 - (ends.at(-1) ?? 0);

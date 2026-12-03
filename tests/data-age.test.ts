@@ -45,6 +45,6 @@ test('a fetched list whose last update failed shows its age as failed', () => {
   });
 });
 
-test('a list of another filter, kept because loading the shown filter failed, shows no age', () => {
+test('a list of another filter, still cached because loading the shown filter failed, shows no age', () => {
   assert.deepEqual(presentDataAge({ loaded, filter: searched, loading: false, failed: true }), { kind: 'none' });
 });
