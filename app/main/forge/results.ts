@@ -35,8 +35,6 @@ async function fromForge<T, F extends Record<string, unknown>>(
   }
 }
 
-const otherRepositoryAt = (path: string) => new ForgeError('inaccessible', message('otherRepositoryAnswers', { path }));
-
 async function readChecked<T>(
   forge: Forge,
   bound: BoundRepository,
@@ -52,10 +50,12 @@ async function readChecked<T>(
   const same = answered?.answeredBy.id === repository.id;
   if (same && answered.answeredBy.path === repository.path) return answered.data;
   const moved = { ...repository, path: same ? answered.answeredBy.path : await forge.locate(repository) };
-  if (moved.path === repository.path) throw notFound ?? otherRepositoryAt(repository.path);
+  if (moved.path === repository.path)
+    throw notFound ?? new ForgeError('inaccessible', message('otherRepositoryAnswers', { path: repository.path }));
   bound.follow(moved);
   const again = await read(moved);
-  if (again.answeredBy.id !== repository.id) throw otherRepositoryAt(moved.path);
+  if (again.answeredBy.id !== repository.id)
+    throw new ForgeError('inaccessible', message('otherRepositoryAnswers', { path: moved.path }));
   return again.data;
 }
 
