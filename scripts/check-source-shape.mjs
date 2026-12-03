@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
 import { holdToBaseline } from './ratchet.mjs';
-import { lineOf, linesByFile, listSources, readSource } from './source-files.mjs';
+import { lineOf, linesByFile, listSources, programOf, readSource } from './source-files.mjs';
 
 const workbench = join('app', 'main', 'workbench.ts');
 const shallowBaselineFile = join('scripts', 'shallow-function-baseline.json');
@@ -79,10 +79,25 @@ function wrappedCall(expression) {
   return inner && (ts.isCallExpression(inner) || ts.isNewExpression(inner));
 }
 
-function references(source, name) {
+function referencedSymbol(checker, identifier) {
+  const { parent } = identifier;
+  if (ts.isShorthandPropertyAssignment(parent) && parent.name === identifier)
+    return checker.getShorthandAssignmentValueSymbol(parent);
+  if (ts.isExportSpecifier(parent)) return checker.getExportSpecifierLocalTargetSymbol(parent);
+  return checker.getSymbolAtLocation(identifier);
+}
+
+function references(checker, source, name) {
+  const declared = checker.getSymbolAtLocation(name);
   const found = [];
   const visit = node => {
-    if (ts.isIdentifier(node) && node !== name && node.text === name.text) found.push(node);
+    if (
+      ts.isIdentifier(node) &&
+      node !== name &&
+      node.text === name.text &&
+      referencedSymbol(checker, node) === declared
+    )
+      found.push(node);
     ts.forEachChild(node, visit);
   };
   visit(source);
@@ -95,13 +110,13 @@ function calledDirectly(reference, method) {
   return ts.isCallExpression(callee.parent) && callee.parent.expression === callee;
 }
 
-function findShallowFunctions(source) {
+function findShallowFunctions(checker, source) {
   const found = [];
   for (const { name, fn, method } of declaredFunctions(source)) {
     if (fn.type && ts.isTypePredicateNode(fn.type)) continue;
     const body = returnedExpression(fn.body);
     if (!wrappedCall(body) || body.getText(source).length > maxShallowBodyLength) continue;
-    const uses = references(source, name);
+    const uses = references(checker, source, name);
     if (uses.length > maxShallowCalls || !uses.every(use => calledDirectly(use, method))) continue;
     found.push(lineOf(source, name.getStart(source)));
   }
@@ -109,15 +124,22 @@ function findShallowFunctions(source) {
 }
 
 async function checkShallowFunctions() {
-  const sources = await Promise.all((await listSources(['app'], /\.tsx?$/)).map(readSource));
+  const files = await listSources(['app'], /\.tsx?$/);
+  const program = programOf(files);
+  const checker = program.getTypeChecker();
+  const found = files.flatMap(file => {
+    const source = program.getSourceFile(file);
+    if (!source) throw new Error(`${file} could not be parsed`);
+    return findShallowFunctions(checker, source).map(line => [file, line]);
+  });
   await holdToBaseline({
     baselineFile: shallowBaselineFile,
-    found: linesByFile(sources.flatMap(source => findShallowFunctions(source).map(line => [source.fileName, line]))),
+    found: linesByFile(found),
     counted: 'shallow functions',
     updateCommand: 'check:source-shape',
     explanation: added => `A function hides more than it shows (CODING_STANDARDS.md, Functions):\n${added}
 
-Each is a module-local function whose body is a single call of at most ${maxShallowBodyLength} characters, called directly at most
+Each is a module-local function whose body is a single call or new expression of at most ${maxShallowBodyLength} characters, called directly at most
 ${maxShallowCalls} times. Write the call where it is used.`,
   });
 }
