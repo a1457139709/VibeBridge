@@ -226,7 +226,7 @@ export class ForgeSidebarData {
     const asked = listedItemNumbersAmong(before, numbers);
     if (!before || !asked.length) return null;
     const binding = this.bindings.get(projectId);
-    const read = await readByNumber(this.sources, projectId, tab, asked);
+    const read = await readByNumber(this.sources, projectId, { tab, numbers: asked });
     const loaded = shown.lists[tab].loaded;
     if (this.lists.get(projectId) !== shown || this.bindings.get(projectId) !== binding) return null;
     if (!loaded || !sameFilter(loaded.filter, before.filter)) return null;
@@ -272,7 +272,7 @@ export class ForgeSidebarData {
     const pageEnds: number[] = [];
     let cursor = joining === 'append' ? (before.loaded?.nextCursor ?? null) : null;
     let labels = cursor === null ? null : (before.loaded?.labels ?? null);
-    const firstPage = readPage(this.sources, projectId, tab, { filter, cursor });
+    const firstPage = readPage(this.sources, projectId, { tab, filter, cursor });
     const listedItemsReading = rereadListedItems ? rereadListedItems() : null;
     let page = await firstPage;
     for (;;) {
@@ -282,13 +282,16 @@ export class ForgeSidebarData {
       items.push(...page.items);
       pageEnds.push(items.length);
       if (!(cursor = page.nextCursor) || --pagesLeft < 1) break;
-      page = await readPage(this.sources, projectId, tab, { filter, cursor });
+      page = await readPage(this.sources, projectId, { tab, filter, cursor });
     }
     const listedItemsRead = listedItemsReading && (await listedItemsReading);
     if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return;
     shown.request.finish(ticket);
     const last = page.ok && labels ? { ...page, labels } : page;
-    const joined = joinedPages(tabList(shown.lists, tab), shown.pageEnds[tab], filter, joining, last, items, pageEnds);
+    const joined = joinedPages(
+      { tabList: tabList(shown.lists, tab), pageEnds: shown.pageEnds[tab] },
+      { filter, joining, last, items, pageEnds },
+    );
     shown.pageEnds[tab] = joined.pageEnds;
     const settled = listedItemsReading ? updatedWithListedItems(joined.tabList, listedItemsRead) : joined.tabList;
     this.settle(projectId, shown, { ...shown.lists, [tab]: settled, loading: false });

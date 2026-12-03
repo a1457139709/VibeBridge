@@ -3,6 +3,7 @@ import type {
   ChecksConclusion,
   DirectAction,
   ListFilter,
+  ListQuery,
   IssueSummary,
   ListedIssue,
   PullRequestSummary,
@@ -158,20 +159,29 @@ const listedPullRequest = (pull: z.infer<typeof listedPullRequestSchema>): PullR
   labels: pull.labels.nodes,
 });
 
+interface ItemSelection<Node extends z.ZodType> {
+  item: 'issue' | 'pullRequest';
+  fields: string;
+  node: Node;
+}
+
+interface PageSelection<T> {
+  kind: 'issue' | 'pr';
+  query: string;
+  schema: z.ZodType<T>;
+}
+
 async function byNumber<Node extends z.ZodType>(
   { host, path }: RepositoryReference,
-  item: 'issue' | 'pullRequest',
-  fields: string,
-  node: Node,
+  { item, fields, node }: ItemSelection<Node>,
   numbers: number[],
 ) {
   const [owner, name] = path.split('/');
-  const { repository } = await graphqlAllowingMissing(
-    host,
-    byNumberQuery(item, fields, numbers),
-    { owner, name },
-    byNumberSchema(node),
-  );
+  const { repository } = await graphqlAllowingMissing(host, {
+    query: byNumberQuery(item, fields, numbers),
+    variables: { owner, name },
+    schema: byNumberSchema(node),
+  });
   const found: (z.infer<Node> | null | undefined)[] = numbers.map(number => repository[`n${number}`]);
   return { repository, items: found.filter((item): item is z.infer<Node> => item !== null && item !== undefined) };
 }
@@ -194,15 +204,15 @@ function listSearch(path: string, kind: 'issue' | 'pr', { search, state, labels 
   ].join(' ');
 }
 
-async function withLaterLabelPages(
-  host: string,
-  owner: string,
-  name: string,
-  firstPage: z.infer<typeof labelPageSchema>,
-) {
+async function withLaterLabelPages({ host, path }: RepositoryReference, firstPage: z.infer<typeof labelPageSchema>) {
+  const [owner, name] = path.split('/');
   const labels = [...firstPage.nodes];
   for (let page = firstPage.pageInfo; page.hasNextPage && page.endCursor !== null;) {
-    const later = await graphql(host, labelPageQuery, { owner, name, after: page.endCursor }, laterLabelPageSchema);
+    const later = await graphql(host, {
+      query: labelPageQuery,
+      variables: { owner, name, after: page.endCursor },
+      schema: laterLabelPageSchema,
+    });
     labels.push(...later.repository.labels.nodes);
     page = later.repository.labels.pageInfo;
   }
@@ -210,17 +220,15 @@ async function withLaterLabelPages(
 }
 
 async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
-  query: string,
-  schema: z.ZodType<T>,
-  { host, path }: RepositoryReference,
-  kind: 'issue' | 'pr',
-  { filter, cursor }: { filter: ListFilter; cursor: string | null },
+  repository: RepositoryReference,
+  { kind, query, schema }: PageSelection<T>,
+  { filter, cursor }: ListQuery,
 ) {
+  const { host, path } = repository;
   const [owner, name] = path.split('/');
-  const data = await graphql(
-    host,
+  const data = await graphql(host, {
     query,
-    {
+    variables: {
       owner,
       name,
       search: listSearch(path, kind, filter),
@@ -229,11 +237,9 @@ async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
       after: cursor ?? undefined,
     },
     schema,
-  );
+  });
   const labels =
-    cursor === null
-      ? await withLaterLabelPages(host, owner, name, data.repository.labels)
-      : data.repository.labels.nodes;
+    cursor === null ? await withLaterLabelPages(repository, data.repository.labels) : data.repository.labels.nodes;
   return {
     data,
     frame: {
@@ -325,7 +331,11 @@ export const github: Forge = {
     const [owner, name] = path.split('/');
     let notAtPath: ForgeError | undefined;
     try {
-      const { repository } = await graphql(host, locateQuery, { owner, name }, locatedSchema);
+      const { repository } = await graphql(host, {
+        query: locateQuery,
+        variables: { owner, name },
+        schema: locatedSchema,
+      });
       if (String(repository.databaseId) === id) return repository.nameWithOwner;
     } catch (error) {
       if (!(error instanceof ForgeError) || error.kind !== 'inaccessible') throw error;
@@ -338,25 +348,41 @@ export const github: Forge = {
     }
   },
   async issues(repository, query) {
-    const { data, frame } = await listPage(issuePageQuery, issuePageSchema, repository, 'issue', query);
+    const { data, frame } = await listPage(
+      repository,
+      { kind: 'issue', query: issuePageQuery, schema: issuePageSchema },
+      query,
+    );
     return answered(data.repository, {
       items: data.search.nodes.map(issue => listedIssue(issue, repository.path)),
       ...frame,
     });
   },
   async pullRequests(repository, query) {
-    const { data, frame } = await listPage(pullRequestPageQuery, pullRequestPageSchema, repository, 'pr', query);
+    const { data, frame } = await listPage(
+      repository,
+      { kind: 'pr', query: pullRequestPageQuery, schema: pullRequestPageSchema },
+      query,
+    );
     return answered(data.repository, { items: data.search.nodes.map(listedPullRequest), ...frame });
   },
   async issuesByNumber(repository, numbers) {
-    const read = await byNumber(repository, 'issue', listedIssueFields, listedIssueSchema, numbers);
+    const read = await byNumber(
+      repository,
+      { item: 'issue', fields: listedIssueFields, node: listedIssueSchema },
+      numbers,
+    );
     return answered(
       read.repository,
       read.items.map(issue => listedIssue(issue, repository.path)),
     );
   },
   async pullRequestsByNumber(repository, numbers) {
-    const read = await byNumber(repository, 'pullRequest', listedPullRequestFields, listedPullRequestSchema, numbers);
+    const read = await byNumber(
+      repository,
+      { item: 'pullRequest', fields: listedPullRequestFields, node: listedPullRequestSchema },
+      numbers,
+    );
     return answered(read.repository, read.items.map(listedPullRequest));
   },
   issue: issueDetail,
