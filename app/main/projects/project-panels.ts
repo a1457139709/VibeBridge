@@ -33,18 +33,9 @@ interface ProjectPanelsDependencies {
 export class ProjectPanels {
   private startedProjects = new Set<string>();
   private trays = new Map<string, Panel[]>();
-  private store: Pick<ProjectStore, 'save'>;
-  private supervision: RunSupervision;
-  private agents: () => Settings['agents'];
-  private changed: () => void;
-  constructor({ store, supervision, agents, changed }: ProjectPanelsDependencies) {
-    this.store = store;
-    this.supervision = supervision;
-    this.agents = agents;
-    this.changed = changed;
-  }
+  constructor(private dependencies: ProjectPanelsDependencies) {}
   view(project: Project): { panels: PanelView[]; tray: PanelView[] } {
-    const view = (panel: Panel) => this.supervision.panelView(panel);
+    const view = (panel: Panel) => this.dependencies.supervision.panelView(panel);
     return { panels: project.panels.map(view), tray: this.tray(project.id).map(view) };
   }
   all(project: Project) {
@@ -54,8 +45,8 @@ export class ProjectPanels {
     return this.trays.get(projectId) ?? [];
   }
   private startPanel(project: Project, panel: Panel, args: string[] = []) {
-    const command = this.agents()[panel.agent];
-    return this.supervision.start(project, panel, { ...command, args: [...command.args, ...args] });
+    const command = this.dependencies.agents()[panel.agent];
+    return this.dependencies.supervision.start(project, panel, { ...command, args: [...command.args, ...args] });
   }
   async startOnFirstOpen(project: Project): Promise<LaunchResult[]> {
     if (this.startedProjects.has(project.id)) return [];
@@ -71,7 +62,7 @@ export class ProjectPanels {
   async restart(project: Project): Promise<{ launches: LaunchResult[]; error?: string }> {
     const launches: LaunchResult[] = [];
     if (!this.startedProjects.has(project.id)) return { launches };
-    const failures = await this.supervision.stopPanels(project.panels);
+    const failures = await this.dependencies.supervision.stopPanels(project.panels);
     if (failures.length)
       return { launches, error: message('projectRestartFailed', { reasons: failures.map(nestedMessage) }) };
     for (const panel of project.panels) launches.push(await this.startPanel(project, panel));
@@ -83,7 +74,7 @@ export class ProjectPanels {
         project.panels.map(panel => panel.id),
         defaultLayout,
       );
-      await this.store.save(project);
+      await this.dependencies.store.save(project);
     }
   }
   async add(project: Project, agent: AgentType, args?: string[]): Promise<PanelCreation> {
@@ -92,7 +83,7 @@ export class ProjectPanels {
     if (panelLimitReached({ panels: project.panels, tray })) throw new Error(message('panelLimit'));
     const panel = { id: randomUUID(), agent };
     this.trays.set(project.id, [...tray, panel]);
-    this.changed();
+    this.dependencies.changed();
     const launch = await this.startPanel(project, panel, args);
     if (launch.outcome === 'failed') this.removeFromTray(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
@@ -101,14 +92,14 @@ export class ProjectPanels {
     return {
       panel: id => {
         const panel = this.all(project).find(panel => panel.id === id);
-        return panel && this.supervision.panelView(panel);
+        return panel && this.dependencies.supervision.panelView(panel);
       },
       add: (agent, args) => this.add(project, agent, args),
     };
   }
   async close(project: Project, panelId: string) {
     if (!this.all(project).some(p => p.id === panelId)) throw new Error(message('panelMissing'));
-    await this.supervision.stopPanel(panelId);
+    await this.dependencies.supervision.stopPanel(panelId);
     await this.remove(project, panelId);
   }
   async remove(project: Project, panelId: string) {
@@ -120,8 +111,8 @@ export class ProjectPanels {
       projectId,
       this.tray(projectId).filter(panel => panel.id !== panelId),
     );
-    this.supervision.releasePanels([panelId]);
-    this.changed();
+    this.dependencies.supervision.releasePanels([panelId]);
+    this.dependencies.changed();
   }
   private async removePanels(project: Project, panelIds: string[]) {
     const next = {
@@ -129,10 +120,10 @@ export class ProjectPanels {
       panels: project.panels.filter(p => !panelIds.includes(p.id)),
       layout: panelIds.reduce((layout, id) => removeFromLayout(layout, id), project.layout),
     };
-    await this.store.save(next);
+    await this.dependencies.store.save(next);
     Object.assign(project, next);
-    this.supervision.releasePanels(panelIds);
-    this.changed();
+    this.dependencies.supervision.releasePanels(panelIds);
+    this.dependencies.changed();
   }
   async place(project: Project, panelId: string, layout: Layout) {
     const panel = this.tray(project.id).find(p => p.id === panelId);
@@ -165,21 +156,21 @@ export class ProjectPanels {
     );
   }
   private async changeResidency(project: Project, next: Project, tray: Panel[]) {
-    await this.store.save(next);
+    await this.dependencies.store.save(next);
     Object.assign(project, next);
     this.trays.set(project.id, tray);
-    this.changed();
+    this.dependencies.changed();
   }
   async saveLayout(project: Project, layout: Layout | null) {
     project.layout = parseLayout(layout, project.panels);
-    this.changed();
-    await this.store.save(project);
+    this.dependencies.changed();
+    await this.dependencies.store.save(project);
   }
   stop(project: Project) {
-    return this.supervision.stopPanels(this.all(project));
+    return this.dependencies.supervision.stopPanels(this.all(project));
   }
   forget(project: Project) {
-    this.supervision.releasePanels(this.all(project).map(panel => panel.id));
+    this.dependencies.supervision.releasePanels(this.all(project).map(panel => panel.id));
     this.trays.delete(project.id);
     this.startedProjects.delete(project.id);
   }

@@ -54,6 +54,13 @@ export class WorkbenchOpenError extends Error {
   }
 }
 
+interface WorkbenchStorage {
+  dataDirectory: string;
+  store: ProjectStore;
+  settingsFile: SettingsFile;
+  stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] };
+}
+
 export class Workbench {
   private state: Omit<Snapshot, 'projects'> & { projects: Project[] } = {
     navigation: { ...sidebars.navigation.defaults },
@@ -77,11 +84,7 @@ export class Workbench {
   private quitPromise?: Promise<void>;
   private store: ProjectStore;
   private settingsFile: SettingsFile;
-  private constructor(
-    dataDirectory: string,
-    { store, settingsFile }: { store: ProjectStore; settingsFile: SettingsFile },
-    stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] },
-  ) {
+  private constructor({ dataDirectory, store, settingsFile, stored }: WorkbenchStorage) {
     this.store = store;
     this.settingsFile = settingsFile;
     this.bindings = new RepositoryBindings(stored.bindings, store);
@@ -134,7 +137,7 @@ export class Workbench {
     try {
       store = await ProjectStore.open(dataDirectory);
       const { bindings, dispatches, ...projects } = await store.load();
-      const workbench = new Workbench(dataDirectory, { store, settingsFile }, { bindings, dispatches });
+      const workbench = new Workbench({ dataDirectory, store, settingsFile, stored: { bindings, dispatches } });
       Object.assign(workbench.state, projects, { settings, settingsConflicts: settingsConflicts(settings), errors });
       workbench.state.startupTheme = settings.theme;
       workbench.state.resolvedTheme =

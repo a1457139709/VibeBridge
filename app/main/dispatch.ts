@@ -76,19 +76,10 @@ interface DispatchingProject {
 
 export class Dispatches {
   private pending: PendingDispatch[] = [];
-  private store: ProjectStore;
-  private supervision: RunSupervision;
-  private changed: () => void;
-  private report: (message: string) => void;
   constructor(
     private records: DispatchRecord[],
-    { store, supervision, changed, report }: DispatchesDependencies,
-  ) {
-    this.store = store;
-    this.supervision = supervision;
-    this.changed = changed;
-    this.report = report;
-  }
+    private dependencies: DispatchesDependencies,
+  ) {}
 
   withDispatches(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
     const where = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
@@ -112,7 +103,7 @@ export class Dispatches {
       [
         ...this.records.map(record => ({
           record,
-          view: () => view(record, record.sessionId, this.supervision.locate(record.sessionId)),
+          view: () => view(record, record.sessionId, this.dependencies.supervision.locate(record.sessionId)),
         })),
         ...this.pending.map(({ panelId, dispatch }) => ({
           record: dispatch,
@@ -163,7 +154,7 @@ export class Dispatches {
     const dispatch = sentNow(content);
     const { panel, launch } = await targets.add(dispatch.agent, delivery === 'submit' ? [dispatch.text] : []);
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
-    if (launch.outcome === 'unconfirmed') this.report(launch.reason);
+    if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
     const runId = launch.run.id;
     const pending: PendingDispatch = { panelId: panel.id, dispatch };
     this.pending.push(pending);
@@ -171,7 +162,7 @@ export class Dispatches {
       this.pending = this.pending.filter(item => item !== pending);
     };
     if (
-      !this.supervision.awaitFirstSession(
+      !this.dependencies.supervision.awaitFirstSession(
         runId,
         sessionId => void this.append({ ...dispatch, sessionId }, dropPending),
         dropPending,
@@ -179,14 +170,14 @@ export class Dispatches {
     )
       dropPending();
     if (delivery === 'fill')
-      this.supervision.awaitFirstReady(
+      this.dependencies.supervision.awaitFirstReady(
         runId,
         () =>
-          void this.supervision
+          void this.dependencies.supervision
             .input(runId, bracketedPaste(dispatch.text))
-            .catch(error => this.report(errorMessage(error))),
+            .catch(error => this.dependencies.report(errorMessage(error))),
       );
-    this.changed();
+    this.dependencies.changed();
     return panel.id;
   }
 
@@ -202,11 +193,11 @@ export class Dispatches {
     let onSessionKnown: SessionReceiver = sessionId => {
       session = sessionId;
     };
-    if (!this.supervision.awaitFirstSession(run.id, sessionId => onSessionKnown(sessionId)))
+    if (!this.dependencies.supervision.awaitFirstSession(run.id, sessionId => onSessionKnown(sessionId)))
       throw new Error(message('dispatchTargetUnavailable'));
     const content = dispatchContent(panel.agent);
-    await this.supervision.input(run.id, bracketedPaste(content.text));
-    if (delivery === 'submit') await this.supervision.input(run.id, '\r');
+    await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
+    if (delivery === 'submit') await this.dependencies.supervision.input(run.id, '\r');
     const written = sentNow(content);
     if (session) await this.append({ ...written, sessionId: session });
     else onSessionKnown = sessionId => void this.append({ ...written, sessionId });
@@ -216,14 +207,14 @@ export class Dispatches {
   private async append(record: DispatchRecord, onStoreAnswered?: () => void) {
     let stored = true;
     try {
-      await this.store.appendDispatchRecord(record);
+      await this.dependencies.store.appendDispatchRecord(record);
     } catch (error) {
       stored = false;
-      this.report(errorMessage(error));
+      this.dependencies.report(errorMessage(error));
     }
     onStoreAnswered?.();
     if (stored) this.records.push(record);
-    this.changed();
+    this.dependencies.changed();
   }
 
   forget(projectId: string) {
