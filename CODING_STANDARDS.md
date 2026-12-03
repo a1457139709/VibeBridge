@@ -79,7 +79,7 @@ Each test creates the data it needs and cleans it up, so a clean checkout passes
 
 ### Branches
 
-A test body has no branches. Each case of a table-driven test carries the data and setup it needs, or becomes its own test. `npm run check:test-branches` enforces it for an `if` or conditional expression that compares with a string literal inside a `test(...)` callback, holding existing tests to `scripts/test-branch-baseline.json`, a baseline that only shrinks.
+A test body has no branches. Each case of a table-driven test carries the data and setup it needs, or becomes its own test. `npm run check:test-branches` enforces it for an `if` or conditional expression whose condition contains a `===` or `!==` comparison with a string literal, inside a `test(...)` callback or a desktop test's exported `run`, holding existing tests to `scripts/test-branch-baseline.json`, a baseline that only shrinks.
 
 ### Assertions
 
