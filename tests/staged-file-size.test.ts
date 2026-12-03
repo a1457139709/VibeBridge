@@ -32,6 +32,7 @@ async function fixture() {
     for (const file of [
       'scripts/check-staged-file-size.mjs',
       'scripts/pre-commit.mjs',
+      'scripts/static-checks.mjs',
       '.husky/pre-commit',
       '.gitattributes',
     ]) {
