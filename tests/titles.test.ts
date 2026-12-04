@@ -36,8 +36,8 @@ async function fixture() {
         .filter(e => e.kind === 'output' && e.runId === id)
         .map(e => (e.kind === 'output' ? e.data : ''))
         .join(''),
-    emit: (runId: string, id: string, chunks: string[], delay = 0) =>
-      workbench.runs.input(runId, JSON.stringify({ id, chunks, delay }) + '\n'),
+    emit: (runId: string, titleCommand: { id: string; chunks: string[]; delay?: number }) =>
+      workbench.runs.input(runId, JSON.stringify(titleCommand) + '\n'),
     close: async () => {
       await workbench.quit();
       await rm(directory, { recursive: true, force: true });
@@ -58,12 +58,12 @@ test('PTY OSC 0 titles survive chunk boundaries into the session title while out
     await until(() => f.output(run.id).includes('READY:'));
     const raw = ' ✳ raw title | project 👩🏽‍💻 ';
     const chunks = ['\x1b', ']0', '; ✳ raw', ' title | project 👩🏽‍💻 ', '\x07'];
-    await f.emit(run.id, 'split', chunks, 25);
+    await f.emit(run.id, { id: 'split', chunks, delay: 25 });
     await until(() => f.output(run.id).includes('DONE:split'));
     assert.equal(runsOf(f.workbench.snapshot())[0].title, '✳ raw title');
     assert.ok(f.output(run.id).includes(chunks.join('')), 'the original title bytes remain in terminal output');
     const long = '  ⠋ ' + 'Long title with  spaces 👩🏽‍💻 '.repeat(80) + '| /some/directory  ';
-    await f.emit(run.id, 'long', ['\x1b]2;' + long + '\x07']);
+    await f.emit(run.id, { id: 'long', chunks: ['\x1b]2;' + long + '\x07'] });
     await until(() => f.output(run.id).includes('DONE:long'));
     assert.equal(runsOf(f.workbench.snapshot())[0].title, 'Long title with  spaces 👩🏽‍💻 '.repeat(80).trim());
   } finally {
@@ -97,7 +97,7 @@ test('OSC 2 and OSC 0 publish each session title change once, with split ST term
       '\x1b]2;⠹ Final | directory \x07',
     ];
     const from = f.events.length;
-    await f.emit(run.id, 'consecutive', chunks, 20);
+    await f.emit(run.id, { id: 'consecutive', chunks, delay: 20 });
     await until(() => f.output(run.id).includes('DONE:consecutive'));
     assert.equal(runsOf(f.workbench.snapshot())[0].title, 'Final');
     assert.deepEqual(
@@ -123,8 +123,8 @@ test('titles stay with their running instance, reset on directory restart and ne
     });
     const [first, second] = runsOf(f.workbench.snapshot());
     await until(() => [first, second].every(run => f.output(run.id).includes('READY:')));
-    await f.emit(first.id, 'first', ['\x1b]0;First | directory\x07']);
-    await f.emit(second.id, 'second', ['\x1b]2;Second | directory\x1b\\']);
+    await f.emit(first.id, { id: 'first', chunks: ['\x1b]0;First | directory\x07'] });
+    await f.emit(second.id, { id: 'second', chunks: ['\x1b]2;Second | directory\x1b\\'] });
     await until(() => f.output(first.id).includes('DONE:first') && f.output(second.id).includes('DONE:second'));
     assert.deepEqual(
       runsOf(f.workbench.snapshot()).map(run => run.title),
@@ -144,7 +144,7 @@ test('titles stay with their running instance, reset on directory restart and ne
         run => run.title === undefined && run.id !== first.id && run.id !== second.id,
       ),
     );
-    await f.emit(current[0].id, 'new', ['\x1b]2;New run title | target\x07']);
+    await f.emit(current[0].id, { id: 'new', chunks: ['\x1b]2;New run title | target\x07'] });
     await until(() => f.output(current[0].id).includes('DONE:new'));
     assert.equal(runsOf(f.workbench.snapshot()).find(run => run.id === current[0].id)?.title, 'New run title');
     await f.workbench.quit();

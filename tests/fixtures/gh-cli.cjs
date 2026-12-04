@@ -28,7 +28,8 @@ if (state.failure) {
   process.exit(state.failure.code);
 }
 if (args[0] === 'api' && args[1] === 'graphql') graphql(fields(args.slice(2)));
-else if (args[0] === 'issue' || args[0] === 'pr') write(args[0], args[1], Number(args[2]), args.slice(3));
+else if (args[0] === 'issue' || args[0] === 'pr')
+  write({ noun: args[0], verb: args[1], number: Number(args[2]), options: args.slice(3) });
 else if (args[0] === 'api' && args.includes('user')) process.stdout.write(`${state.account}\n`);
 else if (args[0] === 'api' && args.some(arg => arg.startsWith('user/repos')))
   process.stdout.write(repositories.map(({ id, path }) => `${id} ${path}\n`).join(''));
@@ -47,7 +48,7 @@ function fields(list) {
   }
   return values;
 }
-function write(noun, verb, number, options) {
+function write({ noun, verb, number, options }) {
   const fail = message => {
     process.stderr.write(`${message}\n`);
     process.exit(1);
@@ -152,11 +153,13 @@ function graphql({ query, owner, name, search, openSearch, closedSearch, after, 
     process.exit(1);
   }
   const path = repository.path;
+  const listing = { path, blockerWindow, subIssueWindow };
   const answering = /databaseId nameWithOwner/.test(query) ? { databaseId: repository.id, nameWithOwner: path } : {};
   const byNumber = [...query.matchAll(/(n\d+): (issue|pullRequest)\(number: (\d+)\)/g)];
-  if (byNumber.length) return itemsByNumber(byNumber, path, answering, blockerWindow, subIssueWindow);
-  if (/issue\(number:/.test(query)) return issueDetail(state, path, Number(number), answering, query);
-  if (/pullRequest\(number:/.test(query)) return pullRequestDetail(state, path, Number(number), answering, query);
+  if (byNumber.length) return itemsByNumber(byNumber, answering, listing);
+  if (/issue\(number:/.test(query)) return issueDetail(state, { path, number: Number(number), answering, query });
+  if (/pullRequest\(number:/.test(query))
+    return pullRequestDetail(state, { path, number: Number(number), answering, query });
   if (!/search\(/.test(query) && /labels\(first:/.test(query)) return labelPage(query, after, answering);
   if (!/search\(/.test(query)) return process.stdout.write(JSON.stringify({ data: { repository: answering } }));
   const found = searchIssues(search);
@@ -175,9 +178,7 @@ function graphql({ query, owner, name, search, openSearch, closedSearch, after, 
             endCursor: page.length ? Buffer.from(`cursor:${end}`).toString('base64') : null,
           },
           nodes: page.map(issue =>
-            isPullRequestSearch(search)
-              ? pullRequestNode(issue)
-              : listedIssueNode(issue, path, blockerWindow, subIssueWindow),
+            isPullRequestSearch(search) ? pullRequestNode(issue) : listedIssueNode(issue, listing),
           ),
         },
       },
@@ -205,7 +206,7 @@ function labelPage(query, after, answering) {
   process.stdout.write(JSON.stringify({ data: { repository: { ...answering, labels: labels(query, after) } } }));
 }
 
-function itemsByNumber(fields, path, answering, blockerWindow, subIssueWindow) {
+function itemsByNumber(fields, answering, listing) {
   const repository = { ...answering };
   const errors = [];
   for (const [, field, kind, number] of fields) {
@@ -213,7 +214,7 @@ function itemsByNumber(fields, path, answering, blockerWindow, subIssueWindow) {
     const item = items.find(candidate => candidate.number === Number(number));
     repository[field] = item
       ? kind === 'issue'
-        ? listedIssueNode(item, path, blockerWindow, subIssueWindow)
+        ? listedIssueNode(item, listing)
         : pullRequestNode({ createdAt: '2026-01-01T00:00:00Z', labels: [], ...item })
       : null;
     if (!item)
@@ -230,7 +231,7 @@ function itemsByNumber(fields, path, answering, blockerWindow, subIssueWindow) {
   }
 }
 
-function listedIssueNode(issue, path, blockerWindow, subIssueWindow) {
+function listedIssueNode(issue, { path, blockerWindow, subIssueWindow }) {
   const children = (state.issues ?? [])
     .filter(child => child.parent === issue.number)
     .sort((a, b) => a.number - b.number);

@@ -126,7 +126,11 @@ function subIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue {
 
 export async function issueDetail({ host, path }: RepositoryReference, number: number): Promise<Answered<IssueDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await graphql(host, issueDetailQuery, { owner, name, number }, issueDetailSchema);
+  const { repository } = await graphql(host, {
+    query: issueDetailQuery,
+    variables: { owner, name, number },
+    schema: issueDetailSchema,
+  });
   const { issue } = repository;
   return {
     answeredBy: answeredBy(repository),

@@ -68,20 +68,25 @@ interface StoredProject {
 const invalidProjectData = (project: StoredProject, field: string) =>
   new Error(message('projectDataInvalid', { file, field, id: project.id, name: project.name }));
 
-function readRow<Row>(schema: z.ZodType<Row>, stored: Record<string, unknown>, table: string, project: StoredProject) {
+interface RowSource {
+  table: string;
+  project: StoredProject;
+}
+
+function readRow<Row>(schema: z.ZodType<Row>, stored: Record<string, unknown>, { table, project }: RowSource) {
   const row = schema.safeParse(stored);
   if (!row.success) throw invalidProjectData(project, `${table}.${String(row.error.issues[0]?.path[0])}`);
   return row.data;
 }
 
 function readProject(row: Record<string, unknown>): Project {
-  const owner = { id: String(row.id), name: String(row.name) };
-  const { id, name, directory, layout: storedLayout } = readRow(projectRowSchema, row, 'projects', owner);
+  const source = { table: 'projects', project: { id: String(row.id), name: String(row.name) } };
+  const { id, name, directory, layout: storedLayout } = readRow(projectRowSchema, row, source);
   const panels = db
     .prepare('SELECT id, agent FROM panels WHERE project_id=? ORDER BY position')
     .all(id)
     .map((stored): Panel => {
-      const panel = readRow(panelRowSchema, stored, 'panels', { id, name });
+      const panel = readRow(panelRowSchema, stored, { table: 'panels', project: { id, name } });
       const agent = agentTypeSchema.safeParse(panel.agent);
       if (!agent.success) throw invalidProjectData({ id, name }, 'panels.agent');
       return { id: panel.id, agent: agent.data };
@@ -125,7 +130,7 @@ function readDispatchRecords(): DispatchRecord[] {
     .all()
     .map(stored => {
       const project = { id: String(stored.project_id), name: String(stored.project_name) };
-      const row = readRow(dispatchRowSchema, stored, 'dispatches_with_skill', project);
+      const row = readRow(dispatchRowSchema, stored, { table: 'dispatches_with_skill', project });
       const repository = readRepository('dispatches_with_skill', stored, project);
       const agent = agentTypeSchema.safeParse(row.agent);
       if (!agent.success) throw invalidProjectData(project, 'dispatches_with_skill.agent');

@@ -94,7 +94,7 @@ test('the visible pull request rows are read by number, in the shape the list pa
   const f = await boundWorkbench('visible-pull-requests');
   try {
     await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
-    await showList(f.workbench, f.projectId, 'pullRequests');
+    await showList(f.workbench, f.projectId, { tab: 'pullRequests' });
     await f.workbench.forgeSidebar.showItems(f.projectId, [12]);
     const merged = pull(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
     await double.set({ ...forgeAccount, pullRequests: [merged, pull(13)] });
@@ -127,15 +127,18 @@ test('the three parts of a background update are asked at once: each waits for t
     await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
     await shownLists(f.workbench, f.projectId, () => f.workbench.forgeSidebar.loadMore(f.projectId));
-    await shownDetail(f.workbench, f.projectId, { kind: 'issue', number: 30 });
+    await shownDetail(f.workbench, f.projectId, { item: { kind: 'issue', number: 30 } });
     await f.workbench.forgeSidebar.showItems(f.projectId, [2]);
     await double.set({ ...forgeAccount, issues: thirtyIssues, answerOnceAsked: 3 });
     await double.calls();
     let lists: ForgeLists | undefined;
-    const detail = await shownDetail(f.workbench, f.projectId, { kind: 'issue', number: 30 }, async () => {
-      lists = await shownLists(f.workbench, f.projectId, () =>
-        f.workbench.forgeSidebar.reportPresence(inFront(f.projectId)),
-      );
+    const detail = await shownDetail(f.workbench, f.projectId, {
+      item: { kind: 'issue', number: 30 },
+      declare: async () => {
+        lists = await shownLists(f.workbench, f.projectId, () =>
+          f.workbench.forgeSidebar.reportPresence(inFront(f.projectId)),
+        );
+      },
     });
     assert.deepEqual((await double.calls().then(asked)).sort(), ['detail 30', 'issue 2', 'search']);
     assert.equal(lists?.issues.failed, null);
