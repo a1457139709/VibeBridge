@@ -6,7 +6,7 @@ import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useId, type PointerEvent, type Ref } from 'react';
 
 export function PanelTray({
-  panels,
+  ephemeralPanels,
   expandedPanelId,
   landedPanelId,
   expand,
@@ -15,7 +15,7 @@ export function PanelTray({
   cardPointerDown,
   ref,
 }: {
-  panels: PanelView[];
+  ephemeralPanels: PanelView[];
   expandedPanelId: string | undefined;
   landedPanelId: string | undefined;
   expand(panelId: string): void;
@@ -31,9 +31,9 @@ export function PanelTray({
       ref={ref}
       className="panel-tray"
       aria-label={t('panelTray')}
-      aria-describedby={panels.length ? undefined : hintId}
+      aria-describedby={ephemeralPanels.length ? undefined : hintId}
     >
-      {panels.map(panel => {
+      {ephemeralPanels.map(panel => {
         const title = sessionTitle(t, panel);
         const expanded = panel.id === expandedPanelId;
         return (
@@ -59,7 +59,7 @@ export function PanelTray({
           </button>
         );
       })}
-      {!panels.length && (
+      {!ephemeralPanels.length && (
         <span id={hintId} className="tray-hint">
           {t('trayHint')}
         </span>

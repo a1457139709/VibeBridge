@@ -9,7 +9,7 @@ module.exports = {
     const { rect, center, geometry, press, hover, release, previewBox } = dragging(context);
     const created = await require('./support/project.cjs')(context, 'Tray conversion', { Codex: 2 });
     const projectId = created.projects[0].id;
-    const [a, b] = created.projects[0].panels.map(panel => panel.id);
+    const [a, b] = created.projects[0].residentPanels.map(panel => panel.id);
     const project = async () => (await evaluate('window.workbench.fetchSnapshot()')).projects[0];
     const add = agent =>
       evaluate(`window.workbench.addPanel(${JSON.stringify(projectId)}, '${agent}')`).then(result => result.panel.id);
@@ -20,7 +20,7 @@ module.exports = {
       'every resident and tray run running',
     );
     const runs = Object.fromEntries(panelViews({ projects: [await project()] }).map(panel => [panel.id, panel.run.id]));
-    const tray = async () => (await project()).tray.map(panel => panel.id);
+    const tray = async () => (await project()).ephemeralPanels.map(panel => panel.id);
     const settle = async (expected, expectedTray) => {
       await until(
         async () => JSON.stringify(await tray()) === JSON.stringify(expectedTray),
@@ -132,10 +132,10 @@ module.exports = {
     const project = (await evaluate('window.workbench.fetchSnapshot()')).projects[0];
     assert.deepEqual(project.layout, { panel: resident });
     assert.deepEqual(
-      project.panels.map(panel => panel.id),
+      project.residentPanels.map(panel => panel.id),
       [resident],
     );
-    assert.deepEqual(project.tray, []);
+    assert.deepEqual(project.ephemeralPanels, []);
     console.log('Reopening restored the converted layout; panels moved to the tray did not return.');
   },
 };

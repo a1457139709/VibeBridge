@@ -196,14 +196,14 @@ export class Workbench {
       validateDraft(draft);
       const directory = await this.inspectDirectory(draft.directory);
       if (!directory.ok) throw new Error(envelope(directoryProblemMessage(directory.problem, 'create')));
-      const panels = assignedAgents(draft).map(agent => ({ id: randomUUID(), agent }));
+      const residentPanels = assignedAgents(draft).map(agent => ({ id: randomUUID(), agent }));
       const project = {
         id: randomUUID(),
         name: draft.name.trim(),
         directory: directory.directory,
-        panels,
+        residentPanels,
         layout: arrange(
-          panels.map(p => p.id),
+          residentPanels.map(p => p.id),
           this.state.settings.defaultLayout,
         ),
       };

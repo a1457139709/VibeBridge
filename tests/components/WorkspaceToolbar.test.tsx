@@ -36,8 +36,8 @@ const project = (): ProjectView => ({
   name: 'Toolbar project',
   directory: '/work/toolbar-directory',
   layout: { panel: 'resident' },
-  panels: [panel('resident', 'done')],
-  tray: [panel('first-ephemeral', 'needs-input'), panel('second-ephemeral', 'done')],
+  residentPanels: [panel('resident', 'done')],
+  ephemeralPanels: [panel('first-ephemeral', 'needs-input'), panel('second-ephemeral', 'done')],
   repository: null,
   ...testForgeView,
 });
@@ -203,7 +203,7 @@ test('a focused summary member that leaves the list hands focus to the first mem
   within(list)
     .getByRole('button', { name: titled('second-ephemeral') })
     .focus();
-  user.snapshot.projects[0].tray[1].status = 'ready';
+  user.snapshot.projects[0].ephemeralPanels[1].status = 'ready';
   await user.publish();
   assert.equal(document.activeElement, within(list).getByRole('button', { name: titled('resident') }));
 });

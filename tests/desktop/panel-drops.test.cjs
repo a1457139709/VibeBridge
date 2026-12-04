@@ -20,11 +20,11 @@ module.exports = {
         snapshot.projects.find(project => project.name === 'Drop project'),
       );
     await until(
-      async () => (await project()).panels.every(panel => panel.run?.state === 'running'),
+      async () => (await project()).residentPanels.every(panel => panel.run?.state === 'running'),
       'every Drop project run running',
     );
     const created = await project();
-    const [a, b, c] = created.panels.map(panel => panel.id);
+    const [a, b, c] = created.residentPanels.map(panel => panel.id);
     const runs = runsOf({ projects: [created] })
       .map(run => run.id)
       .sort();

@@ -14,14 +14,14 @@ const unmeasuredAspect = 16 / 10;
 
 export function LayoutThumbnail({
   layout,
-  panels,
+  residentPanels,
   canvas,
   selectedPanelId,
   maximizedPanelId,
   locate,
 }: {
   layout: Layout;
-  panels: PanelView[];
+  residentPanels: PanelView[];
   canvas: HTMLElement | null;
   selectedPanelId: string | undefined;
   maximizedPanelId: string | undefined;
@@ -43,7 +43,7 @@ export function LayoutThumbnail({
     >
       {[...layoutBoxes(layout).panels].map(([panelId, box]) => {
         const panel = requireValue(
-          panels.find(item => item.id === panelId),
+          residentPanels.find(item => item.id === panelId),
           'the resident panel a layout tile stands for',
         );
         const title = sessionTitle(t, panel);

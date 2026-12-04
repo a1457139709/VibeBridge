@@ -28,11 +28,11 @@ const project = (id: string, name: string, capabilities: ForgeCapabilities): Pro
   name,
   directory: `/work/${id}`,
   layout: { panel: `${id}-panel` },
-  tray: [],
+  ephemeralPanels: [],
   repository: testForgeRepository(`ada/${id}`),
   ...testForgeView,
   capabilities,
-  panels: [
+  residentPanels: [
     {
       id: `${id}-panel`,
       agent: 'codex',

@@ -106,7 +106,7 @@ test('creation submits once while pending, retains a failed draft and retries su
   assert.deepEqual(report.mock.calls[0].arguments, ['创建失败']);
   assert.equal(screen.getByRole<HTMLInputElement>('textbox', { name: t('projectName') }).value, 'Project');
   const result: ProjectCreation = {
-    project: { id: 'created', name: 'Project', directory: validDraft.directory, panels: [], layout: null },
+    project: { id: 'created', name: 'Project', directory: validDraft.directory, residentPanels: [], layout: null },
     launches: [],
   };
   provideWorkbench({ createProject: async () => result });
@@ -233,7 +233,7 @@ test('creation shows each panel launch result when some Agents cannot start, and
       id: 'created',
       name: 'Project',
       directory: draft.directory,
-      panels: [
+      residentPanels: [
         { id: 'a', agent: 'codex' },
         { id: 'b', agent: 'codex' },
       ],
@@ -267,7 +267,7 @@ test('creation shows each panel launch result when some Agents cannot start, and
 test('creation where no Agent starts reports every panel and opens the empty project when done', async () => {
   const draft: ProjectDraft = { ...validDraft, total: 2, counts: { codex: 0, claude: 1, pi: 1 } };
   const result: ProjectCreation = {
-    project: { id: 'created', name: 'Project', directory: draft.directory, panels: [], layout: null },
+    project: { id: 'created', name: 'Project', directory: draft.directory, residentPanels: [], layout: null },
     launches: [launch('a', 'claude', 'failed'), launch('b', 'pi', 'failed')],
   };
   provideWorkbench({ inspectDirectory: async () => usable, createProject: async () => result });

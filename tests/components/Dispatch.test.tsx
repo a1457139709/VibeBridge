@@ -193,7 +193,7 @@ test('filling a new panel expands it once it joins the tray, closes the detail a
       [{ kind: 'new', agent: 'pi' }],
     ),
   );
-  f.snapshot.projects[0].tray.push({
+  f.snapshot.projects[0].ephemeralPanels.push({
     id: 'new-panel',
     agent: 'pi',
     run: { id: 'new-run', panelId: 'new-panel', projectId: 'alpha', state: 'running', title: fresh },

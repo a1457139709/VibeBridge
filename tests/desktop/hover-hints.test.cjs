@@ -22,8 +22,8 @@ module.exports = {
       return point;
     };
 
-    const [{ panels, tray }] = (await evaluate('window.workbench.fetchSnapshot()')).projects;
-    assert.equal(panels.length + tray.length, 2);
+    const [{ residentPanels, ephemeralPanels }] = (await evaluate('window.workbench.fetchSnapshot()')).projects;
+    assert.equal(residentPanels.length + ephemeralPanels.length, 2);
     await hover('.project-link');
     await until(
       async () => (await hint()) === (await hintOf('.project-link')),

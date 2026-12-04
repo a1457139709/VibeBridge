@@ -82,7 +82,7 @@ function readRow<Row>(schema: z.ZodType<Row>, stored: Record<string, unknown>, {
 function readProject(row: Record<string, unknown>): Project {
   const source = { table: 'projects', project: { id: String(row.id), name: String(row.name) } };
   const { id, name, directory, layout: storedLayout } = readRow(projectRowSchema, row, source);
-  const panels = db
+  const residentPanels = db
     .prepare('SELECT id, agent FROM panels WHERE project_id=? ORDER BY position')
     .all(id)
     .map((stored): Panel => {
@@ -93,11 +93,11 @@ function readProject(row: Record<string, unknown>): Project {
     });
   let layout;
   try {
-    layout = parseLayout(JSON.parse(z.string().parse(storedLayout)), panels);
+    layout = parseLayout(JSON.parse(z.string().parse(storedLayout)), residentPanels);
   } catch {
     throw invalidProjectData({ id, name }, 'layout');
   }
-  return { id, name, directory, layout, panels };
+  return { id, name, directory, layout, residentPanels };
 }
 
 function readRepository(table: string, row: Record<string, unknown>, project: StoredProject): RepositoryReference {
@@ -196,7 +196,7 @@ function saveProject(project: Project) {
   ).run(project.id, project.name, project.directory, JSON.stringify(project.layout));
   db.prepare('DELETE FROM panels WHERE project_id=?').run(project.id);
   const insert = db.prepare('INSERT INTO panels VALUES (?,?,?,?)');
-  project.panels.forEach((panel, position) => insert.run(panel.id, project.id, panel.agent, position));
+  project.residentPanels.forEach((panel, position) => insert.run(panel.id, project.id, panel.agent, position));
 }
 
 function saveActiveProject(projectId: string | null) {

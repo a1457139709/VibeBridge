@@ -46,8 +46,8 @@ function renderWorkbench() {
         name: 'Expand project',
         directory: '/work/expand',
         layout: { axis: 'row', ratio: 0.5, first: { panel: 'left' }, second: { panel: 'right' } },
-        panels: [panel('left'), panel('right')],
-        tray: [panel('first-ephemeral'), panel('second-ephemeral')],
+        residentPanels: [panel('left'), panel('right')],
+        ephemeralPanels: [panel('first-ephemeral'), panel('second-ephemeral')],
         repository: null,
         ...testForgeView,
       },
@@ -145,11 +145,11 @@ test('a tray panel that leaves the tray while expanded is not expanded when it r
   await screen.findByRole('region', { name: t('panelTray') });
   await user.click(card('first-ephemeral'));
   const [project] = user.snapshot.projects;
-  const [expanded, ...rest] = project.tray;
-  project.tray = rest;
+  const [expanded, ...rest] = project.ephemeralPanels;
+  project.ephemeralPanels = rest;
   await user.publish();
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
-  project.tray = [expanded, ...rest];
+  project.ephemeralPanels = [expanded, ...rest];
   await user.publish();
   assert.deepEqual(expandedCards(), []);
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
@@ -183,7 +183,10 @@ test('the expand shortcut expands the rightmost tray panel once the panel expand
   await user.click(card('first-ephemeral'));
   await user.click(screen.getByRole('button', { name: t('collapsePanel') }));
   const [project] = user.snapshot.projects;
-  project.tray = [panel('third-ephemeral'), ...project.tray.filter(item => item.id !== 'first-ephemeral')];
+  project.ephemeralPanels = [
+    panel('third-ephemeral'),
+    ...project.ephemeralPanels.filter(item => item.id !== 'first-ephemeral'),
+  ];
   await user.publish();
   await user.keyboard(toggleExpandShortcut);
   assert.deepEqual(expandedCards(), ['second-ephemeral']);
@@ -193,7 +196,7 @@ test('the expand shortcut is taken and leaves the workspace unchanged when the t
   const user = renderWorkbench();
   await screen.findByRole('region', { name: t('panelTray') });
   const [project] = user.snapshot.projects;
-  project.tray = [];
+  project.ephemeralPanels = [];
   await user.publish();
   assert.equal(fireEvent.keyDown(document.body, { key: 'j', code: 'KeyJ', metaKey: true }), false);
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);

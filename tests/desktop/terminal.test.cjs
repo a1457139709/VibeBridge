@@ -107,7 +107,7 @@ module.exports = {
     await click(t('closePanel'));
     await until(async () => {
       const snapshot = await evaluate('window.workbench.fetchSnapshot()');
-      return !runsOf(snapshot).length && !snapshot.projects[0].panels.length;
+      return !runsOf(snapshot).length && !snapshot.projects[0].residentPanels.length;
     }, 'closed panel and its run left the snapshot');
     await until(
       () =>

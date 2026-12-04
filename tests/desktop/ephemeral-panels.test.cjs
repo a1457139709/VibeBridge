@@ -14,7 +14,7 @@ module.exports = {
     const residentRuns = runsOf(created);
     const layout = project.layout;
     const snapshot = () => evaluate('window.workbench.fetchSnapshot()');
-    const tray = async () => (await snapshot()).projects[0].tray;
+    const tray = async () => (await snapshot()).projects[0].ephemeralPanels;
     const nativeKey = keyCode => {
       window.webContents.sendInputEvent({ type: 'keyDown', keyCode });
       window.webContents.sendInputEvent({ type: 'keyUp', keyCode });
@@ -58,8 +58,8 @@ module.exports = {
     const first = await addThroughPicker(() => click(t('addPanel')), 'codex');
     assert.deepEqual((await snapshot()).projects[0].layout, layout);
     assert.deepEqual(
-      (await snapshot()).projects[0].panels.map(panel => panel.id),
-      project.panels.map(panel => panel.id),
+      (await snapshot()).projects[0].residentPanels.map(panel => panel.id),
+      project.residentPanels.map(panel => panel.id),
     );
     await until(
       async () => JSON.stringify(await pressed()) === JSON.stringify([[first.id, 'true']]),
@@ -156,7 +156,7 @@ module.exports = {
     );
     assert.equal(await evaluate('document.querySelectorAll(".panel-tray .tray-card").length'), 0);
     assert.deepEqual((await snapshot()).projects[0].layout, layout);
-    const residentIds = project.panels.map(panel => panel.id);
+    const residentIds = project.residentPanels.map(panel => panel.id);
     const shortcut = (code, key, shiftKey = false) =>
       evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown",
       { key: ${JSON.stringify(key)}, code: ${JSON.stringify(code)}, metaKey: true, shiftKey: ${shiftKey}, bubbles: true }))`);
@@ -225,7 +225,7 @@ module.exports = {
     await shortcut('KeyW', 'W', true);
     await until(async () => (await tray()).length === 0, 'close shortcut removed the third tray panel');
     await until(viewIs(layoutShown), 'the layout shown with nothing expanded or maximized after the close shortcut');
-    assert.equal((await snapshot()).projects[0].panels.length, 2);
+    assert.equal((await snapshot()).projects[0].residentPanels.length, 2);
     console.log(
       'New panels joined the tray and expanded with terminal focus, one at a time; the add shortcut matched the toolbar; Escape reached the terminal without collapsing; collapse and card clicks kept the layout and runs; closing and exiting left the tray; panel shortcuts walked one ring through the resident panels and the tray, expanding tray panels and collapsing them on the way back.',
     );

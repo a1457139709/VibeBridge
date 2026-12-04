@@ -284,7 +284,7 @@ module.exports = {
     const saved = JSON.parse(await readFile(`${directory}/summary-expected.json`, 'utf8'));
     const active = saved.projects.find(project => project.id === saved.activeProjectId);
     await until(
-      async () => runsOf(await evaluate('window.workbench.fetchSnapshot()')).length === active.panels.length,
+      async () => runsOf(await evaluate('window.workbench.fetchSnapshot()')).length === active.residentPanels.length,
       'reopened project has a run for every panel',
     );
     const current = await evaluate('window.workbench.fetchSnapshot()');
@@ -292,7 +292,8 @@ module.exports = {
     assert.ok(runsOf(current).every(run => !runsOf(saved).some(old => old.id === run.id)));
     await until(
       async () =>
-        (await evaluate('document.querySelectorAll(".canvas [data-panel-id]").length')) === active.panels.length,
+        (await evaluate('document.querySelectorAll(".canvas [data-panel-id]").length')) ===
+        active.residentPanels.length,
       'reopened layout shows every panel',
     );
     assert.deepEqual(await workspaceView(evaluate), layoutShown, 'reopened layout has nothing expanded or maximized');

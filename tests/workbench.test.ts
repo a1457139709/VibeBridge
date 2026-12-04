@@ -74,7 +74,7 @@ test('confirmed projects start independent runs in the selected directory and re
       counts: { codex: 1, claude: 1, pi: 1 },
     });
     assert.deepEqual(
-      project.panels.map(p => p.agent),
+      project.residentPanels.map(p => p.agent),
       ['codex', 'claude', 'pi'],
     );
     const runs = runsOf(workbench.snapshot());
@@ -106,7 +106,7 @@ test('confirmed projects start independent runs in the selected directory and re
       { message: envelope({ id: 'duplicateCreate', values: { name: 'Three agents' } }) },
     );
     await workbench.runs.input(runs[1].id, 'exit');
-    await until(() => workbench.snapshot().projects[0].panels.length === 2);
+    await until(() => workbench.snapshot().projects[0].residentPanels.length === 2);
     await assert.rejects(workbench.runs.input(runs[1].id, 'stale'), /runInvalid/);
   } finally {
     unsubscribe();
@@ -147,8 +147,8 @@ test('quit cleans up runs and detached children while preserving the saved works
     const layout = {
       axis: 'row' as const,
       ratio: 0.7,
-      first: { panel: project.panels[1].id },
-      second: { panel: project.panels[0].id },
+      first: { panel: project.residentPanels[1].id },
+      second: { panel: project.residentPanels[0].id },
     };
     const saving = workbench.saveLayout(project.id, layout);
     const quitStarted = Date.now();
@@ -159,17 +159,17 @@ test('quit cleans up runs and detached children while preserving the saved works
     workbench = await Workbench.open(dataDirectory);
     assert.equal(workbench.snapshot().activeProjectId, project.id);
     assert.deepEqual(workbench.snapshot().projects[0].layout, layout);
-    assert.deepEqual(storedProjects(workbench.snapshot())[0].panels, project.panels);
+    assert.deepEqual(storedProjects(workbench.snapshot())[0].residentPanels, project.residentPanels);
     assert.deepEqual(workbench.snapshot().settings, settings);
     await workbench.activateProject(project.id);
     assert.ok(runsOf(workbench.snapshot()).every(r => !oldRuns.some(old => old.id === r.id)));
     await assert.rejects(workbench.runs.input(oldRuns[0].id, 'old-run'), /runInvalid/);
-    await workbench.closePanel(project.id, project.panels[0].id);
+    await workbench.closePanel(project.id, project.residentPanels[0].id);
     await workbench.quit();
     workbench = await Workbench.open(dataDirectory);
     assert.deepEqual(
-      workbench.snapshot().projects[0].panels.map(p => p.id),
-      [project.panels[1].id],
+      workbench.snapshot().projects[0].residentPanels.map(p => p.id),
+      [project.residentPanels[1].id],
     );
   } finally {
     await workbench.quit();
@@ -207,16 +207,16 @@ test('the panel limit counts resident and tray panels together, and a failed lau
     assert.match(rejected.reason.message, /panelLimit/);
     const counts = () => {
       const view = workbench.snapshot().projects[0];
-      return [view.panels.length, view.tray.length];
+      return [view.residentPanels.length, view.ephemeralPanels.length];
     };
     assert.deepEqual(counts(), [8, 2]);
     await workbench.saveSettings({ agents: { ...settings.agents, codex: { command: '/no-such-agent', args: [] } } });
-    await workbench.closePanel(project.id, project.panels[1].id);
+    await workbench.closePanel(project.id, project.residentPanels[1].id);
     const failed = await workbench.addPanel(project.id, 'codex');
     assert.equal(failed.launch.outcome, 'failed');
     assert.equal(failed.panel.agent, 'codex');
     assert.deepEqual(counts(), [7, 2]);
-    assert.ok(workbench.snapshot().projects[0].tray.every(panel => panel.agent === 'pi'));
+    assert.ok(workbench.snapshot().projects[0].ephemeralPanels.every(panel => panel.agent === 'pi'));
   } finally {
     await workbench.quit();
   }

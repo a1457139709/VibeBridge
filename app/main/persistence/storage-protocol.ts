@@ -15,7 +15,7 @@ const projectSchema: z.ZodType<Project> = z.object({
   id: z.string(),
   name: z.string(),
   directory: z.string(),
-  panels: z.array(z.object({ id: z.string(), agent: agentTypeSchema })),
+  residentPanels: z.array(z.object({ id: z.string(), agent: agentTypeSchema })),
   layout: layoutSchema.nullable(),
 });
 const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({

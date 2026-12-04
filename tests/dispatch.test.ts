@@ -29,7 +29,7 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
   } = await f.create();
   await bindListed(f.workbench, project.id, 'octo/tools');
   const session = `session-${run.pid}`;
-  if (!lateSession) await until(() => f.workbench.snapshot().projects[0].panels[0].status === 'ready');
+  if (!lateSession) await until(() => f.workbench.snapshot().projects[0].residentPanels[0].status === 'ready');
   const typed = async (runId = run.id) => {
     await f.send(runId, undefined, { typed: true });
     const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
@@ -52,7 +52,7 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
       target: { kind: 'new', agent: 'claude' },
       invertDelivery: invert,
     });
-    const panel = f.workbench.snapshot().projects[0].tray.find(panel => panel.id === panelId);
+    const panel = f.workbench.snapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
     assert.ok(panel?.run, 'the new panel is in the tray with a run');
     const { run } = panel;
     await until(
@@ -225,7 +225,7 @@ test('submitting to a new panel launches it in the tray with the command after t
   try {
     const run = await f.dispatchNew(7);
     assert.deepEqual(
-      f.workbench.snapshot().projects[0].tray.map(panel => panel.id),
+      f.workbench.snapshot().projects[0].ephemeralPanels.map(panel => panel.id),
       [run.panelId],
     );
     await f.send(run.id, undefined, { arguments: true });
@@ -320,7 +320,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
       }),
       { message: message('launchFailed') },
     );
-    assert.deepEqual(f.workbench.snapshot().projects[0].tray, []);
+    assert.deepEqual(f.workbench.snapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(located(f.workbench), []);
   } finally {
     await f.close();

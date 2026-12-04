@@ -198,13 +198,13 @@ export function Workspace({
   const summary = useRef<ProjectSummaryActions>(null);
   const [gestures] = useState(createPanelGestures);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
-  const [tray, setTray] = useState<HTMLElement | null>(null);
+  const [trayElement, setTrayElement] = useState<HTMLElement | null>(null);
   const positions = layoutBoxes(layout);
   const panelLocation = useWorkspacePanelLocation(location, project, [...positions.panels.keys()]);
   const { selected: focused, maximized } = panelLocation;
-  const expandedPanel = project.tray.find(panel => panel.id === panelLocation.expanded);
+  const expandedPanel = project.ephemeralPanels.find(panel => panel.id === panelLocation.expanded);
   const atPanelLimit = panelLimitReached(project);
-  const docked = project.panels.length > 0 || project.tray.length > 0;
+  const docked = project.residentPanels.length > 0 || project.ephemeralPanels.length > 0;
   const flight = useTrayFlight({
     expandedPanelId: expandedPanel?.id,
     canvas,
@@ -239,7 +239,7 @@ export function Workspace({
     canvas: requireValue(canvas, 'the layout area'),
     project,
     shownLayout: layout,
-    trayElement: tray,
+    trayElement,
     language,
     visible,
     maximizedPanelId: maximized,
@@ -319,7 +319,7 @@ export function Workspace({
           flight.collapseIntoCard();
           return true;
         }
-        const expanding = panelLocation.lastExpanded ?? project.tray.at(-1)?.id;
+        const expanding = panelLocation.lastExpanded ?? project.ephemeralPanels.at(-1)?.id;
         if (expanding) panelLocation.expand(expanding);
         return true;
       }
@@ -354,7 +354,7 @@ export function Workspace({
         data-maximized-panel-id={maximized}
         data-expanded-panel-id={expandedPanel?.id}
       >
-        {!project.panels.length && !expandedPanel && (
+        {!project.residentPanels.length && !expandedPanel && (
           <div className="empty">
             <p>{t('emptyProject')}</p>
             <button disabled={atPanelLimit} onClick={() => setAdding(true)}>
@@ -362,7 +362,7 @@ export function Workspace({
             </button>
           </div>
         )}
-        {project.panels.map(panel => {
+        {project.residentPanels.map(panel => {
           const box = positions.panels.get(panel.id);
           if (!box) return null;
           const position: CSSProperties = {
@@ -376,7 +376,7 @@ export function Workspace({
                 }),
             visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
           };
-          const slot = residentSlot(panel.id, box, { maximized, trayPanelExpanded: !!expandedPanel });
+          const slot = residentSlot(panel.id, box, { maximized, ephemeralPanelExpanded: !!expandedPanel });
           return agentPanel({
             panel,
             position,
@@ -456,7 +456,7 @@ export function Workspace({
             <>
               <LayoutThumbnail
                 layout={project.layout}
-                panels={project.panels}
+                residentPanels={project.residentPanels}
                 canvas={canvas}
                 selectedPanelId={expandedPanel ? undefined : focused}
                 maximizedPanelId={maximized}
@@ -466,8 +466,8 @@ export function Workspace({
             </>
           )}
           <PanelTray
-            ref={setTray}
-            panels={project.tray}
+            ref={setTrayElement}
+            ephemeralPanels={project.ephemeralPanels}
             expandedPanelId={expandedPanel?.id}
             landedPanelId={flight.landedPanelId}
             expand={panelLocation.expand}

@@ -32,8 +32,8 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     const layout = {
       axis: 'row' as const,
       ratio: 0.7,
-      first: { panel: project.panels[1].id },
-      second: { panel: project.panels[0].id },
+      first: { panel: project.residentPanels[1].id },
+      second: { panel: project.residentPanels[0].id },
     };
     await workbench.saveLayout(project.id, layout);
     await Promise.all([

@@ -19,10 +19,10 @@ const project = (id: string, name: string, repository: ProjectView['repository']
   name,
   directory: `/work/${id}`,
   layout: { panel: `${id}-panel` },
-  tray: [],
+  ephemeralPanels: [],
   repository,
   ...testForgeView,
-  panels: [
+  residentPanels: [
     {
       id: `${id}-panel`,
       agent: 'codex',

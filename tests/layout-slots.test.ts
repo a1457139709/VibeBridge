@@ -12,12 +12,12 @@ const slots = (view: Parameters<typeof residentSlot>[2]) => ({
 });
 
 test('with no tray panel expanded every resident panel is shown', () => {
-  assert.deepEqual(slots({ maximized: undefined, trayPanelExpanded: false }), {
+  assert.deepEqual(slots({ maximized: undefined, ephemeralPanelExpanded: false }), {
     'top-left': 'shown',
     'top-right': 'shown',
     'bottom-left': 'shown',
   });
-  assert.deepEqual(slots({ maximized: 'bottom-left', trayPanelExpanded: false }), {
+  assert.deepEqual(slots({ maximized: 'bottom-left', ephemeralPanelExpanded: false }), {
     'top-left': 'shown',
     'top-right': 'shown',
     'bottom-left': 'shown',
@@ -25,7 +25,7 @@ test('with no tray panel expanded every resident panel is shown', () => {
 });
 
 test('an expanded tray panel reveals the top row of the layout and covers the rest', () => {
-  assert.deepEqual(slots({ maximized: undefined, trayPanelExpanded: true }), {
+  assert.deepEqual(slots({ maximized: undefined, ephemeralPanelExpanded: true }), {
     'top-left': 'revealed',
     'top-right': 'revealed',
     'bottom-left': 'covered',
@@ -33,7 +33,7 @@ test('an expanded tray panel reveals the top row of the layout and covers the re
 });
 
 test('over a maximized resident panel an expanded tray panel reveals only that panel', () => {
-  assert.deepEqual(slots({ maximized: 'bottom-left', trayPanelExpanded: true }), {
+  assert.deepEqual(slots({ maximized: 'bottom-left', ephemeralPanelExpanded: true }), {
     'top-left': 'covered',
     'top-right': 'covered',
     'bottom-left': 'revealed',

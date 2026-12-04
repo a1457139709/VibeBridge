@@ -82,7 +82,9 @@ test('official reports drive Ready, Busy and Done while terminal activity preser
     const snapshots = f.events.flatMap(event => (event.kind === 'snapshot' ? [event.snapshot] : []));
     assert.ok(
       snapshots.some(snapshot =>
-        snapshot.projects.find(item => item.id === project.id)?.panels.every(panel => !panel.run && !panel.status),
+        snapshot.projects
+          .find(item => item.id === project.id)
+          ?.residentPanels.every(panel => !panel.run && !panel.status),
       ),
       'the project is published before its run starts, without a processing state',
     );
@@ -282,7 +284,7 @@ test('background panels retain independent memberships, exits remove them, and q
           f.workbench
             .snapshot()
             .projects.find(p => p.id === project.id)
-            ?.panels.some(p => p.id === run.panelId) === false,
+            ?.residentPanels.some(p => p.id === run.panelId) === false,
       );
       assert.equal(statusOf(f.workbench.snapshot(), run.id), undefined);
     }
@@ -291,15 +293,15 @@ test('background panels retain independent memberships, exits remove them, and q
       f.workbench
         .snapshot()
         .projects.find(p => p.id === project.id)
-        ?.panels.every(panel => !panel.status),
+        ?.residentPanels.every(panel => !panel.status),
     );
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
       assert.ok(panelViews(reopened.snapshot()).every(panel => !panel.run && !panel.status));
       assert.deepEqual(
-        storedProjects(reopened.snapshot()).find(p => p.id === other.project.id)?.panels,
-        other.project.panels,
+        storedProjects(reopened.snapshot()).find(p => p.id === other.project.id)?.residentPanels,
+        other.project.residentPanels,
       );
       await reopened.activateProject(other.project.id);
       const fresh = runsOf(reopened.snapshot())[0];

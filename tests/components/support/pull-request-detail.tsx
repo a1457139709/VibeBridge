@@ -94,11 +94,11 @@ export function renderWorkbench({
     name: 'Alpha',
     directory: '/work/alpha',
     layout: { panel: 'panel' },
-    tray: [],
+    ephemeralPanels: [],
     repository: testForgeRepository('ada/alpha'),
     ...testForgeView,
     capabilities,
-    panels: [
+    residentPanels: [
       {
         id: 'panel',
         agent: 'codex',

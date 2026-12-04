@@ -62,7 +62,7 @@ test('projects without panels and navigation that was never saved reopen as stor
       total: 1,
       counts: { codex: 1, claude: 0, pi: 0 },
     });
-    await workbench.closePanel(empty.id, empty.panels[0].id);
+    await workbench.closePanel(empty.id, empty.residentPanels[0].id);
     const stored = storedProjects(workbench.snapshot());
     assert.equal(stored[1].layout, null);
     await workbench.quit();

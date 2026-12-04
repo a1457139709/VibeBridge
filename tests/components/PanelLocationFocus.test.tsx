@@ -104,8 +104,8 @@ async function renderWorkbench() {
         name: 'Locating',
         directory: '/work/locating',
         layout: { axis: 'row', ratio: 0.5, first: { panel: 'first' }, second: { panel: 'second' } },
-        panels: [panel('first'), panel('second')],
-        tray: [],
+        residentPanels: [panel('first'), panel('second')],
+        ephemeralPanels: [],
         repository: null,
         ...testForgeView,
       },
@@ -124,7 +124,7 @@ async function renderWorkbench() {
     saveLayout: async () => {},
   });
   render(<App />);
-  await screen.findByRole('button', { name: summaryEntryName(snapshot.projects[0].panels.length, 'done') });
+  await screen.findByRole('button', { name: summaryEntryName(snapshot.projects[0].residentPanels.length, 'done') });
   const user = userEvent.setup();
   return {
     user,
@@ -134,7 +134,9 @@ async function renderWorkbench() {
         : undefined,
     locating: () => selectElement('.workbench-page').classList.contains('locating-panel'),
     open: () =>
-      user.click(screen.getByRole('button', { name: summaryEntryName(snapshot.projects[0].panels.length, 'done') })),
+      user.click(
+        screen.getByRole('button', { name: summaryEntryName(snapshot.projects[0].residentPanels.length, 'done') }),
+      ),
     async choose(panelId: string) {
       await this.open();
       await user.click(
@@ -150,11 +152,11 @@ async function renderWorkbench() {
         Object.assign(project, {
           layout: {
             panel: requireValue(
-              project.panels.find(item => item.id !== panelId),
+              project.residentPanels.find(item => item.id !== panelId),
               'another panel',
             ).id,
           },
-          panels: project.panels.filter(item => item.id !== panelId),
+          residentPanels: project.residentPanels.filter(item => item.id !== panelId),
         });
         listener({ kind: 'snapshot', snapshot: structuredClone(snapshot) });
       }),

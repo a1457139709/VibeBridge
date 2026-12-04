@@ -43,7 +43,7 @@ test("navigation reads each panel view's state, exposes all five states to keybo
         name: 'Project',
         directory: '/project',
         layout: null,
-        panels: [
+        residentPanels: [
           ...states.map(id => ({
             id,
             agent: 'codex' as const,
@@ -56,7 +56,7 @@ test("navigation reads each panel view's state, exposes all five states to keybo
             run: startingRun,
           },
         ],
-        tray: [],
+        ephemeralPanels: [],
         repository: null,
         ...testForgeView,
       },
@@ -143,7 +143,7 @@ test("navigation reads each panel view's state, exposes all five states to keybo
   assert.equal(screen.getByRole('button', { name: t('expandNavigation') }).getAttribute('aria-expanded'), 'false');
   const updated = structuredClone(snapshot);
   updated.activeProjectId = 'elsewhere';
-  updated.projects[0].panels[1].status = 'needs-input';
+  updated.projects[0].residentPanels[1].status = 'needs-input';
   await act(async () => {
     for (const listener of listeners) listener({ kind: 'snapshot', snapshot: updated });
   });

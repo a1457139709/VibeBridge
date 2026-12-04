@@ -189,7 +189,7 @@ function DispatchMenu({
   };
   const lastTargetOf = (command: MenuCommand) => host.lastTargets.get(commandKey(command));
   const panels = projectPanels(project).filter(panel => isLiveRun(panel.run));
-  const resident = (panel: PanelView) => project.panels.includes(panel);
+  const resident = (panel: PanelView) => project.residentPanels.includes(panel);
   const targets: { target: DispatchTarget; agent: AgentType; panel?: PanelView }[] = [
     ...newPanelAgents.map(agent => ({ target: { kind: 'new', agent } as const, agent })),
     ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, agent: panel.agent, panel })),

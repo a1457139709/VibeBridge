@@ -34,7 +34,7 @@ export interface Project {
   id: string;
   name: string;
   directory: string;
-  panels: Panel[];
+  residentPanels: Panel[];
   layout: Layout | null;
 }
 export type AgentCommand = {
@@ -111,9 +111,9 @@ const sidebarIds = ['navigation', 'forgeSidebar'] as const;
 export type Sidebar = (typeof sidebarIds)[number];
 export const sidebarSchema = z.enum(sidebarIds);
 export type PanelView = Panel & { run?: Run; status?: ProcessingState | undefined };
-export type ProjectView = Omit<Project, 'panels'> & {
-  panels: PanelView[];
-  tray: PanelView[];
+export type ProjectView = Omit<Project, 'residentPanels'> & {
+  residentPanels: PanelView[];
+  ephemeralPanels: PanelView[];
   repository: RepositoryReference | null;
   forge: ForgePresentation;
   capabilities: ForgeCapabilities;
@@ -221,8 +221,14 @@ export const layoutSchema = layoutNodeSchema.refine(layout => layoutDepth(layout
 export const layoutPanelIds = (layout: Layout | null): string[] => (layout ? panelIds(layout) : []);
 
 export const panelLimit = 10;
-export const projectPanels = <P extends Panel>({ panels, tray }: { panels: P[]; tray: P[] }) => [...panels, ...tray];
-export const panelLimitReached = (project: { panels: Panel[]; tray: Panel[] }) =>
+export const projectPanels = <P extends Panel>({
+  residentPanels,
+  ephemeralPanels,
+}: {
+  residentPanels: P[];
+  ephemeralPanels: P[];
+}) => [...residentPanels, ...ephemeralPanels];
+export const panelLimitReached = (project: { residentPanels: Panel[]; ephemeralPanels: Panel[] }) =>
   projectPanels(project).length >= panelLimit;
 
 export function panelPath(layout: Layout | null, panelId: string): ('first' | 'second')[] | null {

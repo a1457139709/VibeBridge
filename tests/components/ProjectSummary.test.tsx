@@ -54,14 +54,14 @@ function fixture() {
         name: 'Project title stays out of the bar',
         directory: '/project',
         layout: null,
-        panels: (
+        residentPanels: (
           [
             ['first', 'done'],
             ['third', 'needs-input'],
             ['working', 'busy'],
           ] as const
         ).map(([id, status]) => panel(id, status)),
-        tray: (
+        ephemeralPanels: (
           [
             ['second', 'done'],
             ['fresh', 'ready'],
@@ -101,7 +101,7 @@ function fixture() {
           <ProjectSummary
             ref={summary}
             key={active.id}
-            panels={[...active.panels, ...active.tray]}
+            panels={[...active.residentPanels, ...active.ephemeralPanels]}
             locate={panel => located.push(panel.id)}
           />
         )}
@@ -113,7 +113,9 @@ function fixture() {
     snapshot,
     member: (id: string) =>
       requireValue(
-        [...snapshot.projects[0].panels, ...snapshot.projects[0].tray].find(panel => panel.id === id),
+        [...snapshot.projects[0].residentPanels, ...snapshot.projects[0].ephemeralPanels].find(
+          panel => panel.id === id,
+        ),
         `panel ${id}`,
       ),
     located,
