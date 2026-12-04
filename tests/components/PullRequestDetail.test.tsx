@@ -1,7 +1,7 @@
 import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import type { PullRequestReference } from '../../app/shared/forge/forge';
 import { issue as listedIssue, stubSidebarApis } from './support/forge-lists';
 import { selectElement } from './support/elements';
@@ -17,7 +17,15 @@ import {
 } from './support/pull-request-detail';
 import { testForge, testForgeUrl } from './support/forge';
 import { t } from './support/localization';
-import { classesIn, highlightedTypeScriptBlock, highlightedTypeScriptClasses } from './support/forge-html';
+import {
+  attachedImage,
+  attachedImageUrl,
+  attachedVideo,
+  attachedVideoUrl,
+  classesIn,
+  highlightedTypeScriptBlock,
+  highlightedTypeScriptClasses,
+} from './support/forge-html';
 import { nameIncluding } from './support/accessible-names';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
 
@@ -136,6 +144,61 @@ test('a highlighted code block in the body, comments and review summaries keeps 
       .getAllByRole('article')
       .map(card => classesIn(selectElement('.forge-markdown', card))),
     [highlightedTypeScriptClasses, highlightedTypeScriptClasses, highlightedTypeScriptClasses],
+  );
+});
+
+test('images and videos in the body, comments and review summaries show inline, and one that fails to load becomes a link to its original address', async () => {
+  const media = `${attachedImage}${attachedVideo}<p><img src="http://example.com/plain.png" alt="Plain"></p>`;
+  await openPullRequest(
+    detail(12, {
+      body: media,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: media, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: media, verdict: null },
+      ],
+    }),
+  );
+  const cards = within(pane()).getAllByRole('article');
+  const shownMedia = (card: HTMLElement) =>
+    [...card.querySelectorAll('.forge-markdown img, .forge-markdown video')].map(element => [
+      element.localName,
+      element.getAttribute('src'),
+      element.getAttribute('referrerpolicy'),
+      element.hasAttribute('controls'),
+      element.getAttribute('preload'),
+      element.hasAttribute('autoplay'),
+      element.closest('a')?.getAttribute('href'),
+    ]);
+  const inline = [
+    ['img', attachedImageUrl, 'no-referrer', false, null, false, attachedImageUrl],
+    ['video', attachedVideoUrl, null, true, 'metadata', false, undefined],
+  ];
+  assert.deepEqual(cards.map(shownMedia), [inline, inline, inline]);
+  assert.deepEqual(
+    cards.map(card =>
+      within(card)
+        .getByRole('link', { name: name => name.startsWith('Plain') })
+        .getAttribute('href'),
+    ),
+    ['http://example.com/plain.png', 'http://example.com/plain.png', 'http://example.com/plain.png'],
+    'an image without an https address stays a link',
+  );
+  for (const element of pane().querySelectorAll('.forge-markdown img, .forge-markdown video')) fireEvent.error(element);
+  assert.deepEqual(
+    cards.map(card => [
+      shownMedia(card),
+      within(card)
+        .getByRole('link', { name: name => name.startsWith('Screenshot') })
+        .getAttribute('href'),
+      within(card)
+        .getByRole('link', { name: name => name.startsWith('7b3e8a1f-recording') })
+        .getAttribute('href'),
+    ]),
+    [
+      [[], attachedImageUrl, attachedVideoUrl],
+      [[], attachedImageUrl, attachedVideoUrl],
+      [[], attachedImageUrl, attachedVideoUrl],
+    ],
   );
 });
 

@@ -1,7 +1,7 @@
 import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { cleanup, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilities, testForge, testForgeUrl } from './support/forge';
@@ -9,6 +9,10 @@ import { selectElement } from './support/elements';
 import { repositoryUrl, hoursAgo, summary, detail, renderWorkbench, pane, row } from './support/issue-detail';
 import {
   alertIconByType,
+  attachedImage,
+  attachedImageUrl,
+  attachedVideo,
+  attachedVideoUrl,
   alertTypes,
   classesIn,
   forgeAlert,
@@ -94,8 +98,8 @@ test('the body and comments pass the HTML filter, same-repository issue links op
     issue: detail(7, {
       body: `<p onclick="steal()">See <a class="issue-link" href="${testForgeUrl}/Ada/Alpha/issues/3">${linkText.sameRepository}</a>, <a href="https://example.com/doc">${linkText.externalDocument}</a>
       and <a href="javascript:steal()">${linkText.script}</a>.</p><script>steal()</script><style>p { display: none }</style>
-      <img src="${testForgeUrl}/shot.png" alt="Screenshot">
-      <a href="${testForgeUrl}/linked.png"><img src="${testForgeUrl}/linked.png" alt="Linked"></a>
+      <img src="http://example.com/shot.png" alt="Screenshot">
+      <a href="${testForgeUrl}/linked.png"><img src="http://example.com/linked.png" alt="Linked"></a>
       <iframe src="https://example.com"></iframe>
       <ul><li><input type="checkbox" checked> done</li></ul><g-emoji alias="tada">${emoji}</g-emoji><form><button>Submit</button></form>`,
       comments: [
@@ -115,6 +119,7 @@ test('the body and comments pass the HTML filter, same-repository issue links op
     '<style',
     '<iframe',
     '<img',
+    'src="x"',
     '<form',
     '<button>Submit',
     'onclick',
@@ -136,8 +141,8 @@ test('the body and comments pass the HTML filter, same-repository issue links op
     within(pane())
       .getByRole('link', { name: imageLink('Screenshot') })
       .getAttribute('href'),
-    `${testForgeUrl}/shot.png`,
-    'an image becomes a link to it',
+    'http://example.com/shot.png',
+    'an image without an https address becomes a link to it',
   );
   assert.equal(
     within(pane())
@@ -222,6 +227,100 @@ test('each alert in the body keeps its type and shows the app icon for that type
       'markdown-alert-title',
       [`octicon ${alertIconByType[type]} forge-alert-icon`],
     ]),
+  );
+});
+
+test('an https image shows inline with its inline style and no referrer, and a click opens its original in the browser', async () => {
+  const unlinkedImageUrl = 'https://example.com/diagram.png';
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({
+    ok: true,
+    issue: detail(7, {
+      body: `${attachedImage}<p><img src="${unlinkedImageUrl}" alt="Diagram"></p>`,
+      comments: [{ author: 'kai', createdAt: hoursAgo(1), html: attachedImage }],
+    }),
+  });
+  const images = await waitFor(() => {
+    const found = within(pane()).getAllByRole('img', { name: name => ['Screenshot', 'Diagram'].includes(name) });
+    assert.equal(found.length, 3);
+    return found;
+  });
+  assert.deepEqual(
+    images.map(image => [
+      image.getAttribute('src'),
+      image.getAttribute('referrerpolicy'),
+      image.getAttribute('style'),
+      image.closest('a')?.getAttribute('href'),
+      image.closest('a')?.getAttribute('target'),
+    ]),
+    [
+      [attachedImageUrl, 'no-referrer', 'max-width: 100%;', attachedImageUrl, '_blank'],
+      [unlinkedImageUrl, 'no-referrer', null, unlinkedImageUrl, '_blank'],
+      [attachedImageUrl, 'no-referrer', 'max-width: 100%;', attachedImageUrl, '_blank'],
+    ],
+  );
+});
+
+test('an https video shows inline with controls and its inline style, loading only its metadata and neither autoplaying nor looping', async () => {
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({
+    ok: true,
+    issue: detail(7, {
+      body: attachedVideo,
+      comments: [
+        { author: 'kai', createdAt: hoursAgo(1), html: `<video src="${attachedVideoUrl}" autoplay loop></video>` },
+      ],
+    }),
+  });
+  const videos = await waitFor(() => {
+    const found = [...pane().querySelectorAll('.forge-markdown video')];
+    assert.equal(found.length, 2);
+    return found;
+  });
+  assert.deepEqual(
+    videos.map(video => [
+      video.getAttribute('src'),
+      video.hasAttribute('controls'),
+      video.getAttribute('preload'),
+      video.hasAttribute('autoplay'),
+      video.hasAttribute('loop'),
+      video.getAttribute('style'),
+    ]),
+    [
+      [attachedVideoUrl, true, 'metadata', false, false, 'max-height:640px; min-height: 200px'],
+      [attachedVideoUrl, true, 'metadata', false, false, null],
+    ],
+  );
+});
+
+test('an image or video that fails to load becomes a link to its original address', async () => {
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({
+    ok: true,
+    issue: detail(7, {
+      body: attachedImage,
+      comments: [{ author: 'kai', createdAt: hoursAgo(1), html: attachedVideo }],
+    }),
+  });
+  const media = await waitFor(() => {
+    const found = [...pane().querySelectorAll('.forge-markdown img, .forge-markdown video')];
+    assert.equal(found.length, 2);
+    return found;
+  });
+  for (const element of media) fireEvent.error(element);
+  assert.equal(pane().querySelector('.forge-markdown img, .forge-markdown video'), null);
+  assert.deepEqual(
+    [
+      within(pane()).getByRole('link', { name: name => name.startsWith('Screenshot') }),
+      within(pane()).getByRole('link', { name: name => name.startsWith('7b3e8a1f-recording') }),
+    ].map(link => [link.getAttribute('href'), link.getAttribute('target')]),
+    [
+      [attachedImageUrl, '_blank'],
+      [attachedVideoUrl, '_blank'],
+    ],
   );
 });
 

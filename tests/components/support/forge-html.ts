@@ -1,3 +1,5 @@
+import { testForgeUrl } from './forge';
+
 export const highlightedTypeScriptBlock = `<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-k">const</span> <span class="pl-s1">greeting</span> <span class="pl-c1">=</span> <span class="pl-s">"hi"</span><span class="pl-kos">;</span></pre><div class="zeroclipboard-container position-absolute right-0 top-0">
     <clipboard-copy aria-label="Copy" class="ClipboardButton btn js-clipboard-copy m-2 p-0" data-copy-feedback="Copied!" data-tooltip-direction="w" value="const greeting = &quot;hi&quot;;" tabindex="0" role="button">
       <svg aria-hidden="true" height="16" viewBox="0 0 16 16" version="1.1" width="16" class="octicon octicon-copy js-clipboard-copy-icon"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path></svg>
@@ -21,3 +23,11 @@ export const alertTypes = ['note', 'tip', 'important', 'warning', 'caution'] as 
 
 export const forgeAlert = (type: (typeof alertTypes)[number]) =>
   `<div class="markdown-alert markdown-alert-${type}" dir="auto"><p class="markdown-alert-title" dir="auto"><svg class="octicon ${alertIconByType[type]} mr-2" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Z"></path></svg>${type}</p><p dir="auto">About ${type}.</p></div>`;
+
+export const attachedImageUrl = `${testForgeUrl}/user-attachments/assets/4f1c2d9e-screenshot`;
+
+export const attachedImage = `<p dir="auto"><a target="_blank" rel="noopener noreferrer" href="${attachedImageUrl}"><img src="${attachedImageUrl}" alt="Screenshot" style="max-width: 100%;"></a></p>`;
+
+export const attachedVideoUrl = `${testForgeUrl}/user-attachments/assets/7b3e8a1f-recording`;
+
+export const attachedVideo = `<details open="" class="details-reset border rounded-2"><summary class="px-3 py-2"><svg aria-hidden="true" height="16" viewBox="0 0 16 16" version="1.1" width="16" class="octicon octicon-device-camera-video"><path d="M16 3.75v8.5a.75.75 0 0 1-1.136.643L11 10.575v.675A1.75 1.75 0 0 1 9.25 13h-7.5A1.75 1.75 0 0 1 0 11.25v-6.5C0 3.784.784 3 1.75 3h7.5c.966 0 1.75.784 1.75 1.75v.675l3.864-2.318A.75.75 0 0 1 16 3.75Z"></path></svg><span aria-label="Video description recording.mp4" class="m-1">recording.mp4</span><span class="dropdown-caret"></span></summary><video src="${attachedVideoUrl}" data-canonical-src="${attachedVideoUrl}" controls="controls" muted="muted" class="d-block rounded-bottom-2 border-top width-fit" style="max-height:640px; min-height: 200px"></video></details>`;

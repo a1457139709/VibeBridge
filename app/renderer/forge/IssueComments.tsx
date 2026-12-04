@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { ForgeComment, IssueDetail } from '../../shared/forge/forge';
 import { cleanForgeHtml } from './forge-html';
-import { RelativeTime } from './ForgeDisplay';
+import { ForgeMarkdown, RelativeTime } from './ForgeDisplay';
 import { presentCommentTimeline } from './comment-timeline';
 
 export function IssueComments({
@@ -43,7 +43,7 @@ function Comment({ comment }: { comment: ForgeComment }) {
       <header>
         <b>{comment.author ?? t('deletedAccount')}</b> <RelativeTime iso={comment.createdAt} />
       </header>
-      <div className="forge-markdown" dangerouslySetInnerHTML={{ __html: cleaned }} />
+      <ForgeMarkdown cleanedHtml={cleaned} />
     </article>
   );
 }

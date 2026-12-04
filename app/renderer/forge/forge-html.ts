@@ -36,7 +36,6 @@ const attributesByTag: Record<string, readonly string[]> = {
   s: [],
   samp: [],
   small: [],
-  source: ['src'],
   span: [],
   strong: [],
   sub: [],
@@ -53,7 +52,7 @@ const attributesByTag: Record<string, readonly string[]> = {
   var: [],
   video: ['src'],
 };
-const attributesOnEveryTag = ['title', 'class'];
+const attributesOnEveryTag = ['title', 'class', 'style'];
 const keptClass = new RegExp(
   `^(?:pl-[\\w-]+|highlight-source-[\\w-]+|markdown-alert(?:-(?:title|${[...alertIconMarkup.keys()].join('|')}))?)$`,
 );
@@ -113,7 +112,15 @@ export function cleanForgeHtml(html: string): string {
     ALLOW_DATA_ATTR: false,
   });
   const fragment = container.content;
-  for (const media of fragment.querySelectorAll('img, video, source')) media.replaceWith(mediaLink(media));
+  for (const media of fragment.querySelectorAll('img, video')) {
+    const source = media.getAttribute('src');
+    if (!source || !/^https:/i.test(source)) media.replaceWith(mediaLink(media));
+    else if (media.localName === 'img') showImage(media, source);
+    else {
+      media.setAttribute('controls', '');
+      media.setAttribute('preload', 'metadata');
+    }
+  }
   for (const [type, icon] of alertIconMarkup)
     for (const title of fragment.querySelectorAll(`.markdown-alert-${type} > .markdown-alert-title`))
       title.insertAdjacentHTML('afterbegin', icon);
@@ -128,6 +135,20 @@ export function cleanForgeHtml(html: string): string {
   return container.innerHTML;
 }
 
+export function linkFailedMedia(event: Event) {
+  if (event.target instanceof Element && event.target.matches('img, video'))
+    event.target.replaceWith(mediaLink(event.target));
+}
+
+function showImage(image: Element, source: string) {
+  image.setAttribute('referrerpolicy', 'no-referrer');
+  if (image.closest('a')) return;
+  const link = document.createElement('a');
+  link.setAttribute('href', source);
+  image.replaceWith(link);
+  link.append(image);
+}
+
 function mediaLink(element: Element): Node {
   const source = element.getAttribute('src');
   const name = element.getAttribute('alt')?.trim() || source?.split('/').pop() || '';
@@ -135,6 +156,8 @@ function mediaLink(element: Element): Node {
   if (element.parentElement?.closest('a')) return document.createTextNode(`${name} ↗`);
   const link = document.createElement('a');
   link.setAttribute('href', source);
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noreferrer');
   link.textContent = `${name} ↗`;
   return link;
 }

@@ -786,6 +786,12 @@
   font-size: 13px;
   line-height: 1.6;
   overflow-wrap: anywhere;
+  overflow: hidden;
+  contain: paint;
+}
+.forge-markdown img,
+.forge-markdown video {
+  max-width: 100%;
 }
 .forge-markdown > :first-child {
   margin-top: 0;

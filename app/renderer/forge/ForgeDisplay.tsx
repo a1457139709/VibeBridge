@@ -10,7 +10,7 @@ import {
   SkipIcon,
 } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
-import { cleanForgeHtml } from './forge-html';
+import { cleanForgeHtml, linkFailedMedia } from './forge-html';
 import './forge-code.css';
 import './forge-alert.css';
 import type {
@@ -74,6 +74,19 @@ export function withElements(
     .map((part, index) => (index % 2 ? <span key={index}>{slots[part]}</span> : part));
 }
 
+export function ForgeMarkdown({ cleanedHtml }: { cleanedHtml: string }) {
+  return (
+    <div
+      className="forge-markdown"
+      ref={markdown => {
+        markdown?.addEventListener('error', linkFailedMedia, true);
+        return () => markdown?.removeEventListener('error', linkFailedMedia, true);
+      }}
+      dangerouslySetInnerHTML={{ __html: cleanedHtml }}
+    />
+  );
+}
+
 export function Post({
   author,
   createdAt,
@@ -94,7 +107,7 @@ export function Post({
         <RelativeTime iso={createdAt} />
       </header>
       {cleaned.trim() ? (
-        <div className="forge-markdown" dangerouslySetInnerHTML={{ __html: cleaned }} />
+        <ForgeMarkdown cleanedHtml={cleaned} />
       ) : (
         <p className="forge-markdown-empty">{t('noDescription')}</p>
       )}
