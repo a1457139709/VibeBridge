@@ -19,14 +19,17 @@ const projectDraftSchema = z.object({
   total: z.number(),
   counts: z.record(agentTypeSchema, z.number()),
 });
-const projectEditSchema = z.object({ name: z.string(), directory: z.string(), restart: z.boolean() });
+const projectEditRequestSchema = z.object({
+  edit: z.object({ name: z.string(), directory: z.string() }),
+  restart: z.boolean(),
+});
 const panelPlacementSchema = z.object({ panelId: id, layout: layoutSchema });
 const itemNumbersSchema = z.array(z.number());
 
 export const desktopRequestArguments: { [R in DesktopRequest]: z.ZodType<Parameters<DesktopAPI[R]>> } = {
   fetchSnapshot: z.tuple([]),
   createProject: z.tuple([projectDraftSchema]),
-  editProject: z.tuple([id, projectEditSchema]),
+  editProject: z.tuple([id, projectEditRequestSchema]),
   deleteProject: z.tuple([id]),
   inspectDirectory: z.tuple([z.string()]),
   fetchRepositoryChoices: z.tuple([id, z.string()]),

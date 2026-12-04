@@ -9,7 +9,7 @@ import type {
   PanelCreation,
   PanelPlacement,
   ProjectDraft,
-  ProjectEdit,
+  ProjectEditRequest,
   ProjectEditResult,
   Settings,
   Snapshot,
@@ -25,7 +25,7 @@ import type { DetailItem, ForgeListView, ForgeSidebarPresence } from './forge/si
 export interface DesktopAPI {
   fetchSnapshot(): Promise<Snapshot>;
   createProject(draft: ProjectDraft): Promise<ProjectCreation>;
-  editProject(id: string, edit: ProjectEdit): Promise<ProjectEditResult>;
+  editProject(id: string, request: ProjectEditRequest): Promise<ProjectEditResult>;
   deleteProject(id: string): Promise<void>;
   inspectDirectory(directory: string): Promise<DirectoryInspection>;
   fetchRepositoryChoices(projectId: string, directory: string): Promise<RepositoryChoices>;

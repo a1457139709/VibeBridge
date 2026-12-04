@@ -183,9 +183,9 @@ void app.whenReady().then(async () => {
   };
   handle('fetchSnapshot', workbench => workbench.snapshot());
   handle('createProject', (workbench, draft) => workbench.createProject(draft));
-  handle('editProject', async (workbench, id, edit) => {
+  handle('editProject', async (workbench, id, request) => {
     await loginPathMerged;
-    return workbench.editProject(id, edit);
+    return workbench.editProject(id, request);
   });
   handle('deleteProject', (workbench, id) => workbench.deleteProject(id));
   handle('inspectDirectory', (workbench, directory) => workbench.inspectDirectory(directory));

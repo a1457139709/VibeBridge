@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
-import type { ProjectEdit, ProjectView } from '../../app/shared/model';
+import type { ProjectEditRequest, ProjectView } from '../../app/shared/model';
 import type { RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeRepository, testForgeView } from './support/forge';
@@ -34,13 +34,13 @@ function editor(repository: RepositoryReference | null, choices = listed) {
     repository,
     ...testForgeView,
   };
-  const edits: ProjectEdit[] = [];
+  const edits: ProjectEditRequest[] = [];
   provideWorkbench({
     inspectDirectory: async directory => ({ ok: true, directory, name: directory }),
     fetchRepositoryChoices: async (_id, directory) => choices(directory),
-    editProject: async (_id, edit) => {
-      edits.push(edit);
-      return { project: { ...project, name: edit.name, directory: edit.directory }, launches: [] };
+    editProject: async (_id, request) => {
+      edits.push(request);
+      return { project: { ...project, ...request.edit }, launches: [] };
     },
   });
   render(
@@ -97,7 +97,7 @@ for (const [state, repository, path, sidebarHint] of [
     await user.type(name, 'Renamed');
     await user.click(screen.getByRole('button', { name: t('saveChanges') }));
     await closed();
-    assert.deepEqual(edits, [{ name: 'Renamed', directory: '/work/project', restart: false }]);
+    assert.deepEqual(edits, [{ edit: { name: 'Renamed', directory: '/work/project' }, restart: false }]);
   });
 
 test('a moved directory whose origin points elsewhere than the binding says so after saving, and the binding stays', async () => {
@@ -114,7 +114,7 @@ test('a moved directory whose origin points elsewhere than the binding says so a
   assert.ok(impactRegion().textContent?.includes('/work/project → /work/moved'));
   await user.click(screen.getByRole('button', { name: t('changeAndRestart') }));
   await closed();
-  assert.deepEqual(edits, [{ name: 'Project', directory: '/work/moved', restart: true }]);
+  assert.deepEqual(edits, [{ edit: { name: 'Project', directory: '/work/moved' }, restart: true }]);
 });
 
 test('a moved directory whose repositories cannot be listed still saves', async () => {
@@ -126,5 +126,5 @@ test('a moved directory whose repositories cannot be listed still saves', async 
   await moveDirectory(user);
   await user.click(screen.getByRole('button', { name: t('changeWithoutRestart') }));
   await closed();
-  assert.deepEqual(edits, [{ name: 'Project', directory: '/work/moved', restart: false }]);
+  assert.deepEqual(edits, [{ edit: { name: 'Project', directory: '/work/moved' }, restart: false }]);
 });
