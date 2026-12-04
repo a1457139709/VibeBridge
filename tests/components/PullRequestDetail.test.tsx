@@ -17,6 +17,7 @@ import {
 } from './support/pull-request-detail';
 import { testForge, testForgeUrl } from './support/forge';
 import { t } from './support/localization';
+import { classesIn, highlightedTypeScriptBlock, highlightedTypeScriptClasses } from './support/forge-html';
 import { nameIncluding } from './support/accessible-names';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
 
@@ -118,6 +119,24 @@ test('the body, comments and review summaries of a pull request pass the same HT
     .getAllByRole('article')
     .map(card => selectElement('.forge-markdown', card).innerHTML);
   assert.deepEqual(posts, ['<p>Kept.</p>', '<p>Kept.</p>', '<p>Kept.</p>']);
+});
+
+test('a highlighted code block in the body, comments and review summaries keeps its language and token classes and loses every other class', async () => {
+  await openPullRequest(
+    detail(12, {
+      body: highlightedTypeScriptBlock,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: highlightedTypeScriptBlock, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: highlightedTypeScriptBlock, verdict: null },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    within(pane())
+      .getAllByRole('article')
+      .map(card => classesIn(selectElement('.forge-markdown', card))),
+    [highlightedTypeScriptClasses, highlightedTypeScriptClasses, highlightedTypeScriptClasses],
+  );
 });
 
 test('a timeline with earlier entries says how many at its top and links the pull request on the forge', async () => {

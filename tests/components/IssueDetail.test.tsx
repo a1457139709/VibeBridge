@@ -7,6 +7,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilities, testForge, testForgeUrl } from './support/forge';
 import { selectElement } from './support/elements';
 import { repositoryUrl, hoursAgo, summary, detail, renderWorkbench, pane, row } from './support/issue-detail';
+import { classesIn, highlightedTypeScriptBlock, highlightedTypeScriptClasses } from './support/forge-html';
 import { alertMessages, detailHeading, forgeSidebar, staleRetry, statusMessages } from './support/sidebar-queries';
 
 afterEach(cleanup);
@@ -174,6 +175,27 @@ test('the HTML filter keeps table cell alignment and spans, a numbered list star
   assert.equal(
     selectElement('.forge-markdown', pane()).innerHTML,
     '<table><tbody><tr><td align="right" colspan="2" rowspan="3">Cell</td></tr></tbody></table><ol start="4"><li>Item</li></ol><details open=""><summary>More</summary></details>',
+  );
+});
+
+test('a highlighted code block in the body and comments keeps its language and token classes and loses every other class', async () => {
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({
+    ok: true,
+    issue: detail(7, {
+      body: highlightedTypeScriptBlock,
+      comments: [{ author: 'kai', createdAt: hoursAgo(1), html: highlightedTypeScriptBlock }],
+    }),
+  });
+  const posts = await waitFor(() => {
+    const found = within(pane()).getAllByRole('article');
+    assert.equal(found.length, 2);
+    return found;
+  });
+  assert.deepEqual(
+    posts.map(post => classesIn(selectElement('.forge-markdown', post))),
+    [highlightedTypeScriptClasses, highlightedTypeScriptClasses],
   );
 });
 

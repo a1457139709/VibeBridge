@@ -52,7 +52,8 @@ const attributesByTag: Record<string, readonly string[]> = {
   var: [],
   video: ['src'],
 };
-const attributesOnEveryTag = ['title'];
+const attributesOnEveryTag = ['title', 'class'];
+const keptClass = /^(?:pl-[\w-]+|highlight-source-[\w-]+)$/;
 const tagsDroppedWithContent = [
   'script',
   'style',
@@ -89,6 +90,12 @@ const purify = DOMPurify(window);
 purify.addHook('uponSanitizeAttribute', (node, data) => {
   if (!attributesOnEveryTag.includes(data.attrName) && !attributesByTag[node.localName]?.includes(data.attrName))
     data.keepAttr = false;
+  if (data.attrName !== 'class') return;
+  data.attrValue = data.attrValue
+    .split(/\s+/)
+    .filter(name => keptClass.test(name))
+    .join(' ');
+  if (!data.attrValue) data.keepAttr = false;
 });
 
 export function cleanForgeHtml(html: string): string {

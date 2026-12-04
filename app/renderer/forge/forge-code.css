@@ -1,0 +1,156 @@
+:root {
+  --code-comment: #59636e;
+  --code-constant: #0550ae;
+  --code-entity: #6639ba;
+  --code-plain: #1f2328;
+  --code-entity-tag: #0550ae;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-variable: #953800;
+  --code-regexp: #116329;
+  --code-list: #3b2300;
+  --code-heading: #0550ae;
+  --code-meta-range: #8250df;
+  --code-bracket: #59636e;
+  --code-gutter: #818b98;
+  --code-invalid: #82071e;
+  --code-invalid-text: #f6f8fa;
+  --code-return: #cf222e;
+  --code-deleted: #82071e;
+  --code-deleted-background: #ffebe9;
+  --code-inserted: #116329;
+  --code-inserted-background: #dafbe1;
+  --code-changed: #953800;
+  --code-changed-background: #ffd8b5;
+  --code-ignored: #d1d9e0;
+  --code-ignored-background: #0550ae;
+}
+:root[data-theme='dark'] {
+  --code-comment: #9198a1;
+  --code-constant: #79c0ff;
+  --code-entity: #d2a8ff;
+  --code-plain: #f0f6fc;
+  --code-entity-tag: #7ee787;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-variable: #ffa657;
+  --code-regexp: #7ee787;
+  --code-list: #f2cc60;
+  --code-heading: #1f6feb;
+  --code-meta-range: #d2a8ff;
+  --code-bracket: #9198a1;
+  --code-gutter: #3d444d;
+  --code-invalid: #8e1519;
+  --code-invalid-text: #f0f6fc;
+  --code-return: #b62324;
+  --code-deleted: #ffdcd7;
+  --code-deleted-background: #67060c;
+  --code-inserted: #aff5b4;
+  --code-inserted-background: #033a16;
+  --code-changed: #ffdfb6;
+  --code-changed-background: #5a1e02;
+  --code-ignored: #f0f6fc;
+  --code-ignored-background: #1158c7;
+}
+
+.forge-markdown [class*='highlight-source-'] pre {
+  font:
+    12px/1.45 Menlo,
+    monospace;
+}
+.forge-markdown .pl-c {
+  color: var(--code-comment);
+}
+.forge-markdown .pl-c1,
+.forge-markdown .pl-s .pl-v {
+  color: var(--code-constant);
+}
+.forge-markdown .pl-e,
+.forge-markdown .pl-en {
+  color: var(--code-entity);
+}
+.forge-markdown .pl-smi,
+.forge-markdown .pl-s .pl-s1 {
+  color: var(--code-plain);
+}
+.forge-markdown .pl-ent {
+  color: var(--code-entity-tag);
+}
+.forge-markdown .pl-k {
+  color: var(--code-keyword);
+}
+.forge-markdown .pl-s,
+.forge-markdown .pl-pds,
+.forge-markdown .pl-s .pl-pse .pl-s1,
+.forge-markdown .pl-sr,
+.forge-markdown .pl-sr .pl-cce,
+.forge-markdown .pl-sr .pl-sre,
+.forge-markdown .pl-sr .pl-sra {
+  color: var(--code-string);
+}
+.forge-markdown .pl-v,
+.forge-markdown .pl-smw {
+  color: var(--code-variable);
+}
+.forge-markdown .pl-bu {
+  color: var(--code-invalid);
+}
+.forge-markdown .pl-ii {
+  color: var(--code-invalid-text);
+  background-color: var(--code-invalid);
+}
+.forge-markdown .pl-c2 {
+  color: var(--code-invalid-text);
+  background-color: var(--code-return);
+}
+.forge-markdown .pl-sr .pl-cce {
+  font-weight: bold;
+  color: var(--code-regexp);
+}
+.forge-markdown .pl-ml {
+  color: var(--code-list);
+}
+.forge-markdown .pl-mh,
+.forge-markdown .pl-mh .pl-en,
+.forge-markdown .pl-ms {
+  font-weight: bold;
+  color: var(--code-heading);
+}
+.forge-markdown .pl-mi {
+  font-style: italic;
+  color: var(--code-plain);
+}
+.forge-markdown .pl-mb {
+  font-weight: bold;
+  color: var(--code-plain);
+}
+.forge-markdown .pl-md {
+  color: var(--code-deleted);
+  background-color: var(--code-deleted-background);
+}
+.forge-markdown .pl-mi1 {
+  color: var(--code-inserted);
+  background-color: var(--code-inserted-background);
+}
+.forge-markdown .pl-mc {
+  color: var(--code-changed);
+  background-color: var(--code-changed-background);
+}
+.forge-markdown .pl-mi2 {
+  color: var(--code-ignored);
+  background-color: var(--code-ignored-background);
+}
+.forge-markdown .pl-mdr {
+  font-weight: bold;
+  color: var(--code-meta-range);
+}
+.forge-markdown .pl-ba {
+  color: var(--code-bracket);
+}
+.forge-markdown .pl-sg {
+  color: var(--code-gutter);
+}
+.forge-markdown .pl-corl {
+  text-decoration: underline;
+  color: var(--code-string);
+}

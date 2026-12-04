@@ -11,6 +11,7 @@ import {
 } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
 import { cleanForgeHtml } from './forge-html';
+import './forge-code.css';
 import type {
   ChecksConclusion,
   ForgeLabel,

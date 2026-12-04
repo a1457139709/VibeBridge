@@ -1,0 +1,10 @@
+export const highlightedTypeScriptBlock = `<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-k">const</span> <span class="pl-s1">greeting</span> <span class="pl-c1">=</span> <span class="pl-s">"hi"</span><span class="pl-kos">;</span></pre><div class="zeroclipboard-container position-absolute right-0 top-0">
+    <clipboard-copy aria-label="Copy" class="ClipboardButton btn js-clipboard-copy m-2 p-0" data-copy-feedback="Copied!" data-tooltip-direction="w" value="const greeting = &quot;hi&quot;;" tabindex="0" role="button">
+      <svg aria-hidden="true" height="16" viewBox="0 0 16 16" version="1.1" width="16" class="octicon octicon-copy js-clipboard-copy-icon"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path></svg>
+    </clipboard-copy>
+  </div></div>`;
+
+export const highlightedTypeScriptClasses = ['highlight-source-ts', 'pl-k', 'pl-s1', 'pl-c1', 'pl-s', 'pl-kos'];
+
+export const classesIn = (root: Element) =>
+  [...root.querySelectorAll('[class]')].map(element => element.getAttribute('class'));
