@@ -12,6 +12,7 @@ import {
 import { useLocalization } from '../common/Localization';
 import { cleanForgeHtml } from './forge-html';
 import './forge-code.css';
+import './forge-alert.css';
 import type {
   ChecksConclusion,
   ForgeLabel,

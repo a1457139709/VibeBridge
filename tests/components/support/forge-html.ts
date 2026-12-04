@@ -8,3 +8,16 @@ export const highlightedTypeScriptClasses = ['highlight-source-ts', 'pl-k', 'pl-
 
 export const classesIn = (root: Element) =>
   [...root.querySelectorAll('[class]')].map(element => element.getAttribute('class'));
+
+export const alertIconByType = {
+  note: 'octicon-info',
+  tip: 'octicon-light-bulb',
+  important: 'octicon-report',
+  warning: 'octicon-alert',
+  caution: 'octicon-stop',
+} as const;
+
+export const alertTypes = ['note', 'tip', 'important', 'warning', 'caution'] as const;
+
+export const forgeAlert = (type: (typeof alertTypes)[number]) =>
+  `<div class="markdown-alert markdown-alert-${type}" dir="auto"><p class="markdown-alert-title" dir="auto"><svg class="octicon ${alertIconByType[type]} mr-2" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Z"></path></svg>${type}</p><p dir="auto">About ${type}.</p></div>`;

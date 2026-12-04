@@ -7,7 +7,14 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilities, testForge, testForgeUrl } from './support/forge';
 import { selectElement } from './support/elements';
 import { repositoryUrl, hoursAgo, summary, detail, renderWorkbench, pane, row } from './support/issue-detail';
-import { classesIn, highlightedTypeScriptBlock, highlightedTypeScriptClasses } from './support/forge-html';
+import {
+  alertIconByType,
+  alertTypes,
+  classesIn,
+  forgeAlert,
+  highlightedTypeScriptBlock,
+  highlightedTypeScriptClasses,
+} from './support/forge-html';
 import { alertMessages, detailHeading, forgeSidebar, staleRetry, statusMessages } from './support/sidebar-queries';
 
 afterEach(cleanup);
@@ -196,6 +203,25 @@ test('a highlighted code block in the body and comments keeps its language and t
   assert.deepEqual(
     posts.map(post => classesIn(selectElement('.forge-markdown', post))),
     [highlightedTypeScriptClasses, highlightedTypeScriptClasses],
+  );
+});
+
+test('each alert in the body keeps its type and shows the app icon for that type instead of the forge svg', async () => {
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({ ok: true, issue: detail(7, { body: alertTypes.map(forgeAlert).join('') }) });
+  const markdown = await waitFor(() => selectElement('.forge-markdown', pane()));
+  assert.deepEqual(
+    [...markdown.children].map(alert => [
+      alert.getAttribute('class'),
+      selectElement('p', alert).getAttribute('class'),
+      [...alert.querySelectorAll('svg')].map(icon => icon.getAttribute('class')),
+    ]),
+    alertTypes.map(type => [
+      `markdown-alert markdown-alert-${type}`,
+      'markdown-alert-title',
+      [`octicon ${alertIconByType[type]} forge-alert-icon`],
+    ]),
   );
 });
 

@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { alertIconMarkup } from './forge-alert-icons';
 
 const attributesByTag: Record<string, readonly string[]> = {
   a: ['href'],
@@ -53,7 +54,9 @@ const attributesByTag: Record<string, readonly string[]> = {
   video: ['src'],
 };
 const attributesOnEveryTag = ['title', 'class'];
-const keptClass = /^(?:pl-[\w-]+|highlight-source-[\w-]+)$/;
+const keptClass = new RegExp(
+  `^(?:pl-[\\w-]+|highlight-source-[\\w-]+|markdown-alert(?:-(?:title|${[...alertIconMarkup.keys()].join('|')}))?)$`,
+);
 const tagsDroppedWithContent = [
   'script',
   'style',
@@ -111,6 +114,9 @@ export function cleanForgeHtml(html: string): string {
   });
   const fragment = container.content;
   for (const media of fragment.querySelectorAll('img, video, source')) media.replaceWith(mediaLink(media));
+  for (const [type, icon] of alertIconMarkup)
+    for (const title of fragment.querySelectorAll(`.markdown-alert-${type} > .markdown-alert-title`))
+      title.insertAdjacentHTML('afterbegin', icon);
   for (const link of fragment.querySelectorAll('a[href]')) {
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noreferrer');
