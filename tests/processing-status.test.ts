@@ -208,7 +208,11 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
     changes++;
   }, directory);
   try {
-    const { extraEnvironment } = await processing.prepare('silent', 'pi', { command: 'pi', args: [] }, directory);
+    const { extraEnvironment } = await processing.prepare('silent', {
+      agent: 'pi',
+      command: { command: 'pi', args: [] },
+      directory,
+    });
     const statusContext = extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT;
     assert.ok(statusContext);
     const context = JSON.parse(statusContext);

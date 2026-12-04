@@ -129,7 +129,7 @@ export class RunSupervision {
     const id = randomUUID();
     this.expectedRuns.set(panel.id, { runId: id, agent: panel.agent });
     try {
-      const launch = await this.processing.prepare(id, panel.agent, command, project.directory);
+      const launch = await this.processing.prepare(id, { agent: panel.agent, command, directory: project.directory });
       const run = await this.terminal.start({
         id,
         panelId: panel.id,
