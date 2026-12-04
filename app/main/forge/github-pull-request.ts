@@ -272,7 +272,11 @@ export async function fetchPullRequestDetail(
   number: number,
 ): Promise<Answered<PullRequestDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await graphql(host, pullRequestDetailQuery, { owner, name, number }, pullRequestDetailSchema);
+  const { repository } = await graphql(host, {
+    query: pullRequestDetailQuery,
+    variables: { owner, name, number },
+    schema: pullRequestDetailSchema,
+  });
   const { pullRequest: pull } = repository;
   const { timeline, earlierEntries } = latestTimeline(pull);
   const detail: PullRequestDetail = {

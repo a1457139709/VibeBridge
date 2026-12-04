@@ -42,15 +42,23 @@ export function updatedInPlace<Item extends { number: number }>(items: Item[], f
   return updated;
 }
 
+interface PagedTabList<Item> {
+  tabList: TabList<Item>;
+  pageEnds: number[];
+}
+
+interface PagesToJoin<Item> {
+  filter: ListFilter;
+  joining: Joining;
+  last: Page<Item>;
+  items: Item[];
+  pageEnds: number[];
+}
+
 export function joinedPages<Item extends { number: number }>(
-  previous: TabList<Item>,
-  previousEnds: number[],
-  filter: ListFilter,
-  joining: Joining,
-  last: Page<Item>,
-  items: Item[],
-  pageEnds: number[],
-): { tabList: TabList<Item>; pageEnds: number[] } {
+  { tabList: previous, pageEnds: previousEnds }: PagedTabList<Item>,
+  { filter, joining, last, items, pageEnds }: PagesToJoin<Item>,
+): PagedTabList<Item> {
   if (!last.ok) return { tabList: { ...previous, failed: last }, pageEnds: previousEnds };
   const { ok: _, ...page } = last;
   const held = previous.loaded && sameFilter(previous.loaded.filter, filter) ? previous.loaded : null;
