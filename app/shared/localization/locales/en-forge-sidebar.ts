@@ -59,6 +59,7 @@ export const englishForgeSidebar = {
   issueDetail: 'Issue detail',
   issueCrumb: 'Issue #{number}',
   openOnForge: 'Open on {forge} ↗',
+  openMedia: '{name} ↗',
   detailBack: 'Back',
   closeDetail: 'Close',
   resizeDetail: 'Resize the detail',

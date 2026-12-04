@@ -1,0 +1,6 @@
+@import 'katex/dist/katex.min.css';
+
+.forge-markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}

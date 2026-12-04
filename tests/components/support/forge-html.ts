@@ -11,15 +11,17 @@ export const highlightedTypeScriptClasses = ['highlight-source-ts', 'pl-k', 'pl-
 export const classesIn = (root: Element) =>
   [...root.querySelectorAll('[class]')].map(element => element.getAttribute('class'));
 
-export const alertIconByType = {
-  note: 'octicon-info',
-  tip: 'octicon-light-bulb',
-  important: 'octicon-report',
-  warning: 'octicon-alert',
-  caution: 'octicon-stop',
-} as const;
+export const alertIcons = [
+  ['note', 'octicon-info'],
+  ['tip', 'octicon-light-bulb'],
+  ['important', 'octicon-report'],
+  ['warning', 'octicon-alert'],
+  ['caution', 'octicon-stop'],
+] as const;
 
-export const alertTypes = ['note', 'tip', 'important', 'warning', 'caution'] as const;
+export const alertTypes = alertIcons.map(([type]) => type);
+
+export const alertIconByType = Object.fromEntries(alertIcons);
 
 export const forgeAlert = (type: (typeof alertTypes)[number]) =>
   `<div class="markdown-alert markdown-alert-${type}" dir="auto"><p class="markdown-alert-title" dir="auto"><svg class="octicon ${alertIconByType[type]} mr-2" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Z"></path></svg>${type}</p><p dir="auto">About ${type}.</p></div>`;
@@ -31,6 +33,14 @@ export const attachedImage = `<p dir="auto"><a target="_blank" rel="noopener nor
 export const attachedVideoUrl = `${testForgeUrl}/user-attachments/assets/7b3e8a1f-recording`;
 
 export const attachedVideo = `<details open="" class="details-reset border rounded-2"><summary class="px-3 py-2"><svg aria-hidden="true" height="16" viewBox="0 0 16 16" version="1.1" width="16" class="octicon octicon-device-camera-video"><path d="M16 3.75v8.5a.75.75 0 0 1-1.136.643L11 10.575v.675A1.75 1.75 0 0 1 9.25 13h-7.5A1.75 1.75 0 0 1 0 11.25v-6.5C0 3.784.784 3 1.75 3h7.5c.966 0 1.75.784 1.75 1.75v.675l3.864-2.318A.75.75 0 0 1 16 3.75Z"></path></svg><span aria-label="Video description recording.mp4" class="m-1">recording.mp4</span><span class="dropdown-caret"></span></summary><video src="${attachedVideoUrl}" data-canonical-src="${attachedVideoUrl}" controls="controls" muted="muted" class="d-block rounded-bottom-2 border-top width-fit" style="max-height:640px; min-height: 200px"></video></details>`;
+
+export const sourcedVideoUrl = `${testForgeUrl}/user-attachments/assets/c5d2f7a0-walkthrough`;
+
+export const sourcedVideo = `<video controls><source src="${sourcedVideoUrl}" type="video/mp4"></video>`;
+
+export const pageImageUrl = 'https://example.com/page-preview.png';
+
+export const unlinkedImageUrl = 'https://example.com/diagram.png';
 
 const mathRenderer = (mode: 'inline' | 'display', source: string) =>
   `<math-renderer class="js-${mode}-math" style="display: ${mode === 'inline' ? 'inline' : 'block'}" data-static-url="${testForgeUrl}/static" data-run-id="8c41f0e2b7d95a3e6f1c0b4d2a9e7f53">${source}</math-renderer>`;

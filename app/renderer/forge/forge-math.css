@@ -1,10 +1,4 @@
-@import 'katex/dist/katex.min.css';
-
-.forge-markdown .katex-display {
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-.forge-markdown .forge-math-source {
+.forge-markdown .forge-display-math {
   display: block;
   margin: 0 0 0.9em;
   padding: 12px;

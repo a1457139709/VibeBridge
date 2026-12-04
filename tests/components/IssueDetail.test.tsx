@@ -14,6 +14,10 @@ import {
   attachedVideo,
   attachedVideoUrl,
   alertTypes,
+  pageImageUrl,
+  sourcedVideo,
+  sourcedVideoUrl,
+  unlinkedImageUrl,
   classesIn,
   expectedRenderedMath,
   expectedRichBlocks,
@@ -96,7 +100,6 @@ test('the body and comments pass the HTML filter, same-repository issue links op
       otherRepository: 'other/repo#3',
     },
     emoji = '🎉';
-  const imageLink = (alt: string) => (name: string) => name.startsWith(alt);
   const { user, request } = renderWorkbench([summary(7)]);
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
@@ -145,18 +148,18 @@ test('the body and comments pass the HTML filter, same-repository issue links op
   assert.deepEqual([external.getAttribute('target'), external.getAttribute('rel')], ['_blank', 'noreferrer']);
   assert.equal(
     within(pane())
-      .getByRole('link', { name: imageLink('Screenshot') })
+      .getByRole('link', { name: t('openMedia', { name: 'Screenshot' }) })
       .getAttribute('href'),
     'http://example.com/shot.png',
     'an image without an https address becomes a link to it',
   );
   assert.equal(
     within(pane())
-      .getByRole('link', { name: imageLink('Linked') })
+      .getByRole('link', { name: t('openMedia', { name: 'Linked' }) })
       .getAttribute('href'),
-    `${testForgeUrl}/linked.png`,
+    'http://example.com/linked.png',
   );
-  assert.equal(pane().querySelector('a a'), null, "an image the forge already links becomes that link's text");
+  assert.equal(pane().querySelector('a a'), null, 'an image the forge already links replaces that link');
   const checkbox = within(pane()).getByRole<HTMLInputElement>('checkbox');
   assert.ok(checkbox.checked && checkbox.disabled, 'a task list item stays read-only');
   assert.ok(pane().textContent?.includes(emoji));
@@ -227,6 +230,7 @@ test('inline and display maths in the body and comments render as formulas, and 
   const posts = await waitFor(() => {
     const found = within(pane()).getAllByRole('article');
     assert.equal(found.length, 2);
+    assert.equal(pane().querySelector('[aria-busy="true"]'), null);
     return found;
   });
   assert.deepEqual(
@@ -282,7 +286,6 @@ test('each alert in the body keeps its type and shows the app icon for that type
 });
 
 test('an https image shows inline with its inline style and no referrer, and a click opens its original in the browser', async () => {
-  const unlinkedImageUrl = 'https://example.com/diagram.png';
   const { user, request } = renderWorkbench([summary(7)]);
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
@@ -322,12 +325,13 @@ test('an https video shows inline with controls and its inline style, loading on
       body: attachedVideo,
       comments: [
         { author: 'kai', createdAt: hoursAgo(1), html: `<video src="${attachedVideoUrl}" autoplay loop></video>` },
+        { author: 'kai', createdAt: hoursAgo(1), html: sourcedVideo },
       ],
     }),
   });
   const videos = await waitFor(() => {
     const found = [...pane().querySelectorAll('.forge-markdown video')];
-    assert.equal(found.length, 2);
+    assert.equal(found.length, 3);
     return found;
   });
   assert.deepEqual(
@@ -342,35 +346,39 @@ test('an https video shows inline with controls and its inline style, loading on
     [
       [attachedVideoUrl, true, 'metadata', false, false, 'max-height:640px; min-height: 200px'],
       [attachedVideoUrl, true, 'metadata', false, false, null],
+      [sourcedVideoUrl, true, 'metadata', false, false, null],
     ],
   );
 });
 
-test('an image or video that fails to load becomes a link to its original address', async () => {
+test('an image or video that fails to load becomes a link to its original address, replacing a link that held only it', async () => {
   const { user, request } = renderWorkbench([summary(7)]);
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
     issue: detail(7, {
-      body: attachedImage,
-      comments: [{ author: 'kai', createdAt: hoursAgo(1), html: attachedVideo }],
+      body: `${attachedImage}<p><a href="https://example.com/page"><img src="${pageImageUrl}" alt="Page"></a></p><p><img src="${unlinkedImageUrl}" alt="Unlinked"></p>`,
+      comments: [{ author: 'kai', createdAt: hoursAgo(1), html: `${attachedVideo}${sourcedVideo}` }],
     }),
   });
   const media = await waitFor(() => {
     const found = [...pane().querySelectorAll('.forge-markdown img, .forge-markdown video')];
-    assert.equal(found.length, 2);
+    assert.equal(found.length, 5);
     return found;
   });
   for (const element of media) fireEvent.error(element);
   assert.equal(pane().querySelector('.forge-markdown img, .forge-markdown video'), null);
+  assert.equal(pane().querySelector('.forge-markdown a a'), null);
   assert.deepEqual(
+    ['Screenshot', 'Page', 'Unlinked', '7b3e8a1f-recording', 'c5d2f7a0-walkthrough']
+      .map(name => within(pane()).getByRole('link', { name: t('openMedia', { name }) }))
+      .map(link => [link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]),
     [
-      within(pane()).getByRole('link', { name: name => name.startsWith('Screenshot') }),
-      within(pane()).getByRole('link', { name: name => name.startsWith('7b3e8a1f-recording') }),
-    ].map(link => [link.getAttribute('href'), link.getAttribute('target')]),
-    [
-      [attachedImageUrl, '_blank'],
-      [attachedVideoUrl, '_blank'],
+      [attachedImageUrl, '_blank', 'noreferrer'],
+      [pageImageUrl, '_blank', 'noreferrer'],
+      [unlinkedImageUrl, '_blank', 'noreferrer'],
+      [attachedVideoUrl, '_blank', 'noreferrer'],
+      [sourcedVideoUrl, '_blank', 'noreferrer'],
     ],
   );
 });

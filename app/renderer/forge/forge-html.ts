@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import katex from 'katex';
+import type { Translate } from '../../shared/localization/localization';
 import { alertIconMarkup } from './forge-alert-icons';
 
 const attributesByTag: Record<string, readonly string[]> = {
@@ -39,6 +39,7 @@ const attributesByTag: Record<string, readonly string[]> = {
   samp: [],
   section: ['data-type'],
   small: [],
+  source: ['src'],
   span: [],
   strong: [],
   sub: [],
@@ -56,9 +57,8 @@ const attributesByTag: Record<string, readonly string[]> = {
   video: ['src'],
 };
 const attributesOnEveryTag = ['title', 'class', 'style'];
-const keptClass = new RegExp(
-  `^(?:pl-[\\w-]+|js-(?:inline|display)-math|highlight-source-[\\w-]+|markdown-alert(?:-(?:title|${[...alertIconMarkup.keys()].join('|')}))?)$`,
-);
+const keptClass =
+  /^(?:pl-[\w-]+|js-(?:inline|display)-math|highlight-source-[\w-]+|markdown-alert(?:-(?:title|note|tip|important|warning|caution))?)$/;
 const tagsDroppedWithContent = [
   'script',
   'style',
@@ -103,12 +103,13 @@ purify.addHook('uponSanitizeAttribute', (node, data) => {
   if (!data.attrValue) data.keepAttr = false;
 });
 
-export type ItemLink = { href: string; text: string };
+export type ItemOnForge = { url: string; forge: string };
 
 let drawnDiagrams = 0;
-const diagramsBeingDrawn = new WeakSet<Element>();
+let mermaidLoad: Promise<typeof import('mermaid').default> | undefined;
+let mermaidTheme: 'dark' | 'default' | undefined;
 
-export function cleanForgeHtml(html: string, itemLink: ItemLink): string {
+export function cleanForgeHtml(html: string, item: ItemOnForge, t: Translate): string {
   const container = document.createElement('template');
   container.innerHTML = purify.sanitize(html, {
     ALLOWED_TAGS: Object.keys(attributesByTag),
@@ -121,18 +122,26 @@ export function cleanForgeHtml(html: string, itemLink: ItemLink): string {
   });
   const fragment = container.content;
   for (const media of fragment.querySelectorAll('img, video')) {
-    const source = media.getAttribute('src');
-    if (!source || !/^https:/i.test(source)) media.replaceWith(mediaLink(media));
-    else if (media.localName === 'img') showImage(media, source);
+    const address = mediaAddress(media);
+    if (!address || !/^https:/i.test(address)) replaceWithMediaLink(media, t);
+    else if (media.localName === 'img') linkImageToItsAddress(media, address);
     else {
+      media.replaceChildren();
+      media.setAttribute('src', address);
       media.setAttribute('controls', '');
       media.setAttribute('preload', 'metadata');
     }
   }
-  for (const math of fragment.querySelectorAll('math-renderer')) math.replaceWith(renderMath(math));
-  for (const block of fragment.querySelectorAll('section[data-type]'))
-    block.replaceWith(showRichBlock(block, itemLink));
-  for (const [type, icon] of alertIconMarkup)
+  for (const source of fragment.querySelectorAll('source')) source.remove();
+  for (const math of fragment.querySelectorAll('math-renderer')) math.replaceWith(mathAwaitingRender(math));
+  const linkToItem = document.createElement('a');
+  linkToItem.setAttribute('href', item.url);
+  linkToItem.textContent = t('openOnForge', { forge: item.forge });
+  for (const block of fragment.querySelectorAll('section')) {
+    const type = block.getAttribute('data-type');
+    if (type !== null) block.replaceWith(richBlockAsSource(block, type, linkToItem));
+  }
+  for (const [type, icon] of Object.entries(alertIconMarkup))
     for (const title of fragment.querySelectorAll(`.markdown-alert-${type} > .markdown-alert-title`))
       title.insertAdjacentHTML('afterbegin', icon);
   for (const link of fragment.querySelectorAll('a[href]')) {
@@ -146,39 +155,92 @@ export function cleanForgeHtml(html: string, itemLink: ItemLink): string {
   return container.innerHTML;
 }
 
-export function linkFailedMedia(event: Event) {
-  if (event.target instanceof Element && event.target.matches('img, video'))
-    event.target.replaceWith(mediaLink(event.target));
+export function enhanceForgeMarkdown(markdown: Element, t: Translate): () => void {
+  const linkFailedMedia = (event: Event) => {
+    if (event.target instanceof Element && event.target.matches('img, video')) replaceWithMediaLink(event.target, t);
+  };
+  const drawing = new AbortController();
+  markdown.addEventListener('error', linkFailedMedia, true);
+  void drawDiagrams(markdown, drawing.signal);
+  void drawMaths(markdown, drawing.signal);
+  return () => {
+    drawing.abort();
+    markdown.removeEventListener('error', linkFailedMedia, true);
+  };
 }
 
-export async function drawDiagrams(markdown: Element) {
-  const diagrams = [...markdown.querySelectorAll('.forge-diagram[aria-busy="true"]')].filter(
-    diagram => !diagramsBeingDrawn.has(diagram),
-  );
+async function drawDiagrams(markdown: Element, signal: AbortSignal) {
+  const diagrams = [...markdown.querySelectorAll('.forge-diagram[aria-busy="true"]')];
   if (!diagrams.length) return;
-  for (const diagram of diagrams) diagramsBeingDrawn.add(diagram);
-  const { default: mermaid } = await import('mermaid');
-  mermaid.initialize({
-    startOnLoad: false,
-    securityLevel: 'strict',
-    suppressErrorRendering: true,
-    theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default',
-  });
+  let mermaid;
+  try {
+    mermaid = await mermaidInTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default');
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    if (!signal.aborted) for (const diagram of diagrams) diagram.removeAttribute('aria-busy');
+    return;
+  }
   for (const diagram of diagrams) {
-    const source = diagram.textContent;
-    const drawn = document.createElement('template');
+    let svg: string | null;
     try {
-      drawn.innerHTML = (await mermaid.render(`forge-diagram-${++drawnDiagrams}`, source)).svg;
-    } catch {
-      drawn.content.append(sourceBlock('mermaid', source));
+      svg = (await mermaid.render(`forge-diagram-${++drawnDiagrams}`, diagram.textContent)).svg;
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      svg = null;
     }
-    diagram.replaceChildren(drawn.content);
+    if (signal.aborted) return;
+    if (svg !== null) diagram.innerHTML = svg;
     diagram.removeAttribute('aria-busy');
   }
 }
 
-function showRichBlock(block: Element, itemLink: ItemLink): Node {
-  const type = String(block.getAttribute('data-type'));
+async function mermaidInTheme(theme: 'dark' | 'default') {
+  mermaidLoad ??= import('mermaid').then(module => module.default);
+  let mermaid;
+  try {
+    mermaid = await mermaidLoad;
+  } catch (error) {
+    mermaidLoad = undefined;
+    throw error;
+  }
+  if (mermaidTheme !== theme) {
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme });
+    mermaidTheme = theme;
+  }
+  return mermaid;
+}
+
+async function drawMaths(markdown: Element, signal: AbortSignal) {
+  const maths = [...markdown.querySelectorAll('.forge-math[aria-busy="true"]')];
+  if (!maths.length) return;
+  let renderTex;
+  try {
+    ({ renderTex } = await import('./katex-math'));
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    renderTex = () => null;
+  }
+  if (signal.aborted) return;
+  for (const math of maths) {
+    const source = math.textContent;
+    const rendered = renderTex(
+      /^(\$\$?)(`?)([\s\S]*)\2\1$/.exec(source)?.[3] ?? source,
+      math.classList.contains('forge-display-math'),
+    );
+    if (rendered) math.replaceWith(rendered);
+    else math.removeAttribute('aria-busy');
+  }
+}
+
+function mathAwaitingRender(math: Element): Element {
+  const code = document.createElement('code');
+  code.className = math.classList.contains('js-display-math') ? 'forge-math forge-display-math' : 'forge-math';
+  code.setAttribute('aria-busy', 'true');
+  code.textContent = math.textContent.trim();
+  return code;
+}
+
+function richBlockAsSource(block: Element, type: string, linkToItem: Element): Node {
   const source = [...block.querySelectorAll('pre')].map(pre => pre.textContent).join('');
   const shown = document.createElement('div');
   shown.append(sourceBlock(type, source));
@@ -188,10 +250,7 @@ function showRichBlock(block: Element, itemLink: ItemLink): Node {
     return shown;
   }
   shown.className = 'forge-rich-block';
-  const link = document.createElement('a');
-  link.setAttribute('href', itemLink.href);
-  link.textContent = itemLink.text;
-  shown.append(link);
+  shown.append(linkToItem.cloneNode(true));
   return shown;
 }
 
@@ -204,43 +263,30 @@ function sourceBlock(language: string, source: string) {
   return block;
 }
 
-function renderMath(math: Element): Node {
-  const source = math.textContent.trim();
-  const displayMode = math.classList.contains('js-display-math');
-  const rendered = document.createElement('template');
-  try {
-    rendered.innerHTML = katex.renderToString(/^(\$\$?)(`?)([\s\S]*)\2\1$/.exec(source)?.[3] ?? source, {
-      displayMode,
-      throwOnError: true,
-    });
-  } catch (error) {
-    if (!(error instanceof katex.ParseError)) throw error;
-    const code = document.createElement('code');
-    code.textContent = source;
-    if (displayMode) code.className = 'forge-math-source';
-    return code;
-  }
-  return rendered.content;
-}
-
-function showImage(image: Element, source: string) {
+function linkImageToItsAddress(image: Element, address: string) {
   image.setAttribute('referrerpolicy', 'no-referrer');
   if (image.closest('a')) return;
   const link = document.createElement('a');
-  link.setAttribute('href', source);
+  link.setAttribute('href', address);
   image.replaceWith(link);
   link.append(image);
 }
 
-function mediaLink(element: Element): Node {
-  const source = element.getAttribute('src');
-  const name = element.getAttribute('alt')?.trim() || source?.split('/').pop() || '';
-  if (!source || !linkSchemes.test(source)) return document.createTextNode(element.getAttribute('alt') ?? '');
-  if (element.parentElement?.closest('a')) return document.createTextNode(`${name} ↗`);
+function mediaAddress(media: Element) {
+  return media.getAttribute('src') ?? media.querySelector('source[src]')?.getAttribute('src') ?? null;
+}
+
+function replaceWithMediaLink(media: Element, t: Translate) {
+  const address = mediaAddress(media);
+  if (!address || !linkSchemes.test(address)) return media.replaceWith(media.getAttribute('alt') ?? '');
+  const label = t('openMedia', { name: media.getAttribute('alt')?.trim() || address.split('/').pop() || address });
+  const holder = media.parentElement?.closest('a');
+  if (holder && (holder.textContent.trim() || holder.querySelectorAll('img, video').length > 1))
+    return media.replaceWith(label);
   const link = document.createElement('a');
-  link.setAttribute('href', source);
+  link.setAttribute('href', address);
   link.setAttribute('target', '_blank');
   link.setAttribute('rel', 'noreferrer');
-  link.textContent = `${name} ↗`;
-  return link;
+  link.textContent = label;
+  (holder ?? media).replaceWith(link);
 }

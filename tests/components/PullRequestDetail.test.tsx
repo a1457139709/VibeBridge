@@ -184,10 +184,12 @@ test('inline and display maths in the body, comments and review summaries render
       ],
     }),
   );
+  const cards = await waitFor(() => {
+    assert.equal(pane().querySelector('[aria-busy="true"]'), null);
+    return within(pane()).getAllByRole('article');
+  });
   assert.deepEqual(
-    within(pane())
-      .getAllByRole('article')
-      .map(card => renderedMathIn(selectElement('.forge-markdown', card))),
+    cards.map(card => renderedMathIn(selectElement('.forge-markdown', card))),
     [expectedRenderedMath, expectedRenderedMath, expectedRenderedMath],
   );
 });
@@ -222,7 +224,7 @@ test('images and videos in the body, comments and review summaries show inline, 
   assert.deepEqual(
     cards.map(card =>
       within(card)
-        .getByRole('link', { name: name => name.startsWith('Plain') })
+        .getByRole('link', { name: t('openMedia', { name: 'Plain' }) })
         .getAttribute('href'),
     ),
     ['http://example.com/plain.png', 'http://example.com/plain.png', 'http://example.com/plain.png'],
@@ -233,10 +235,10 @@ test('images and videos in the body, comments and review summaries show inline, 
     cards.map(card => [
       shownMedia(card),
       within(card)
-        .getByRole('link', { name: name => name.startsWith('Screenshot') })
+        .getByRole('link', { name: t('openMedia', { name: 'Screenshot' }) })
         .getAttribute('href'),
       within(card)
-        .getByRole('link', { name: name => name.startsWith('7b3e8a1f-recording') })
+        .getByRole('link', { name: t('openMedia', { name: '7b3e8a1f-recording' }) })
         .getAttribute('href'),
     ]),
     [

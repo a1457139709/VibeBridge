@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useMemo, type CSSProperties, type ReactNode } from 'react';
 import {
   BlockedIcon,
   GitMergeIcon,
@@ -10,7 +10,7 @@ import {
   SkipIcon,
 } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
-import { cleanForgeHtml, drawDiagrams, linkFailedMedia } from './forge-html';
+import { cleanForgeHtml, enhanceForgeMarkdown, type ItemOnForge } from './forge-html';
 import './forge-code.css';
 import './forge-alert.css';
 import './forge-math.css';
@@ -77,26 +77,16 @@ export function withElements(
 }
 
 export function ForgeMarkdown({ cleanedHtml }: { cleanedHtml: string }) {
+  const { t } = useLocalization();
+  const enhance = useCallback((markdown: HTMLDivElement) => enhanceForgeMarkdown(markdown, t), [t]);
   return (
-    <div
-      className="forge-markdown"
-      ref={markdown => {
-        if (!markdown) return;
-        markdown.addEventListener('error', linkFailedMedia, true);
-        void drawDiagrams(markdown);
-        return () => markdown.removeEventListener('error', linkFailedMedia, true);
-      }}
-      dangerouslySetInnerHTML={{ __html: cleanedHtml }}
-    />
+    <div key={cleanedHtml} className="forge-markdown" ref={enhance} dangerouslySetInnerHTML={{ __html: cleanedHtml }} />
   );
 }
 
-export type ItemOnForge = { url: string; forge: string };
-
 export function useCleanForgeHtml(html: string, { url, forge }: ItemOnForge) {
   const { t } = useLocalization();
-  const text = t('openOnForge', { forge });
-  return useMemo(() => cleanForgeHtml(html, { href: url, text }), [html, url, text]);
+  return useMemo(() => cleanForgeHtml(html, { url, forge }, t), [html, url, forge, t]);
 }
 
 export function Post({

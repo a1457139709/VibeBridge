@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { ForgeComment, IssueDetail } from '../../shared/forge/forge';
-import { ForgeMarkdown, RelativeTime, useCleanForgeHtml, type ItemOnForge } from './ForgeDisplay';
+import { ForgeMarkdown, RelativeTime, useCleanForgeHtml } from './ForgeDisplay';
+import type { ItemOnForge } from './forge-html';
 import { presentCommentTimeline } from './comment-timeline';
 
 export function IssueComments({
