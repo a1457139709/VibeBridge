@@ -29,7 +29,11 @@ async function storedWorkbench(context: TestContext, scope: string, change: (dat
   return { directory, file };
 }
 
-async function assertRejected(directory: string, file: string, reason: RegExp, details: string[]) {
+async function assertRejected(
+  { directory, file }: Awaited<ReturnType<typeof storedWorkbench>>,
+  reason: RegExp,
+  details: string[],
+) {
   const before = await readFile(file);
   const error = await Workbench.open(directory).then(
     async workbench => {
@@ -72,10 +76,10 @@ test('projects without panels and navigation that was never saved reopen as stor
 });
 
 test('a stored panel with an unknown Agent type keeps the workbench closed and the database unchanged', async context => {
-  const { directory, file } = await storedWorkbench(context, 'stored-unknown-agent', database =>
+  const store = await storedWorkbench(context, 'stored-unknown-agent', database =>
     database.prepare('UPDATE panels SET agent=? WHERE id=?').run('gemini', 'panel-b'),
   );
-  await assertRejected(directory, file, /projectDataInvalid/, ['panels.agent', project.id, project.name]);
+  await assertRejected(store, /projectDataInvalid/, ['panels.agent', project.id, project.name]);
 });
 
 const blob = Uint8Array.from([0xff]);
@@ -90,8 +94,8 @@ for (const [field, change] of [
   ],
 ] satisfies [string, (database: DatabaseSync) => void][]) {
   test(`a stored ${field} that is not what its table declares keeps the workbench closed and the database unchanged`, async context => {
-    const { directory, file } = await storedWorkbench(context, 'stored-undeclared-column', change);
-    await assertRejected(directory, file, /projectDataInvalid/, [field, project.id, project.name]);
+    const store = await storedWorkbench(context, 'stored-undeclared-column', change);
+    await assertRejected(store, /projectDataInvalid/, [field, project.id, project.name]);
   });
 }
 
@@ -102,10 +106,10 @@ for (const [behavior, stored] of [
   ['has keys outside the layout format', JSON.stringify({ ...layout, weight: 1 })],
 ]) {
   test(`a stored layout that ${behavior} keeps the workbench closed and the database unchanged`, async context => {
-    const { directory, file } = await storedWorkbench(context, 'stored-invalid-layout', database =>
+    const store = await storedWorkbench(context, 'stored-invalid-layout', database =>
       database.prepare('UPDATE projects SET layout=? WHERE id=?').run(stored, project.id),
     );
-    await assertRejected(directory, file, /projectDataInvalid/, ['layout', project.id, project.name]);
+    await assertRejected(store, /projectDataInvalid/, ['layout', project.id, project.name]);
   });
 }
 
@@ -114,18 +118,18 @@ for (const [behavior, stored] of [
   ['has keys outside the navigation format', JSON.stringify({ visible: true, width: 240, pinned: false })],
 ]) {
   test(`stored navigation preferences that ${behavior} keep the workbench closed and the database unchanged`, async context => {
-    const { directory, file } = await storedWorkbench(context, 'stored-invalid-navigation', database =>
+    const store = await storedWorkbench(context, 'stored-invalid-navigation', database =>
       database.prepare('INSERT INTO workspace (id, navigation) VALUES (1,?)').run(stored),
     );
-    await assertRejected(directory, file, /sidebarDataInvalid/, ['navigation']);
+    await assertRejected(store, /sidebarDataInvalid/, ['navigation']);
   });
 }
 
 test('a stored active project that is not a project ID keeps the workbench closed and the database unchanged', async context => {
-  const { directory, file } = await storedWorkbench(context, 'stored-invalid-active-project', database =>
+  const store = await storedWorkbench(context, 'stored-invalid-active-project', database =>
     database.prepare('INSERT INTO workspace (id, active_project) VALUES (1,?)').run(blob),
   );
-  await assertRejected(directory, file, /workspaceDataInvalid/, ['workspace.active_project']);
+  await assertRejected(store, /workspaceDataInvalid/, ['workspace.active_project']);
 });
 
 const storedBinding = ['github', 'github.com', '42', 'group/sub/repo'];
@@ -136,10 +140,10 @@ for (const [behavior, row, field] of [
   ['has an empty repository path', ['github', 'github.com', '42', ''], 'bound_repositories.path'],
 ] as const) {
   test(`a stored Repository Binding that ${behavior} keeps the workbench closed and the database unchanged`, async context => {
-    const { directory, file } = await storedWorkbench(context, 'stored-invalid-binding', database =>
+    const store = await storedWorkbench(context, 'stored-invalid-binding', database =>
       database.prepare('INSERT INTO bound_repositories VALUES (?,?,?,?,?)').run(project.id, ...row),
     );
-    await assertRejected(directory, file, /projectDataInvalid/, [field, project.id, project.name]);
+    await assertRejected(store, /projectDataInvalid/, [field, project.id, project.name]);
   });
 }
 

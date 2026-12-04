@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { IssueDetailResult, ListFilter, PullRequestDetailResult } from '../../app/shared/forge/forge';
-import type { DetailItem, DetailResult, ForgeListTab, ForgeLists } from '../../app/shared/forge/sidebar-data';
+import type { DetailItem, DetailResult, ForgeLists, ForgeListView } from '../../app/shared/forge/sidebar-data';
 import type { Workbench } from '../../app/main/workbench';
 import { interactiveWorkbench } from './interactive-workbench';
 
@@ -41,8 +41,7 @@ export async function shownLists(workbench: Workbench, projectId: string, declar
 export const showList = (
   workbench: Workbench,
   projectId: string,
-  tab: ForgeListTab = 'issues',
-  filter: ListFilter = openNoFilter,
+  { tab = 'issues', filter = openNoFilter }: Partial<ForgeListView> = {},
 ) => shownLists(workbench, projectId, () => workbench.forgeSidebar.showList(projectId, { tab, filter }));
 
 export const refreshList = (workbench: Workbench, projectId: string) =>
@@ -51,8 +50,10 @@ export const refreshList = (workbench: Workbench, projectId: string) =>
 export async function shownDetail(
   workbench: Workbench,
   projectId: string,
-  item: DetailItem,
-  declare: () => Promise<void> = () => workbench.forgeSidebar.showDetail(projectId, item),
+  {
+    item,
+    declare = () => workbench.forgeSidebar.showDetail(projectId, item),
+  }: { item: DetailItem; declare?: (() => Promise<void>) | undefined },
 ): Promise<DetailResult> {
   let shown: DetailResult | null = null;
   const stop = workbench.subscribe(event => {
@@ -69,7 +70,7 @@ export async function shownDetail(
   return shown;
 }
 export async function issueDetail(workbench: Workbench, projectId: string, number: number): Promise<IssueDetailResult> {
-  const result = await shownDetail(workbench, projectId, { kind: 'issue', number });
+  const result = await shownDetail(workbench, projectId, { item: { kind: 'issue', number } });
   if ('pullRequest' in result) throw new Error(`The detail shows pull request ${number}`);
   return result;
 }
@@ -78,7 +79,7 @@ export async function pullRequestDetail(
   projectId: string,
   number: number,
 ): Promise<PullRequestDetailResult> {
-  const result = await shownDetail(workbench, projectId, { kind: 'pullRequest', number });
+  const result = await shownDetail(workbench, projectId, { item: { kind: 'pullRequest', number } });
   if ('issue' in result) throw new Error(`The detail shows issue ${number}`);
   return result;
 }

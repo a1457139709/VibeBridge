@@ -179,19 +179,17 @@ test('a forge without blocking shows neither the prerequisites nor the unlocks r
 });
 
 test('the pull request row lists every pull request that closes the issue on merge, each with its state and checks conclusion', async () => {
-  const pull = (
-    number: number,
-    title: string,
-    state: PullRequestReference['state'],
-    checks: PullRequestReference['checks'],
-  ): PullRequestReference => ({ number, title, state, checks, url: `${repositoryUrl}/pull/${number}` });
+  const pull = (reference: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
+    ...reference,
+    url: `${repositoryUrl}/pull/${reference.number}`,
+  });
   const closing = [
-    pull(40, 'Passing', 'open', 'passed'),
-    pull(41, 'Running', 'draft', 'pending'),
-    pull(42, 'Failing', 'open', 'failed'),
-    pull(43, 'Merged', 'merged', 'passed'),
-    pull(44, 'Abandoned', 'closed', 'failed'),
-    pull(45, 'Unchecked', 'open', 'none'),
+    pull({ number: 40, title: 'Passing', state: 'open', checks: 'passed' }),
+    pull({ number: 41, title: 'Running', state: 'draft', checks: 'pending' }),
+    pull({ number: 42, title: 'Failing', state: 'open', checks: 'failed' }),
+    pull({ number: 43, title: 'Merged', state: 'merged', checks: 'passed' }),
+    pull({ number: 44, title: 'Abandoned', state: 'closed', checks: 'failed' }),
+    pull({ number: 45, title: 'Unchecked', state: 'open', checks: 'none' }),
   ];
   await openIssue(detail(5, { closingPullRequests: closing }));
   const pullRequests = shownRow('pullRequestAbbreviation');

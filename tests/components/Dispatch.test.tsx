@@ -81,8 +81,8 @@ test("a command opens its targets: new panels of each Agent type, then the proje
     newTarget('claude'),
     newTarget('codex'),
     newTarget('pi'),
-    panelTarget('codex', 'ready', residentTitle, true),
-    panelTarget('claude', 'busy', trayTitle, false),
+    panelTarget({ agent: 'codex', status: 'ready', title: residentTitle, resident: true }),
+    panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false }),
   ]);
   await f.user.hover(targets[4]);
   assert.equal(
@@ -276,7 +276,7 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   assert.equal(screen.queryByRole('menu', { name: t('dispatchTargets', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
   await f.user.keyboard(' {ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
-  assert.deepEqual(cursor(), panelTarget('claude', 'busy', trayTitle, false));
+  assert.deepEqual(cursor(), panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false }));
   await f.user.keyboard('{Enter}');
   assert.ok(menu(), 'Enter neither dispatches nor closes the menu');
   assert.deepEqual(f.dispatches, []);
@@ -365,9 +365,9 @@ test('the targets mark the one a command last went to and start the cursor there
   const targets = within(targetsMenu(implement)).getAllByRole('menuitem').map(shownTextParts);
   assert.deepEqual(
     targets.filter(target => target.at(-1) === t('lastTarget')),
-    [last(panelTarget('claude', 'busy', trayTitle, false))],
+    [last(panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false }))],
   );
-  assert.deepEqual(cursor(), last(panelTarget('claude', 'busy', trayTitle, false)));
+  assert.deepEqual(cursor(), last(panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false })));
   assert.equal(f.dispatches.length, 1, 'the last target is not dispatched to by itself');
   await f.user.keyboard('{ArrowRight}{ArrowUp}{ArrowLeft}');
   assert.equal(

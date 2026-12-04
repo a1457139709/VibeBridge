@@ -1,4 +1,4 @@
-function issueDetail(state, path, number, answering, query) {
+function issueDetail(state, { path, number, answering, query }) {
   const window = connection => Number(new RegExp(`${connection}\\((?:first|last): (\\d+)`).exec(query)?.[1]);
   const issues = state.issues ?? [],
     pulls = state.pullRequests ?? [];
@@ -121,7 +121,7 @@ function issueDetail(state, path, number, answering, query) {
   );
 }
 
-function pullRequestDetail(state, path, number, answering, query) {
+function pullRequestDetail(state, { path, number, answering, query }) {
   const url = `https://github.com/${path}`;
   const pull = (state.pullRequests ?? []).find(item => item.number === number);
   if (!pull) {
