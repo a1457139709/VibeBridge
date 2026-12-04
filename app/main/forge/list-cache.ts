@@ -52,12 +52,12 @@ interface PagesToJoin<Item> {
   joining: Joining;
   last: Page<Item>;
   items: Item[];
-  pageEnds: number[];
+  fetchedPageEnds: number[];
 }
 
 export function joinedPages<Item extends { number: number }>(
   { tabList: previous, pageEnds: previousEnds }: PagedTabList<Item>,
-  { filter, joining, last, items, pageEnds }: PagesToJoin<Item>,
+  { filter, joining, last, items, fetchedPageEnds }: PagesToJoin<Item>,
 ): PagedTabList<Item> {
   if (!last.ok) return { tabList: { ...previous, failed: last }, pageEnds: previousEnds };
   const { ok: _, ...page } = last;
@@ -81,7 +81,10 @@ export function joinedPages<Item extends { number: number }>(
       pageEnds: previousEnds,
     };
   }
-  return { tabList: { failed: null, loaded: { ...page, filter, items, fetchedAt: fetchedNow() } }, pageEnds };
+  return {
+    tabList: { failed: null, loaded: { ...page, filter, items, fetchedAt: fetchedNow() } },
+    pageEnds: fetchedPageEnds,
+  };
 }
 
 export function pagesThroughView(cached: CachedLists) {

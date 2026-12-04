@@ -8,14 +8,14 @@ module.exports = {
     const { evaluate, until } = context;
     const { rect, center, geometry, press, hover, release } = dragging(context);
     const created = await require('./support/project.cjs')(context, 'Empty tray', { Codex: 2 });
-    const [a, b] = created.projects[0].panels.map(panel => panel.id);
+    const [a, b] = created.projects[0].residentPanels.map(panel => panel.id);
     const project = async () => (await evaluate('window.workbench.fetchSnapshot()')).projects[0];
     await until(
       async () => panelViews({ projects: [await project()] }).every(panel => panel.run?.state === 'running'),
       'every Empty tray run running',
     );
     const runs = Object.fromEntries(panelViews({ projects: [await project()] }).map(panel => [panel.id, panel.run.id]));
-    const tray = async () => (await project()).tray.map(panel => panel.id);
+    const tray = async () => (await project()).ephemeralPanels.map(panel => panel.id);
     const settle = async (expectedTray, layout) => {
       await until(
         async () => JSON.stringify(await tray()) === JSON.stringify(expectedTray),

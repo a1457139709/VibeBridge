@@ -48,7 +48,7 @@ const residents = [
 ];
 const ephemeral = [panel('first-ephemeral', 'codex', 'done')];
 
-function renderWorkbench(project: Pick<ProjectView, 'layout' | 'panels' | 'tray'>) {
+function renderWorkbench(project: Pick<ProjectView, 'layout' | 'residentPanels' | 'ephemeralPanels'>) {
   const snapshot: Snapshot = {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: false, width: 380 },
@@ -91,7 +91,7 @@ const currentTiles = async () =>
     .map(item => item.getAttribute('aria-label'));
 
 test('the layout thumbnail draws one tile per resident panel, placed as the layout arranges them', async () => {
-  renderWorkbench({ layout: threeResidents, panels: residents, tray: ephemeral });
+  renderWorkbench({ layout: threeResidents, residentPanels: residents, ephemeralPanels: ephemeral });
   const tiles = within(await thumbnail()).getAllByRole('button');
   assert.deepEqual(
     tiles.map(item => item.getAttribute('aria-label')),
@@ -108,7 +108,7 @@ test('the layout thumbnail draws one tile per resident panel, placed as the layo
 });
 
 test('a tile shows a status mark only for a panel needing attention', async () => {
-  renderWorkbench({ layout: threeResidents, panels: residents, tray: ephemeral });
+  renderWorkbench({ layout: threeResidents, residentPanels: residents, ephemeralPanels: ephemeral });
   const marks = within(await thumbnail())
     .getAllByRole('button')
     .map(item => within(item).queryByRole('img')?.getAttribute('aria-label'));
@@ -116,7 +116,7 @@ test('a tile shows a status mark only for a panel needing attention', async () =
 });
 
 test("hovering a tile shows the panel's session title, or the untitled placeholder", async () => {
-  const user = renderWorkbench({ layout: threeResidents, panels: residents, tray: ephemeral });
+  const user = renderWorkbench({ layout: threeResidents, residentPanels: residents, ephemeralPanels: ephemeral });
   await user.hover(await tile('top-right'));
   assert.equal((await screen.findByRole('tooltip')).textContent, title('top-right'));
   await user.hover(within(await thumbnail()).getByRole('button', { name: tileName('pi', t('untitled')) }));
@@ -124,7 +124,7 @@ test("hovering a tile shows the panel's session title, or the untitled placehold
 });
 
 test('clicking a tile selects its resident panel and collapses the expanded tray panel', async () => {
-  const user = renderWorkbench({ layout: threeResidents, panels: residents, tray: ephemeral });
+  const user = renderWorkbench({ layout: threeResidents, residentPanels: residents, ephemeralPanels: ephemeral });
   assert.deepEqual(await currentTiles(), [tileName('codex', title('left'))]);
   await user.click(within(tray()).getByRole('button', { name: nameIncluding(title('first-ephemeral')) }));
   assert.deepEqual(expandedCards(), ['first-ephemeral']);
@@ -135,20 +135,20 @@ test('clicking a tile selects its resident panel and collapses the expanded tray
 });
 
 test('an empty tray stays shown beside the thumbnail with its empty-area hint', async () => {
-  renderWorkbench({ layout: threeResidents, panels: residents, tray: [] });
+  renderWorkbench({ layout: threeResidents, residentPanels: residents, ephemeralPanels: [] });
   await thumbnail();
   assert.ok(screen.getByRole('region', { name: t('panelTray'), description: t('trayHint') }));
 });
 
 test('a tray holding panels drops the empty-area hint, and with no resident panels there is no thumbnail', async () => {
-  renderWorkbench({ layout: null, panels: [], tray: ephemeral });
+  renderWorkbench({ layout: null, residentPanels: [], ephemeralPanels: ephemeral });
   await screen.findByRole('button', { name: nameIncluding(title('first-ephemeral')) });
   assert.ok(screen.getByRole('region', { name: t('panelTray'), description: '' }));
   assert.equal(screen.queryByRole('group', { name: t('layoutThumbnail') }), null);
 });
 
 test('a project with no panels shows neither the thumbnail nor the tray', async () => {
-  renderWorkbench({ layout: null, panels: [], tray: [] });
+  renderWorkbench({ layout: null, residentPanels: [], ephemeralPanels: [] });
   await screen.findByRole('button', { name: t('addPanel') });
   assert.equal(screen.queryByRole('group', { name: t('layoutThumbnail') }), null);
   assert.equal(screen.queryByRole('region', { name: t('panelTray') }), null);

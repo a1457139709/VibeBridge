@@ -287,19 +287,23 @@ test("Edit project's note names the new directory's origin only when it points a
   const forge: ForgePresentation = { name: 'GitHub', cli: 'gh', installUrl: '', loginCommand: '' };
   const tools = github('octo/tools', '1');
   const other = github('acme/forge', '2');
-  const listing = (origin: RepositoryReference | null): RepositoryChoices => ({
+  const choicesWithOrigin = (origin: RepositoryReference | null): RepositoryChoices => ({
     ok: true,
     forge,
     account: 'octo',
     origin,
     repositories: [tools, other],
   });
-  assert.deepEqual(originElsewhereThanBinding(tools, listing(other)), other, 'origin points at another repository');
+  assert.deepEqual(
+    originElsewhereThanBinding(tools, choicesWithOrigin(other)),
+    other,
+    'origin points at another repository',
+  );
   for (const [state, bound, choices] of [
-    ['unbound', null, listing(other)],
-    ['origin points at the binding', tools, listing(tools)],
-    ['origin points at the binding at a new path', tools, listing(github('octo/renamed', '1'))],
-    ['origin points at no listed repository', tools, listing(null)],
+    ['unbound', null, choicesWithOrigin(other)],
+    ['origin points at the binding', tools, choicesWithOrigin(tools)],
+    ['origin points at the binding at a new path', tools, choicesWithOrigin(github('octo/renamed', '1'))],
+    ['origin points at no listed repository', tools, choicesWithOrigin(null)],
     ['the list is loading', tools, undefined],
     ['the list cannot be read', tools, { ok: false, failure: { kind: 'notInstalled', detail: '', forge } }],
   ] as const)

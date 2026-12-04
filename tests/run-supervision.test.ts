@@ -85,9 +85,9 @@ test('a run exiting on its own leaves the run list and is reported as exited, no
 
 test('stopping panels marks their runs stopped even though each exit arrives before the stop response', async context => {
   const f = await fixture(context);
-  const { run: first } = await f.start(f.project.panels[0]);
-  const { run: second } = await f.start(f.project.panels[1]);
-  assert.deepEqual(await f.supervision.stopPanels(f.project.panels), []);
+  const { run: first } = await f.start(f.project.residentPanels[0]);
+  const { run: second } = await f.start(f.project.residentPanels[1]);
+  assert.deepEqual(await f.supervision.stopPanels(f.project.residentPanels), []);
   assert.deepEqual([f.run(first.id)?.state, f.run(second.id)?.state], ['stopped', 'stopped']);
   assert.deepEqual(f.exited, [], 'a stop the workbench requested is not a run exit');
   assert.deepEqual([await f.report(first.id), await f.report(second.id)], [403, 403]);
@@ -95,7 +95,7 @@ test('stopping panels marks their runs stopped even though each exit arrives bef
 
 test('stopping a panel is a controlled stop, and released panels drop their runs and observations', async context => {
   const f = await fixture(context);
-  const { run: closed } = await f.start(f.project.panels[0]);
+  const { run: closed } = await f.start(f.project.residentPanels[0]);
   await f.supervision.stopPanel(closed.panelId);
   assert.equal(f.run(closed.id)?.state, 'stopped');
   assert.deepEqual(f.exited, [], 'closing a panel is not a run exit');
@@ -106,7 +106,7 @@ test('stopping a panel is a controlled stop, and released panels drop their runs
   );
   assert.equal(await f.report(closed.id), 403);
   f.terminal.answer = 'none';
-  const { run: pending } = await f.start(f.project.panels[1]);
+  const { run: pending } = await f.start(f.project.residentPanels[1]);
   f.supervision.releasePanels([pending.panelId]);
   assert.equal(f.run(pending.id), undefined);
   assert.equal(
@@ -158,9 +158,9 @@ test('events of a replaced run are ignored', async context => {
 
 test('a terminal host failure stops every run, releases observations and refuses later stops and launches', async context => {
   const f = await fixture(context);
-  const { run } = await f.start(f.project.panels[0]);
+  const { run } = await f.start(f.project.residentPanels[0]);
   f.terminal.answer = 'none';
-  const { run: pending } = await f.start(f.project.panels[1]);
+  const { run: pending } = await f.start(f.project.residentPanels[1]);
   f.terminal.crash('host gone');
   assert.deepEqual(
     f.runs().map(item => item.state),
@@ -168,8 +168,8 @@ test('a terminal host failure stops every run, releases observations and refuses
   );
   assert.deepEqual([await f.report(run.id), await f.report(pending.id)], [403, 403]);
   assert.deepEqual(f.errors, ['host gone']);
-  assert.deepEqual(await f.supervision.stopPanels(f.project.panels), ['host gone']);
-  const late = await f.supervision.start(f.project, f.project.panels[0], { command: 'agent', args: [] });
+  assert.deepEqual(await f.supervision.stopPanels(f.project.residentPanels), ['host gone']);
+  const late = await f.supervision.start(f.project, f.project.residentPanels[0], { command: 'agent', args: [] });
   assert.equal(late.outcome, 'unconfirmed');
   assert.equal(f.run(late.run.id)?.state, 'stopped', 'nothing will ever report a launch the failed host never ran');
 });

@@ -29,7 +29,7 @@ const panel = (id: string): PanelView => ({
 
 const twoResidents: Layout = { axis: 'row', ratio: 0.5, first: { panel: 'left' }, second: { panel: 'right' } };
 
-function renderWorkbench(layout: Layout | null, residents: string[], tray: string[]) {
+function renderWorkbench(layout: Layout | null, residentPanelIds: string[], ephemeralPanelIds: string[]) {
   const savedLayouts: (Layout | null)[] = [];
   const snapshot: Snapshot = {
     navigation: { visible: true, width: 212 },
@@ -46,8 +46,8 @@ function renderWorkbench(layout: Layout | null, residents: string[], tray: strin
         name: 'Ring project',
         directory: '/work/ring',
         layout,
-        panels: residents.map(panel),
-        tray: tray.map(panel),
+        residentPanels: residentPanelIds.map(panel),
+        ephemeralPanels: ephemeralPanelIds.map(panel),
         repository: null,
         ...testForgeView,
       },

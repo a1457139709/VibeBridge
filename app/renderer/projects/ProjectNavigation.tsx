@@ -43,7 +43,7 @@ export function useProjectNavigation(
     report: host.report,
   });
   const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
-  const [expandedTrays, setExpandedTrays] = useState<Record<string, boolean>>({});
+  const [expandedEphemeralGroups, setExpandedEphemeralGroups] = useState<Record<string, boolean>>({});
   const activeProjectId = snapshot?.activeProjectId;
   if (activeProjectId && expandedProjects[activeProjectId] === undefined)
     setExpandedProjects({ ...expandedProjects, [activeProjectId]: true });
@@ -94,9 +94,9 @@ export function useProjectNavigation(
                     <small>{count}</small>
                   </button>
                 </ProjectNavigationItem>
-                {expanded && !!project.panels.length && (
+                {expanded && !!project.residentPanels.length && (
                   <div className="project-panels" aria-label={t('projectPanels', { name: project.name })}>
-                    {project.panels.map(panel => (
+                    {project.residentPanels.map(panel => (
                       <PanelLink
                         key={panel.id}
                         panel={panel}
@@ -106,12 +106,14 @@ export function useProjectNavigation(
                     ))}
                   </div>
                 )}
-                {expanded && !!project.tray.length && (
+                {expanded && !!project.ephemeralPanels.length && (
                   <EphemeralGroup
                     project={project}
                     shownPanelId={currentPanelId}
-                    expanded={!!expandedTrays[project.id]}
-                    toggle={() => setExpandedTrays(previous => ({ ...previous, [project.id]: !previous[project.id] }))}
+                    expanded={!!expandedEphemeralGroups[project.id]}
+                    toggle={() =>
+                      setExpandedEphemeralGroups(previous => ({ ...previous, [project.id]: !previous[project.id] }))
+                    }
                     locate={panelId => host.locatePanel(project.id, panelId)}
                   />
                 )}
@@ -191,8 +193,8 @@ function EphemeralGroup({
   locate(panelId: string): void;
 }) {
   const { t } = useLocalization();
-  const attention = attentionStates.filter(state => project.tray.some(panel => panel.status === state));
-  const heading = t('ephemeralGroup', { count: project.tray.length });
+  const attention = attentionStates.filter(state => project.ephemeralPanels.some(panel => panel.status === state));
+  const heading = t('ephemeralGroup', { count: project.ephemeralPanels.length });
   const label =
     !expanded && attention.length
       ? t('ephemeralGroupAttention', { group: heading, states: attention.map(state => t(state)) })
@@ -220,7 +222,7 @@ function EphemeralGroup({
       </button>
       {expanded && (
         <div className="project-panels" role="group" aria-label={t('ephemeralPanels', { name: project.name })}>
-          {project.tray.map(panel => (
+          {project.ephemeralPanels.map(panel => (
             <PanelLink
               key={panel.id}
               panel={panel}

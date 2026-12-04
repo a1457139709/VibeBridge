@@ -4,8 +4,8 @@ import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('locating a session finds the panel whose run is on it now, following session switches', async context => {
   const f = await fixture(context);
-  const { run } = await f.start(f.project.panels[0]);
-  const { run: other } = await f.start(f.project.panels[1]);
+  const { run } = await f.start(f.project.residentPanels[0]);
+  const { run: other } = await f.start(f.project.residentPanels[1]);
   assert.equal(f.supervision.locate('first'), undefined, 'no run has reported a session yet');
   const changes = f.changes();
   await f.enter(run.id, 'first');
@@ -26,8 +26,8 @@ test('locating a session finds the panel whose run is on it now, following sessi
 
 test('a session is not located once its run has ended or its panel is released', async context => {
   const f = await fixture(context);
-  const { run: exiting } = await f.start(f.project.panels[0]);
-  const { run: released } = await f.start(f.project.panels[1]);
+  const { run: exiting } = await f.start(f.project.residentPanels[0]);
+  const { run: released } = await f.start(f.project.residentPanels[1]);
   await f.enter(exiting.id, 'exiting');
   await f.enter(released.id, 'released');
   f.terminal.event({ kind: 'exit', runId: exiting.id });
@@ -90,23 +90,23 @@ test('a pending dispatch is dropped when its run ends before reporting a session
   const f = await fixture(context);
   const handed: string[] = [];
   const hold = (runId: string) => f.supervision.awaitFirstSession(runId, session => handed.push(session));
-  const { run: exiting } = await f.start(f.project.panels[0]);
+  const { run: exiting } = await f.start(f.project.residentPanels[0]);
   assert.equal(hold(exiting.id), true);
   f.terminal.event({ kind: 'exit', runId: exiting.id });
   assert.equal(
     await f.report(exiting.id, { hook_event_name: 'SessionStart', source: 'startup', session_id: 'late' }),
     403,
   );
-  const { run: stopped } = await f.start(f.project.panels[0]);
+  const { run: stopped } = await f.start(f.project.residentPanels[0]);
   assert.equal(hold(stopped.id), true);
   await f.supervision.stopPanel(stopped.panelId);
-  const { run: next } = await f.start(f.project.panels[0]);
+  const { run: next } = await f.start(f.project.residentPanels[0]);
   await f.enter(next.id, 'next');
-  const { run: released } = await f.start(f.project.panels[1]);
+  const { run: released } = await f.start(f.project.residentPanels[1]);
   assert.equal(hold(released.id), true);
   f.supervision.releasePanels([released.panelId]);
   f.terminal.answer = 'failed';
-  const { run: failed } = await f.start(f.project.panels[0]);
+  const { run: failed } = await f.start(f.project.residentPanels[0]);
   assert.equal(hold(failed.id), false, 'a run that failed to launch can never report a session');
   assert.equal(hold('unknown'), false);
   assert.deepEqual(handed, []);
@@ -181,21 +181,21 @@ test("waiting for a run's first ready report is dropped when the run ends first,
 test('a pending dispatch tells its holder when it is dropped', async context => {
   const f = await fixture(context);
   const events: string[] = [];
-  const { run: exiting } = await f.start(f.project.panels[0]);
+  const { run: exiting } = await f.start(f.project.residentPanels[0]);
   f.supervision.awaitFirstSession(
     exiting.id,
     session => events.push(`handed:${session}`),
     () => events.push('exited'),
   );
   f.terminal.event({ kind: 'exit', runId: exiting.id });
-  const { run: released } = await f.start(f.project.panels[1]);
+  const { run: released } = await f.start(f.project.residentPanels[1]);
   f.supervision.awaitFirstSession(
     released.id,
     session => events.push(`handed:${session}`),
     () => events.push('released'),
   );
   f.supervision.releasePanels([released.panelId]);
-  const { run: handed } = await f.start(f.project.panels[0]);
+  const { run: handed } = await f.start(f.project.residentPanels[0]);
   f.supervision.awaitFirstSession(
     handed.id,
     session => events.push(`handed:${session}`),

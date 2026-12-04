@@ -5,9 +5,9 @@ export type ResidentSlot = 'shown' | 'covered' | 'revealed';
 export function residentSlot(
   panelId: string,
   box: Box,
-  view: { maximized: string | undefined; trayPanelExpanded: boolean },
+  view: { maximized: string | undefined; ephemeralPanelExpanded: boolean },
 ): ResidentSlot {
-  if (!view.trayPanelExpanded) return 'shown';
+  if (!view.ephemeralPanelExpanded) return 'shown';
   const onTopRow = view.maximized ? view.maximized === panelId : box.y === 0;
   return onTopRow ? 'revealed' : 'covered';
 }

@@ -34,7 +34,7 @@ function renderTray(language: 'en' | 'zh-CN', expandedPanelId?: string) {
   const view = (expanded?: string) => (
     <Localization language={language}>
       <PanelTray
-        panels={panels}
+        ephemeralPanels={panels}
         expandedPanelId={expanded}
         landedPanelId={undefined}
         expand={id => calls.push(`expand:${id}`)}

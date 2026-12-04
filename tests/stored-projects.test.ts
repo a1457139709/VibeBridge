@@ -11,6 +11,11 @@ import { testNode } from './support/test-node';
 const project = { id: 'project-a', name: 'Stored' };
 const layout = { axis: 'row', ratio: 0.5, first: { panel: 'panel-a' }, second: { panel: 'panel-b' } };
 
+interface StoredWorkbench {
+  directory: string;
+  file: string;
+}
+
 async function storedWorkbench(context: TestContext, scope: string, change: (database: DatabaseSync) => void) {
   const directory = await testDirectory(context, scope);
   await (await Workbench.open(directory)).quit();
@@ -29,11 +34,7 @@ async function storedWorkbench(context: TestContext, scope: string, change: (dat
   return { directory, file };
 }
 
-async function assertRejected(
-  { directory, file }: Awaited<ReturnType<typeof storedWorkbench>>,
-  reason: RegExp,
-  details: string[],
-) {
+async function assertRejected({ directory, file }: StoredWorkbench, reason: RegExp, details: string[]) {
   const before = await readFile(file);
   const error = await Workbench.open(directory).then(
     async workbench => {
@@ -62,7 +63,7 @@ test('projects without panels and navigation that was never saved reopen as stor
       total: 1,
       counts: { codex: 1, claude: 0, pi: 0 },
     });
-    await workbench.closePanel(empty.id, empty.panels[0].id);
+    await workbench.closePanel(empty.id, empty.residentPanels[0].id);
     const stored = storedProjects(workbench.snapshot());
     assert.equal(stored[1].layout, null);
     await workbench.quit();

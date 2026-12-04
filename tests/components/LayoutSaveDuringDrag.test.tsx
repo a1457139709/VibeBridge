@@ -68,8 +68,8 @@ async function renderWorkbench() {
         name: 'Drops',
         directory: '/work/drops',
         layout: sideBySide('codex', 'claude'),
-        panels: [panel('codex', 'codex'), panel('claude', 'claude')],
-        tray: [panel('pi', 'pi')],
+        residentPanels: [panel('codex', 'codex'), panel('claude', 'claude')],
+        ephemeralPanels: [panel('pi', 'pi')],
         repository: null,
         ...testForgeView,
       },
@@ -151,7 +151,7 @@ test('a snapshot that keeps the saved layout leaves a drag on an unsaved drop ru
   press('codex', right).release();
   press('claude', right);
   await saved(project => {
-    requireValue(project.panels[0].run, 'the run').title = 'Renamed';
+    requireValue(project.residentPanels[0].run, 'the run').title = 'Renamed';
   });
   assert.ok(canvas.classList.contains('dragging'));
   assert.ok(swapPreview('Swap preview: Claude Code and Codex'));

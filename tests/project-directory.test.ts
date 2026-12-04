@@ -14,7 +14,7 @@ test('directory inspection names the real directory or says why it cannot hold a
   await mkdir(used);
   await writeFile(file, 'not a directory');
   await symlink(free, join(root, 'alias'));
-  const projects = [{ id: 'used-id', name: 'Used', directory: used, panels: [], layout: null }];
+  const projects = [{ id: 'used-id', name: 'Used', directory: used, residentPanels: [], layout: null }];
 
   assert.deepEqual(await inspectDirectory(join(root, 'alias'), projects), {
     ok: true,

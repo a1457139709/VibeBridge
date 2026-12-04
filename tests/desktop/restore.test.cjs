@@ -5,7 +5,7 @@ const { runsOf, storedProjects } = require('./support/panel-views.cjs');
 async function renderedLayout(evaluate, project) {
   return evaluate(`(() => {
     const canvas = document.querySelector('.canvas').getBoundingClientRect();
-    return ${JSON.stringify(project.panels)}.map(panel => {
+    return ${JSON.stringify(project.residentPanels)}.map(panel => {
       const box = document.querySelector('[data-panel-id="' + panel.id + '"]').getBoundingClientRect();
       return [panel.id, ...[(box.x - canvas.x) / canvas.width, (box.y - canvas.y) / canvas.height,
         box.width / canvas.width, box.height / canvas.height].map(value => Math.round(value * 1000) / 1000)];
@@ -24,7 +24,7 @@ module.exports = {
       `tray card for panel ${tray.panel.id} drawn`,
     );
     const configured = (await evaluate('window.workbench.fetchSnapshot()')).projects[0];
-    const [a, b] = configured.panels.map(panel => panel.id);
+    const [a, b] = configured.residentPanels.map(panel => panel.id);
     const layout = { axis: 'row', ratio: 0.35, first: { panel: b }, second: { panel: a } };
     await evaluate(`window.workbench.saveLayout(${JSON.stringify(project.id)}, ${JSON.stringify(layout)})`);
     const otherDirectory = `${directory}/other`;
@@ -55,7 +55,7 @@ module.exports = {
     await until(
       async () =>
         runsOf(await evaluate('window.workbench.fetchSnapshot()')).filter(run => run.state === 'running').length ===
-        active.panels.length,
+        active.residentPanels.length,
       'reopened active project has a running run for every panel',
     );
     const reopened = await evaluate('window.workbench.fetchSnapshot()');
@@ -77,7 +77,7 @@ module.exports = {
       'the reopened workspace shows its project summary',
     );
     assert.deepEqual(
-      reopened.projects.map(item => item.tray),
+      reopened.projects.map(item => item.ephemeralPanels),
       reopened.projects.map(() => []),
     );
     assert.equal(await evaluate('document.querySelectorAll(".panel-tray .tray-card").length'), 0);

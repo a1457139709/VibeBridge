@@ -153,10 +153,10 @@ function graphql({ query, owner, name, search, openSearch, closedSearch, after, 
     process.exit(1);
   }
   const path = repository.path;
-  const listing = { path, blockerWindow, subIssueWindow };
+  const listScope = { path, blockerWindow, subIssueWindow };
   const answering = /databaseId nameWithOwner/.test(query) ? { databaseId: repository.id, nameWithOwner: path } : {};
   const byNumber = [...query.matchAll(/(n\d+): (issue|pullRequest)\(number: (\d+)\)/g)];
-  if (byNumber.length) return itemsByNumber(byNumber, answering, listing);
+  if (byNumber.length) return itemsByNumber(byNumber, answering, listScope);
   if (/issue\(number:/.test(query)) return issueDetail(state, { path, number: Number(number), answering, query });
   if (/pullRequest\(number:/.test(query))
     return pullRequestDetail(state, { path, number: Number(number), answering, query });
@@ -178,7 +178,7 @@ function graphql({ query, owner, name, search, openSearch, closedSearch, after, 
             endCursor: page.length ? Buffer.from(`cursor:${end}`).toString('base64') : null,
           },
           nodes: page.map(issue =>
-            isPullRequestSearch(search) ? pullRequestNode(issue) : listedIssueNode(issue, listing),
+            isPullRequestSearch(search) ? pullRequestNode(issue) : listedIssueNode(issue, listScope),
           ),
         },
       },
@@ -206,7 +206,7 @@ function labelPage(query, after, answering) {
   process.stdout.write(JSON.stringify({ data: { repository: { ...answering, labels: labels(query, after) } } }));
 }
 
-function itemsByNumber(fields, answering, listing) {
+function itemsByNumber(fields, answering, listScope) {
   const repository = { ...answering };
   const errors = [];
   for (const [, field, kind, number] of fields) {
@@ -214,7 +214,7 @@ function itemsByNumber(fields, answering, listing) {
     const item = items.find(candidate => candidate.number === Number(number));
     repository[field] = item
       ? kind === 'issue'
-        ? listedIssueNode(item, listing)
+        ? listedIssueNode(item, listScope)
         : pullRequestNode({ createdAt: '2026-01-01T00:00:00Z', labels: [], ...item })
       : null;
     if (!item)

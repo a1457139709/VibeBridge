@@ -83,10 +83,10 @@ function renderWorkbench(forge: Forge) {
     name: 'Alpha',
     directory: '/work/alpha',
     layout: { panel: 'panel' },
-    tray: [],
+    ephemeralPanels: [],
     repository: testForgeRepository('ada/alpha'),
     ...testForgeView,
-    panels: [
+    residentPanels: [
       {
         id: 'panel',
         agent: 'codex',

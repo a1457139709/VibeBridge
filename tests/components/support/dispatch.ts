@@ -16,9 +16,9 @@ export const trayTitle = 'Fix it',
 
 export function withPanels(snapshot: Snapshot) {
   const alpha = snapshot.projects[0];
-  alpha.panels[0].status = 'ready';
-  alpha.panels.push({ id: 'idle', agent: 'pi' });
-  alpha.tray.push({
+  alpha.residentPanels[0].status = 'ready';
+  alpha.residentPanels.push({ id: 'idle', agent: 'pi' });
+  alpha.ephemeralPanels.push({
     id: 'tray',
     agent: 'claude',
     status: 'busy',

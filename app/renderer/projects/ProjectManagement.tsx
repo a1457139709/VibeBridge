@@ -118,7 +118,7 @@ export function ProjectEditor({
 }) {
   const { t, text, translate } = useLocalization();
   const [original] = useState(project);
-  const running = project.panels.filter(panel => panel.run?.state === 'running').length;
+  const running = project.residentPanels.filter(panel => panel.run?.state === 'running').length;
   const [name, setName] = useState(project.name),
     [directoryInput, setDirectoryInput] = useState(project.directory);
   const pastedName = usePastedNameProblem();

@@ -10,7 +10,7 @@ module.exports = {
     const snapshot = () => evaluate('window.workbench.fetchSnapshot()');
     const added = await evaluate(`window.workbench.addPanel(${JSON.stringify(project.id)}, 'codex')`);
     const trayPanelId = added.panel.id;
-    await until(async () => (await snapshot()).projects[0].tray.length === 1, 'added panel joined the tray');
+    await until(async () => (await snapshot()).projects[0].ephemeralPanels.length === 1, 'added panel joined the tray');
     const navigation = (await snapshot()).navigation;
 
     const otherDirectory = `${directory}/other`;

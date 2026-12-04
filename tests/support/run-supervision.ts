@@ -86,7 +86,7 @@ export async function runSupervisionFixture(context: TestContext) {
     id: 'project',
     name: 'Project',
     directory,
-    panels: [
+    residentPanels: [
       { id: 'one', agent: 'codex' },
       { id: 'two', agent: 'codex' },
     ],
@@ -105,7 +105,7 @@ export async function runSupervisionFixture(context: TestContext) {
     onShutdown: (action: () => Promise<void>) => {
       onShutdown = action;
     },
-    async start(panel: Panel = project.panels[0]) {
+    async start(panel: Panel = project.residentPanels[0]) {
       const launch = await supervision.start(project, panel, command);
       const start = terminal.starts.find(start => start.id === launch.run.id);
       if (start) credentials.set(launch.run.id, JSON.parse(start.extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT));
@@ -113,8 +113,9 @@ export async function runSupervisionFixture(context: TestContext) {
     },
     enter: (runId: string, session: string) =>
       f.report(runId, { hook_event_name: 'SessionStart', source: 'resume', session_id: session }),
-    runs: () => project.panels.flatMap(panel => supervision.panelView(panel).run ?? []),
-    run: (id: string) => project.panels.map(panel => supervision.panelView(panel).run).find(run => run?.id === id),
+    runs: () => project.residentPanels.flatMap(panel => supervision.panelView(panel).run ?? []),
+    run: (id: string) =>
+      project.residentPanels.map(panel => supervision.panelView(panel).run).find(run => run?.id === id),
     async report(runId: string, payload: Record<string, unknown> = {}) {
       const context = credentials.get(runId);
       assert.ok(context, `run ${runId} has no status context`);

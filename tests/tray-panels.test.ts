@@ -25,13 +25,13 @@ test('directory restart restarts resident panels while tray panels keep their ru
     assert.equal(result.error, undefined);
     assert.deepEqual(
       result.launches.map(launch => launch.run.panelId),
-      [project.panels[0].id],
+      [project.residentPanels[0].id],
     );
     assert.notEqual(result.launches[0].run.id, resident.id);
     assert.equal(alive(pidOf(resident)), false);
     const view = f.workbench.snapshot().projects[0];
     assert.deepEqual(
-      view.tray.map(panel => [panel.id, panel.run?.id, panel.run?.state]),
+      view.ephemeralPanels.map(panel => [panel.id, panel.run?.id, panel.run?.state]),
       [[added.panel.id, tray.id, 'running']],
     );
     await f.workbench.runs.input(tray.id, 'cwd-report');

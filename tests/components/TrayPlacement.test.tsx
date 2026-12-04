@@ -52,7 +52,7 @@ function renderWorkbench(resident = false) {
         name: 'Placement',
         directory: '/work/placement',
         layout: resident ? { panel: 'resident' } : null,
-        panels: resident
+        residentPanels: resident
           ? [
               {
                 id: 'resident',
@@ -67,7 +67,7 @@ function renderWorkbench(resident = false) {
               },
             ]
           : [],
-        tray: [
+        ephemeralPanels: [
           {
             id: 'ephemeral',
             agent: 'codex',
@@ -105,13 +105,13 @@ function renderWorkbench(resident = false) {
       moved.push(request);
       const [project] = snapshot.projects;
       const panel = requireValue(
-        project.panels.find(item => item.id === request[1]),
+        project.residentPanels.find(item => item.id === request[1]),
         'the placed panel',
       );
       Object.assign(project, {
         layout: null,
-        panels: project.panels.filter(item => item !== panel),
-        tray: [...project.tray, panel],
+        residentPanels: project.residentPanels.filter(item => item !== panel),
+        ephemeralPanels: [...project.ephemeralPanels, panel],
       });
     },
   });

@@ -156,7 +156,7 @@ test('titles stay with their running instance, reset on directory restart and ne
       assert.deepEqual(runsOf(reopened.snapshot()), []);
       await reopened.activateProject(project.id);
       assert.ok(runsOf(reopened.snapshot()).every(run => run.title === undefined));
-      assert.deepEqual(storedProjects(reopened.snapshot())[0].panels, project.panels);
+      assert.deepEqual(storedProjects(reopened.snapshot())[0].residentPanels, project.residentPanels);
     } finally {
       await reopened.quit();
     }

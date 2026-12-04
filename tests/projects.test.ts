@@ -65,8 +65,8 @@ test('projects share a terminal host while retaining independent runs, backgroun
     ]);
     assert.deepEqual(runsOf(workbench.snapshot()), runs);
     await workbench.activateProject(second.id);
-    await workbench.closePanel(first.id, first.panels[0].id);
-    assert.deepEqual(storedProjects(workbench.snapshot()).find(project => project.id === first.id)?.panels, []);
+    await workbench.closePanel(first.id, first.residentPanels[0].id);
+    assert.deepEqual(storedProjects(workbench.snapshot()).find(project => project.id === first.id)?.residentPanels, []);
     assert.throws(() => process.kill(pidOf(firstRun), 0));
     await workbench.runs.input(secondRun.id, 'still-running');
     await until(() => output(secondRun.id).includes('INPUT:still-running'));

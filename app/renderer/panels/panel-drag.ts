@@ -39,11 +39,11 @@ const nearest = (box: DOMRect, x: number, y: number): Side =>
 
 interface DropScene {
   canvas: DOMRect;
-  panels: { id: string; box: DOMRect }[];
+  residentBoxes: { id: string; box: DOMRect }[];
   source: string;
 }
 
-export function dropAt({ canvas, panels, source }: DropScene, x: number, y: number): Drop | undefined {
+export function dropAt({ canvas, residentBoxes, source }: DropScene, x: number, y: number): Drop | undefined {
   if (!inside(canvas, x, y)) return;
   const side = nearest(canvas, x, y);
   if (
@@ -56,7 +56,7 @@ export function dropAt({ canvas, panels, source }: DropScene, x: number, y: numb
           : canvas.bottom - y) < edgeBand
   )
     return { kind: 'fill', side };
-  const target = panels.find(({ box }) => inside(box, x, y));
+  const target = residentBoxes.find(({ box }) => inside(box, x, y));
   if (!target || target.id === source) return;
   const { box } = target;
   const middle = (offset: number, size: number) => offset >= size / 3 && offset <= (size * 2) / 3;
@@ -73,7 +73,7 @@ export function createDragPreview({
   canvas,
   source,
   element,
-  panels,
+  residentPanels,
   layout,
   tray,
   onDragStart,
@@ -82,7 +82,7 @@ export function createDragPreview({
   event: PointerEvent;
   canvas: HTMLElement;
   source: Panel;
-  panels: Panel[];
+  residentPanels: Panel[];
   layout: Layout | null;
   element: HTMLElement | undefined;
   tray?: HTMLElement | null;
@@ -92,7 +92,7 @@ export function createDragPreview({
   const { t } = localize(language);
   const original = structuredClone(layout);
   const area = canvas.getBoundingClientRect();
-  const images = panels.map(panel => {
+  const images = residentPanels.map(panel => {
     const slot = requireElement(canvas, `[data-panel-id="${panel.id}"]`);
     const element = requireElement(slot, '.agent-panel');
     return {
@@ -120,7 +120,7 @@ export function createDragPreview({
   const covering = resident
     ? []
     : [...canvas.querySelectorAll<HTMLElement>('.panel-slot')].filter(
-        slot => !panels.some(panel => panel.id === slot.dataset.panelId),
+        slot => !residentPanels.some(panel => panel.id === slot.dataset.panelId),
       );
   const offset = { x: event.clientX - dragged.box.x, y: event.clientY - dragged.box.y };
   let moving = false,
@@ -140,7 +140,10 @@ export function createDragPreview({
     });
     return element;
   };
-  const layer = (image: HTMLElement, { box, label, className }: { box: DOMRect; label: string; className: string }) => {
+  const framed = (
+    image: HTMLElement,
+    { box, label, className }: { box: DOMRect; label: string; className: string },
+  ) => {
     const wrapper = figure(className, label, box);
     wrapper.append(image);
     return wrapper;
@@ -169,7 +172,7 @@ export function createDragPreview({
     hidden.classList.add('panel-drag-hidden');
     element.append(
       resident
-        ? layer(frozenCopy(other.image), {
+        ? framed(frozenCopy(other.image), {
             box: dragged.box,
             label: agentNames[other.panel.agent],
             className: `panel-preview-image ${other.panel.agent}`,
@@ -221,7 +224,11 @@ export function createDragPreview({
     if (trayArea && inside(trayArea, x, y)) return { kind: 'tray' };
     if (!original) return inside(area, x, y) ? { kind: 'fill', side: nearest(area, x, y) } : undefined;
     return dropAt(
-      { canvas: dropArea, panels: images.map(image => ({ id: image.panel.id, box: image.slot })), source: source.id },
+      {
+        canvas: dropArea,
+        residentBoxes: images.map(image => ({ id: image.panel.id, box: image.slot })),
+        source: source.id,
+      },
       x,
       y,
     );
@@ -235,7 +242,7 @@ export function createDragPreview({
       if (!resident) canvas.classList.add('placing');
       for (const slot of covering) slot.classList.add('panel-drag-hidden');
       dragged.element.classList.add('panel-drag-hidden');
-      ghost = layer(frozenCopy(dragged.image), {
+      ghost = framed(frozenCopy(dragged.image), {
         box: dragged.box,
         label: t('draggingPanel', { agent }),
         className: `panel-drag-image ${source.agent}`,

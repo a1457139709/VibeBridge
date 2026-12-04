@@ -96,8 +96,8 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
         name: 'Expanded project',
         directory: '/work/expanded',
         layout,
-        panels: residents.map(panel),
-        tray: [panel('ephemeral')],
+        residentPanels: residents.map(panel),
+        ephemeralPanels: [panel('ephemeral')],
         repository: null,
         ...testForgeView,
       },
@@ -124,7 +124,7 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
     },
     closePanel: async (projectId, panelId) => {
       const project = snapshot.projects.find(item => item.id === projectId);
-      if (project) project.tray = project.tray.filter(item => item.id !== panelId);
+      if (project) project.ephemeralPanels = project.ephemeralPanels.filter(item => item.id !== panelId);
       publish();
     },
   });
@@ -210,7 +210,7 @@ test('an expanded tray panel that leaves the tray collapses and returns focus to
   await user.click(residentHeader('lower-right'));
   await user.click(card('ephemeral'));
   await settle();
-  user.snapshot.projects[0].tray = [];
+  user.snapshot.projects[0].ephemeralPanels = [];
   await user.publish();
   await settle();
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
@@ -239,11 +239,11 @@ test("when the expanded tray panel's run exits, keyboard focus returns to the re
   await user.click(card('ephemeral'));
   await settle();
   const [project] = user.snapshot.projects;
-  const [expanded] = project.tray;
+  const [expanded] = project.ephemeralPanels;
   expanded.run = { ...requireValue(expanded.run, 'the expanded run'), state: 'stopped' };
   await user.publish();
   await settle();
-  project.tray = [];
+  project.ephemeralPanels = [];
   await user.publish();
   await settle();
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
