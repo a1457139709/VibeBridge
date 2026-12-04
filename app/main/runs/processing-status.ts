@@ -40,7 +40,7 @@ interface Observation {
   cleanup: (() => Promise<void>) | undefined;
 }
 
-interface ObservedLaunch {
+interface AgentLaunch {
   agent: AgentType;
   command: AgentCommand;
   directory: string;
@@ -58,7 +58,7 @@ export class ProcessingStatus {
 
   async prepare(
     runId: string,
-    { agent, command, directory }: ObservedLaunch,
+    { agent, command, directory }: AgentLaunch,
   ): Promise<{ command: AgentCommand; extraEnvironment: Record<string, string> }> {
     const observation: Observation = {
       agent,

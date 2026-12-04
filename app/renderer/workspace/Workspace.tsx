@@ -261,7 +261,7 @@ export function Workspace({
     void window.workbench.closePanel(project.id, panelId).catch(error => report(errorMessage(error)));
   };
   const inputPanelId = inputTarget(panelLocation);
-  const agentPanel = ({
+  const renderAgentPanel = ({
     panel,
     position,
     isFocused,
@@ -377,7 +377,7 @@ export function Workspace({
             visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
           };
           const slot = residentSlot(panel.id, box, { maximized, ephemeralPanelExpanded: !!expandedPanel });
-          return agentPanel({
+          return renderAgentPanel({
             panel,
             position,
             isFocused: !expandedPanel && focused === panel.id,
@@ -401,7 +401,7 @@ export function Workspace({
           });
         })}
         {expandedPanel &&
-          agentPanel({
+          renderAgentPanel({
             panel: expandedPanel,
             position: {},
             isFocused: true,

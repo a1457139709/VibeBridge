@@ -11,6 +11,11 @@ import { testNode } from './support/test-node';
 const project = { id: 'project-a', name: 'Stored' };
 const layout = { axis: 'row', ratio: 0.5, first: { panel: 'panel-a' }, second: { panel: 'panel-b' } };
 
+interface StoredWorkbench {
+  directory: string;
+  file: string;
+}
+
 async function storedWorkbench(context: TestContext, scope: string, change: (database: DatabaseSync) => void) {
   const directory = await testDirectory(context, scope);
   await (await Workbench.open(directory)).quit();
@@ -29,11 +34,7 @@ async function storedWorkbench(context: TestContext, scope: string, change: (dat
   return { directory, file };
 }
 
-async function assertRejected(
-  { directory, file }: Awaited<ReturnType<typeof storedWorkbench>>,
-  reason: RegExp,
-  details: string[],
-) {
+async function assertRejected({ directory, file }: StoredWorkbench, reason: RegExp, details: string[]) {
   const before = await readFile(file);
   const error = await Workbench.open(directory).then(
     async workbench => {

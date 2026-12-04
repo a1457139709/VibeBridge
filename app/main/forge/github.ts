@@ -166,7 +166,7 @@ interface ByNumberRequest<Node extends z.ZodType> {
 }
 
 interface ListPageRequest<T> {
-  kind: 'issue' | 'pr';
+  qualifier: 'issue' | 'pr';
   pageQuery: string;
   schema: z.ZodType<T>;
 }
@@ -186,7 +186,7 @@ async function byNumber<Node extends z.ZodType>(
   return { repository, items: found.filter((item): item is z.infer<Node> => item !== null && item !== undefined) };
 }
 
-function listSearch(path: string, kind: 'issue' | 'pr', { search, state, labels }: ListFilter) {
+function listSearch(path: string, qualifier: 'issue' | 'pr', { search, state, labels }: ListFilter) {
   const quote = (text: string) => `"${text.replace(/"/g, '')}"`;
   const term = search.trim();
   const words = /^#?\d+$/.test(term)
@@ -196,7 +196,7 @@ function listSearch(path: string, kind: 'issue' | 'pr', { search, state, labels 
       : [];
   return [
     `repo:${path}`,
-    `is:${kind}`,
+    `is:${qualifier}`,
     `is:${state}`,
     'sort:created-desc',
     ...labels.map(label => `label:${quote(label)}`),
@@ -204,7 +204,7 @@ function listSearch(path: string, kind: 'issue' | 'pr', { search, state, labels 
   ].join(' ');
 }
 
-async function withLaterLabelPages({ host, path }: RepositoryReference, firstPage: z.infer<typeof labelPageSchema>) {
+async function allLabels({ host, path }: RepositoryReference, firstPage: z.infer<typeof labelPageSchema>) {
   const [owner, name] = path.split('/');
   const labels = [...firstPage.nodes];
   for (let page = firstPage.pageInfo; page.hasNextPage && page.endCursor !== null;) {
@@ -221,7 +221,7 @@ async function withLaterLabelPages({ host, path }: RepositoryReference, firstPag
 
 async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
   repository: RepositoryReference,
-  { kind, pageQuery, schema }: ListPageRequest<T>,
+  { qualifier, pageQuery, schema }: ListPageRequest<T>,
   { filter, cursor }: ListQuery,
 ) {
   const { host, path } = repository;
@@ -231,15 +231,14 @@ async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
     variables: {
       owner,
       name,
-      search: listSearch(path, kind, filter),
-      openSearch: listSearch(path, kind, { ...filter, state: 'open' }),
-      closedSearch: listSearch(path, kind, { ...filter, state: 'closed' }),
+      search: listSearch(path, qualifier, filter),
+      openSearch: listSearch(path, qualifier, { ...filter, state: 'open' }),
+      closedSearch: listSearch(path, qualifier, { ...filter, state: 'closed' }),
       after: cursor ?? undefined,
     },
     schema,
   });
-  const labels =
-    cursor === null ? await withLaterLabelPages(repository, data.repository.labels) : data.repository.labels.nodes;
+  const labels = cursor === null ? await allLabels(repository, data.repository.labels) : data.repository.labels.nodes;
   return {
     data,
     frame: {
@@ -350,7 +349,7 @@ export const github: Forge = {
   async issues(repository, query) {
     const { data, frame } = await listPage(
       repository,
-      { kind: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
+      { qualifier: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
       query,
     );
     return answered(data.repository, {
@@ -361,7 +360,7 @@ export const github: Forge = {
   async pullRequests(repository, query) {
     const { data, frame } = await listPage(
       repository,
-      { kind: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
+      { qualifier: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
       query,
     );
     return answered(data.repository, { items: data.search.nodes.map(listedPullRequest), ...frame });
