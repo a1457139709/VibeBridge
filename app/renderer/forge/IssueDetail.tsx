@@ -98,7 +98,12 @@ export function IssueDocument({ project, issue, open, followLink, actions, dispa
         open={open}
       />
       <div className="forge-doc-main">
-        <Post author={issue.author} createdAt={issue.createdAt} html={issue.body} />
+        <Post
+          author={issue.author}
+          createdAt={issue.createdAt}
+          html={issue.body}
+          item={{ url: issue.url, forge: project.forge.name }}
+        />
         <IssueComments key={issue.number} issue={issue} forge={project.forge.name} />
         <IssueActions issue={issue} actions={actions} />
       </div>

@@ -1,7 +1,7 @@
 import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { PullRequestReference } from '../../app/shared/forge/forge';
 import { issue as listedIssue, stubSidebarApis } from './support/forge-lists';
 import { selectElement } from './support/elements';
@@ -26,8 +26,11 @@ import {
   highlightedTypeScriptBlock,
   highlightedTypeScriptClasses,
   expectedRenderedMath,
+  expectedRichBlocks,
   forgeMath,
+  forgeRichBlocks,
   renderedMathIn,
+  richBlocksIn,
 } from './support/forge-html';
 import { nameIncluding } from './support/accessible-names';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
@@ -147,6 +150,27 @@ test('a highlighted code block in the body, comments and review summaries keeps 
       .getAllByRole('article')
       .map(card => classesIn(selectElement('.forge-markdown', card))),
     [highlightedTypeScriptClasses, highlightedTypeScriptClasses, highlightedTypeScriptClasses],
+  );
+});
+
+test('rich blocks in the body, comments and review summaries never show the forge loading placeholder, and map and model blocks link to the pull request on the forge', async () => {
+  await openPullRequest(
+    detail(12, {
+      body: forgeRichBlocks,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: forgeRichBlocks, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: forgeRichBlocks, verdict: null },
+      ],
+    }),
+  );
+  const cards = await waitFor(() => {
+    assert.equal(pane().querySelector('[aria-busy="true"]'), null);
+    return within(pane()).getAllByRole('article');
+  });
+  const expected = expectedRichBlocks(`${repositoryUrl}/pull/12`, t('openOnForge', { forge: testForge.name }));
+  assert.deepEqual(
+    cards.map(card => richBlocksIn(selectElement('.forge-markdown', card))),
+    [expected, expected, expected],
   );
 });
 

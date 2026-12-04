@@ -56,3 +56,50 @@ export const expectedRenderedMath = {
   display: [displayMathTex],
   source: [unsupportedInlineMathSource, unsupportedDisplayMathSource],
 };
+
+const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+const forgeRichBlock = (type: string, source: string) =>
+  `<section class="js-render-needs-enrichment render-needs-enrichment position-relative" data-identity="820d314b-7554-45e1-8d2c-42be916d4085" data-host="${testForgeUrl}/viewscreen" data-src="${testForgeUrl}/viewscreen/markdown/${type}" data-type="${type}" aria-label="${type} rendered output container">
+  <div class="js-render-enrichment-target" data-json="${escapeHtml(JSON.stringify({ data: source })).replaceAll('"', '&quot;')}" data-plain="${escapeHtml(source)}" dir="auto">
+    <div class="render-plaintext-hidden" dir="auto">
+      <pre lang="${type}" aria-label="Raw ${type} code" class="notranslate">${escapeHtml(source)}</pre>
+    </div>
+  </div>
+  <span class="js-render-enrichment-loader d-flex flex-justify-center flex-items-center width-full" style="min-height:100px" role="presentation">
+    <span data-view-component="true">
+  <svg style="box-sizing: content-box; color: var(--color-icon-primary);" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" data-view-component="true" class="octospinner mx-auto tmp-mx-auto anim-rotate">
+    <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-opacity="0.25" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"></circle>
+    <path d="M15 8a7.002 7.002 0 00-7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+</svg>    <span class="sr-only">Loading</span>
+</span>
+  </span>
+</section>`;
+
+export const invalidMermaidSource = 'flowchart LR\n  A ==> B -->\n';
+export const mapAndModelSources = {
+  geojson: '{ "type": "Point", "coordinates": [102.0, 0.5] }\n',
+  topojson: '{ "type": "Topology", "objects": {}, "arcs": [] }\n',
+  stl: 'solid cube\n  facet normal 0 0 1\n  endfacet\nendsolid cube\n',
+};
+
+export const forgeRichBlocks = [
+  forgeRichBlock('mermaid', invalidMermaidSource),
+  ...Object.entries(mapAndModelSources).map(([type, source]) => forgeRichBlock(type, source)),
+].join('\n');
+
+export const richBlocksIn = (markdown: Element) =>
+  [...markdown.children].map(block => ({
+    language: block.querySelector('pre')?.getAttribute('lang'),
+    shown: [...block.childNodes].map(node => node.textContent),
+    forgeLink: block.querySelector('a')?.getAttribute('href'),
+  }));
+
+export const expectedRichBlocks = (itemUrl: string, linkText: string) => [
+  { language: 'mermaid', shown: [invalidMermaidSource], forgeLink: undefined },
+  ...Object.entries(mapAndModelSources).map(([language, source]) => ({
+    language,
+    shown: [source, linkText],
+    forgeLink: itemUrl,
+  })),
+];

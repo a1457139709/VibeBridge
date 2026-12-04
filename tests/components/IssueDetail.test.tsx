@@ -16,11 +16,14 @@ import {
   alertTypes,
   classesIn,
   expectedRenderedMath,
+  expectedRichBlocks,
   forgeAlert,
   forgeMath,
+  forgeRichBlocks,
   highlightedTypeScriptBlock,
   highlightedTypeScriptClasses,
   renderedMathIn,
+  richBlocksIn,
 } from './support/forge-html';
 import { alertMessages, detailHeading, forgeSidebar, staleRetry, statusMessages } from './support/sidebar-queries';
 
@@ -229,6 +232,33 @@ test('inline and display maths in the body and comments render as formulas, and 
   assert.deepEqual(
     posts.map(post => renderedMathIn(selectElement('.forge-markdown', post))),
     [expectedRenderedMath, expectedRenderedMath],
+  );
+});
+
+test('rich blocks in the body and comments never show the forge loading placeholder: an invalid diagram shows its source, and map and model blocks show their source with a link to the issue on the forge', async () => {
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({
+    ok: true,
+    issue: detail(7, {
+      body: forgeRichBlocks,
+      comments: [{ author: 'kai', createdAt: hoursAgo(1), html: forgeRichBlocks }],
+    }),
+  });
+  const posts = await waitFor(() => {
+    const found = within(pane()).getAllByRole('article');
+    assert.equal(found.length, 2);
+    assert.equal(pane().querySelector('[aria-busy="true"]'), null);
+    return found;
+  });
+  const expected = expectedRichBlocks(`${repositoryUrl}/issues/7`, t('openOnForge', { forge: testForge.name }));
+  assert.deepEqual(
+    posts.map(post => richBlocksIn(selectElement('.forge-markdown', post))),
+    [expected, expected],
+  );
+  assert.ok(
+    fireEvent.click(within(posts[0]).getAllByRole('link', { name: t('openOnForge', { forge: testForge.name }) })[0]),
+    'the link to the issue itself goes to the browser rather than reopening it in the sidebar',
   );
 });
 

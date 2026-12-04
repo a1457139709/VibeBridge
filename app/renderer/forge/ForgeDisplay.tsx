@@ -10,10 +10,11 @@ import {
   SkipIcon,
 } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
-import { cleanForgeHtml, linkFailedMedia } from './forge-html';
+import { cleanForgeHtml, drawDiagrams, linkFailedMedia } from './forge-html';
 import './forge-code.css';
 import './forge-alert.css';
 import './forge-math.css';
+import './forge-diagram.css';
 import type {
   ChecksConclusion,
   ForgeLabel,
@@ -80,12 +81,22 @@ export function ForgeMarkdown({ cleanedHtml }: { cleanedHtml: string }) {
     <div
       className="forge-markdown"
       ref={markdown => {
-        markdown?.addEventListener('error', linkFailedMedia, true);
-        return () => markdown?.removeEventListener('error', linkFailedMedia, true);
+        if (!markdown) return;
+        markdown.addEventListener('error', linkFailedMedia, true);
+        void drawDiagrams(markdown);
+        return () => markdown.removeEventListener('error', linkFailedMedia, true);
       }}
       dangerouslySetInnerHTML={{ __html: cleanedHtml }}
     />
   );
+}
+
+export type ItemOnForge = { url: string; forge: string };
+
+export function useCleanForgeHtml(html: string, { url, forge }: ItemOnForge) {
+  const { t } = useLocalization();
+  const text = t('openOnForge', { forge });
+  return useMemo(() => cleanForgeHtml(html, { href: url, text }), [html, url, text]);
 }
 
 export function Post({
@@ -93,14 +104,16 @@ export function Post({
   createdAt,
   html,
   verdict,
+  item,
 }: {
   author: string | null;
   createdAt: string;
   html: string;
   verdict?: ReactNode;
+  item: ItemOnForge;
 }) {
   const { t } = useLocalization();
-  const cleaned = useMemo(() => cleanForgeHtml(html), [html]);
+  const cleaned = useCleanForgeHtml(html, item);
   return (
     <article className="forge-card">
       <header>
