@@ -140,7 +140,10 @@ export function createDragPreview({
     });
     return element;
   };
-  const layer = (image: HTMLElement, { box, label, className }: { box: DOMRect; label: string; className: string }) => {
+  const framed = (
+    image: HTMLElement,
+    { box, label, className }: { box: DOMRect; label: string; className: string },
+  ) => {
     const wrapper = figure(className, label, box);
     wrapper.append(image);
     return wrapper;
@@ -169,7 +172,7 @@ export function createDragPreview({
     hidden.classList.add('panel-drag-hidden');
     element.append(
       resident
-        ? layer(frozenCopy(other.image), {
+        ? framed(frozenCopy(other.image), {
             box: dragged.box,
             label: agentNames[other.panel.agent],
             className: `panel-preview-image ${other.panel.agent}`,
@@ -235,7 +238,7 @@ export function createDragPreview({
       if (!resident) canvas.classList.add('placing');
       for (const slot of covering) slot.classList.add('panel-drag-hidden');
       dragged.element.classList.add('panel-drag-hidden');
-      ghost = layer(frozenCopy(dragged.image), {
+      ghost = framed(frozenCopy(dragged.image), {
         box: dragged.box,
         label: t('draggingPanel', { agent }),
         className: `panel-drag-image ${source.agent}`,

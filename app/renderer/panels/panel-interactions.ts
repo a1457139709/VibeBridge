@@ -30,7 +30,7 @@ interface Saved {
 
 type GestureKind = 'drag' | 'resize';
 
-interface Grab {
+interface GestureStart {
   event: PointerEvent;
   handle: HTMLElement;
 }
@@ -44,7 +44,7 @@ interface GesturePreview<T> {
 interface TrackedGesture<T> {
   kind: GestureKind;
   context: PanelGestureContext;
-  grab: Grab;
+  start: GestureStart;
   preview: GesturePreview<T>;
   commit(result: T): void;
 }
@@ -103,7 +103,7 @@ export function createPanelGestures() {
     if (areaChanged(gesture)) gesture.cancel();
     if (active === gesture) gesture.frame = requestAnimationFrame(() => watch(gesture));
   };
-  const track = <T>({ kind, context, grab: { event, handle }, preview, commit }: TrackedGesture<T>) => {
+  const track = <T>({ kind, context, start: { event, handle }, preview, commit }: TrackedGesture<T>) => {
     const base = JSON.stringify(context.shownLayout);
     const gesture: Gesture = {
       kind,
@@ -139,8 +139,8 @@ export function createPanelGestures() {
   };
   return {
     cancel,
-    startDrag(context: PanelGestureContext, grab: Grab, panelId: string) {
-      const { event, handle } = grab;
+    startDrag(context: PanelGestureContext, start: GestureStart, panelId: string) {
+      const { event, handle } = start;
       const control = event.target instanceof Element ? event.target.closest('button, [role="menu"]') : null;
       if (control && control !== handle) return;
       const panels = residentPanels(context.project);
@@ -169,7 +169,7 @@ export function createPanelGestures() {
       track({
         kind: 'drag',
         context,
-        grab,
+        start,
         preview,
         commit: result => {
           if (result.kind === 'tray') context.moveToTray(panelId);
@@ -180,8 +180,8 @@ export function createPanelGestures() {
         },
       });
     },
-    startResize(context: PanelGestureContext, grab: Grab, divider: Divider) {
-      const { event } = grab;
+    startResize(context: PanelGestureContext, start: GestureStart, divider: Divider) {
+      const { event } = start;
       const layout = context.shownLayout;
       if (!available(context, event) || !layout) return;
       event.preventDefault();
@@ -190,7 +190,7 @@ export function createPanelGestures() {
         track({
           kind: 'resize',
           context,
-          grab,
+          start,
           preview,
           commit: next => {
             context.present(next);
