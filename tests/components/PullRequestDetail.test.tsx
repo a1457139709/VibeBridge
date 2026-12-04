@@ -25,6 +25,9 @@ import {
   classesIn,
   highlightedTypeScriptBlock,
   highlightedTypeScriptClasses,
+  expectedRenderedMath,
+  forgeMath,
+  renderedMathIn,
 } from './support/forge-html';
 import { nameIncluding } from './support/accessible-names';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
@@ -144,6 +147,24 @@ test('a highlighted code block in the body, comments and review summaries keeps 
       .getAllByRole('article')
       .map(card => classesIn(selectElement('.forge-markdown', card))),
     [highlightedTypeScriptClasses, highlightedTypeScriptClasses, highlightedTypeScriptClasses],
+  );
+});
+
+test('inline and display maths in the body, comments and review summaries render as formulas, and an expression KaTeX rejects shows its TeX source as code', async () => {
+  await openPullRequest(
+    detail(12, {
+      body: forgeMath,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: forgeMath, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: forgeMath, verdict: null },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    within(pane())
+      .getAllByRole('article')
+      .map(card => renderedMathIn(selectElement('.forge-markdown', card))),
+    [expectedRenderedMath, expectedRenderedMath, expectedRenderedMath],
   );
 });
 

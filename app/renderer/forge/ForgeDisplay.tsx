@@ -13,6 +13,7 @@ import { useLocalization } from '../common/Localization';
 import { cleanForgeHtml, linkFailedMedia } from './forge-html';
 import './forge-code.css';
 import './forge-alert.css';
+import './forge-math.css';
 import type {
   ChecksConclusion,
   ForgeLabel,

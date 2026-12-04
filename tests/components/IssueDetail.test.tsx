@@ -15,9 +15,12 @@ import {
   attachedVideoUrl,
   alertTypes,
   classesIn,
+  expectedRenderedMath,
   forgeAlert,
+  forgeMath,
   highlightedTypeScriptBlock,
   highlightedTypeScriptClasses,
+  renderedMathIn,
 } from './support/forge-html';
 import { alertMessages, detailHeading, forgeSidebar, staleRetry, statusMessages } from './support/sidebar-queries';
 
@@ -208,6 +211,24 @@ test('a highlighted code block in the body and comments keeps its language and t
   assert.deepEqual(
     posts.map(post => classesIn(selectElement('.forge-markdown', post))),
     [highlightedTypeScriptClasses, highlightedTypeScriptClasses],
+  );
+});
+
+test('inline and display maths in the body and comments render as formulas, and an expression KaTeX rejects shows its TeX source as code', async () => {
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({
+    ok: true,
+    issue: detail(7, { body: forgeMath, comments: [{ author: 'kai', createdAt: hoursAgo(1), html: forgeMath }] }),
+  });
+  const posts = await waitFor(() => {
+    const found = within(pane()).getAllByRole('article');
+    assert.equal(found.length, 2);
+    return found;
+  });
+  assert.deepEqual(
+    posts.map(post => renderedMathIn(selectElement('.forge-markdown', post))),
+    [expectedRenderedMath, expectedRenderedMath],
   );
 });
 

@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import katex from 'katex';
 import { alertIconMarkup } from './forge-alert-icons';
 
 const attributesByTag: Record<string, readonly string[]> = {
@@ -29,6 +30,7 @@ const attributesByTag: Record<string, readonly string[]> = {
   kbd: [],
   li: [],
   mark: [],
+  'math-renderer': [],
   ol: ['start'],
   p: [],
   pre: [],
@@ -54,7 +56,7 @@ const attributesByTag: Record<string, readonly string[]> = {
 };
 const attributesOnEveryTag = ['title', 'class', 'style'];
 const keptClass = new RegExp(
-  `^(?:pl-[\\w-]+|highlight-source-[\\w-]+|markdown-alert(?:-(?:title|${[...alertIconMarkup.keys()].join('|')}))?)$`,
+  `^(?:pl-[\\w-]+|js-(?:inline|display)-math|highlight-source-[\\w-]+|markdown-alert(?:-(?:title|${[...alertIconMarkup.keys()].join('|')}))?)$`,
 );
 const tagsDroppedWithContent = [
   'script',
@@ -121,6 +123,7 @@ export function cleanForgeHtml(html: string): string {
       media.setAttribute('preload', 'metadata');
     }
   }
+  for (const math of fragment.querySelectorAll('math-renderer')) math.replaceWith(renderMath(math));
   for (const [type, icon] of alertIconMarkup)
     for (const title of fragment.querySelectorAll(`.markdown-alert-${type} > .markdown-alert-title`))
       title.insertAdjacentHTML('afterbegin', icon);
@@ -138,6 +141,25 @@ export function cleanForgeHtml(html: string): string {
 export function linkFailedMedia(event: Event) {
   if (event.target instanceof Element && event.target.matches('img, video'))
     event.target.replaceWith(mediaLink(event.target));
+}
+
+function renderMath(math: Element): Node {
+  const source = math.textContent.trim();
+  const displayMode = math.classList.contains('js-display-math');
+  const rendered = document.createElement('template');
+  try {
+    rendered.innerHTML = katex.renderToString(/^(\$\$?)(`?)([\s\S]*)\2\1$/.exec(source)?.[3] ?? source, {
+      displayMode,
+      throwOnError: true,
+    });
+  } catch (error) {
+    if (!(error instanceof katex.ParseError)) throw error;
+    const code = document.createElement('code');
+    code.textContent = source;
+    if (displayMode) code.className = 'forge-math-source';
+    return code;
+  }
+  return rendered.content;
 }
 
 function showImage(image: Element, source: string) {
