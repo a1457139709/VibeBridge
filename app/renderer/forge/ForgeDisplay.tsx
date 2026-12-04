@@ -10,7 +10,7 @@ import {
   SkipIcon,
 } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
-import { filterForgeHtml } from '../../shared/forge/forge-html';
+import { cleanForgeHtml } from './forge-html';
 import type {
   ChecksConclusion,
   ForgeLabel,
@@ -84,15 +84,15 @@ export function Post({
   verdict?: ReactNode;
 }) {
   const { t } = useLocalization();
-  const filtered = useMemo(() => filterForgeHtml(html), [html]);
+  const cleaned = useMemo(() => cleanForgeHtml(html), [html]);
   return (
     <article className="forge-card">
       <header>
         <b>{author ?? t('deletedAccount')}</b> {verdict && <>{verdict} </>}
         <RelativeTime iso={createdAt} />
       </header>
-      {filtered.trim() ? (
-        <div className="forge-markdown" dangerouslySetInnerHTML={{ __html: filtered }} />
+      {cleaned.trim() ? (
+        <div className="forge-markdown" dangerouslySetInnerHTML={{ __html: cleaned }} />
       ) : (
         <p className="forge-markdown-empty">{t('noDescription')}</p>
       )}

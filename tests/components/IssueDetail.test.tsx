@@ -161,6 +161,22 @@ test('the body and comments pass the HTML filter, same-repository issue links op
   );
 });
 
+test('the HTML filter keeps table cell alignment and spans, a numbered list start and open details, but no other attribute', async () => {
+  const { user, request } = renderWorkbench([summary(7)]);
+  await user.click(await row('Issue 7'));
+  (await request(1)).answer({
+    ok: true,
+    issue: detail(7, {
+      body: `<table><tbody><tr><td align="right" colspan="2" rowspan="3" width="9">Cell</td></tr></tbody></table><ol start="4" reversed=""><li>Item</li></ol><details open=""><summary>More</summary></details>`,
+    }),
+  });
+  await within(pane()).findByRole('cell');
+  assert.equal(
+    selectElement('.forge-markdown', pane()).innerHTML,
+    '<table><tbody><tr><td align="right" colspan="2" rowspan="3">Cell</td></tr></tbody></table><ol start="4"><li>Item</li></ol><details open=""><summary>More</summary></details>',
+  );
+});
+
 test('an overlaying detail leaves the layout area as it was, and a squeezing one narrows it until it closes', async () => {
   for (const detailCoexistence of ['overlay', 'squeeze'] as const) {
     const { user, request } = renderWorkbench([summary(7)], testForgeCapabilities, { detailCoexistence });

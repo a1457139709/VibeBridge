@@ -103,6 +103,23 @@ test('the body, comments and review summaries follow in time order, reviews with
   );
 });
 
+test('the body, comments and review summaries of a pull request pass the same HTML filter as an issue', async () => {
+  const unsafe = '<script>steal()</script><p onclick="steal()">Kept.</p><iframe src="https://example.com"></iframe>';
+  await openPullRequest(
+    detail(12, {
+      body: unsafe,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: unsafe, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: unsafe, verdict: null },
+      ],
+    }),
+  );
+  const posts = within(pane())
+    .getAllByRole('article')
+    .map(card => selectElement('.forge-markdown', card).innerHTML);
+  assert.deepEqual(posts, ['<p>Kept.</p>', '<p>Kept.</p>', '<p>Kept.</p>']);
+});
+
 test('a timeline with earlier entries says how many at its top and links the pull request on the forge', async () => {
   await openPullRequest(
     detail(12, {
