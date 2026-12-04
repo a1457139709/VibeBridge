@@ -33,62 +33,68 @@ export interface ForgeSidebarSources {
   emit(event: ForgeSidebarEvent): void;
 }
 
+interface SourceRead<T> {
+  read: () => Promise<T>;
+  onFailure: (failure: ForgeFailure) => T;
+}
+
+type TabPageQuery<T extends ForgeListTab> = ListQuery & { tab: T };
+
+interface ListedItemNumbers {
+  tab: ForgeListTab;
+  numbers: number[];
+}
+
 async function fromSources<T>(
   sources: ForgeSidebarSources,
   projectId: string,
-  read: () => Promise<T>,
-  failed: (failure: ForgeFailure) => T,
+  { read, onFailure }: SourceRead<T>,
 ): Promise<T> {
   try {
     return await read();
   } catch (error) {
-    return failed({ kind: 'transient', detail: errorMessage(error), forge: sources.forge(projectId) });
+    return onFailure({ kind: 'transient', detail: errorMessage(error), forge: sources.forge(projectId) });
   }
 }
 
 export function readPage<T extends ForgeListTab>(
   sources: ForgeSidebarSources,
   projectId: string,
-  tab: T,
-  query: ListQuery,
+  { tab, ...query }: TabPageQuery<T>,
 ): Promise<Page<ForgeListItems[T]>> {
   const reads: { [K in ForgeListTab]: () => Promise<Page<ForgeListItems[K]>> } = {
     issues: () => sources.issuePage(projectId, query),
     pullRequests: () => sources.pullRequestPage(projectId, query),
   };
-  return fromSources(sources, projectId, reads[tab], failure => ({ ok: false, failure, account: null }));
+  return fromSources(sources, projectId, {
+    read: reads[tab],
+    onFailure: failure => ({ ok: false, failure, account: null }),
+  });
 }
 
 export function readByNumber(
   sources: ForgeSidebarSources,
   projectId: string,
-  tab: ForgeListTab,
-  numbers: number[],
+  { tab, numbers }: ListedItemNumbers,
 ): Promise<ItemsByNumber<ForgeListItems[ForgeListTab]>> {
-  const read = tab === 'issues' ? sources.issuesByNumber : sources.pullRequestsByNumber;
-  return fromSources<ItemsByNumber<ForgeListItems[ForgeListTab]>>(
-    sources,
-    projectId,
-    () => read(projectId, numbers),
-    failure => ({ ok: false, failure, account: null }),
-  );
+  const readNumbers = tab === 'issues' ? sources.issuesByNumber : sources.pullRequestsByNumber;
+  return fromSources<ItemsByNumber<ForgeListItems[ForgeListTab]>>(sources, projectId, {
+    read: () => readNumbers(projectId, numbers),
+    onFailure: failure => ({ ok: false, failure, account: null }),
+  });
 }
 
 export function readItem(sources: ForgeSidebarSources, projectId: string, item: DetailItem): Promise<DetailResult> {
-  const read = item.kind === 'issue' ? sources.issueDetail : sources.pullRequestDetail;
-  return fromSources<DetailResult>(
-    sources,
-    projectId,
-    () => read(projectId, item.number),
-    failure => ({ ok: false, failure }),
-  );
+  const readDetail = item.kind === 'issue' ? sources.issueDetail : sources.pullRequestDetail;
+  return fromSources<DetailResult>(sources, projectId, {
+    read: () => readDetail(projectId, item.number),
+    onFailure: failure => ({ ok: false, failure }),
+  });
 }
 
 export function readRepositoryChoices(sources: ForgeSidebarSources, projectId: string): Promise<RepositoryChoices> {
-  return fromSources<RepositoryChoices>(
-    sources,
-    projectId,
-    () => sources.repositoryChoices(projectId),
-    failure => ({ ok: false, failure }),
-  );
+  return fromSources<RepositoryChoices>(sources, projectId, {
+    read: () => sources.repositoryChoices(projectId),
+    onFailure: failure => ({ ok: false, failure }),
+  });
 }

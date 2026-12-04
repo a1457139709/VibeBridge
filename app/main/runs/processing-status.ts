@@ -40,6 +40,12 @@ interface Observation {
   cleanup: (() => Promise<void>) | undefined;
 }
 
+interface ObservedLaunch {
+  agent: AgentType;
+  command: AgentCommand;
+  directory: string;
+}
+
 export class ProcessingStatus {
   private observations = new Map<string, Observation>();
   private server?: Server;
@@ -52,9 +58,7 @@ export class ProcessingStatus {
 
   async prepare(
     runId: string,
-    agent: AgentType,
-    command: AgentCommand,
-    directory: string,
+    { agent, command, directory }: ObservedLaunch,
   ): Promise<{ command: AgentCommand; extraEnvironment: Record<string, string> }> {
     const observation: Observation = {
       agent,

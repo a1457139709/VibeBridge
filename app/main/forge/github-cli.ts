@@ -58,31 +58,25 @@ function classifyFailure(code: number | null, stdout: string, stderr: string) {
   return new ForgeError('transient', detail);
 }
 
-export async function graphql<T>(
-  host: string,
-  query: string,
-  variables: GraphqlVariables,
-  schema: z.ZodType<T>,
-): Promise<T> {
-  const { failure, stdout } = await run(host, graphqlArgs(query, variables));
+export async function graphql<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
+  const { failure, stdout } = await run(host, graphqlArgs(request));
   if (failure) throw failure;
-  return graphqlData(stdout, schema);
+  return graphqlData(stdout, request.schema);
 }
 
-export async function graphqlAllowingMissing<T>(
-  host: string,
-  query: string,
-  variables: GraphqlVariables,
-  schema: z.ZodType<T>,
-): Promise<T> {
-  const { failure, stdout } = await run(host, graphqlArgs(query, variables));
+export async function graphqlAllowingMissing<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
+  const { failure, stdout } = await run(host, graphqlArgs(request));
   if (failure && !onlyMissingItems(stdout)) throw failure;
-  return graphqlData(stdout, schema);
+  return graphqlData(stdout, request.schema);
 }
 
-type GraphqlVariables = Record<string, string | number | undefined>;
+interface GraphqlRequest<T> {
+  query: string;
+  variables: Record<string, string | number | undefined>;
+  schema: z.ZodType<T>;
+}
 
-const graphqlArgs = (query: string, variables: GraphqlVariables) => [
+const graphqlArgs = ({ query, variables }: GraphqlRequest<unknown>) => [
   'api',
   'graphql',
   '-f',
