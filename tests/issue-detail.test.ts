@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ghDouble, type GhIssue } from './support/gh-double';
 import { boundWorkbench, day, forgeAccount, issueDetail } from './support/bound-workbench';
+import type { PullRequestReference } from '../app/shared/forge/forge';
 
 const issueUrl = (n: number) => `https://github.com/octo/tools/issues/${n}`;
 const bug = { name: 'bug', color: 'd73a4a' };
@@ -182,18 +183,15 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
       { ...ref(4, 'Sibling'), path: null },
     ]);
     assert.deepEqual([result.issue.blockedByTotal, result.issue.blockingTotal], [3, 2]);
-    const pull = (number: number, title: string, state: string, checks: string) => ({
-      number,
-      title,
-      state,
-      checks,
-      url: `https://github.com/octo/tools/pull/${number}`,
+    const pull = (reference: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
+      ...reference,
+      url: `https://github.com/octo/tools/pull/${reference.number}`,
     });
     assert.deepEqual(result.issue.closingPullRequests, [
-      pull(40, 'Open with checks', 'open', 'passed'),
-      pull(41, 'Draft, checks running', 'draft', 'pending'),
-      pull(42, 'Merged, checks failed', 'merged', 'failed'),
-      pull(43, 'Closed without checks', 'closed', 'none'),
+      pull({ number: 40, title: 'Open with checks', state: 'open', checks: 'passed' }),
+      pull({ number: 41, title: 'Draft, checks running', state: 'draft', checks: 'pending' }),
+      pull({ number: 42, title: 'Merged, checks failed', state: 'merged', checks: 'failed' }),
+      pull({ number: 43, title: 'Closed without checks', state: 'closed', checks: 'none' }),
     ]);
     const root = await issueDetail(f.workbench, f.projectId, 1);
     assert.ok(root.ok);

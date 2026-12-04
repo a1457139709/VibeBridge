@@ -28,7 +28,7 @@ test('showing the tab loads one page of 25 pull requests, newest first, and Load
   });
   const f = await boundWorkbench('pull-request-page');
   try {
-    const first = (await showList(f.workbench, f.projectId, 'pullRequests')).pullRequests.loaded;
+    const first = (await showList(f.workbench, f.projectId, { tab: 'pullRequests' })).pullRequests.loaded;
     assert.ok(first);
     assert.deepEqual(
       first.items.map(item => item.number),
@@ -115,8 +115,9 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
   const f = await boundWorkbench('pull-request-filters');
   try {
     const list = async (filter: Partial<ListFilter>) => {
-      const page = (await showList(f.workbench, f.projectId, 'pullRequests', { ...openNoFilter, ...filter }))
-        .pullRequests.loaded;
+      const page = (
+        await showList(f.workbench, f.projectId, { tab: 'pullRequests', filter: { ...openNoFilter, ...filter } })
+      ).pullRequests.loaded;
       assert.ok(page);
       return page;
     };
@@ -201,7 +202,7 @@ test("pull request list failures are reported like the issue list's", async cont
   const forge = { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' };
   try {
     await double.set({ account: 'octo', repositories: [] });
-    assert.deepEqual((await showList(f.workbench, f.projectId, 'pullRequests')).pullRequests.failed, {
+    assert.deepEqual((await showList(f.workbench, f.projectId, { tab: 'pullRequests' })).pullRequests.failed, {
       ok: false,
       account: 'octo',
       failure: {

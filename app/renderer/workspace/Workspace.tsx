@@ -261,13 +261,19 @@ export function Workspace({
     void window.workbench.closePanel(project.id, panelId).catch(error => report(errorMessage(error)));
   };
   const inputPanelId = inputTarget(panelLocation);
-  const agentPanel = (
-    panel: PanelView,
-    position: CSSProperties,
-    isFocused: boolean,
-    action: ReactNode,
-    slotRole: SlotRole,
-  ) => (
+  const agentPanel = ({
+    panel,
+    position,
+    isFocused,
+    action,
+    slotRole,
+  }: {
+    panel: PanelView;
+    position: CSSProperties;
+    isFocused: boolean;
+    action: ReactNode;
+    slotRole: SlotRole;
+  }) => (
     <AgentPanel
       key={panel.id}
       slotRole={slotRole}
@@ -279,7 +285,7 @@ export function Workspace({
       focusChanged={() => panelLocation.selectFocusedPanel(panel.id)}
       headerClick={() => panelLocation.focus(panel.id)}
       headerPointerDown={event =>
-        gestures.startDrag(gestureContext(), event.nativeEvent, event.currentTarget, panel.id)
+        gestures.startDrag(gestureContext(), { event: event.nativeEvent, handle: event.currentTarget }, panel.id)
       }
       actions={
         <>
@@ -371,36 +377,41 @@ export function Workspace({
             visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
           };
           const slot = residentSlot(panel.id, box, { maximized, trayPanelExpanded: !!expandedPanel });
-          return agentPanel(
+          return agentPanel({
             panel,
             position,
-            !expandedPanel && focused === panel.id,
-            <>
-              <PanelAction label={t('moveToTray')} perform={() => moveToTray(panel.id)}>
-                ⇣
-              </PanelAction>
-              <PanelAction
-                label={maximized === panel.id ? t('restorePanel') : t('enlargePanel')}
-                perform={() => panelLocation.toggleMaximize(panel.id)}
-              >
-                ⤢
-              </PanelAction>
-            </>,
-            slot === 'revealed'
-              ? { kind: 'revealed', reveal: () => location.locatePanel(project.id, panel.id) }
-              : { kind: slot },
-          );
+            isFocused: !expandedPanel && focused === panel.id,
+            action: (
+              <>
+                <PanelAction label={t('moveToTray')} perform={() => moveToTray(panel.id)}>
+                  ⇣
+                </PanelAction>
+                <PanelAction
+                  label={maximized === panel.id ? t('restorePanel') : t('enlargePanel')}
+                  perform={() => panelLocation.toggleMaximize(panel.id)}
+                >
+                  ⤢
+                </PanelAction>
+              </>
+            ),
+            slotRole:
+              slot === 'revealed'
+                ? { kind: 'revealed', reveal: () => location.locatePanel(project.id, panel.id) }
+                : { kind: slot },
+          });
         })}
         {expandedPanel &&
-          agentPanel(
-            expandedPanel,
-            {},
-            true,
-            <PanelAction label={t('collapsePanel')} perform={flight.collapseIntoCard}>
-              ⌄
-            </PanelAction>,
-            { kind: 'expanded' },
-          )}
+          agentPanel({
+            panel: expandedPanel,
+            position: {},
+            isFocused: true,
+            action: (
+              <PanelAction label={t('collapsePanel')} perform={flight.collapseIntoCard}>
+                ⌄
+              </PanelAction>
+            ),
+            slotRole: { kind: 'expanded' },
+          })}
         {!maximized &&
           !expandedPanel &&
           positions.dividers.map(divider => {
@@ -429,7 +440,11 @@ export function Workspace({
                 className="divider"
                 style={style}
                 onPointerDown={event =>
-                  gestures.startResize(gestureContext(), event.nativeEvent, event.currentTarget, divider)
+                  gestures.startResize(
+                    gestureContext(),
+                    { event: event.nativeEvent, handle: event.currentTarget },
+                    divider,
+                  )
                 }
               />
             );
@@ -459,7 +474,7 @@ export function Workspace({
             collapse={flight.collapseIntoCard}
             landingEnded={flight.landingEnded}
             cardPointerDown={(event, panelId) =>
-              gestures.startDrag(gestureContext(), event.nativeEvent, event.currentTarget, panelId)
+              gestures.startDrag(gestureContext(), { event: event.nativeEvent, handle: event.currentTarget }, panelId)
             }
           />
         </div>
