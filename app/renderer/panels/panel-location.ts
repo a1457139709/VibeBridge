@@ -53,9 +53,9 @@ interface PanelViewAction {
   action: ViewAction;
 }
 
-const ephemeral = (project: ProjectView | undefined, id?: string) =>
+const isEphemeral = (project: ProjectView | undefined, id?: string) =>
   !!project?.ephemeralPanels.some(panel => panel.id === id);
-const resident = (project: ProjectView | undefined, id?: string) =>
+const isResident = (project: ProjectView | undefined, id?: string) =>
   !!project?.residentPanels.some(panel => panel.id === id);
 const fullAreaPanel = (view: View) => view.expanded ?? view.maximized;
 export const inputTarget = (view: View) => fullAreaPanel(view) ?? view.selected;
@@ -77,10 +77,10 @@ export function fullAreaDeparture(
 }
 function validView(project: ProjectView | undefined, view?: View): View {
   return {
-    selected: resident(project, view?.selected) ? view?.selected : project?.residentPanels[0]?.id,
-    maximized: resident(project, view?.maximized) ? view?.maximized : undefined,
-    expanded: ephemeral(project, view?.expanded) ? view?.expanded : undefined,
-    lastExpanded: ephemeral(project, view?.lastExpanded) ? view?.lastExpanded : undefined,
+    selected: isResident(project, view?.selected) ? view?.selected : project?.residentPanels[0]?.id,
+    maximized: isResident(project, view?.maximized) ? view?.maximized : undefined,
+    expanded: isEphemeral(project, view?.expanded) ? view?.expanded : undefined,
+    lastExpanded: isEphemeral(project, view?.lastExpanded) ? view?.lastExpanded : undefined,
   };
 }
 const sameView = (a: View, b: View) =>
@@ -318,7 +318,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     const sourceView = sourceProject ? navigation.view(sourceProject.id) : {};
     const departure = fullAreaDeparture(
       { projectId: sourceProject?.id, view: sourceView },
-      { projectId, panelId, ephemeral: ephemeral(target, panelId) },
+      { projectId, panelId, ephemeral: isEphemeral(target, panelId) },
     );
     claimFocus(projectId);
     focusedKey = undefined;
@@ -340,12 +340,13 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (operation.animated)
         operation.animated = source ? await leaveFullArea(operation, source, sourceView.expanded) : false;
       if (current !== operation) return;
-      if (panelId && ephemeral(target, panelId)) navigation.changeView(projectId, view => expandedView(view, panelId));
+      if (panelId && isEphemeral(target, panelId))
+        navigation.changeView(projectId, view => expandedView(view, panelId));
       else if (panelId)
         navigation.changeView(projectId, view => ({
           ...view,
           selected: panelId,
-          maximized: resident(sourceProject, sourceView.maximized) ? panelId : undefined,
+          maximized: isResident(sourceProject, sourceView.maximized) ? panelId : undefined,
           expanded: undefined,
         }));
       suspended = false;
@@ -364,7 +365,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
   }
   function applyPanelAction(views: Views, projectId: string, { panelId, action }: PanelViewAction) {
     const target = project(projectId);
-    const placement = ephemeral(target, panelId) ? 'ephemeral' : resident(target, panelId) ? 'resident' : undefined;
+    const placement = isEphemeral(target, panelId) ? 'ephemeral' : isResident(target, panelId) ? 'resident' : undefined;
     if (suspended || snapshot?.activeProjectId !== projectId || !placement) return;
     const previous = views.view(projectId);
     const next = viewAfter[action][placement](previous, panelId);
@@ -424,7 +425,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (expanded) applyPanelAction(views, projectId, { panelId: expanded, action: 'collapse' });
     },
     restoreExpanded(views: Views, projectId: string, panelId: string) {
-      if (suspended || snapshot?.activeProjectId !== projectId || !ephemeral(project(projectId), panelId)) return;
+      if (suspended || snapshot?.activeProjectId !== projectId || !isEphemeral(project(projectId), panelId)) return;
       let expanded = false;
       flushSync(() =>
         views.changeView(projectId, view => {

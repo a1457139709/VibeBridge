@@ -32,7 +32,7 @@ interface ProjectPanelsDependencies {
 
 export class ProjectPanels {
   private startedProjects = new Set<string>();
-  private ephemeralPanels = new Map<string, Panel[]>();
+  private ephemeralPanelsByProject = new Map<string, Panel[]>();
   constructor(private dependencies: ProjectPanelsDependencies) {}
   view(project: Project): { residentPanels: PanelView[]; ephemeralPanels: PanelView[] } {
     const view = (panel: Panel) => this.dependencies.supervision.panelView(panel);
@@ -48,7 +48,7 @@ export class ProjectPanels {
     });
   }
   private ephemeralPanelsOf(projectId: string) {
-    return this.ephemeralPanels.get(projectId) ?? [];
+    return this.ephemeralPanelsByProject.get(projectId) ?? [];
   }
   private startPanel(project: Project, panel: Panel, args: string[] = []) {
     const command = this.dependencies.agents()[panel.agent];
@@ -89,10 +89,10 @@ export class ProjectPanels {
     if (panelLimitReached({ residentPanels: project.residentPanels, ephemeralPanels }))
       throw new Error(message('panelLimit'));
     const panel = { id: randomUUID(), agent };
-    this.ephemeralPanels.set(project.id, [...ephemeralPanels, panel]);
+    this.ephemeralPanelsByProject.set(project.id, [...ephemeralPanels, panel]);
     this.dependencies.changed();
     const launch = await this.startPanel(project, panel, args);
-    if (launch.outcome === 'failed') this.removeFromTray(project.id, panel.id);
+    if (launch.outcome === 'failed') this.removeEphemeralPanel(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
   }
   targets(project: Project): DispatchTargets {
@@ -111,11 +111,11 @@ export class ProjectPanels {
   }
   async remove(project: Project, panelId: string) {
     if (this.ephemeralPanelsOf(project.id).some(panel => panel.id === panelId))
-      this.removeFromTray(project.id, panelId);
+      this.removeEphemeralPanel(project.id, panelId);
     else await this.removePanels(project, [panelId]);
   }
-  private removeFromTray(projectId: string, panelId: string) {
-    this.ephemeralPanels.set(
+  private removeEphemeralPanel(projectId: string, panelId: string) {
+    this.ephemeralPanelsByProject.set(
       projectId,
       this.ephemeralPanelsOf(projectId).filter(panel => panel.id !== panelId),
     );
@@ -167,7 +167,7 @@ export class ProjectPanels {
   private async changeResidency(project: Project, next: Project, ephemeralPanels: Panel[]) {
     await this.dependencies.store.save(next);
     Object.assign(project, next);
-    this.ephemeralPanels.set(project.id, ephemeralPanels);
+    this.ephemeralPanelsByProject.set(project.id, ephemeralPanels);
     this.dependencies.changed();
   }
   async saveLayout(project: Project, layout: Layout | null) {
@@ -180,7 +180,7 @@ export class ProjectPanels {
   }
   forget(project: Project) {
     this.dependencies.supervision.releasePanels(this.all(project).map(panel => panel.id));
-    this.ephemeralPanels.delete(project.id);
+    this.ephemeralPanelsByProject.delete(project.id);
     this.startedProjects.delete(project.id);
   }
 }

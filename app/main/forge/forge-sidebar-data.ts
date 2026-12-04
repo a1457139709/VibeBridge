@@ -269,7 +269,7 @@ export class ForgeSidebarData {
     const before = tabList(shown.lists, tab);
     this.settle(projectId, shown, { ...shown.lists, loading: true });
     const items: ForgeListItems[T][] = [];
-    const readPageEnds: number[] = [];
+    const fetchedPageEnds: number[] = [];
     let cursor = joining === 'append' ? (before.loaded?.nextCursor ?? null) : null;
     let labels = cursor === null ? null : (before.loaded?.labels ?? null);
     const firstPage = readPage(this.sources, projectId, { tab, filter, cursor });
@@ -280,7 +280,7 @@ export class ForgeSidebarData {
       if (!page.ok) break;
       labels ??= page.labels;
       items.push(...page.items);
-      readPageEnds.push(items.length);
+      fetchedPageEnds.push(items.length);
       if (!(cursor = page.nextCursor) || --pagesLeft < 1) break;
       page = await readPage(this.sources, projectId, { tab, filter, cursor });
     }
@@ -290,7 +290,7 @@ export class ForgeSidebarData {
     const last = page.ok && labels ? { ...page, labels } : page;
     const joined = joinedPages(
       { tabList: tabList(shown.lists, tab), pageEnds: shown.pageEnds[tab] },
-      { filter, joining, last, items, readPageEnds },
+      { filter, joining, last, items, fetchedPageEnds },
     );
     shown.pageEnds[tab] = joined.pageEnds;
     const settled = listedItemsReading ? updatedWithListedItems(joined.tabList, listedItemsRead) : joined.tabList;

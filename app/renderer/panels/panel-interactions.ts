@@ -30,7 +30,7 @@ interface Saved {
 
 type GestureKind = 'drag' | 'resize';
 
-interface GestureStart {
+interface PointerGrab {
   event: PointerEvent;
   handle: HTMLElement;
 }
@@ -44,7 +44,7 @@ interface GesturePreview<T> {
 interface TrackedGesture<T> {
   kind: GestureKind;
   context: PanelGestureContext;
-  start: GestureStart;
+  grab: PointerGrab;
   preview: GesturePreview<T>;
   commit(result: T): void;
 }
@@ -66,13 +66,10 @@ const savedOf = (project: ProjectView): Saved => ({
   ephemeralPanelsKey: JSON.stringify(project.ephemeralPanels.map(panel => panel.id)),
 });
 
-const residentPanelRuns = (project: ProjectView) =>
-  project.residentPanels.map(({ id, agent, run }) => ({ id, agent, runId: run?.id }));
-
 function fitResidentPanels({ canvas, project }: PanelGestureContext) {
-  for (const panel of residentPanelRuns(project)) {
+  for (const panel of project.residentPanels) {
     const element = canvas.querySelector<HTMLElement>(`[data-panel-id="${CSS.escape(panel.id)}"] .agent-panel`);
-    if (element) fitPanel(element, panel.runId);
+    if (element) fitPanel(element, panel.run?.id);
   }
 }
 
@@ -103,7 +100,7 @@ export function createPanelGestures() {
     if (areaChanged(gesture)) gesture.cancel();
     if (active === gesture) gesture.frame = requestAnimationFrame(() => watch(gesture));
   };
-  const track = <T>({ kind, context, start: { event, handle }, preview, commit }: TrackedGesture<T>) => {
+  const track = <T>({ kind, context, grab: { event, handle }, preview, commit }: TrackedGesture<T>) => {
     const base = JSON.stringify(context.shownLayout);
     const gesture: Gesture = {
       kind,
@@ -139,11 +136,11 @@ export function createPanelGestures() {
   };
   return {
     cancel,
-    startDrag(context: PanelGestureContext, start: GestureStart, panelId: string) {
-      const { event, handle } = start;
+    startDrag(context: PanelGestureContext, grab: PointerGrab, panelId: string) {
+      const { event, handle } = grab;
       const control = event.target instanceof Element ? event.target.closest('button, [role="menu"]') : null;
       if (control && control !== handle) return;
-      const residentPanels = residentPanelRuns(context.project);
+      const { residentPanels } = context.project;
       const resident = residentPanels.find(panel => panel.id === panelId);
       const source = resident ?? context.project.ephemeralPanels.find(panel => panel.id === panelId);
       if (
@@ -169,7 +166,7 @@ export function createPanelGestures() {
       track({
         kind: 'drag',
         context,
-        start,
+        grab,
         preview,
         commit: result => {
           if (result.kind === 'tray') context.moveToTray(panelId);
@@ -180,8 +177,8 @@ export function createPanelGestures() {
         },
       });
     },
-    startResize(context: PanelGestureContext, start: GestureStart, divider: Divider) {
-      const { event } = start;
+    startResize(context: PanelGestureContext, grab: PointerGrab, divider: Divider) {
+      const { event } = grab;
       const layout = context.shownLayout;
       if (!available(context, event) || !layout) return;
       event.preventDefault();
@@ -190,7 +187,7 @@ export function createPanelGestures() {
         track({
           kind: 'resize',
           context,
-          start,
+          grab,
           preview,
           commit: next => {
             context.present(next);
