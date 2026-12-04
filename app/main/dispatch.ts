@@ -129,7 +129,7 @@ export class Dispatches {
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
     const configured = commandDelivery(workflows, workflowId, commandId);
     const delivery: Delivery = invert ? invertedDelivery(configured) : configured;
-    const contentFor = (agent: AgentType): DispatchContent => {
+    const dispatchContent = (agent: AgentType): DispatchContent => {
       const text = commandText(agent, found.command, {
         url: forges[repository.forge].issueUrl(repository, issue.number),
         ...issue,
@@ -145,8 +145,8 @@ export class Dispatches {
     };
     const panelId =
       target.kind === 'new'
-        ? await this.toNewPanel(contentFor(target.agent), delivery, targets)
-        : await this.toPanel(targets.panel(target.panelId), contentFor, delivery);
+        ? await this.toNewPanel(dispatchContent(target.agent), delivery, targets)
+        : await this.toPanel(targets.panel(target.panelId), dispatchContent, delivery);
     return { delivery, panelId };
   }
 
@@ -183,7 +183,7 @@ export class Dispatches {
 
   private async toPanel(
     panel: PanelView | undefined,
-    contentFor: (agent: AgentType) => DispatchContent,
+    dispatchContent: (agent: AgentType) => DispatchContent,
     delivery: Delivery,
   ) {
     if (!panel) throw new Error(message('panelMissing'));
@@ -195,7 +195,7 @@ export class Dispatches {
     };
     if (!this.dependencies.supervision.awaitFirstSession(run.id, sessionId => onSessionKnown(sessionId)))
       throw new Error(message('dispatchTargetUnavailable'));
-    const content = contentFor(panel.agent);
+    const content = dispatchContent(panel.agent);
     await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
     if (delivery === 'submit') await this.dependencies.supervision.input(run.id, '\r');
     const written = sentNow(content);

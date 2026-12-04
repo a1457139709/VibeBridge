@@ -166,7 +166,7 @@ interface ByNumberRequest<Node extends z.ZodType> {
 }
 
 interface ListPageRequest<T> {
-  qualifier: 'issue' | 'pr';
+  searchType: 'issue' | 'pr';
   pageQuery: string;
   schema: z.ZodType<T>;
 }
@@ -186,7 +186,7 @@ async function byNumber<Node extends z.ZodType>(
   return { repository, items: found.filter((item): item is z.infer<Node> => item !== null && item !== undefined) };
 }
 
-function listSearch(path: string, qualifier: 'issue' | 'pr', { search, state, labels }: ListFilter) {
+function listSearch(path: string, searchType: 'issue' | 'pr', { search, state, labels }: ListFilter) {
   const quote = (text: string) => `"${text.replace(/"/g, '')}"`;
   const term = search.trim();
   const words = /^#?\d+$/.test(term)
@@ -196,7 +196,7 @@ function listSearch(path: string, qualifier: 'issue' | 'pr', { search, state, la
       : [];
   return [
     `repo:${path}`,
-    `is:${qualifier}`,
+    `is:${searchType}`,
     `is:${state}`,
     'sort:created-desc',
     ...labels.map(label => `label:${quote(label)}`),
@@ -221,7 +221,7 @@ async function allLabels({ host, path }: RepositoryReference, firstPage: z.infer
 
 async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
   repository: RepositoryReference,
-  { qualifier, pageQuery, schema }: ListPageRequest<T>,
+  { searchType, pageQuery, schema }: ListPageRequest<T>,
   { filter, cursor }: ListQuery,
 ) {
   const { host, path } = repository;
@@ -231,9 +231,9 @@ async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
     variables: {
       owner,
       name,
-      search: listSearch(path, qualifier, filter),
-      openSearch: listSearch(path, qualifier, { ...filter, state: 'open' }),
-      closedSearch: listSearch(path, qualifier, { ...filter, state: 'closed' }),
+      search: listSearch(path, searchType, filter),
+      openSearch: listSearch(path, searchType, { ...filter, state: 'open' }),
+      closedSearch: listSearch(path, searchType, { ...filter, state: 'closed' }),
       after: cursor ?? undefined,
     },
     schema,
@@ -349,7 +349,7 @@ export const github: Forge = {
   async issues(repository, query) {
     const { data, frame } = await listPage(
       repository,
-      { qualifier: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
+      { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
       query,
     );
     return answered(data.repository, {
@@ -360,7 +360,7 @@ export const github: Forge = {
   async pullRequests(repository, query) {
     const { data, frame } = await listPage(
       repository,
-      { qualifier: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
+      { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
       query,
     );
     return answered(data.repository, { items: data.search.nodes.map(listedPullRequest), ...frame });
