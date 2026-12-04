@@ -49,7 +49,7 @@ export type Drop =
 
 const fillRatio = 0.5;
 const splitRatio = 0.5;
-const along = (side: Side, dropped: Layout, other: Layout, ratio: number): Layout => {
+const along = ({ side, ratio }: { side: Side; ratio: number }, dropped: Layout, other: Layout): Layout => {
   const axis = side === 'left' || side === 'right' ? 'row' : 'column';
   return side === 'left' || side === 'top'
     ? { axis, ratio, first: dropped, second: other }
@@ -66,11 +66,11 @@ export function dropIntoLayout(layout: Layout | null, panel: string, drop: Drop)
   }
   const rest = removeFromLayout(layout, panel);
   if (!rest) return { panel };
-  if (drop.kind === 'fill') return along(drop.side, { panel }, rest, fillRatio);
+  if (drop.kind === 'fill') return along({ side: drop.side, ratio: fillRatio }, { panel }, rest);
   const split = (node: Layout): Layout =>
     'panel' in node
       ? drop.kind === 'split' && node.panel === drop.panel
-        ? along(drop.side, { panel }, node, splitRatio)
+        ? along({ side: drop.side, ratio: splitRatio }, { panel }, node)
         : node
       : { ...node, first: split(node.first), second: split(node.second) };
   return split(rest);

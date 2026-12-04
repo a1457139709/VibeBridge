@@ -43,6 +43,15 @@ interface LocateOperation {
 }
 
 type ViewAction = 'select' | 'focus' | 'toggleMaximize' | 'expand' | 'collapse';
+interface LocateTarget {
+  projectId: string;
+  panelId?: string | undefined;
+  runId?: string | undefined;
+}
+interface PanelViewAction {
+  panelId: string;
+  action: ViewAction;
+}
 
 const inTray = (project: ProjectView | undefined, id?: string) => !!project?.tray.some(panel => panel.id === id);
 const resident = (project: ProjectView | undefined, id?: string) => !!project?.panels.some(panel => panel.id === id);
@@ -293,7 +302,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     }
     complete(operation);
   }
-  async function open(navigation: Navigation, projectId: string, panelId?: string, runId?: string) {
+  async function open(navigation: Navigation, { projectId, panelId, runId }: LocateTarget) {
     const target = project(projectId);
     if (!target || !targetExists(projectId, panelId, runId)) {
       rejectTarget();
@@ -347,7 +356,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
       }
     }
   }
-  function applyPanelAction(views: Views, projectId: string, panelId: string, action: ViewAction = 'select') {
+  function applyPanelAction(views: Views, projectId: string, { panelId, action }: PanelViewAction) {
     const target = project(projectId);
     const ephemeral = inTray(target, panelId);
     if (suspended || snapshot?.activeProjectId !== projectId || !(resident(target, panelId) || ephemeral)) return;
@@ -401,11 +410,12 @@ function createLocator(showLocating: (locating: boolean) => void) {
     },
     applyPanelAction,
     selectFocusedPanel(views: Views, projectId: string, panelId: string) {
-      if (!focusing && applyPanelAction(views, projectId, panelId)) focusedKey = focusKey(projectId, panelId);
+      if (!focusing && applyPanelAction(views, projectId, { panelId, action: 'select' }))
+        focusedKey = focusKey(projectId, panelId);
     },
     collapse(views: Views, projectId: string) {
       const expanded = views.view(projectId).expanded;
-      if (expanded) applyPanelAction(views, projectId, expanded, 'collapse');
+      if (expanded) applyPanelAction(views, projectId, { panelId: expanded, action: 'collapse' });
     },
     restoreExpanded(views: Views, projectId: string, panelId: string) {
       if (suspended || snapshot?.activeProjectId !== projectId || !inTray(project(projectId), panelId)) return;
@@ -464,10 +474,10 @@ export function usePanelLocation(host: Host) {
       locator.received(snapshot);
     },
     openProject: (id: string) => {
-      void locator.open(navigation, id);
+      void locator.open(navigation, { projectId: id });
     },
     locatePanel: (projectId: string, panelId: string, runId?: string) => {
-      void locator.open(navigation, projectId, panelId, runId);
+      void locator.open(navigation, { projectId, panelId, runId });
     },
     leaveWorkbench: locator.leaveWorkbench,
     returnToWorkbench: locator.returnToWorkbench,
@@ -482,11 +492,12 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
   return {
     ...view,
     connectCanvas: locator.connect,
-    select: (panelId: string) => locator.applyPanelAction(views, project.id, panelId),
-    focus: (panelId: string) => locator.applyPanelAction(views, project.id, panelId, 'focus'),
+    select: (panelId: string) => locator.applyPanelAction(views, project.id, { panelId, action: 'select' }),
+    focus: (panelId: string) => locator.applyPanelAction(views, project.id, { panelId, action: 'focus' }),
     selectFocusedPanel: (panelId: string) => locator.selectFocusedPanel(views, project.id, panelId),
-    toggleMaximize: (panelId: string) => locator.applyPanelAction(views, project.id, panelId, 'toggleMaximize'),
-    expand: (panelId: string) => locator.applyPanelAction(views, project.id, panelId, 'expand'),
+    toggleMaximize: (panelId: string) =>
+      locator.applyPanelAction(views, project.id, { panelId, action: 'toggleMaximize' }),
+    expand: (panelId: string) => locator.applyPanelAction(views, project.id, { panelId, action: 'expand' }),
     collapse: () => locator.collapse(views, project.id),
     restoreExpanded: (panelId: string) => locator.restoreExpanded(views, project.id, panelId),
     expandAddedPanel: (panelId: string) => locator.expandAddedPanel(views, project.id, panelId),
@@ -495,7 +506,8 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
         { residents: order, tray: project.tray.map(panel => panel.id), current: view.expanded ?? view.selected },
         offset,
       );
-      if (step?.kind === 'expand') locator.applyPanelAction(views, project.id, step.panelId, 'expand');
+      if (step?.kind === 'expand')
+        locator.applyPanelAction(views, project.id, { panelId: step.panelId, action: 'expand' });
       if (step?.kind === 'locate') location.locatePanel(project.id, step.panelId);
       return !!step;
     },

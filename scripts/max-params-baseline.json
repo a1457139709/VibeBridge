@@ -1,9 +1,3 @@
 {
-  "app/main/electron.ts": 3,
-  "app/renderer/panels/panel-drag.ts": 2,
-  "app/renderer/panels/panel-interactions.ts": 3,
-  "app/renderer/panels/panel-location.ts": 2,
-  "app/renderer/panels/panel-resize.ts": 1,
-  "app/renderer/workspace/Workspace.tsx": 1,
-  "app/shared/layout.ts": 1
+  "app/main/electron.ts": 3
 }
