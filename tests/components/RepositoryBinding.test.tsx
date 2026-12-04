@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
-import type { ProjectEdit, ProjectView } from '../../app/shared/model';
+import type { ProjectEditRequest, ProjectView } from '../../app/shared/model';
 import type { RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeRepository, testForgeView } from './support/forge';
@@ -34,13 +34,13 @@ function editor(repository: RepositoryReference | null, choices = listed) {
     repository,
     ...testForgeView,
   };
-  const edits: { edit: ProjectEdit; restart: boolean }[] = [];
+  const edits: ProjectEditRequest[] = [];
   provideWorkbench({
     inspectDirectory: async directory => ({ ok: true, directory, name: directory }),
     fetchRepositoryChoices: async (_id, directory) => choices(directory),
-    editProject: async (_id, edit, restart) => {
-      edits.push({ edit, restart });
-      return { project: { ...project, ...edit }, launches: [] };
+    editProject: async (_id, request) => {
+      edits.push(request);
+      return { project: { ...project, ...request.edit }, launches: [] };
     },
   });
   render(

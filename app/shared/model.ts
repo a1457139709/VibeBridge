@@ -79,11 +79,21 @@ export interface ProjectEdit {
   name: string;
   directory: string;
 }
+export interface ProjectEditRequest {
+  edit: ProjectEdit;
+  restart: boolean;
+}
 export interface ProjectEditResult {
   project: Project;
   launches: LaunchResult[];
   error?: string;
 }
+export interface PanelPlacement {
+  panelId: string;
+  layout: Layout;
+}
+export const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() });
+export type TerminalSize = z.infer<typeof terminalSizeSchema>;
 export interface PanelCreation {
   panel: Panel;
   launch: LaunchResult;

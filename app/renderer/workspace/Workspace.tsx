@@ -226,7 +226,7 @@ export function Workspace({
   const placeInLayout = (panelId: string, next: Layout) => {
     const expanded = expandedPanel?.id;
     panelLocation.collapse();
-    void window.workbench.placeInLayout(project.id, panelId, next).catch(error => {
+    void window.workbench.placeInLayout(project.id, { panelId, layout: next }).catch(error => {
       if (expanded) panelLocation.restoreExpanded(expanded);
       report(errorMessage(error));
     });

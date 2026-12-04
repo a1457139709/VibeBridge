@@ -183,9 +183,9 @@ void app.whenReady().then(async () => {
   };
   handle('fetchSnapshot', workbench => workbench.snapshot());
   handle('createProject', (workbench, draft) => workbench.createProject(draft));
-  handle('editProject', async (workbench, id, edit, restart) => {
+  handle('editProject', async (workbench, id, request) => {
     await loginPathMerged;
-    return workbench.editProject(id, edit, restart);
+    return workbench.editProject(id, request);
   });
   handle('deleteProject', (workbench, id) => workbench.deleteProject(id));
   handle('inspectDirectory', (workbench, directory) => workbench.inspectDirectory(directory));
@@ -239,14 +239,14 @@ void app.whenReady().then(async () => {
   handle('activateProject', (workbench, id) => workbench.activateProject(id));
   handle('addPanel', (workbench, project, agent) => workbench.addPanel(project, agent));
   handle('closePanel', (workbench, project, panel) => workbench.closePanel(project, panel));
-  handle('placeInLayout', (workbench, project, panel, layout) => workbench.placeInLayout(project, panel, layout));
+  handle('placeInLayout', (workbench, project, placement) => workbench.placeInLayout(project, placement));
   handle('moveToTray', (workbench, project, panel) => workbench.moveToTray(project, panel));
   handle('saveLayout', (workbench, project, layout) => workbench.saveLayout(project, layout));
   handle('saveSidebar', (workbench, sidebar, preferences) => workbench.saveSidebar(sidebar, preferences));
   handle('saveSettings', (workbench, settings) => workbench.saveSettings(settings));
   handle('checkCommand', (workbench, command) => workbench.runs.checkCommand(command));
   handle('sendInput', (workbench, run, data) => workbench.runs.input(run, data));
-  handle('resizeRun', (workbench, run, cols, rows) => workbench.runs.resize(run, cols, rows));
+  handle('resizeRun', (workbench, run, size) => workbench.runs.resize(run, size));
   ipcMain.on(desktopChannels.acknowledgeOutput, (event, ...args: unknown[]) => {
     if (!fromPage(event)) return;
     const acknowledged = desktopRequestArguments.acknowledgeOutput.safeParse(args);

@@ -1,7 +1,7 @@
 import { envelope, message, nestedMessage } from '../shared/messages';
 import { directoryProblemMessage } from '../shared/directory-problem';
 import { rejectProjectName } from '../shared/project-name';
-import type { Language, ProjectEdit, ProjectEditResult } from '../shared/model';
+import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
 import { randomUUID } from 'node:crypto';
 import {
   sidebars,
@@ -217,7 +217,7 @@ export class Workbench {
       return { project: structuredClone(project), launches };
     });
   }
-  editProject(id: string, edit: ProjectEdit, restart: boolean): Promise<ProjectEditResult> {
+  editProject(id: string, { edit, restart }: ProjectEditRequest): Promise<ProjectEditResult> {
     return this.operation(async () => {
       const project = this.project(id);
       rejectProjectName(edit.name);
@@ -319,7 +319,7 @@ export class Workbench {
   closePanel(projectId: string, panelId: string) {
     return this.operation(() => this.panels.close(this.project(projectId), panelId));
   }
-  placeInLayout(projectId: string, panelId: string, layout: Layout) {
+  placeInLayout(projectId: string, { panelId, layout }: PanelPlacement) {
     return this.operation(() => this.panels.place(this.project(projectId), panelId, layout));
   }
   moveToTray(projectId: string, panelId: string) {

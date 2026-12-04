@@ -7,11 +7,13 @@ import type {
   Layout,
   ProjectCreation,
   PanelCreation,
+  PanelPlacement,
   ProjectDraft,
-  ProjectEdit,
+  ProjectEditRequest,
   ProjectEditResult,
   Settings,
   Snapshot,
+  TerminalSize,
   WorkbenchEvent,
 } from './model';
 import type { SettingsSaveResult } from './settings/settings';
@@ -23,7 +25,7 @@ import type { DetailItem, ForgeListView, ForgeSidebarPresence } from './forge/si
 export interface DesktopAPI {
   fetchSnapshot(): Promise<Snapshot>;
   createProject(draft: ProjectDraft): Promise<ProjectCreation>;
-  editProject(id: string, edit: ProjectEdit, restart: boolean): Promise<ProjectEditResult>;
+  editProject(id: string, request: ProjectEditRequest): Promise<ProjectEditResult>;
   deleteProject(id: string): Promise<void>;
   inspectDirectory(directory: string): Promise<DirectoryInspection>;
   fetchRepositoryChoices(projectId: string, directory: string): Promise<RepositoryChoices>;
@@ -44,14 +46,14 @@ export interface DesktopAPI {
   activateProject(id: string): Promise<void>;
   addPanel(projectId: string, agent: AgentType): Promise<PanelCreation>;
   closePanel(projectId: string, panelId: string): Promise<void>;
-  placeInLayout(projectId: string, panelId: string, layout: Layout): Promise<void>;
+  placeInLayout(projectId: string, placement: PanelPlacement): Promise<void>;
   moveToTray(projectId: string, panelId: string): Promise<void>;
   saveLayout(projectId: string, layout: Layout | null): Promise<void>;
   saveSidebar(sidebar: Sidebar, preferences: SidebarPreferences): Promise<void>;
   saveSettings(settings: Partial<Settings>): Promise<SettingsSaveResult>;
   checkCommand(command: string): Promise<CommandCheck>;
   sendInput(runId: string, data: string): Promise<void>;
-  resizeRun(runId: string, cols: number, rows: number): Promise<void>;
+  resizeRun(runId: string, size: TerminalSize): Promise<void>;
   acknowledgeOutput(runId: string, characters: number): void;
   subscribe(listener: (event: WorkbenchEvent) => void): () => void;
   reportRendererReady(): Promise<void>;

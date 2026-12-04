@@ -157,7 +157,10 @@ export function ProjectEditor({
     setBusy(true);
     setError('');
     try {
-      const outcome = await window.workbench.editProject(project.id, { name, directory: directoryInput }, restart);
+      const outcome = await window.workbench.editProject(project.id, {
+        edit: { name, directory: directoryInput },
+        restart,
+      });
       if (outcome.error || outcome.launches.length) setResult(outcome);
       else close();
     } catch (error) {

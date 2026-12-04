@@ -10,6 +10,7 @@ import {
   type Project,
   type Run,
   type TerminalEvent,
+  type TerminalSize,
   type WorkbenchEvent,
 } from '../../shared/model';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
@@ -193,8 +194,8 @@ export class RunSupervision {
   input(runId: string, data: string) {
     return this.terminal.input(runId, data);
   }
-  resize(runId: string, cols: number, rows: number) {
-    return this.terminal.resize(runId, cols, rows);
+  resize(runId: string, size: TerminalSize) {
+    return this.terminal.resize(runId, size);
   }
   acknowledgeOutput(runId: string, characters: number) {
     this.terminal.acknowledgeOutput(runId, characters);
