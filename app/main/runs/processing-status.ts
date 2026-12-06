@@ -135,9 +135,9 @@ export class ProcessingStatus {
     return true;
   }
 
-  status(run: Run): ProcessingState | undefined {
-    const observation = this.observations.get(run.id);
-    return run.state === 'running' && observation ? (observation.state ?? 'error') : undefined;
+  status(run: Run, panelType: PanelType): ProcessingState | undefined {
+    if (!this.reporters[panelType] || run.state !== 'running') return undefined;
+    return this.observations.get(run.id)?.state ?? 'error';
   }
 
   private listen(): Promise<string> {

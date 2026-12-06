@@ -80,7 +80,7 @@ export class RunSupervision {
   panelView(panel: Panel): PanelView {
     const run = this.runs.find(run => run.panelId === panel.id);
     if (!run) return { ...panel };
-    const status = this.processing.status(run);
+    const status = this.processing.status(run, panel.type);
     return status ? { ...panel, run, status } : { ...panel, run };
   }
   locate(sessionId: string): PanelLocation | undefined {

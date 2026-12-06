@@ -26,6 +26,20 @@ test('a panel type without a status reporter launches as started and shows no pr
   assert.equal(f.supervision.panelView(f.project.residentPanels[0]).status, undefined);
 });
 
+test('a reporting panel type whose observation could not be set up launches as started and shows Error', async context => {
+  const f = await fixture(context, {
+    codex: {
+      ...statusReporters.codex,
+      createInterpreter: () => {
+        throw new Error('interpreter unavailable');
+      },
+    },
+  });
+  const launch = await f.start();
+  assert.equal(launch.outcome, 'started');
+  assert.equal(f.supervision.panelView(f.project.residentPanels[0]).status, 'error');
+});
+
 test('a failed launch reports launch failure and releases its observation at once', async context => {
   const f = await fixture(context);
   f.terminal.answer = 'failed';

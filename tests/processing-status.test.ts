@@ -237,14 +237,14 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
     const run: Run = { id: 'silent', projectId: 'project', panelId: 'panel', state: 'running' };
     processing.trackRunState(run);
     assert.equal(await report({ type: 'agent_start', isIdle: false, hasPendingMessages: false }), 204);
-    assert.equal(processing.status(run), 'busy');
+    assert.equal(processing.status(run, 'pi'), 'busy');
     assert.equal(await report({ type: 'session_shutdown' }), 204);
-    assert.equal(processing.status(run), 'error');
+    assert.equal(processing.status(run, 'pi'), 'error');
     const published = changes;
     t.mock.timers.tick(24 * 60 * 60 * 1000);
-    assert.equal(processing.status(run), 'error', 'silence does not restore Busy');
+    assert.equal(processing.status(run, 'pi'), 'error', 'silence does not restore Busy');
     processing.trackRunState(run);
-    assert.equal(processing.status(run), 'error', 'a running lifecycle fact does not restore Busy');
+    assert.equal(processing.status(run, 'pi'), 'error', 'a running lifecycle fact does not restore Busy');
     assert.equal(changes, published, 'nothing is published without a report');
   } finally {
     await processing.close();
@@ -262,7 +262,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
   });
   const unreported: Run = { id: 'unreported', projectId: 'project', panelId: 'one', state: 'running' };
   processing.trackRunState(unreported);
-  assert.equal(processing.status(unreported), undefined);
+  assert.equal(processing.status(unreported, 'claude'), undefined);
   assert.equal(
     processing.awaitFirstSession(unreported.id, () => {}),
     false,
@@ -292,9 +292,9 @@ test('a panel type without a status reporter launches unchanged and has no proce
     return response.status;
   };
   assert.equal(await report({ type: 'agent_start' }), 204);
-  assert.equal(processing.status(reported), 'busy');
+  assert.equal(processing.status(reported, 'pi'), 'busy');
   assert.equal(await report({ observation: 'lost' }), 204);
-  assert.equal(processing.status(reported), 'error');
+  assert.equal(processing.status(reported, 'pi'), 'error');
 });
 
 test('background panels retain independent memberships, exits remove them, and quitting preserves only configuration', async () => {
