@@ -78,5 +78,5 @@ export interface CommandValues {
 
 export function commandText(panelType: DispatchableType, command: WorkflowCommand, values: CommandValues): string {
   const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof CommandValues) => String(values[key]));
-  return panelTypeDefinitions[panelType].dispatch(command.skill, args);
+  return panelTypeDefinitions[panelType].writeSkillInvocation(command.skill, args);
 }

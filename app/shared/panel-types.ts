@@ -5,7 +5,7 @@ interface PanelTypeDefinition {
   defaultCommand: string;
   title(raw: string): string | undefined;
   reportsStatus?: true;
-  dispatch?: (skill: string, args: string) => string;
+  writeSkillInvocation?: (skill: string, args: string) => string;
 }
 
 const claude = {
@@ -16,7 +16,7 @@ const claude = {
     return !title || title === 'Claude Code' ? undefined : title;
   },
   reportsStatus: true,
-  dispatch: (skill, args) => `/${skill} ${args}`,
+  writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
 const codex = {
@@ -30,7 +30,7 @@ const codex = {
     return title;
   },
   reportsStatus: true,
-  dispatch: (skill, args) => `$${skill} ${args}`,
+  writeSkillInvocation: (skill, args) => `$${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
 const pi = {
@@ -48,7 +48,7 @@ const pi = {
     return title || undefined;
   },
   reportsStatus: true,
-  dispatch: (skill, args) => `/skill:${skill} ${args}`,
+  writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
 export const panelTypeDefinitions = { claude, codex, pi };
@@ -59,7 +59,9 @@ export type StatusReportingType = {
   [Type in PanelType]: Definitions[Type] extends { reportsStatus: true } ? Type : never;
 }[PanelType];
 export type DispatchableType = {
-  [Type in PanelType]: Definitions[Type] extends { dispatch: NonNullable<PanelTypeDefinition['dispatch']> }
+  [Type in PanelType]: Definitions[Type] extends {
+    writeSkillInvocation: NonNullable<PanelTypeDefinition['writeSkillInvocation']>;
+  }
     ? Type
     : never;
 }[PanelType];
@@ -69,7 +71,7 @@ export const panelTypes = Object.keys(panelTypeDefinitions).filter(isPanelType);
 export const panelTypeSchema = z.enum(panelTypes);
 
 export const isDispatchableType = (type: PanelType): type is DispatchableType =>
-  'dispatch' in panelTypeDefinitions[type];
+  'writeSkillInvocation' in panelTypeDefinitions[type];
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
 
