@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useMemo, type CSSProperties, type ReactNode } from 'react';
 import {
   BlockedIcon,
   GitMergeIcon,
@@ -10,7 +10,11 @@ import {
   SkipIcon,
 } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
-import { filterForgeHtml } from '../../shared/forge/forge-html';
+import { cleanForgeHtml, enhanceForgeMarkdown, type ItemOnForge } from './forge-html';
+import './forge-code.css';
+import './forge-alert.css';
+import './forge-math.css';
+import './forge-diagram.css';
 import type {
   ChecksConclusion,
   ForgeLabel,
@@ -72,27 +76,42 @@ export function withElements(
     .map((part, index) => (index % 2 ? <span key={index}>{slots[part]}</span> : part));
 }
 
+export function ForgeMarkdown({ cleanedHtml }: { cleanedHtml: string }) {
+  const { t } = useLocalization();
+  const enhance = useCallback((markdown: HTMLDivElement) => enhanceForgeMarkdown(markdown, t), [t]);
+  return (
+    <div key={cleanedHtml} className="forge-markdown" ref={enhance} dangerouslySetInnerHTML={{ __html: cleanedHtml }} />
+  );
+}
+
+export function useCleanForgeHtml(html: string, { url, forge }: ItemOnForge) {
+  const { t } = useLocalization();
+  return useMemo(() => cleanForgeHtml(html, { url, forge }, t), [html, url, forge, t]);
+}
+
 export function Post({
   author,
   createdAt,
   html,
   verdict,
+  item,
 }: {
   author: string | null;
   createdAt: string;
   html: string;
   verdict?: ReactNode;
+  item: ItemOnForge;
 }) {
   const { t } = useLocalization();
-  const filtered = useMemo(() => filterForgeHtml(html), [html]);
+  const cleaned = useCleanForgeHtml(html, item);
   return (
     <article className="forge-card">
       <header>
         <b>{author ?? t('deletedAccount')}</b> {verdict && <>{verdict} </>}
         <RelativeTime iso={createdAt} />
       </header>
-      {filtered.trim() ? (
-        <div className="forge-markdown" dangerouslySetInnerHTML={{ __html: filtered }} />
+      {cleaned.trim() ? (
+        <ForgeMarkdown cleanedHtml={cleaned} />
       ) : (
         <p className="forge-markdown-empty">{t('noDescription')}</p>
       )}

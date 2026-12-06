@@ -1,7 +1,7 @@
 import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { PullRequestReference } from '../../app/shared/forge/forge';
 import { issue as listedIssue, stubSidebarApis } from './support/forge-lists';
 import { selectElement } from './support/elements';
@@ -17,6 +17,21 @@ import {
 } from './support/pull-request-detail';
 import { testForge, testForgeUrl } from './support/forge';
 import { t } from './support/localization';
+import {
+  attachedImage,
+  attachedImageUrl,
+  attachedVideo,
+  attachedVideoUrl,
+  classesIn,
+  highlightedTypeScriptBlock,
+  highlightedTypeScriptClasses,
+  expectedRenderedMath,
+  expectedRichBlocks,
+  forgeMath,
+  forgeRichBlocks,
+  renderedMathIn,
+  richBlocksIn,
+} from './support/forge-html';
 import { nameIncluding } from './support/accessible-names';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
 
@@ -100,6 +115,137 @@ test('the body, comments and review summaries follow in time order, reviews with
     within(selectElement('.forge-doc', pane())).getAllByRole('button'),
     within(selectElement('.forge-merge-actions', pane())).getAllByRole('button'),
     'the only buttons in the document are the merge actions, so there is no approve button',
+  );
+});
+
+test('the body, comments and review summaries of a pull request pass the same HTML filter as an issue', async () => {
+  const unsafe = '<script>steal()</script><p onclick="steal()">Kept.</p><iframe src="https://example.com"></iframe>';
+  await openPullRequest(
+    detail(12, {
+      body: unsafe,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: unsafe, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: unsafe, verdict: null },
+      ],
+    }),
+  );
+  const posts = within(pane())
+    .getAllByRole('article')
+    .map(card => selectElement('.forge-markdown', card).innerHTML);
+  assert.deepEqual(posts, ['<p>Kept.</p>', '<p>Kept.</p>', '<p>Kept.</p>']);
+});
+
+test('a highlighted code block in the body, comments and review summaries keeps its language and token classes and loses every other class', async () => {
+  await openPullRequest(
+    detail(12, {
+      body: highlightedTypeScriptBlock,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: highlightedTypeScriptBlock, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: highlightedTypeScriptBlock, verdict: null },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    within(pane())
+      .getAllByRole('article')
+      .map(card => classesIn(selectElement('.forge-markdown', card))),
+    [highlightedTypeScriptClasses, highlightedTypeScriptClasses, highlightedTypeScriptClasses],
+  );
+});
+
+test('rich blocks in the body, comments and review summaries never show the forge loading placeholder, and map and model blocks link to the pull request on the forge', async () => {
+  await openPullRequest(
+    detail(12, {
+      body: forgeRichBlocks,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: forgeRichBlocks, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: forgeRichBlocks, verdict: null },
+      ],
+    }),
+  );
+  const cards = await waitFor(() => {
+    assert.equal(pane().querySelector('[aria-busy="true"]'), null);
+    return within(pane()).getAllByRole('article');
+  });
+  const expected = expectedRichBlocks(`${repositoryUrl}/pull/12`, t('openOnForge', { forge: testForge.name }));
+  assert.deepEqual(
+    cards.map(card => richBlocksIn(selectElement('.forge-markdown', card))),
+    [expected, expected, expected],
+  );
+});
+
+test('inline and display maths in the body, comments and review summaries render as formulas, and an expression KaTeX rejects shows its TeX source as code', async () => {
+  await openPullRequest(
+    detail(12, {
+      body: forgeMath,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: forgeMath, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: forgeMath, verdict: null },
+      ],
+    }),
+  );
+  const cards = await waitFor(() => {
+    assert.equal(pane().querySelector('[aria-busy="true"]'), null);
+    return within(pane()).getAllByRole('article');
+  });
+  assert.deepEqual(
+    cards.map(card => renderedMathIn(selectElement('.forge-markdown', card))),
+    [expectedRenderedMath, expectedRenderedMath, expectedRenderedMath],
+  );
+});
+
+test('images and videos in the body, comments and review summaries show inline, and one that fails to load becomes a link to its original address', async () => {
+  const media = `${attachedImage}${attachedVideo}<p><img src="http://example.com/plain.png" alt="Plain"></p>`;
+  await openPullRequest(
+    detail(12, {
+      body: media,
+      timeline: [
+        { author: 'bob', createdAt: hoursAgo(4), html: media, verdict: 'changesRequested' },
+        { author: 'kai', createdAt: hoursAgo(3), html: media, verdict: null },
+      ],
+    }),
+  );
+  const cards = within(pane()).getAllByRole('article');
+  const shownMedia = (card: HTMLElement) =>
+    [...card.querySelectorAll('.forge-markdown img, .forge-markdown video')].map(element => [
+      element.localName,
+      element.getAttribute('src'),
+      element.getAttribute('referrerpolicy'),
+      element.hasAttribute('controls'),
+      element.getAttribute('preload'),
+      element.hasAttribute('autoplay'),
+      element.closest('a')?.getAttribute('href'),
+    ]);
+  const inline = [
+    ['img', attachedImageUrl, 'no-referrer', false, null, false, attachedImageUrl],
+    ['video', attachedVideoUrl, null, true, 'metadata', false, undefined],
+  ];
+  assert.deepEqual(cards.map(shownMedia), [inline, inline, inline]);
+  assert.deepEqual(
+    cards.map(card =>
+      within(card)
+        .getByRole('link', { name: t('openMedia', { name: 'Plain' }) })
+        .getAttribute('href'),
+    ),
+    ['http://example.com/plain.png', 'http://example.com/plain.png', 'http://example.com/plain.png'],
+    'an image without an https address stays a link',
+  );
+  for (const element of pane().querySelectorAll('.forge-markdown img, .forge-markdown video')) fireEvent.error(element);
+  assert.deepEqual(
+    cards.map(card => [
+      shownMedia(card),
+      within(card)
+        .getByRole('link', { name: t('openMedia', { name: 'Screenshot' }) })
+        .getAttribute('href'),
+      within(card)
+        .getByRole('link', { name: t('openMedia', { name: '7b3e8a1f-recording' }) })
+        .getAttribute('href'),
+    ]),
+    [
+      [[], attachedImageUrl, attachedVideoUrl],
+      [[], attachedImageUrl, attachedVideoUrl],
+      [[], attachedImageUrl, attachedVideoUrl],
+    ],
   );
 });
 

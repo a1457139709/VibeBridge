@@ -6,6 +6,20 @@ const rect = (evaluate, selector) =>
   evaluate(`(() => { const box = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect();
   return box && { left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), bottom: Math.round(box.bottom) }; })()`);
 
+const validDiagram = 'flowchart LR\n  Spec --> Ticket\n';
+const invalidDiagram = 'flowchart LR\n  Spec ==> -->\n';
+const forgeDiagram = source => {
+  const escaped = source.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  return `<section class="js-render-needs-enrichment render-needs-enrichment position-relative" data-type="mermaid" aria-label="mermaid rendered output container">
+  <div class="js-render-enrichment-target" data-plain="${escaped}" dir="auto">
+    <div class="render-plaintext-hidden" dir="auto"><pre lang="mermaid" aria-label="Raw mermaid code" class="notranslate">${escaped}</pre></div>
+  </div>
+  <span class="js-render-enrichment-loader d-flex flex-justify-center flex-items-center width-full" style="min-height:100px" role="presentation">
+    <span data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" class="octospinner anim-rotate"><circle cx="8" cy="8" r="7"></circle></svg><span class="sr-only">Loading</span></span>
+  </span>
+</section>`;
+};
+
 module.exports = {
   async run(base) {
     await require('./support/gh-double.cjs')(base.directory, {
@@ -18,7 +32,7 @@ module.exports = {
           state: 'OPEN',
           createdAt: new Date().toISOString(),
           labels: [],
-          bodyHTML: '<p>Detail body</p>',
+          bodyHTML: `<p>Detail body</p>${forgeDiagram(validDiagram)}${forgeDiagram(invalidDiagram)}`,
         },
       ],
     });
@@ -52,6 +66,35 @@ module.exports = {
     await until(
       () => evaluate('document.querySelector(".forge-detail h2")?.textContent === "Desktop issue #7"'),
       'issue detail drawn',
+    );
+    const diagrams = '[...document.querySelectorAll(".forge-detail .forge-markdown > div")]';
+    await until(
+      () => evaluate(`${diagrams}.length === 2 && !document.querySelector('.forge-detail [aria-busy="true"]')`),
+      'both diagrams settled',
+    );
+    assert.deepEqual(
+      await evaluate(`${diagrams}.map(diagram => {
+        const shown = diagram.firstElementChild;
+        return { shown: shown.localName, drawn: shown.getBoundingClientRect().height > 0, source: diagram.querySelector('pre')?.textContent ?? null };
+      })`),
+      [
+        { shown: 'svg', drawn: true, source: null },
+        { shown: 'pre', drawn: true, source: invalidDiagram },
+      ],
+      'a valid diagram becomes a drawn SVG and an invalid one shows its source',
+    );
+    assert.deepEqual(
+      await evaluate(`(() => {
+        const svg = ${diagrams}[0].firstElementChild;
+        const label = [...svg.querySelectorAll('*')].findLast(element => element.textContent.trim() === 'Spec');
+        const body = getComputedStyle(svg.closest('.forge-markdown'));
+        return {
+          labelFont: getComputedStyle(label).fontSize === body.fontSize,
+          shadowed: [...svg.querySelectorAll('*')].some(element => getComputedStyle(element).filter !== 'none'),
+        };
+      })()`),
+      { labelFont: true, shadowed: false },
+      'diagram labels read at the body text size and nothing in the diagram casts a shadow',
     );
     const toolbar = await rect(evaluate, '.workspace-toolbar'),
       dock = await rect(evaluate, '.workspace-dock');
@@ -108,7 +151,7 @@ module.exports = {
       'closing the squeezing detail gives the PTY its columns back',
     );
     console.log(
-      'An overlaying detail lay between the toolbar and tray over the layout area; a squeezing one ended it at its left edge or left it no width, and a narrower one left it width the PTY followed.',
+      'A valid Mermaid diagram was drawn as an SVG and an invalid one showed its source. An overlaying detail lay between the toolbar and tray over the layout area; a squeezing one ended it at its left edge or left it no width, and a narrower one left it width the PTY followed.',
     );
   },
 };

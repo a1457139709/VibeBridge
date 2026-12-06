@@ -1,0 +1,23 @@
+.forge-markdown pre[lang]::before {
+  content: attr(lang);
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.forge-markdown .forge-diagram,
+.forge-markdown .forge-rich-block {
+  margin: 0 0 0.9em;
+}
+.forge-markdown .forge-diagram > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.forge-markdown .forge-diagram > svg * {
+  filter: none !important;
+}
+.forge-markdown .forge-rich-block > pre {
+  margin-bottom: 0.4em;
+}

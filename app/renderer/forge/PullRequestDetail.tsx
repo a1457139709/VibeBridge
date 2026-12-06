@@ -94,7 +94,12 @@ export function PullRequestDocument({ project, pullRequest, open, followLink, ac
         </div>
       )}
       <div className="forge-doc-main">
-        <Post author={pullRequest.author} createdAt={pullRequest.createdAt} html={pullRequest.body} />
+        <Post
+          author={pullRequest.author}
+          createdAt={pullRequest.createdAt}
+          html={pullRequest.body}
+          item={{ url: pullRequest.url, forge }}
+        />
         {!!pullRequest.earlierEntries && (
           <a className="forge-earlier" href={pullRequest.url} target="_blank" rel="noreferrer">
             {t('earlierEntries', { count: pullRequest.earlierEntries, forge })}
@@ -104,6 +109,7 @@ export function PullRequestDocument({ project, pullRequest, open, followLink, ac
           <Post
             key={index}
             {...entry}
+            item={{ url: pullRequest.url, forge }}
             verdict={
               entry.verdict && (
                 <span className={`forge-checks forge-${verdicts[entry.verdict].tone}`}>

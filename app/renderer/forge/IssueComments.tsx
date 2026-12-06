@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { ForgeComment, IssueDetail } from '../../shared/forge/forge';
-import { filterForgeHtml } from '../../shared/forge/forge-html';
-import { RelativeTime } from './ForgeDisplay';
+import { ForgeMarkdown, RelativeTime, useCleanForgeHtml } from './ForgeDisplay';
+import type { ItemOnForge } from './forge-html';
 import { presentCommentTimeline } from './comment-timeline';
 
 export function IssueComments({
@@ -29,21 +29,21 @@ export function IssueComments({
         </button>
       )}
       {shown.map((comment, index) => (
-        <Comment key={hidden + index} comment={comment} />
+        <Comment key={hidden + index} comment={comment} item={{ url: issue.url, forge }} />
       ))}
     </section>
   );
 }
 
-function Comment({ comment }: { comment: ForgeComment }) {
+function Comment({ comment, item }: { comment: ForgeComment; item: ItemOnForge }) {
   const { t } = useLocalization();
-  const filtered = useMemo(() => filterForgeHtml(comment.html), [comment.html]);
+  const cleaned = useCleanForgeHtml(comment.html, item);
   return (
     <article className="forge-comment">
       <header>
         <b>{comment.author ?? t('deletedAccount')}</b> <RelativeTime iso={comment.createdAt} />
       </header>
-      <div className="forge-markdown" dangerouslySetInnerHTML={{ __html: filtered }} />
+      <ForgeMarkdown cleanedHtml={cleaned} />
     </article>
   );
 }

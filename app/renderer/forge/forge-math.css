@@ -1,0 +1,6 @@
+.forge-markdown .forge-display-math {
+  display: block;
+  margin: 0 0 0.9em;
+  padding: 12px;
+  white-space: pre-wrap;
+}

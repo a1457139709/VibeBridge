@@ -109,7 +109,7 @@ export function ForgeDetailPane({
   const followLink = (links: ForgeLinks) => (event: MouseEvent) => {
     const href = event.target instanceof Element ? event.target.closest('a')?.getAttribute('href') : undefined;
     const linked = href ? linkedItem(href, links) : null;
-    if (!linked) return;
+    if (!linked || (linked.kind === kind && linked.number === number)) return;
     event.preventDefault();
     open(linked);
   };

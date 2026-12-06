@@ -58,6 +58,7 @@ export const chineseForgeSidebar: Record<keyof typeof englishForgeSidebar, strin
   issueDetail: 'Issue 详情',
   issueCrumb: 'Issue #{number}',
   openOnForge: '在 {forge} 打开 ↗',
+  openMedia: '{name} ↗',
   detailBack: '返回上一个',
   closeDetail: '收起',
   resizeDetail: '调整详情宽度',
