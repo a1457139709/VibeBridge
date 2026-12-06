@@ -1,6 +1,7 @@
 import { message } from '../shared/messages';
 import { sameRepository, type RepositoryReference } from '../shared/forge/forge';
 import {
+  canReceiveDispatch,
   dispatchRequestSchema,
   type DispatchLocation,
   type DispatchRecordView,
@@ -15,8 +16,8 @@ import {
   type WorkflowId,
   type WorkflowSettings,
 } from '../shared/settings/workflows';
-import { isLiveRun, projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
-import { type PanelType } from '../shared/panel-types';
+import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
+import type { DispatchableType } from '../shared/panel-types';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { ProjectStore } from './persistence/storage';
@@ -28,7 +29,7 @@ export interface DispatchRecord {
   repository: RepositoryReference;
   issue: number;
   dispatchedAt: string;
-  panelType: PanelType;
+  panelType: DispatchableType;
   skill: string;
   text: string;
   sessionId: string;
@@ -38,7 +39,7 @@ const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
 export interface DispatchTargets {
   panel(panelId: string): PanelView | undefined;
-  add(panelType: PanelType, args: string[]): Promise<PanelCreation>;
+  add(panelType: DispatchableType, args: string[]): Promise<PanelCreation>;
 }
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
@@ -123,7 +124,7 @@ export class Dispatches {
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
     const configured = commandDelivery(workflows, workflowId, commandId);
     const delivery: Delivery = invert ? invertedDelivery(configured) : configured;
-    const dispatchContent = (panelType: PanelType): DispatchContent => {
+    const dispatchContent = (panelType: DispatchableType): DispatchContent => {
       const text = commandText(panelType, found.command, {
         url: forges[repository.forge].issueUrl(repository, issue.number),
         ...issue,
@@ -177,12 +178,12 @@ export class Dispatches {
 
   private async toPanel(
     panel: PanelView | undefined,
-    dispatchContent: (panelType: PanelType) => DispatchContent,
+    dispatchContent: (panelType: DispatchableType) => DispatchContent,
     delivery: Delivery,
   ) {
     if (!panel) throw new Error(message('panelMissing'));
+    if (!canReceiveDispatch(panel)) throw new Error(message('dispatchTargetUnavailable'));
     const run = panel.run;
-    if (!run || !isLiveRun(run)) throw new Error(message('dispatchTargetUnavailable'));
     let session: string | undefined;
     let onSessionKnown: SessionReceiver = sessionId => {
       session = sessionId;

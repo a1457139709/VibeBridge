@@ -68,5 +68,10 @@ const isPanelType = (key: string): key is PanelType => Object.hasOwn(panelTypeDe
 export const panelTypes = Object.keys(panelTypeDefinitions).filter(isPanelType);
 export const panelTypeSchema = z.enum(panelTypes);
 
+export const isDispatchableType = (type: PanelType): type is DispatchableType =>
+  'dispatch' in panelTypeDefinitions[type];
+export const dispatchableTypes = panelTypes.filter(isDispatchableType);
+export const dispatchableTypeSchema = z.enum(dispatchableTypes);
+
 export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>
   z.record(panelTypeSchema, z.custom<T>()).parse(Object.fromEntries(panelTypes.map(type => [type, value(type)])));

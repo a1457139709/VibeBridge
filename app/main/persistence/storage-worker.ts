@@ -11,7 +11,7 @@ import {
   type Panel,
   type Project,
 } from '../../shared/model';
-import { panelTypeSchema } from '../../shared/panel-types';
+import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
 import { forgeIdSchema, type RepositoryReference } from '../../shared/forge/forge';
 import type { DispatchRecord } from '../dispatch';
 import {
@@ -132,7 +132,7 @@ function readDispatchRecords(): DispatchRecord[] {
       const project = { id: String(stored.project_id), name: String(stored.project_name) };
       const row = readRow(dispatchRowSchema, stored, { table: 'dispatches_with_skill', project });
       const repository = readRepository('dispatches_with_skill', stored, project);
-      const panelType = panelTypeSchema.safeParse(row.agent);
+      const panelType = dispatchableTypeSchema.safeParse(row.agent);
       if (!panelType.success) throw invalidProjectData(project, 'dispatches_with_skill.agent');
       return {
         projectId: project.id,
