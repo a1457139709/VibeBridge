@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { ReportNotice } from '../common/Notices';
 import { RelativeTime, relativeTime } from '../forge/ForgeDisplay';
-import { agentIcons } from '../common/agent-icons';
-import { agentNames } from '../../shared/model';
+import { panelTypeIcons } from '../common/panel-type-icons';
+import { panelTypeDefinitions } from '../../shared/panel-types';
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { DispatchRecordView } from '../../shared/dispatch';
 import { errorMessage } from '../../shared/caught-error';
@@ -84,8 +84,12 @@ export function DispatchRecords({ records, host }: { records: DispatchRecordView
             <span className="dispatch-record-when">
               <RelativeTime iso={record.dispatchedAt} />
             </span>
-            <span className={`agent-mark ${record.agent}`} role="img" aria-label={agentNames[record.agent]}>
-              {agentIcons[record.agent]}
+            <span
+              className={`agent-mark ${record.panelType}`}
+              role="img"
+              aria-label={panelTypeDefinitions[record.panelType].name}
+            >
+              {panelTypeIcons[record.panelType]}
             </span>
             <DispatchSkill record={record} host={host} />
             {record.sessionId && <SessionId id={record.sessionId} report={host.report} />}

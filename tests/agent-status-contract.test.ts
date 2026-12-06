@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { AgentType } from '../app/shared/model';
+import type { StatusReportingType } from '../app/shared/panel-types';
 import type { Outcome, Payload, StatusAdapter } from '../app/main/agent-status/adapter';
 import { codex } from '../app/main/agent-status/codex/status';
 import { claude } from '../app/main/agent-status/claude/status';
@@ -25,7 +25,7 @@ interface Contract {
 const hook = (hook_event_name: string, fields: Payload = {}) => ({ hook_event_name, session_id: 'session', ...fields });
 const fact = (type: string, fields: Payload = {}) => ({ type, isIdle: false, hasPendingMessages: false, ...fields });
 
-const contracts: Record<AgentType, Contract> = {
+const contracts: Record<StatusReportingType, Contract> = {
   codex: {
     adapter: codex,
     configured: ['-c', 'hooks.Stop=[]'],

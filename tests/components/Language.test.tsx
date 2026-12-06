@@ -53,7 +53,10 @@ test('language is a category draft until save, and ordinary save preserves other
   await user.click(screen.getByRole('button', { name: t('save') }));
   assert.ok(screen.getByRole('button', { name: zh('general') }));
   await user.click(screen.getByRole('button', { name: t('agents') }));
-  assert.equal(screen.getAllByRole<HTMLInputElement>('textbox', { name: zh('launchCommand') })[0].value, 'codex-draft');
+  assert.equal(
+    screen.getAllByRole<HTMLInputElement>('textbox', { name: zh('launchCommand') })[0].value,
+    'claude-draft',
+  );
   assert.deepEqual(notices, [zh('settingsSaved')]);
 });
 
@@ -102,7 +105,7 @@ test('discard, restore defaults and cancel leave preserve the effective language
   ]);
   await user.click(screen.getByRole('button', { name: zh('saveAndReturn') }));
   assert.deepEqual(patches, [
-    { language: 'en', agents: { ...saved.agents, codex: { command: 'codex-draft', args: [] } } },
+    { language: 'en', agents: { ...saved.agents, claude: { command: 'claude-draft', args: [] } } },
   ]);
   await user.click(screen.getByRole('button', { name: zh('general') }));
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), false);
@@ -135,7 +138,7 @@ test('validation keeps language drafts, translates command checks and conflicts,
             issues: [
               {
                 category: 'agents',
-                field: 'agents.codex.command',
+                field: 'agents.claude.command',
                 code: 'required',
                 message: message('commandRequired'),
               },

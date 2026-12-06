@@ -39,9 +39,9 @@ before(() => {
   });
 });
 
-const panel = (id: string, agent: PanelView['agent']): PanelView => ({
+const panel = (id: string, type: PanelView['type']): PanelView => ({
   id,
-  agent,
+  type,
   run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running', title: `Session ${id}` },
   status: 'ready',
 });

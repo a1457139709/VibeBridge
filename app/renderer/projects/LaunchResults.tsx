@@ -1,5 +1,6 @@
 import { useLocalization } from '../common/Localization';
-import { agentNames, type LaunchResult } from '../../shared/model';
+import { type LaunchResult } from '../../shared/model';
+import { panelTypeDefinitions } from '../../shared/panel-types';
 
 export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
   const { t, text } = useLocalization();
@@ -9,7 +10,7 @@ export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
         <li key={launch.run.panelId} className={launch.outcome === 'started' ? '' : 'error-text'}>
           {t('panelLaunchResult', {
             number: index + 1,
-            agent: agentNames[launch.agent],
+            panelType: panelTypeDefinitions[launch.panelType].name,
             result:
               launch.outcome === 'started'
                 ? t('launchSuccess')

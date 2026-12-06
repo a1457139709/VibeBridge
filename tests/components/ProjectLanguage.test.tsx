@@ -6,7 +6,8 @@ import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
 import { message } from '../../app/shared/messages';
-import { agentNames, type ProjectView } from '../../app/shared/model';
+import { type ProjectView } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { localize } from '../../app/shared/localization/localization';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeView } from './support/forge';
@@ -19,7 +20,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       id: 'project',
       name: 'Untitled task 原样',
       directory: '/原样/old',
-      residentPanels: [{ id: 'panel', agent: 'pi' }],
+      residentPanels: [{ id: 'panel', type: 'pi' }],
       ephemeralPanels: [],
       layout: { panel: 'panel' },
       repository: null,
@@ -33,7 +34,11 @@ for (const language of ['en', 'zh-CN'] as const) {
         return {
           project: { ...project, ...edit },
           launches: [
-            { outcome: 'failed', run: { id: 'run', projectId: id, panelId: 'panel', state: 'failed' }, agent: 'pi' },
+            {
+              outcome: 'failed',
+              run: { id: 'run', projectId: id, panelId: 'panel', state: 'failed' },
+              panelType: 'pi',
+            },
           ],
         };
       },
@@ -71,7 +76,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       within(result)
         .getAllByRole('listitem')
         .map(item => item.textContent),
-      [t('panelLaunchResult', { number: 1, agent: agentNames.pi, result: t('launchFailed') })],
+      [t('panelLaunchResult', { number: 1, panelType: panelTypeDefinitions.pi.name, result: t('launchFailed') })],
     );
     await user.click(screen.getByRole('button', { name: t('finish') }));
     await user.click(screen.getByRole('button', { name: t('projectMenu', { name: project.name }) }));

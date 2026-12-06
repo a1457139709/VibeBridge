@@ -49,7 +49,7 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
       issue: { number, title: `Issue ${number}` },
       workflowId: 'matt',
       commandId: 'implement',
-      target: { kind: 'new', agent: 'claude' },
+      target: { kind: 'new', panelType: 'claude' },
       invertDelivery: invert,
     });
     const panel = f.workbench.snapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
@@ -76,7 +76,7 @@ test('submitting to an existing panel pastes the command for its Agent type, the
       { ...record, dispatchedAt: undefined },
       {
         issueNumber: 7,
-        agent: 'claude',
+        panelType: 'claude',
         skill: 'implement',
         sessionId: f.session,
         dispatchedAt: undefined,
@@ -266,7 +266,7 @@ test("a new panel's dispatch locates its panel at once, and is recorded on the f
       { ...waiting, dispatchedAt: undefined },
       {
         issueNumber: 7,
-        agent: 'claude',
+        panelType: 'claude',
         skill: 'implement',
         dispatchedAt: undefined,
         sessionId: undefined,
@@ -315,7 +315,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
         issue: { number: 7, title: 'Issue 7' },
         workflowId: 'matt',
         commandId: 'implement',
-        target: { kind: 'new', agent: 'codex' },
+        target: { kind: 'new', panelType: 'codex' },
         invertDelivery: false,
       }),
       { message: message('launchFailed') },

@@ -59,7 +59,7 @@ test('an added panel enters the tray, leaving the saved layout and existing runs
       project.residentPanels.map(panel => panel.id),
     );
     assert.deepEqual(
-      after.projects[0].ephemeralPanels.map(panel => [panel.id, panel.agent, panel.run?.id]),
+      after.projects[0].ephemeralPanels.map(panel => [panel.id, panel.type, panel.run?.id]),
       [[added.panel.id, 'codex', added.launch.run.id]],
     );
     assert.deepEqual(
@@ -254,7 +254,7 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
       started,
     );
     assert.deepEqual(
-      partial.project.residentPanels.map(panel => panel.agent),
+      partial.project.residentPanels.map(panel => panel.type),
       ['codex', 'codex'],
     );
     assert.deepEqual([...layoutBoxes(partial.project.layout).panels.keys()].sort(), [...started].sort());

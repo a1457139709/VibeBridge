@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import type { PanelView } from '../../shared/model';
 import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
@@ -40,7 +40,7 @@ export function PanelTray({
           <button
             key={panel.id}
             data-tray-panel-id={panel.id}
-            className={`tray-card ${panel.agent} ${panel.id === landedPanelId ? 'landed' : ''}`}
+            className={`tray-card ${panel.type} ${panel.id === landedPanelId ? 'landed' : ''}`}
             aria-pressed={expanded}
             data-hint={agentPanelTitle(t, panel)}
             onPointerDown={event => cardPointerDown?.(event, panel.id)}
@@ -52,7 +52,7 @@ export function PanelTray({
             <span className="tray-card-symbols">
               <ProcessingStatusIcon state={panel.status} />
               <span className="agent-mark" aria-hidden="true">
-                {agentIcons[panel.agent]}
+                {panelTypeIcons[panel.type]}
               </span>
             </span>
             <span className="session-title">{title}</span>

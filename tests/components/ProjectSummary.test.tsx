@@ -14,7 +14,7 @@ import { testForgeView } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
 import { focusedElement, shownTextParts } from './support/elements';
 import { localize } from '../../app/shared/localization/localization';
-import { agentNames } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { t } from './support/localization';
 import { nameIncluding, summaryEntryName } from './support/accessible-names';
 
@@ -27,7 +27,7 @@ const renamed = 'Renamed session';
 
 const panel = (id: string, status: ProcessingState): PanelView => ({
   id,
-  agent: 'codex',
+  type: 'codex',
   run: { id, panelId: id, projectId: 'project', state: 'running', title: title(id) },
   status,
 });
@@ -54,13 +54,20 @@ function fixture() {
         name: 'Project title stays out of the bar',
         directory: '/project',
         layout: null,
-        residentPanels: (
-          [
-            ['first', 'done'],
-            ['third', 'needs-input'],
-            ['working', 'busy'],
-          ] as const
-        ).map(([id, status]) => panel(id, status)),
+        residentPanels: [
+          ...(
+            [
+              ['first', 'done'],
+              ['third', 'needs-input'],
+              ['working', 'busy'],
+            ] as const
+          ).map(([id, status]) => panel(id, status)),
+          {
+            id: 'unreported',
+            type: 'codex',
+            run: { id: 'unreported', panelId: 'unreported', projectId: 'project', state: 'running' },
+          },
+        ],
         ephemeralPanels: (
           [
             ['second', 'done'],
@@ -129,7 +136,7 @@ function fixture() {
   };
 }
 
-test("summary counts the current project's panels by state in fixed order and always lists members before locating, even one result", async () => {
+test("summary counts the current project's panels by state in fixed order, leaves out panels without a processing status, and always lists members before locating, even one result", async () => {
   const { user, located, snapshot } = fixture();
   const bar = await screen.findByRole('region', { name: t('projectSummary') });
   await screen.findByRole('button', { name: summaryEntryName(1, 'needs-input') });
@@ -275,15 +282,15 @@ test('language changes update an open list without replacing it or translating r
   await user.click(screen.getByRole('button', { name: summaryEntryName(2, 'done') }));
   const list = screen.getByRole('dialog', { name: t('done') });
   const members = within(list).getAllByRole('listitem');
-  assert.deepEqual(shownTextParts(members[0]), [t('untitled'), agentNames.codex]);
-  assert.deepEqual(shownTextParts(members[1]), [t('untitled'), agentNames.codex]);
+  assert.deepEqual(shownTextParts(members[0]), [t('untitled'), panelTypeDefinitions.codex.name]);
+  assert.deepEqual(shownTextParts(members[1]), [t('untitled'), panelTypeDefinitions.codex.name]);
   await user.keyboard('{ArrowDown}');
   snapshot.settings.language = 'zh-CN';
   await update();
   assert.equal(screen.getByRole('dialog', { name: zh('done') }), list);
   assert.equal(within(list).getAllByRole('listitem')[0], members[0]);
-  assert.deepEqual(shownTextParts(members[0]), [zh('untitled'), agentNames.codex]);
-  assert.deepEqual(shownTextParts(members[1]), [t('untitled'), agentNames.codex]);
+  assert.deepEqual(shownTextParts(members[0]), [zh('untitled'), panelTypeDefinitions.codex.name]);
+  assert.deepEqual(shownTextParts(members[1]), [t('untitled'), panelTypeDefinitions.codex.name]);
   assert.equal(document.activeElement, members[1].querySelector('button'));
   assert.ok(screen.getByRole('button', { name: summaryEntryName(1, 'needs-input', zh) }));
   await user.keyboard('{Enter}');

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useLocalization } from '../common/Localization';
-import { agentIcons } from '../common/agent-icons';
-import { agentNames, agentTypes, type AgentCommand, type CommandCheck, type Settings } from '../../shared/model';
+import { panelTypeIcons } from '../common/panel-type-icons';
+import { type AgentCommand, type CommandCheck, type Settings } from '../../shared/model';
+import { panelTypes, panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
 import { errorMessage } from '../../shared/caught-error';
 
 function AgentFields({
@@ -13,7 +14,7 @@ function AgentFields({
 }: {
   error?: string;
   argsError?: string;
-  type: (typeof agentTypes)[number];
+  type: PanelType;
   value: AgentCommand;
   change(value: AgentCommand): void;
 }) {
@@ -38,8 +39,8 @@ function AgentFields({
     <section className={`agent-settings ${type}`}>
       <div className="settings-row-heading">
         <h2>
-          <span className="agent-mark">{agentIcons[type]}</span>
-          {agentNames[type]}
+          <span className="agent-mark">{panelTypeIcons[type]}</span>
+          {panelTypeDefinitions[type].name}
         </h2>
         <button type="button" disabled={checking || !value.command.trim()} onClick={() => void checkCommand()}>
           {checking ? t('checkingCommand') : t('checkCommand')}
@@ -118,7 +119,7 @@ export function AgentSettings({
       }}
     >
       <p className="muted">{t('agentSettingsHelp')}</p>
-      {agentTypes.map(type => (
+      {panelTypes.map(type => (
         <AgentFields
           key={`${type}-${agentRevision}`}
           type={type}

@@ -59,10 +59,10 @@ module.exports = {
     const canvas = await rect('.canvas');
     await hover(
       { x: Math.round(canvas.left + canvas.width / 4), y: Math.round(strip.top - 8) },
-      t('fillPreview', { agent: 'Codex', side: t('sideBottom') }),
+      t('fillPreview', { panelType: 'Codex', side: t('sideBottom') }),
     );
     const point = center(strip);
-    await hover(point, t('trayPreview', { agent: 'Codex' }));
+    await hover(point, t('trayPreview', { panelType: 'Codex' }));
 
     context.window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
     await until(
@@ -74,7 +74,7 @@ module.exports = {
     await settle([], { [a]: [0, 0, 0.5, 1], [b]: [0.5, 0, 0.5, 1] });
 
     await press(`[data-panel-id="${a}"] .panel-header`);
-    await hover(point, t('trayPreview', { agent: 'Codex' }));
+    await hover(point, t('trayPreview', { panelType: 'Codex' }));
     release(point);
     await settle([a], { [b]: [0, 0, 1, 1] });
     assert.equal(await trayShown(), true, 'a tray holding a panel stays shown');

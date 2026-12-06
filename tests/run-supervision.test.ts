@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { message } from '../app/shared/messages';
 import type { TerminalEvent } from '../app/shared/model';
+import { statusReporters } from '../app/main/agent-status/status-reporters';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('a confirmed launch is running and observed, and announces itself', async context => {
@@ -15,6 +16,28 @@ test('a confirmed launch is running and observed, and announces itself', async c
     ['started'],
   );
   assert.ok(f.changes() > 0);
+});
+
+test('a panel type without a status reporter launches as started and shows no processing status', async context => {
+  const f = await fixture(context, { pi: statusReporters.pi });
+  const launch = await f.start();
+  assert.equal(launch.outcome, 'started');
+  assert.equal(f.run(launch.run.id)?.state, 'running');
+  assert.equal(f.supervision.panelView(f.project.residentPanels[0]).status, undefined);
+});
+
+test('a reporting panel type whose observation could not be set up launches as started and shows Error', async context => {
+  const f = await fixture(context, {
+    codex: {
+      ...statusReporters.codex,
+      createInterpreter: () => {
+        throw new Error('interpreter unavailable');
+      },
+    },
+  });
+  const launch = await f.start();
+  assert.equal(launch.outcome, 'started');
+  assert.equal(f.supervision.panelView(f.project.residentPanels[0]).status, 'error');
 });
 
 test('a failed launch reports launch failure and releases its observation at once', async context => {

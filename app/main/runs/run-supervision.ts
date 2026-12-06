@@ -3,7 +3,6 @@ import { message, nestedMessage } from '../../shared/messages';
 import {
   isLiveRun,
   type AgentCommand,
-  type AgentType,
   type LaunchResult,
   type Panel,
   type PanelView,
@@ -13,8 +12,10 @@ import {
   type TerminalSize,
   type WorkbenchEvent,
 } from '../../shared/model';
+import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
-import { sessionTitle } from './session-title';
+import { statusReporters } from '../agent-status/status-reporters';
+import type { StatusAdapter } from '../agent-status/adapter';
 import { TerminalClient } from './terminal-client';
 import { errorMessage } from '../../shared/caught-error';
 
@@ -26,6 +27,11 @@ export type TerminalFactory = (
   onEvent: (event: TerminalEvent) => void,
   onFailure: (message: string, stopped?: boolean) => void,
 ) => Terminal;
+
+export interface SupervisionDependencies {
+  terminal: TerminalFactory;
+  statusReporters: Partial<Record<PanelType, StatusAdapter>>;
+}
 
 export interface PanelLocation {
   projectId: string;
@@ -43,15 +49,18 @@ export class RunSupervision {
   private runs: Run[] = [];
   private processing: ProcessingStatus;
   private terminal: Terminal;
-  private expectedRuns = new Map<string, { runId: string; agent: AgentType }>();
+  private expectedRuns = new Map<string, { runId: string; panelType: PanelType }>();
   private controlledStops = new Set<string>();
   private terminalFailure?: string;
   constructor(
     dataDirectory: string,
     private callbacks: SupervisionCallbacks,
-    terminal: TerminalFactory = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
+    {
+      terminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
+      statusReporters: reporters = statusReporters,
+    }: Partial<SupervisionDependencies> = {},
   ) {
-    this.processing = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory);
+    this.processing = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory, reporters);
     this.terminal = terminal(
       event => this.acceptTerminalEvent(event),
       (message, stopped) => {
@@ -71,7 +80,7 @@ export class RunSupervision {
   panelView(panel: Panel): PanelView {
     const run = this.runs.find(run => run.panelId === panel.id);
     if (!run) return { ...panel };
-    const status = this.processing.status(run);
+    const status = this.processing.status(run, panel.type);
     return status ? { ...panel, run, status } : { ...panel, run };
   }
   locate(sessionId: string): PanelLocation | undefined {
@@ -108,7 +117,7 @@ export class RunSupervision {
       if (event.kind === 'title') {
         const expected = this.expectedRuns.get(run.panelId);
         if (!expected) return;
-        const title = sessionTitle(expected.agent, event.title);
+        const title = panelTypeDefinitions[expected.panelType].title(event.title);
         if (title === run.title) return;
         if (title) run.title = title;
         else delete run.title;
@@ -128,9 +137,13 @@ export class RunSupervision {
   }
   async start(project: Project, panel: Panel, command: AgentCommand): Promise<LaunchResult> {
     const id = randomUUID();
-    this.expectedRuns.set(panel.id, { runId: id, agent: panel.agent });
+    this.expectedRuns.set(panel.id, { runId: id, panelType: panel.type });
     try {
-      const launch = await this.processing.prepare(id, { agent: panel.agent, command, directory: project.directory });
+      const launch = await this.processing.prepare(id, {
+        panelType: panel.type,
+        command,
+        directory: project.directory,
+      });
       const run = await this.terminal.start({
         id,
         panelId: panel.id,
@@ -138,7 +151,7 @@ export class RunSupervision {
         directory: project.directory,
         ...launch,
       });
-      return { outcome: run.state === 'failed' ? 'failed' : 'started', run, agent: panel.agent };
+      return { outcome: run.state === 'failed' ? 'failed' : 'started', run, panelType: panel.type };
     } catch (error) {
       const observed = this.runs.find(run => run.id === id);
       const run = observed ?? {
@@ -151,7 +164,7 @@ export class RunSupervision {
       return {
         outcome: 'unconfirmed',
         run: structuredClone(run),
-        agent: panel.agent,
+        panelType: panel.type,
         reason: message('launchUnconfirmed', { reason: nestedMessage(errorMessage(error)) }),
       };
     }

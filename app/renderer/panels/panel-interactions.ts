@@ -62,7 +62,7 @@ interface Gesture {
 const savedOf = (project: ProjectView): Saved => ({
   layoutKey: JSON.stringify(project.layout),
   layout: project.layout,
-  residentPanelsKey: JSON.stringify(project.residentPanels.map(panel => [panel.id, panel.agent])),
+  residentPanelsKey: JSON.stringify(project.residentPanels.map(panel => [panel.id, panel.type])),
   ephemeralPanelsKey: JSON.stringify(project.ephemeralPanels.map(panel => panel.id)),
 });
 
@@ -153,7 +153,7 @@ export function createPanelGestures() {
       const preview = createDragPreview({
         event,
         canvas: context.canvas,
-        source: { id: source.id, agent: source.agent },
+        source: { id: source.id, type: source.type },
         residentPanels,
         layout: context.shownLayout,
         element: resident ? undefined : (handle.closest<HTMLElement>('.agent-panel') ?? handle),

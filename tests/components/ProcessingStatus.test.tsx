@@ -46,13 +46,13 @@ test("navigation reads each panel view's state, exposes all five states to keybo
         residentPanels: [
           ...states.map(id => ({
             id,
-            agent: 'codex' as const,
+            type: 'codex' as const,
             run: { id, panelId: id, projectId: 'project', state: 'running' as const, title: `Session ${id}` },
             status: id,
           })),
           {
             id: 'starting',
-            agent: 'codex',
+            type: 'codex',
             run: startingRun,
           },
         ],

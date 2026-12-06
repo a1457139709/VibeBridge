@@ -11,8 +11,10 @@ module.exports = {
     const projectId = created.projects[0].id;
     const [a, b] = created.projects[0].residentPanels.map(panel => panel.id);
     const project = async () => (await evaluate('window.workbench.fetchSnapshot()')).projects[0];
-    const add = agent =>
-      evaluate(`window.workbench.addPanel(${JSON.stringify(projectId)}, '${agent}')`).then(result => result.panel.id);
+    const add = panelType =>
+      evaluate(`window.workbench.addPanel(${JSON.stringify(projectId)}, '${panelType}')`).then(
+        result => result.panel.id,
+      );
     const t1 = await add('pi'),
       t2 = await add('claude');
     await until(

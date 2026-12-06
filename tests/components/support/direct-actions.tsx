@@ -89,7 +89,7 @@ function renderWorkbench(forge: Forge) {
     residentPanels: [
       {
         id: 'panel',
-        agent: 'codex',
+        type: 'codex',
         run: { id: 'run', panelId: 'panel', projectId: 'alpha', state: 'running', title: 'Alpha session' },
       },
     ],

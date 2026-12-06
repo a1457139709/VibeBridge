@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  agentTypeSchema,
   layoutSchema,
   sidebarPreferencesSchema,
   sidebarSchema,
@@ -8,6 +7,7 @@ import {
   type SidebarPreferences,
   type Project,
 } from '../../shared/model';
+import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
 import { repositoryReferenceSchema } from '../../shared/forge/forge';
 import type { DispatchRecord } from '../dispatch';
 
@@ -15,7 +15,7 @@ const projectSchema: z.ZodType<Project> = z.object({
   id: z.string(),
   name: z.string(),
   directory: z.string(),
-  residentPanels: z.array(z.object({ id: z.string(), agent: agentTypeSchema })),
+  residentPanels: z.array(z.object({ id: z.string(), type: panelTypeSchema })),
   layout: layoutSchema.nullable(),
 });
 const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
@@ -23,7 +23,7 @@ const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
   repository: repositoryReferenceSchema,
   issue: z.number(),
   dispatchedAt: z.string(),
-  agent: agentTypeSchema,
+  panelType: dispatchableTypeSchema,
   skill: z.string(),
   text: z.string(),
   sessionId: z.string(),

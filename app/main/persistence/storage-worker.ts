@@ -3,7 +3,6 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import {
-  agentTypeSchema,
   sidebars,
   sidebarPreferencesSchema,
   parseLayout,
@@ -12,6 +11,7 @@ import {
   type Panel,
   type Project,
 } from '../../shared/model';
+import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
 import { forgeIdSchema, type RepositoryReference } from '../../shared/forge/forge';
 import type { DispatchRecord } from '../dispatch';
 import {
@@ -87,9 +87,9 @@ function readProject(row: Record<string, unknown>): Project {
     .all(id)
     .map((stored): Panel => {
       const panel = readRow(panelRowSchema, stored, { table: 'panels', project: { id, name } });
-      const agent = agentTypeSchema.safeParse(panel.agent);
-      if (!agent.success) throw invalidProjectData({ id, name }, 'panels.agent');
-      return { id: panel.id, agent: agent.data };
+      const type = panelTypeSchema.safeParse(panel.agent);
+      if (!type.success) throw invalidProjectData({ id, name }, 'panels.agent');
+      return { id: panel.id, type: type.data };
     });
   let layout;
   try {
@@ -132,14 +132,14 @@ function readDispatchRecords(): DispatchRecord[] {
       const project = { id: String(stored.project_id), name: String(stored.project_name) };
       const row = readRow(dispatchRowSchema, stored, { table: 'dispatches_with_skill', project });
       const repository = readRepository('dispatches_with_skill', stored, project);
-      const agent = agentTypeSchema.safeParse(row.agent);
-      if (!agent.success) throw invalidProjectData(project, 'dispatches_with_skill.agent');
+      const panelType = dispatchableTypeSchema.safeParse(row.agent);
+      if (!panelType.success) throw invalidProjectData(project, 'dispatches_with_skill.agent');
       return {
         projectId: project.id,
         repository,
         issue: row.issue,
         dispatchedAt: row.dispatched_at,
-        agent: agent.data,
+        panelType: panelType.data,
         skill: row.skill,
         text: row.text,
         sessionId: row.session_id,
@@ -196,7 +196,7 @@ function saveProject(project: Project) {
   ).run(project.id, project.name, project.directory, JSON.stringify(project.layout));
   db.prepare('DELETE FROM panels WHERE project_id=?').run(project.id);
   const insert = db.prepare('INSERT INTO panels VALUES (?,?,?,?)');
-  project.residentPanels.forEach((panel, position) => insert.run(panel.id, project.id, panel.agent, position));
+  project.residentPanels.forEach((panel, position) => insert.run(panel.id, project.id, panel.type, position));
 }
 
 function saveActiveProject(projectId: string | null) {
@@ -215,7 +215,7 @@ function appendDispatchRecord(record: DispatchRecord) {
     path,
     record.issue,
     record.dispatchedAt,
-    record.agent,
+    record.panelType,
     record.skill,
     record.text,
     record.sessionId,
