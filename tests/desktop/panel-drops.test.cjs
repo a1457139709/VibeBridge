@@ -55,7 +55,7 @@ module.exports = {
     const canvas = await rect('.canvas'),
       tray = await rect('.panel-tray');
     let point = { x: Math.round(canvas.left + canvas.width / 4), y: Math.round(tray.top - 8) };
-    await hover(point, t('fillPreview', { agent: 'Codex', side: t('sideBottom') }));
+    await hover(point, t('fillPreview', { agent: 'Claude Code', side: t('sideBottom') }));
     assert.deepEqual(await previewBox(), [0, 0.5, 1, 0.5]);
     release(point);
     await settle({ [a]: [0, 0.5, 1, 0.5], [b]: [0, 0, 1, 0.25], [c]: [0, 0.25, 1, 0.25] });
@@ -63,7 +63,7 @@ module.exports = {
     let target = await rect(`[data-panel-id="${a}"]`);
     point = { x: Math.round(target.left + target.width * 0.1), y: Math.round(target.top + target.height / 2) };
     await press(c);
-    await hover(point, t('splitPreview', { agent: 'pi', side: t('sideLeft'), target: 'Codex' }));
+    await hover(point, t('splitPreview', { agent: 'pi', side: t('sideLeft'), target: 'Claude Code' }));
     assert.deepEqual(await previewBox(), [0, 0.5, 0.5, 0.5]);
     release(point);
     await settle({ [a]: [0.5, 0.5, 0.5, 0.5], [b]: [0, 0, 1, 0.5], [c]: [0, 0.5, 0.5, 0.5] });
@@ -71,7 +71,7 @@ module.exports = {
     target = await rect(`[data-panel-id="${a}"]`);
     point = { x: Math.round(target.left + target.width / 2), y: Math.round(target.top + target.height / 2) };
     await press(b);
-    await hover(point, t('swapPreview', { first: 'Claude Code', second: 'Codex' }));
+    await hover(point, t('swapPreview', { first: 'Codex', second: 'Claude Code' }));
     release(point);
     const final = { [a]: [0, 0, 1, 0.5], [b]: [0.5, 0.5, 0.5, 0.5], [c]: [0, 0.5, 0.5, 0.5] };
     await settle(final);
@@ -80,7 +80,7 @@ module.exports = {
     target = await rect(`[data-panel-id="${c}"]`);
     point = { x: Math.round(target.left + target.width / 2), y: Math.round(target.top + target.height / 2) };
     await press(a);
-    await hover(point, t('swapPreview', { first: 'Codex', second: 'pi' }));
+    await hover(point, t('swapPreview', { first: 'Claude Code', second: 'pi' }));
 
     window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
     await until(

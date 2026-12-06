@@ -6,7 +6,8 @@ import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
 import { message } from '../../app/shared/messages';
-import { agentNames, type ProjectView } from '../../app/shared/model';
+import { type ProjectView } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { localize } from '../../app/shared/localization/localization';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeView } from './support/forge';
@@ -71,7 +72,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       within(result)
         .getAllByRole('listitem')
         .map(item => item.textContent),
-      [t('panelLaunchResult', { number: 1, agent: agentNames.pi, result: t('launchFailed') })],
+      [t('panelLaunchResult', { number: 1, agent: panelTypeDefinitions.pi.name, result: t('launchFailed') })],
     );
     await user.click(screen.getByRole('button', { name: t('finish') }));
     await user.click(screen.getByRole('button', { name: t('projectMenu', { name: project.name }) }));

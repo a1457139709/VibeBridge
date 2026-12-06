@@ -1,19 +1,12 @@
 import { Fragment, useId, useRef, useState, type RefObject } from 'react';
 import { useLocalization } from '../common/Localization';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import { useDocumentEvent } from '../common/document-events';
 import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
-import {
-  agentNames,
-  isLiveRun,
-  projectPanels,
-  type AgentType,
-  type PanelView,
-  type ProjectView,
-  type Settings,
-} from '../../shared/model';
+import { isLiveRun, projectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
+import { panelTypeDefinitions, panelTypes, type PanelType } from '../../shared/panel-types';
 import {
   commandDelivery,
   commandText,
@@ -49,7 +42,6 @@ export const commandKey = ({ workflowId, command }: MenuCommand) => `${workflowI
 const targetKey = (target: DispatchTarget) =>
   target.kind === 'new' ? `new ${target.agent}` : `panel ${target.panelId}`;
 
-const newPanelAgents: AgentType[] = ['claude', 'codex', 'pi'];
 const deliveryText = { submit: 'deliverySubmit', fill: 'deliveryFill' } as const;
 const step = (count: number, by: number) => (index: number) => Math.max(0, Math.min(count - 1, index + by));
 const gap = 4,
@@ -190,8 +182,8 @@ function DispatchMenu({
   const lastTargetOf = (command: MenuCommand) => host.lastTargets.get(commandKey(command));
   const panels = projectPanels(project).filter(panel => isLiveRun(panel.run));
   const resident = (panel: PanelView) => project.residentPanels.includes(panel);
-  const targets: { target: DispatchTarget; agent: AgentType; panel?: PanelView }[] = [
-    ...newPanelAgents.map(agent => ({ target: { kind: 'new', agent } as const, agent })),
+  const targets: { target: DispatchTarget; agent: PanelType; panel?: PanelView }[] = [
+    ...panelTypes.map(agent => ({ target: { kind: 'new', agent } as const, agent })),
     ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, agent: panel.agent, panel })),
   ];
   const expanded = level === 'targets' ? commands[commandIndex] : undefined;
@@ -325,7 +317,7 @@ function DispatchMenu({
         >
           {targets.map(({ target, agent, panel }, index) => (
             <Fragment key={targetKey(target)}>
-              {index === newPanelAgents.length && <hr />}
+              {index === panelTypes.length && <hr />}
               <button
                 id={targetElementId(index)}
                 role="menuitem"
@@ -336,8 +328,8 @@ function DispatchMenu({
               >
                 {panel ? (
                   <>
-                    <span className={`agent-mark ${agent}`} role="img" aria-label={agentNames[agent]}>
-                      {agentIcons[agent]}
+                    <span className={`agent-mark ${agent}`} role="img" aria-label={panelTypeDefinitions[agent].name}>
+                      {panelTypeIcons[agent]}
                     </span>
                     <ProcessingStatusIcon state={panel.status} />
                     <span className="dispatch-title">{panel.run?.title ?? t('untitled')}</span>
@@ -354,9 +346,9 @@ function DispatchMenu({
                 ) : (
                   <>
                     <span className={`agent-mark ${agent}`} aria-hidden="true">
-                      {agentIcons[agent]}
+                      {panelTypeIcons[agent]}
                     </span>
-                    {t('dispatchNew', { agent: agentNames[agent] })}
+                    {t('dispatchNew', { agent: panelTypeDefinitions[agent].name })}
                     <small>{t('ephemeralPanel')}</small>
                   </>
                 )}

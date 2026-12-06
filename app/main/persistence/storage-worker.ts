@@ -3,7 +3,6 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import {
-  agentTypeSchema,
   sidebars,
   sidebarPreferencesSchema,
   parseLayout,
@@ -12,6 +11,7 @@ import {
   type Panel,
   type Project,
 } from '../../shared/model';
+import { panelTypeSchema } from '../../shared/panel-types';
 import { forgeIdSchema, type RepositoryReference } from '../../shared/forge/forge';
 import type { DispatchRecord } from '../dispatch';
 import {
@@ -87,7 +87,7 @@ function readProject(row: Record<string, unknown>): Project {
     .all(id)
     .map((stored): Panel => {
       const panel = readRow(panelRowSchema, stored, { table: 'panels', project: { id, name } });
-      const agent = agentTypeSchema.safeParse(panel.agent);
+      const agent = panelTypeSchema.safeParse(panel.agent);
       if (!agent.success) throw invalidProjectData({ id, name }, 'panels.agent');
       return { id: panel.id, agent: agent.data };
     });
@@ -132,7 +132,7 @@ function readDispatchRecords(): DispatchRecord[] {
       const project = { id: String(stored.project_id), name: String(stored.project_name) };
       const row = readRow(dispatchRowSchema, stored, { table: 'dispatches_with_skill', project });
       const repository = readRepository('dispatches_with_skill', stored, project);
-      const agent = agentTypeSchema.safeParse(row.agent);
+      const agent = panelTypeSchema.safeParse(row.agent);
       if (!agent.success) throw invalidProjectData(project, 'dispatches_with_skill.agent');
       return {
         projectId: project.id,

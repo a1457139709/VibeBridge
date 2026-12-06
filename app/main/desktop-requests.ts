@@ -3,13 +3,8 @@ import type { DesktopAPI, DesktopRequest } from '../shared/api';
 import { dispatchRequestSchema } from '../shared/dispatch';
 import { directActionSchema, repositoryReferenceSchema } from '../shared/forge/forge';
 import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from '../shared/forge/sidebar-data';
-import {
-  agentTypeSchema,
-  layoutSchema,
-  sidebarPreferencesSchema,
-  sidebarSchema,
-  terminalSizeSchema,
-} from '../shared/model';
+import { layoutSchema, sidebarPreferencesSchema, sidebarSchema, terminalSizeSchema } from '../shared/model';
+import { panelTypeSchema } from '../shared/panel-types';
 import { settingsPatchSchema } from '../shared/settings/settings';
 
 const id = z.string();
@@ -17,7 +12,7 @@ const projectDraftSchema = z.object({
   name: z.string(),
   directory: z.string(),
   total: z.number(),
-  counts: z.record(agentTypeSchema, z.number()),
+  counts: z.record(panelTypeSchema, z.number()),
 });
 const projectEditRequestSchema = z.object({
   edit: z.object({ name: z.string(), directory: z.string() }),
@@ -48,7 +43,7 @@ export const desktopRequestArguments: { [R in DesktopRequest]: z.ZodType<Paramet
   dispatch: z.tuple([id, dispatchRequestSchema]),
   chooseDirectory: z.tuple([]),
   activateProject: z.tuple([id]),
-  addPanel: z.tuple([id, agentTypeSchema]),
+  addPanel: z.tuple([id, panelTypeSchema]),
   closePanel: z.tuple([id, id]),
   placeInLayout: z.tuple([id, panelPlacementSchema]),
   moveToTray: z.tuple([id, id]),

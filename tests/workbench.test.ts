@@ -75,7 +75,7 @@ test('confirmed projects start independent runs in the selected directory and re
     });
     assert.deepEqual(
       project.residentPanels.map(p => p.agent),
-      ['codex', 'claude', 'pi'],
+      ['claude', 'codex', 'pi'],
     );
     const runs = runsOf(workbench.snapshot());
     assert.equal(runs.length, 3);

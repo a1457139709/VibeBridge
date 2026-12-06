@@ -9,8 +9,6 @@ import {
   panelPath,
   projectPanels,
   panelLimitReached,
-  agentTypes,
-  type AgentType,
   type LaunchResult,
   type Layout,
   type Panel,
@@ -19,6 +17,7 @@ import {
   type Project,
   type Settings,
 } from '../../shared/model';
+import { panelTypes, type PanelType } from '../../shared/panel-types';
 import type { ProjectStore } from '../persistence/storage';
 import type { RunSupervision } from '../runs/run-supervision';
 import type { DispatchTargets } from '../dispatch';
@@ -83,8 +82,8 @@ export class ProjectPanels {
       await this.dependencies.store.save(project);
     }
   }
-  async add(project: Project, agent: AgentType, args?: string[]): Promise<PanelCreation> {
-    if (!agentTypes.includes(agent)) throw new Error(message('agentInvalid'));
+  async add(project: Project, agent: PanelType, args?: string[]): Promise<PanelCreation> {
+    if (!panelTypes.includes(agent)) throw new Error(message('agentInvalid'));
     const ephemeralPanels = this.ephemeralPanelsOf(project.id);
     if (panelLimitReached({ residentPanels: project.residentPanels, ephemeralPanels }))
       throw new Error(message('panelLimit'));

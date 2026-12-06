@@ -3,7 +3,6 @@ import { message, nestedMessage } from '../../shared/messages';
 import {
   isLiveRun,
   type AgentCommand,
-  type AgentType,
   type LaunchResult,
   type Panel,
   type PanelView,
@@ -13,8 +12,8 @@ import {
   type TerminalSize,
   type WorkbenchEvent,
 } from '../../shared/model';
+import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
-import { sessionTitle } from './session-title';
 import { TerminalClient } from './terminal-client';
 import { errorMessage } from '../../shared/caught-error';
 
@@ -43,7 +42,7 @@ export class RunSupervision {
   private runs: Run[] = [];
   private processing: ProcessingStatus;
   private terminal: Terminal;
-  private expectedRuns = new Map<string, { runId: string; agent: AgentType }>();
+  private expectedRuns = new Map<string, { runId: string; agent: PanelType }>();
   private controlledStops = new Set<string>();
   private terminalFailure?: string;
   constructor(
@@ -108,7 +107,7 @@ export class RunSupervision {
       if (event.kind === 'title') {
         const expected = this.expectedRuns.get(run.panelId);
         if (!expected) return;
-        const title = sessionTitle(expected.agent, event.title);
+        const title = panelTypeDefinitions[expected.agent].title(event.title);
         if (title === run.title) return;
         if (title) run.title = title;
         else delete run.title;

@@ -34,6 +34,10 @@ module.exports = {
       const before = (await tray()).length;
       await open();
       await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
+      await until(
+        () => evaluate('document.activeElement?.matches("dialog.agent-picker .agent-option.claude")'),
+        'agent picker focused Claude Code',
+      );
       await evaluate(`document.querySelector('dialog.agent-picker .agent-option.${agent}').click()`);
       await until(
         async () =>

@@ -5,7 +5,8 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { defaultSettings } from '../../app/shared/settings/settings';
-import { agentNames, type Layout, type PanelView, type ProjectView, type Snapshot } from '../../app/shared/model';
+import { type Layout, type PanelView, type ProjectView, type Snapshot } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
@@ -82,7 +83,7 @@ function renderWorkbench(project: Pick<ProjectView, 'layout' | 'residentPanels' 
 
 const thumbnail = () => screen.findByRole('group', { name: t('layoutThumbnail') });
 const tileName = (agent: PanelView['agent'], session: string) =>
-  t('agentPanelTitle', { agent: agentNames[agent], title: session });
+  t('agentPanelTitle', { agent: panelTypeDefinitions[agent].name, title: session });
 const tile = async (id: string) => within(await thumbnail()).getByRole('button', { name: nameIncluding(title(id)) });
 const currentTiles = async () =>
   within(await thumbnail())

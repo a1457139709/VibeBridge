@@ -1,16 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createServer, type Server } from 'node:http';
-import type { AgentCommand, AgentType, Run } from '../../shared/model';
+import type { AgentCommand, Run } from '../../shared/model';
+import type { PanelType } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
-import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
-import { codex } from '../agent-status/codex/status';
-import { claude } from '../agent-status/claude/status';
-import { pi } from '../agent-status/pi/status';
+import type { StatusInterpreter } from '../agent-status/adapter';
+import { statusReporters } from '../agent-status/status-reporters';
 import { message, nestedMessage } from '../../shared/messages';
 import { errorMessage } from '../../shared/caught-error';
-
-const adapters: Record<AgentType, StatusAdapter> = { codex, claude, pi };
 
 const report = z.looseObject({ payload: z.unknown() });
 const launchCredentials = z.looseObject({ runId: z.string(), token: z.string(), agent: z.string() });
@@ -27,7 +24,7 @@ interface SessionWait {
 }
 
 interface Observation {
-  agent: AgentType;
+  agent: PanelType;
   token: string;
   accepting: boolean;
   running: boolean;
@@ -41,7 +38,7 @@ interface Observation {
 }
 
 interface ObservedLaunch {
-  agent: AgentType;
+  agent: PanelType;
   command: AgentCommand;
   directory: string;
 }
@@ -70,12 +67,16 @@ export class ProcessingStatus {
       readyWaits: [],
       sessionId: undefined,
       cleanup: undefined,
-      interpreter: adapters[agent].createInterpreter(),
+      interpreter: statusReporters[agent].createInterpreter(),
     };
     this.observations.set(runId, observation);
     try {
       const url = await (this.endpoint ??= this.listen());
-      const prepared = await adapters[agent].prepare({ command, directory, resourceDirectory: this.resourceDirectory });
+      const prepared = await statusReporters[agent].prepare({
+        command,
+        directory,
+        resourceDirectory: this.resourceDirectory,
+      });
       observation.cleanup = prepared.cleanup;
       return {
         command: prepared.command,

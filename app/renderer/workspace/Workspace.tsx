@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import {
   useCallback,
   useImperativeHandle,
@@ -137,7 +137,7 @@ function AgentPanel({
             <span className="agent-symbols">
               <ProcessingStatusIcon state={panel.status} focusable />
               <span className="agent-mark" aria-hidden="true">
-                {agentIcons[panel.agent]}
+                {panelTypeIcons[panel.agent]}
               </span>
             </span>
             <span className="session-title">{title}</span>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { DesktopAPI } from '../../shared/api';
 import { projectPanels, type PanelView, type ProjectView, type Snapshot } from '../../shared/model';
 import { attentionStates } from '../../shared/processing-status';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import { inputTarget, type PanelLocation } from '../panels/panel-location';
 import { sessionTitle } from '../panels/panel-title';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
@@ -171,7 +171,7 @@ function PanelLink({ panel, current, locate }: { panel: PanelView; current: bool
       <span className="agent-symbols">
         <ProcessingStatusIcon state={status} />
         <span className="agent-mark" aria-hidden="true">
-          {agentIcons[panel.agent]}
+          {panelTypeIcons[panel.agent]}
         </span>
       </span>
       <span className="session-title">{title}</span>

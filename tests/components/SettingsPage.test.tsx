@@ -25,7 +25,7 @@ test('category drafts survive switching, and ordinary save submits only the curr
   provideWorkbench({ saveSettings });
   const { user } = renderSettings(saved);
   await user.clear(command());
-  await user.type(command(), '/draft-codex');
+  await user.type(command(), '/draft-claude');
   await click(user, t('appearance'));
   await user.click(screen.getByRole('radio', { name: t('themeDark') }));
   await user.selectOptions(screen.getByRole('combobox', { name: t('defaultLayout') }), 'column');
@@ -44,7 +44,7 @@ test('category drafts survive switching, and ordinary save submits only the curr
   await user.click(sidebar.getByRole('radio', { name: startsWith(t('sidebarOverlay')) }));
   await user.click(detail.getByRole('radio', { name: startsWith(t('detailSqueeze')) }));
   await click(user, t('agents'));
-  assert.equal(command().value, '/draft-codex');
+  assert.equal(command().value, '/draft-claude');
   await click(user, t('appearance'));
   await click(user, t('save'));
   assert.deepEqual(
@@ -52,9 +52,9 @@ test('category drafts survive switching, and ordinary save submits only the curr
     [[{ theme: 'dark', defaultLayout: 'column', sidebarCoexistence: 'overlay', detailCoexistence: 'squeeze' }]],
   );
   await click(user, t('agents'));
-  assert.equal(command().value, '/draft-codex');
+  assert.equal(command().value, '/draft-claude');
   await click(user, t('discardChanges'));
-  assert.equal(command().value, 'codex');
+  assert.equal(command().value, 'claude');
   await click(user, t('appearance'));
   await click(user, t('restoreDefaults'));
   assert.equal(screen.getByRole<HTMLInputElement>('radio', { name: t('themeSystem') }).checked, true);
@@ -72,15 +72,15 @@ test('settings from a newer snapshot become the saved settings that drafts are c
   const user = userEvent.setup();
   const newer = {
     ...settings,
-    agents: { ...settings.agents, codex: { ...settings.agents.codex, command: 'codex-new' } },
+    agents: { ...settings.agents, claude: { ...settings.agents.claude, command: 'claude-new' } },
   };
   rerender(<SettingsPage {...props} settings={newer} startupTheme={settings.theme} />);
   await user.clear(command());
-  await user.type(command(), 'codex-new');
+  await user.type(command(), 'claude-new');
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), true);
   await user.type(command(), '-draft');
   await click(user, t('discardChanges'));
-  assert.equal(command().value, 'codex-new');
+  assert.equal(command().value, 'claude-new');
 });
 
 test('save and leave submits all changed categories together and allows leaving only after success', async () => {
@@ -90,7 +90,7 @@ test('save and leave submits all changed categories together and allows leaving 
   provideWorkbench({ saveSettings });
   const { user, ref } = renderSettings(saved);
   await user.clear(command());
-  await user.type(command(), '/new-codex');
+  await user.type(command(), '/new-claude');
   await click(user, t('appearance'));
   await user.click(screen.getByRole('radio', { name: t('themeDark') }));
   await click(user, t('shortcuts'));
@@ -105,7 +105,7 @@ test('save and leave submits all changed categories together and allows leaving 
   ]);
   await click(user, t('saveAndReturn'));
   const patch = {
-    agents: { ...saved.agents, codex: { command: '/new-codex', args: [] } },
+    agents: { ...saved.agents, claude: { command: '/new-claude', args: [] } },
     theme: 'dark' as const,
     defaultLayout: 'auto' as const,
     sidebarCoexistence: 'squeeze' as const,
@@ -129,7 +129,7 @@ test('validation failure reveals field errors, retains every draft and blocks le
     ok: false,
     kind: 'validation',
     issues: [
-      { category: 'agents', field: 'agents.codex.command', code: 'required', message: message('commandRequired') },
+      { category: 'agents', field: 'agents.claude.command', code: 'required', message: message('commandRequired') },
     ],
   }));
   provideWorkbench({ saveSettings });
@@ -189,7 +189,7 @@ test('storage and unavailable failures keep drafts and block leaving, then allow
     await click(user, t('saveAndReturn'));
     assert.equal(await leave, true);
     assert.deepEqual(saveSettings.mock.calls[0].arguments, [
-      { agents: { ...saved.agents, codex: { command: '/preserved', args: [] } } },
+      { agents: { ...saved.agents, claude: { command: '/preserved', args: [] } } },
     ]);
     cleanup();
   }
@@ -210,13 +210,13 @@ test('a pending ordinary save blocks repeated submissions and draft mutation', a
   await click(user, t('appearance'));
   await click(user, t('discardChanges'));
   await user.type(command(), '-late');
-  assert.equal(command().value, 'codex-edited');
+  assert.equal(command().value, 'claude-edited');
   assert.equal(saveSettings.mock.callCount(), 1);
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), false);
   await act(async () =>
     pending.resolve({
       ok: true,
-      settings: { ...saved, agents: { ...saved.agents, codex: { command: 'codex-edited', args: [] } } },
+      settings: { ...saved, agents: { ...saved.agents, claude: { command: 'claude-edited', args: [] } } },
     }),
   );
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), true);
@@ -234,7 +234,7 @@ test('cancel keeps a draft, and discard allows leaving without saving', async ()
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), false);
   await click(user, t('cancel'));
   assert.equal(await leave, false);
-  assert.equal(command().value, 'codex-draft');
+  assert.equal(command().value, 'claude-draft');
   act(() => {
     leave = requireValue(ref.current, 'the settings page').requestLeave();
   });
@@ -245,7 +245,7 @@ test('cancel keeps a draft, and discard allows leaving without saving', async ()
 test('late command checks cannot replace feedback for a newer or discarded draft', async () => {
   const old = deferred<CommandCheck>();
   const checkCommand = mock.fn((value: string) =>
-    value === 'codex' ? old.promise : Promise.resolve({ available: true as const, path: '/new-command' }),
+    value === 'claude' ? old.promise : Promise.resolve({ available: true as const, path: '/new-command' }),
   );
   provideWorkbench({ checkCommand });
   const { user } = renderSettings();
@@ -264,7 +264,7 @@ test('late command checks cannot replace feedback for a newer or discarded draft
   await checkFirst();
   await click(user, t('discardChanges'));
   await act(async () => discarded.resolve({ available: true, path: '/discarded-command' }));
-  assert.equal(command().value, 'codex');
+  assert.equal(command().value, 'claude');
   assert.equal(
     screen.queryByRole('textbox', {
       name: t('launchCommand'),
@@ -343,4 +343,21 @@ test('save and return during a settings conflict submits the conflicting categor
   assert.ok(screen.getByRole('heading', { name: t('categorySettings', { category: t('shortcuts') }) }));
   assert.equal(document.activeElement, screen.getByRole('textbox', { name: t('nextPanel') }));
   assert.equal(screen.getByRole('alert').textContent, t('settingsConflict'));
+});
+
+test('Agent settings list Claude Code, Codex and pi in that order with their default commands', () => {
+  renderSettings();
+  const headings = ['Claude Code', 'Codex', 'pi'].map(type =>
+    screen.getByRole('heading', { level: 2, name: (name: string) => name.endsWith(type) }),
+  );
+  const following = headings
+    .slice(1)
+    .map((heading, index) =>
+      Boolean(headings[index].compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+  assert.deepEqual(following, [true, true]);
+  assert.deepEqual(
+    screen.getAllByRole<HTMLInputElement>('textbox', { name: t('launchCommand') }).map(field => field.value),
+    ['claude', 'codex', 'pi'],
+  );
 });

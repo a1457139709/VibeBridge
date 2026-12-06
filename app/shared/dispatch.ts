@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { itemNumberSchema } from './forge/forge';
-import { agentTypes, type AgentType } from './model';
+import { panelTypes, type PanelType } from './panel-types';
 
 export const dispatchTargetSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('panel'), panelId: z.string() }),
-  z.object({ kind: z.literal('new'), agent: z.enum(agentTypes) }),
+  z.object({ kind: z.literal('new'), agent: z.enum(panelTypes) }),
 ]);
 export type DispatchTarget = z.infer<typeof dispatchTargetSchema>;
 
@@ -25,7 +25,7 @@ export interface DispatchLocation {
 export interface DispatchRecordView {
   issueNumber: number;
   dispatchedAt: string;
-  agent: AgentType;
+  agent: PanelType;
   skill: string;
   sessionId?: string | undefined;
   location: DispatchLocation | null;

@@ -1,8 +1,8 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
 import { message } from '../../shared/messages';
-import { agentNames, agentTypes } from '../../shared/model';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import { errorMessage } from '../../shared/caught-error';
 import { showModalWhileAttached } from '../common/modal-dialog';
 
@@ -35,10 +35,10 @@ export function AgentPicker({
       <button className="picker-close" aria-label={t('closeAgentPicker')} onClick={close}>
         ×
       </button>
-      {agentTypes.map(type => (
+      {panelTypes.map(type => (
         <button
           key={type}
-          autoFocus={type === 'codex'}
+          autoFocus={type === panelTypes[0]}
           className={`agent-option ${type}`}
           disabled={busy || atPanelLimit}
           onClick={async () => {
@@ -58,8 +58,8 @@ export function AgentPicker({
             }
           }}
         >
-          <span className="agent-mark">{agentIcons[type]}</span>
-          {agentNames[type]}
+          <span className="agent-mark">{panelTypeIcons[type]}</span>
+          {panelTypeDefinitions[type].name}
         </button>
       ))}
       {failure && (

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { message } from '../messages';
-import { agentNames, agentTypeSchema, defaultLayouts, languages, type AgentType, type Settings } from '../model';
+import { defaultLayouts, languages, type Settings } from '../model';
+import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import {
   defaultDelivery,
   defaultWorkflowSettings,
@@ -26,11 +27,7 @@ export const defaultSettings = (): Settings => ({
   sidebarCoexistence: 'squeeze',
   detailCoexistence: 'overlay',
   shortcuts: defaultShortcuts(),
-  agents: {
-    codex: { command: 'codex', args: [] },
-    claude: { command: 'claude', args: [] },
-    pi: { command: 'pi', args: [] },
-  },
+  agents: panelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: defaultWorkflowSettings(),
 });
 
@@ -40,9 +37,9 @@ interface FieldIssue {
   message: string;
 }
 
-const command = (type: AgentType) =>
+const command = (type: PanelType) =>
   z
-    .string({ error: message('commandInvalid', { agent: agentNames[type] }) })
+    .string({ error: message('commandInvalid', { agent: panelTypeDefinitions[type].name }) })
     .refine(command => command.trim(), { error: message('commandRequired'), params: { code: 'required' } });
 const args = z.array(z.string({ error: message('argumentsInvalid') }), { error: message('argumentsInvalid') });
 const shortcut = z
@@ -53,11 +50,11 @@ function settingsSchema(reading: boolean) {
   const defaults = defaultSettings();
   const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => (reading ? schema.catch(fallback) : schema);
   const object = <T extends z.ZodRawShape>(shape: T, error: string) => z.looseObject(shape, { error });
-  const agentSettings = (type: AgentType) =>
+  const agentSettings = (type: PanelType) =>
     field(
       object(
         { command: field(command(type), defaults.agents[type].command), args: field(args, []) },
-        message('commandInvalid', { agent: agentNames[type] }),
+        message('commandInvalid', { agent: panelTypeDefinitions[type].name }),
       ),
       defaults.agents[type],
     );
@@ -106,17 +103,7 @@ function settingsSchema(reading: boolean) {
         z.enum(['overlay', 'squeeze'], { error: message('detailCoexistenceInvalid') }),
         defaults.detailCoexistence,
       ),
-      agents: field(
-        object(
-          {
-            codex: agentSettings('codex'),
-            claude: agentSettings('claude'),
-            pi: agentSettings('pi'),
-          } satisfies Record<AgentType, z.ZodType>,
-          message('settingsInvalid'),
-        ),
-        defaults.agents,
-      ),
+      agents: field(object(panelTypeRecord(agentSettings), message('settingsInvalid')), defaults.agents),
       shortcuts: field(
         object(
           {
@@ -158,7 +145,7 @@ export const settingsPatchSchema = z.looseObject({
   sidebarCoexistence: z.enum(['squeeze', 'overlay']).exactOptional(),
   detailCoexistence: z.enum(['overlay', 'squeeze']).exactOptional(),
   agents: z
-    .looseRecord(agentTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
+    .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
   shortcuts: z.looseRecord(z.enum(shortcutActions), z.string()).exactOptional(),
   workflows: z

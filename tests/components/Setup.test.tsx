@@ -6,14 +6,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { userEvent } from '@testing-library/user-event';
 import { Setup } from '../../app/renderer/projects/Setup';
 import {
-  agentNames,
   newDraft,
-  type AgentType,
   type DirectoryInspection,
   type LaunchResult,
   type ProjectCreation,
   type ProjectDraft,
 } from '../../app/shared/model';
+import { type PanelType, panelTypeDefinitions } from '../../app/shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
 import { requireValue } from '../../app/renderer/common/required';
@@ -125,10 +124,10 @@ test('creation requires a valid name and exact Agent allocation, and rejects pas
   assert.ok(
     screen.getByRole('status', { name: t('assignAgents') }).textContent?.includes(t('assignRemaining', { count: 1 })),
   );
-  await user.click(screen.getByRole('button', { name: t('increase', { label: agentNames.codex }) }));
+  await user.click(screen.getByRole('button', { name: t('increase', { label: panelTypeDefinitions.codex.name }) }));
   await waitFor(() => assert.equal(create.disabled, false));
   await user.click(screen.getByRole('button', { name: t('increase', { label: t('windowCount') }) }));
-  await user.click(screen.getByRole('button', { name: t('increase', { label: agentNames.pi }) }));
+  await user.click(screen.getByRole('button', { name: t('increase', { label: panelTypeDefinitions.pi.name }) }));
   await user.click(screen.getByRole('button', { name: t('decrease', { label: t('windowCount') }) }));
   assert.ok(
     screen.getByRole('status', { name: t('assignAgents') }).textContent?.includes(t('assignExcess', { count: 1 })),
@@ -218,7 +217,7 @@ test('choosing fills an empty name, while chooser and inspection failures preser
   assert.equal(screen.getByRole<HTMLButtonElement>('button', { name: t('chooseDirectory') }).disabled, false);
 });
 
-function launch(panelId: string, agent: AgentType, outcome: 'started' | 'failed'): LaunchResult {
+function launch(panelId: string, agent: PanelType, outcome: 'started' | 'failed'): LaunchResult {
   return {
     outcome,
     agent,
@@ -251,9 +250,9 @@ test('creation shows each panel launch result when some Agents cannot start, and
   assert.deepEqual(
     screen.getAllByRole('listitem').map(item => item.textContent),
     [
-      t('panelLaunchResult', { number: 1, agent: agentNames.codex, result: t('launchSuccess') }),
-      t('panelLaunchResult', { number: 2, agent: agentNames.codex, result: t('launchSuccess') }),
-      t('panelLaunchResult', { number: 3, agent: agentNames.pi, result: t('launchFailed') }),
+      t('panelLaunchResult', { number: 1, agent: panelTypeDefinitions.codex.name, result: t('launchSuccess') }),
+      t('panelLaunchResult', { number: 2, agent: panelTypeDefinitions.codex.name, result: t('launchSuccess') }),
+      t('panelLaunchResult', { number: 3, agent: panelTypeDefinitions.pi.name, result: t('launchFailed') }),
     ],
   );
   await user.click(screen.getByRole('button', { name: t('openAgentSettings') }));
@@ -278,8 +277,8 @@ test('creation where no Agent starts reports every panel and opens the empty pro
   assert.deepEqual(
     screen.getAllByRole('listitem').map(item => item.textContent),
     [
-      t('panelLaunchResult', { number: 1, agent: agentNames.claude, result: t('launchFailed') }),
-      t('panelLaunchResult', { number: 2, agent: agentNames.pi, result: t('launchFailed') }),
+      t('panelLaunchResult', { number: 1, agent: panelTypeDefinitions.claude.name, result: t('launchFailed') }),
+      t('panelLaunchResult', { number: 2, agent: panelTypeDefinitions.pi.name, result: t('launchFailed') }),
     ],
   );
   await user.click(screen.getByRole('button', { name: t('finish') }));
@@ -288,4 +287,17 @@ test('creation where no Agent starts reports every panel and opens the empty pro
     [['created']],
   );
   assert.equal(openAgentSettings.mock.callCount(), 0);
+});
+
+test('the Agent allocation lists Claude Code, Codex and pi in that order', () => {
+  renderSetup();
+  const increases = ['Claude Code', 'Codex', 'pi'].map(label =>
+    screen.getByRole('button', { name: t('increase', { label }) }),
+  );
+  const following = increases
+    .slice(1)
+    .map((button, index) =>
+      Boolean(increases[index].compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+  assert.deepEqual(following, [true, true]);
 });

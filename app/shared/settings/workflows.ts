@@ -1,5 +1,5 @@
 import type { MessageId } from '../messages';
-import type { AgentType } from '../model';
+import { panelTypeDefinitions, type PanelType } from '../panel-types';
 
 export interface WorkflowCommand {
   id: string;
@@ -70,19 +70,13 @@ export const commandDelivery = (
 ): Delivery =>
   (isWorkflowId(workflowId) ? settings[workflowId]?.commands[commandId]?.delivery : undefined) ?? defaultDelivery;
 
-export const skillInvocations: Record<AgentType, (skill: string, args: string) => string> = {
-  claude: (skill, args) => `/${skill} ${args}`,
-  codex: (skill, args) => `$${skill} ${args}`,
-  pi: (skill, args) => `/skill:${skill} ${args}`,
-};
-
 export interface CommandValues {
   url: string;
   number: number;
   title: string;
 }
 
-export function commandText(agent: AgentType, command: WorkflowCommand, values: CommandValues): string {
+export function commandText(agent: PanelType, command: WorkflowCommand, values: CommandValues): string {
   const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof CommandValues) => String(values[key]));
-  return skillInvocations[agent](command.skill, args);
+  return panelTypeDefinitions[agent].dispatch(command.skill, args);
 }

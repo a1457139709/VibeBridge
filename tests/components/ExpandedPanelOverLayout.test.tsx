@@ -5,7 +5,8 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { defaultSettings } from '../../app/shared/settings/settings';
-import { agentNames, type Layout, type PanelView, type Snapshot, type WorkbenchEvent } from '../../app/shared/model';
+import { type Layout, type PanelView, type Snapshot, type WorkbenchEvent } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
@@ -143,7 +144,7 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
 }
 
 const card = (id: string) => within(tray()).getByRole('button', { name: nameIncluding(title(id)) });
-const segmentName = (id: string) => t('agentPanelTitle', { agent: agentNames.codex, title: title(id) });
+const segmentName = (id: string) => t('agentPanelTitle', { agent: panelTypeDefinitions.codex.name, title: title(id) });
 const canvas = () => selectElement('.canvas');
 const segment = (id: string) => within(canvas()).getByRole('button', { name: segmentName(id) });
 const segments = () =>

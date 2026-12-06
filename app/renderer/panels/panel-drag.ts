@@ -1,4 +1,5 @@
-import { agentNames, type Panel, type Layout, type Language } from '../../shared/model';
+import { type Panel, type Layout, type Language } from '../../shared/model';
+import { panelTypeDefinitions } from '../../shared/panel-types';
 import { dropIntoLayout, layoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { localize } from '../../shared/localization/localization';
 import { requireElement, requireValue } from '../common/required';
@@ -111,7 +112,7 @@ export function createDragPreview({
     image: frozenCopy(element),
   });
   const dragged = resident ?? trayImage(requireValue(element, 'the dragged tray panel element'));
-  const agent = agentNames[source.agent];
+  const agent = panelTypeDefinitions[source.agent].name;
   const trayArea = resident && tray ? tray.getBoundingClientRect() : undefined;
   const dropArea =
     trayArea?.height && trayArea.top > area.top && trayArea.top < area.bottom
@@ -167,14 +168,17 @@ export function createDragPreview({
     const element = document.createElement('div');
     element.className = 'panel-swap-preview';
     element.setAttribute('role', 'img');
-    element.setAttribute('aria-label', t('swapPreview', { first: agent, second: agentNames[other.panel.agent] }));
+    element.setAttribute(
+      'aria-label',
+      t('swapPreview', { first: agent, second: panelTypeDefinitions[other.panel.agent].name }),
+    );
     hidden = other.element;
     hidden.classList.add('panel-drag-hidden');
     element.append(
       resident
         ? framed(frozenCopy(other.image), {
             box: dragged.box,
-            label: agentNames[other.panel.agent],
+            label: panelTypeDefinitions[other.panel.agent].name,
             className: `panel-preview-image ${other.panel.agent}`,
           })
         : outline(agent, placed(result)),
@@ -191,12 +195,12 @@ export function createDragPreview({
               agent,
               side: t(sideNames[drop.side]),
               target:
-                agentNames[
+                panelTypeDefinitions[
                   requireValue(
                     images.find(image => image.panel.id === drop.panel),
                     'the split target panel',
                   ).panel.agent
-                ],
+                ].name,
             }),
       placed(result),
     );

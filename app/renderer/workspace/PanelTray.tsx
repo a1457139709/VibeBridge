@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import type { PanelView } from '../../shared/model';
 import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
@@ -52,7 +52,7 @@ export function PanelTray({
             <span className="tray-card-symbols">
               <ProcessingStatusIcon state={panel.status} />
               <span className="agent-mark" aria-hidden="true">
-                {agentIcons[panel.agent]}
+                {panelTypeIcons[panel.agent]}
               </span>
             </span>
             <span className="session-title">{title}</span>

@@ -5,7 +5,8 @@ import { request } from 'node:http';
 import { join, resolve } from 'node:path';
 import { ProcessingStatus } from '../app/main/runs/processing-status';
 import { Workbench } from '../app/main/workbench';
-import type { AgentType, Run, WorkbenchEvent } from '../app/shared/model';
+import type { Run, WorkbenchEvent } from '../app/shared/model';
+import type { PanelType } from '../app/shared/panel-types';
 import type { ProcessingState } from '../app/shared/processing-status';
 import { testDirectory } from './support/directory';
 import { panelViews, runsOf, showing, statusOf, storedProjects } from './support/panel-views';
@@ -38,7 +39,7 @@ async function fixture() {
     workbench,
     events,
     output,
-    async create(agent: AgentType = 'codex', total = 1, path = directory) {
+    async create(agent: PanelType = 'codex', total = 1, path = directory) {
       const result = await workbench.createProject({
         name: 'Processing status',
         directory: path,

@@ -5,7 +5,8 @@ import type { IssueDetail } from '../../../app/shared/forge/forge';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
 import { requireValue } from '../../../app/renderer/common/required';
-import { agentNames, type AgentType, type Snapshot } from '../../../app/shared/model';
+import { type Snapshot } from '../../../app/shared/model';
+import { type PanelType, panelTypeDefinitions } from '../../../app/shared/panel-types';
 import type { ProcessingState } from '../../../app/shared/processing-status';
 import type { Delivery } from '../../../app/shared/settings/workflows';
 import { t } from './localization';
@@ -87,20 +88,20 @@ export const commandNamed = (skill: string, deliveries: Delivery[] = ['submit', 
     name.startsWith(skill) &&
     deliveries.some(delivery => name.slice(skill.length).trim() === t(deliveryMessage[delivery])),
 });
-export const newTargetName = (agent: AgentType) => t('dispatchNew', { agent: agentNames[agent] });
+export const newTargetName = (agent: PanelType) => t('dispatchNew', { agent: panelTypeDefinitions[agent].name });
 export const command = (skill: string, delivery: Delivery) => [skill, t(deliveryMessage[delivery])];
-export const newTarget = (agent: AgentType) => [newTargetName(agent), t('ephemeralPanel')];
+export const newTarget = (agent: PanelType) => [newTargetName(agent), t('ephemeralPanel')];
 export const panelTarget = ({
   agent,
   status,
   title,
   resident,
 }: {
-  agent: AgentType;
+  agent: PanelType;
   status: ProcessingState;
   title: string;
   resident: boolean;
-}) => [agentNames[agent], t(status), title, t(status), t(resident ? 'residentPanel' : 'ephemeralPanel')];
+}) => [panelTypeDefinitions[agent].name, t(status), title, t(status), t(resident ? 'residentPanel' : 'ephemeralPanel')];
 
 export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => ({
   ...summary(number),

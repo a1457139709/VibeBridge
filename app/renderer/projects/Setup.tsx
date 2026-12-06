@@ -1,15 +1,8 @@
 import { useLocalization } from '../common/Localization';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import {
-  agentNames,
-  agentTypes,
-  arrange,
-  assignedAgents,
-  type DefaultLayout,
-  type LaunchResult,
-  type ProjectDraft,
-} from '../../shared/model';
+import { arrange, assignedAgents, type DefaultLayout, type LaunchResult, type ProjectDraft } from '../../shared/model';
+import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { LaunchResults } from './LaunchResults';
 import { layoutBoxes } from '../../shared/layout';
 import { projectNameFromDirectory, projectNameMessage, projectNameProblem } from '../../shared/project-name';
@@ -88,7 +81,7 @@ export function Setup({
   const directoryMessage = directoryField.problem
     ? translate(directoryProblemMessage(directoryField.problem, 'create'))
     : '';
-  const assigned = agentTypes.reduce((sum, type) => sum + draft.counts[type], 0);
+  const assigned = panelTypes.reduce((sum, type) => sum + draft.counts[type], 0);
   const canCreate =
     !busy && !choosing && directoryField.canSave && !nameProblem && !pastedNameProblem && assigned === draft.total;
   async function chooseDirectory() {
@@ -243,8 +236,8 @@ export function Setup({
             };
             return (
               <div className={`preview-panel ${type || ''}`} key={id} style={position}>
-                <span className="agent-mark">{type ? agentIcons[type] : '＋'}</span>
-                <span>{type ? agentNames[type] : t('unassigned')}</span>
+                <span className="agent-mark">{type ? panelTypeIcons[type] : '＋'}</span>
+                <span>{type ? panelTypeDefinitions[type].name : t('unassigned')}</span>
                 <small>{index + 1}</small>
               </div>
             );
@@ -264,14 +257,14 @@ export function Setup({
         <label id="allocation-label" className="allocation-label">
           {t('assignAgents')}
         </label>
-        {agentTypes.map(type => (
+        {panelTypes.map(type => (
           <div className={`quantity-row ${type}`} key={type}>
             <span>
-              <span className="agent-mark">{agentIcons[type]}</span>
-              {agentNames[type]}
+              <span className="agent-mark">{panelTypeIcons[type]}</span>
+              {panelTypeDefinitions[type].name}
             </span>
             <Stepper
-              label={agentNames[type]}
+              label={panelTypeDefinitions[type].name}
               value={draft.counts[type]}
               decrease={() => changeDraft({ ...draft, counts: { ...draft.counts, [type]: draft.counts[type] - 1 } })}
               increase={() => changeDraft({ ...draft, counts: { ...draft.counts, [type]: draft.counts[type] + 1 } })}
