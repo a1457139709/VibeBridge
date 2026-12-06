@@ -250,9 +250,9 @@ test('creation shows each panel launch result when some Agents cannot start, and
   assert.deepEqual(
     screen.getAllByRole('listitem').map(item => item.textContent),
     [
-      t('panelLaunchResult', { number: 1, agent: panelTypeDefinitions.codex.name, result: t('launchSuccess') }),
-      t('panelLaunchResult', { number: 2, agent: panelTypeDefinitions.codex.name, result: t('launchSuccess') }),
-      t('panelLaunchResult', { number: 3, agent: panelTypeDefinitions.pi.name, result: t('launchFailed') }),
+      t('panelLaunchResult', { number: 1, panelType: panelTypeDefinitions.codex.name, result: t('launchSuccess') }),
+      t('panelLaunchResult', { number: 2, panelType: panelTypeDefinitions.codex.name, result: t('launchSuccess') }),
+      t('panelLaunchResult', { number: 3, panelType: panelTypeDefinitions.pi.name, result: t('launchFailed') }),
     ],
   );
   await user.click(screen.getByRole('button', { name: t('openAgentSettings') }));
@@ -277,8 +277,8 @@ test('creation where no Agent starts reports every panel and opens the empty pro
   assert.deepEqual(
     screen.getAllByRole('listitem').map(item => item.textContent),
     [
-      t('panelLaunchResult', { number: 1, agent: panelTypeDefinitions.claude.name, result: t('launchFailed') }),
-      t('panelLaunchResult', { number: 2, agent: panelTypeDefinitions.pi.name, result: t('launchFailed') }),
+      t('panelLaunchResult', { number: 1, panelType: panelTypeDefinitions.claude.name, result: t('launchFailed') }),
+      t('panelLaunchResult', { number: 2, panelType: panelTypeDefinitions.pi.name, result: t('launchFailed') }),
     ],
   );
   await user.click(screen.getByRole('button', { name: t('finish') }));

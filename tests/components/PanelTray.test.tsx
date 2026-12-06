@@ -55,8 +55,8 @@ test("tray cards show each panel's Agent type, session title or placeholder and 
   assert.deepEqual(
     cards.map(card => card.dataset.hint),
     [
-      t('agentPanelTitle', { agent: panelTypeDefinitions.claude.name, title: parserTitle }),
-      t('agentPanelTitle', { agent: panelTypeDefinitions.pi.name, title: t('untitled') }),
+      t('agentPanelTitle', { panelType: panelTypeDefinitions.claude.name, title: parserTitle }),
+      t('agentPanelTitle', { panelType: panelTypeDefinitions.pi.name, title: t('untitled') }),
     ],
   );
   assert.ok(cards[0].classList.contains('claude'));
@@ -77,7 +77,7 @@ test('clicking a collapsed card expands it, and clicking the expanded card colla
   const [titled, untitled] = within(tray).getAllByRole('button');
   assert.equal(
     untitled.dataset.hint,
-    zh('agentPanelTitle', { agent: panelTypeDefinitions.pi.name, title: zh('untitled') }),
+    zh('agentPanelTitle', { panelType: panelTypeDefinitions.pi.name, title: zh('untitled') }),
   );
   assert.deepEqual(
     [titled, untitled].map(card => card.getAttribute('aria-pressed')),

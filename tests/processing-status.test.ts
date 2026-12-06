@@ -40,12 +40,12 @@ async function fixture() {
     workbench,
     events,
     output,
-    async create(agent: PanelType = 'codex', total = 1, path = directory) {
+    async create(panelType: PanelType = 'codex', total = 1, path = directory) {
       const result = await workbench.createProject({
         name: 'Processing status',
         directory: path,
         total,
-        counts: { codex: 0, claude: 0, pi: 0, [agent]: total },
+        counts: { codex: 0, claude: 0, pi: 0, [panelType]: total },
       });
       for (const launch of result.launches) await until(() => output(launch.run.id).includes('STATUS-CLI-READY'));
       return result;

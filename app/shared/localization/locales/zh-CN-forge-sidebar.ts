@@ -194,7 +194,7 @@ export const chineseForgeSidebar: Record<keyof typeof englishForgeSidebar, strin
   dispatchMenu: '派发 #{number}',
   dispatchTargets: '{command} 的目标',
   noEnabledWorkflows: '没有开启的工作流，可在 设置 › 工作流 中开启',
-  dispatchNew: '新建 · {agent}',
+  dispatchNew: '新建 · {panelType}',
   lastTarget: '上次',
   dispatchInverted: '（⌥ 反转）',
   dispatchMenuKeys: '↑↓ 移动 · ← 进入 · → 退回 · Space 执行 · ⌥ 反转 · Esc 关闭',

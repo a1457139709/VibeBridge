@@ -188,11 +188,11 @@ export function createDragPreview({
   const dropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) =>
     outline(
       !original
-        ? t('wholePreview', { agent: typeName })
+        ? t('wholePreview', { panelType: typeName })
         : drop.kind === 'fill'
-          ? t('fillPreview', { agent: typeName, side: t(sideNames[drop.side]) })
+          ? t('fillPreview', { panelType: typeName, side: t(sideNames[drop.side]) })
           : t('splitPreview', {
-              agent: typeName,
+              panelType: typeName,
               side: t(sideNames[drop.side]),
               target:
                 panelTypeDefinitions[
@@ -215,7 +215,7 @@ export function createDragPreview({
     if (!drop) return;
     if (drop.kind === 'tray') {
       next = { kind: 'tray' };
-      preview = outline(t('trayPreview', { agent: typeName }), requireValue(trayArea, 'the tray area'));
+      preview = outline(t('trayPreview', { panelType: typeName }), requireValue(trayArea, 'the tray area'));
     } else {
       const result = dropIntoLayout(original, source.id, drop);
       if (JSON.stringify(result) === JSON.stringify(original)) return;
@@ -248,7 +248,7 @@ export function createDragPreview({
       dragged.element.classList.add('panel-drag-hidden');
       ghost = framed(frozenCopy(dragged.image), {
         box: dragged.box,
-        label: t('draggingPanel', { agent: typeName }),
+        label: t('draggingPanel', { panelType: typeName }),
         className: `panel-drag-image ${source.type}`,
       });
       document.body.append(ghost);

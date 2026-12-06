@@ -76,7 +76,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       within(result)
         .getAllByRole('listitem')
         .map(item => item.textContent),
-      [t('panelLaunchResult', { number: 1, agent: panelTypeDefinitions.pi.name, result: t('launchFailed') })],
+      [t('panelLaunchResult', { number: 1, panelType: panelTypeDefinitions.pi.name, result: t('launchFailed') })],
     );
     await user.click(screen.getByRole('button', { name: t('finish') }));
     await user.click(screen.getByRole('button', { name: t('projectMenu', { name: project.name }) }));

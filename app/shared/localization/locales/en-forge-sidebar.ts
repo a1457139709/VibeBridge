@@ -195,7 +195,7 @@ export const englishForgeSidebar = {
   dispatchMenu: 'Dispatch #{number}',
   dispatchTargets: 'Targets for {command}',
   noEnabledWorkflows: 'No workflow is enabled. Turn one on in Settings › Workflows',
-  dispatchNew: 'New · {agent}',
+  dispatchNew: 'New · {panelType}',
   lastTarget: 'last',
   dispatchInverted: '(⌥ inverts)',
   dispatchMenuKeys: '↑↓ move · ← in · → back · Space runs · ⌥ inverts · Esc closes',

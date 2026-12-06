@@ -352,7 +352,7 @@ function DispatchMenu({
                     <span className={`agent-mark ${panelType}`} aria-hidden="true">
                       {panelTypeIcons[panelType]}
                     </span>
-                    {t('dispatchNew', { agent: panelTypeDefinitions[panelType].name })}
+                    {t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name })}
                     <small>{t('ephemeralPanel')}</small>
                   </>
                 )}

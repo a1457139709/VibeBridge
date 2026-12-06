@@ -83,7 +83,7 @@ export class ProjectPanels {
     }
   }
   async add(project: Project, panelType: PanelType, args?: string[]): Promise<PanelCreation> {
-    if (!panelTypes.includes(panelType)) throw new Error(message('agentInvalid'));
+    if (!panelTypes.includes(panelType)) throw new Error(message('panelTypeInvalid'));
     const ephemeralPanels = this.ephemeralPanelsOf(project.id);
     if (panelLimitReached({ residentPanels: project.residentPanels, ephemeralPanels }))
       throw new Error(message('panelLimit'));

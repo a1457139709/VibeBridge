@@ -89,7 +89,7 @@ export const commandNamed = (skill: string, deliveries: Delivery[] = ['submit', 
     deliveries.some(delivery => name.slice(skill.length).trim() === t(deliveryMessage[delivery])),
 });
 export const newTargetName = (panelType: PanelType) =>
-  t('dispatchNew', { agent: panelTypeDefinitions[panelType].name });
+  t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name });
 export const command = (skill: string, delivery: Delivery) => [skill, t(deliveryMessage[delivery])];
 export const newTarget = (panelType: PanelType) => [newTargetName(panelType), t('ephemeralPanel')];
 export const panelTarget = ({

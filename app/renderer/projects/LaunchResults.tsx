@@ -10,7 +10,7 @@ export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
         <li key={launch.run.panelId} className={launch.outcome === 'started' ? '' : 'error-text'}>
           {t('panelLaunchResult', {
             number: index + 1,
-            agent: panelTypeDefinitions[launch.panelType].name,
+            panelType: panelTypeDefinitions[launch.panelType].name,
             result:
               launch.outcome === 'started'
                 ? t('launchSuccess')

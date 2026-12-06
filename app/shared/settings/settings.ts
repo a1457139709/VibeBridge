@@ -39,7 +39,7 @@ interface FieldIssue {
 
 const command = (type: PanelType) =>
   z
-    .string({ error: message('commandInvalid', { agent: panelTypeDefinitions[type].name }) })
+    .string({ error: message('commandInvalid', { panelType: panelTypeDefinitions[type].name }) })
     .refine(command => command.trim(), { error: message('commandRequired'), params: { code: 'required' } });
 const args = z.array(z.string({ error: message('argumentsInvalid') }), { error: message('argumentsInvalid') });
 const shortcut = z
@@ -54,7 +54,7 @@ function settingsSchema(reading: boolean) {
     field(
       object(
         { command: field(command(type), defaults.agents[type].command), args: field(args, []) },
-        message('commandInvalid', { agent: panelTypeDefinitions[type].name }),
+        message('commandInvalid', { panelType: panelTypeDefinitions[type].name }),
       ),
       defaults.agents[type],
     );
