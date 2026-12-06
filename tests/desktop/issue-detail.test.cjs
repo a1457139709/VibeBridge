@@ -83,6 +83,19 @@ module.exports = {
       ],
       'a valid diagram becomes a drawn SVG and an invalid one shows its source',
     );
+    assert.deepEqual(
+      await evaluate(`(() => {
+        const svg = ${diagrams}[0].firstElementChild;
+        const label = [...svg.querySelectorAll('*')].findLast(element => element.textContent.trim() === 'Spec');
+        const body = getComputedStyle(svg.closest('.forge-markdown'));
+        return {
+          labelFont: getComputedStyle(label).fontSize === body.fontSize,
+          shadowed: [...svg.querySelectorAll('*')].some(element => getComputedStyle(element).filter !== 'none'),
+        };
+      })()`),
+      { labelFont: true, shadowed: false },
+      'diagram labels read at the body text size and nothing in the diagram casts a shadow',
+    );
     const toolbar = await rect(evaluate, '.workspace-toolbar'),
       dock = await rect(evaluate, '.workspace-dock');
     const canvas = await rect(evaluate, '.canvas');

@@ -15,6 +15,9 @@
   height: auto;
   margin: 0 auto;
 }
+.forge-markdown .forge-diagram > svg * {
+  filter: none !important;
+}
 .forge-markdown .forge-rich-block > pre {
   margin-bottom: 0.4em;
 }

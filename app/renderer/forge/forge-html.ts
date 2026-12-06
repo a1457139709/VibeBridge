@@ -107,7 +107,7 @@ export type ItemOnForge = { url: string; forge: string };
 
 let drawnDiagrams = 0;
 let mermaidLoad: Promise<typeof import('mermaid').default> | undefined;
-let mermaidTheme: 'dark' | 'default' | undefined;
+let mermaidLook: string | undefined;
 
 export function cleanForgeHtml(html: string, item: ItemOnForge, t: Translate): string {
   const container = document.createElement('template');
@@ -174,7 +174,7 @@ async function drawDiagrams(markdown: Element, signal: AbortSignal) {
   if (!diagrams.length) return;
   let mermaid;
   try {
-    mermaid = await mermaidInTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default');
+    mermaid = await mermaidMatching(markdown);
   } catch (error) {
     if (!(error instanceof Error)) throw error;
     if (!signal.aborted) for (const diagram of diagrams) diagram.removeAttribute('aria-busy');
@@ -194,7 +194,11 @@ async function drawDiagrams(markdown: Element, signal: AbortSignal) {
   }
 }
 
-async function mermaidInTheme(theme: 'dark' | 'default') {
+async function mermaidMatching(markdown: Element) {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default';
+  const { fontFamily, fontSize: cssFontSize } = getComputedStyle(markdown);
+  const fontSize = parseFloat(cssFontSize);
+  const look = `${theme} ${cssFontSize} ${fontFamily}`;
   mermaidLoad ??= import('mermaid').then(module => module.default);
   let mermaid;
   try {
@@ -203,9 +207,25 @@ async function mermaidInTheme(theme: 'dark' | 'default') {
     mermaidLoad = undefined;
     throw error;
   }
-  if (mermaidTheme !== theme) {
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme });
-    mermaidTheme = theme;
+  if (mermaidLook !== look) {
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      suppressErrorRendering: true,
+      theme,
+      fontFamily,
+      fontSize,
+      themeVariables: { fontFamily, fontSize: cssFontSize },
+      sequence: {
+        actorFontFamily: fontFamily,
+        actorFontSize: fontSize,
+        messageFontFamily: fontFamily,
+        messageFontSize: fontSize,
+        noteFontFamily: fontFamily,
+        noteFontSize: fontSize,
+      },
+    });
+    mermaidLook = look;
   }
   return mermaid;
 }
