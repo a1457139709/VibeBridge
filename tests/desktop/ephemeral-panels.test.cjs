@@ -35,8 +35,8 @@ module.exports = {
       await open();
       await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
       await until(
-        () => evaluate('document.activeElement?.matches("dialog.agent-picker .agent-option.claude")'),
-        'agent picker focused Claude Code',
+        () => evaluate('document.activeElement === document.querySelector("dialog.agent-picker .agent-option")'),
+        'agent picker focused the first panel type',
       );
       await evaluate(`document.querySelector('dialog.agent-picker .agent-option.${panelType}').click()`);
       await until(

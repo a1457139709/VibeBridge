@@ -32,13 +32,9 @@ export function AgentPicker({
         if (event.target === event.currentTarget) close();
       }}
     >
-      <button className="picker-close" aria-label={t('closeAgentPicker')} onClick={close}>
-        ×
-      </button>
       {panelTypes.map(type => (
         <button
           key={type}
-          autoFocus={type === panelTypes[0]}
           className={`agent-option ${type}`}
           disabled={busy || atPanelLimit}
           onClick={async () => {
@@ -62,6 +58,9 @@ export function AgentPicker({
           {panelTypeDefinitions[type].name}
         </button>
       ))}
+      <button className="picker-close" aria-label={t('closeAgentPicker')} onClick={close}>
+        ×
+      </button>
       {failure && (
         <p className="error-text" role="alert">
           {text(failure.error)}
