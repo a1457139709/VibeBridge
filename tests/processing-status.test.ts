@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { request } from 'node:http';
 import { join, resolve } from 'node:path';
 import { ProcessingStatus } from '../app/main/runs/processing-status';
+import { statusReporters } from '../app/main/agent-status/status-reporters';
 import { Workbench } from '../app/main/workbench';
 import type { Run, WorkbenchEvent } from '../app/shared/model';
 import type { PanelType } from '../app/shared/panel-types';
@@ -207,12 +208,16 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
   const directory = await testDirectory(t, 'processing-status');
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   let changes = 0;
-  const processing = new ProcessingStatus(() => {
-    changes++;
-  }, directory);
+  const processing = new ProcessingStatus(
+    () => {
+      changes++;
+    },
+    directory,
+    statusReporters,
+  );
   try {
     const { extraEnvironment } = await processing.prepare('silent', {
-      agent: 'pi',
+      panelType: 'pi',
       command: { command: 'pi', args: [] },
       directory,
     });
@@ -244,6 +249,52 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
   } finally {
     await processing.close();
   }
+});
+
+test('a panel type without a status reporter launches unchanged and has no processing state', async t => {
+  const directory = await testDirectory(t, 'processing-status');
+  const processing = new ProcessingStatus(() => {}, directory, { pi: statusReporters.pi });
+  t.after(() => processing.close());
+  const command = { command: 'claude', args: ['--resume'] };
+  assert.deepEqual(await processing.prepare('unreported', { panelType: 'claude', command, directory }), {
+    command,
+    extraEnvironment: {},
+  });
+  const unreported: Run = { id: 'unreported', projectId: 'project', panelId: 'one', state: 'running' };
+  processing.trackRunState(unreported);
+  assert.equal(processing.status(unreported), undefined);
+  assert.equal(
+    processing.awaitFirstSession(unreported.id, () => {}),
+    false,
+  );
+  assert.equal(
+    processing.awaitFirstReady(unreported.id, () => {}),
+    false,
+  );
+
+  const { extraEnvironment } = await processing.prepare('reported', {
+    panelType: 'pi',
+    command: { command: 'pi', args: [] },
+    directory,
+  });
+  const statusContext = extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT;
+  assert.ok(statusContext);
+  const context = JSON.parse(statusContext);
+  const reported: Run = { id: 'reported', projectId: 'project', panelId: 'two', state: 'running' };
+  processing.trackRunState(reported);
+  assert.equal(
+    processing.awaitFirstReady(reported.id, () => {}),
+    true,
+  );
+  const report = async (payload: Record<string, unknown>) => {
+    const response = await fetch(context.url, { method: 'POST', body: JSON.stringify({ ...context, payload }) });
+    await response.text();
+    return response.status;
+  };
+  assert.equal(await report({ type: 'agent_start' }), 204);
+  assert.equal(processing.status(reported), 'busy');
+  assert.equal(await report({ observation: 'lost' }), 204);
+  assert.equal(processing.status(reported), 'error');
 });
 
 test('background panels retain independent memberships, exits remove them, and quitting preserves only configuration', async () => {

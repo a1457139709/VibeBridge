@@ -4,8 +4,7 @@ import { createServer, type Server } from 'node:http';
 import type { AgentCommand, Run } from '../../shared/model';
 import type { PanelType } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
-import type { StatusInterpreter } from '../agent-status/adapter';
-import { statusReporters } from '../agent-status/status-reporters';
+import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
 import { message, nestedMessage } from '../../shared/messages';
 import { errorMessage } from '../../shared/caught-error';
 
@@ -24,7 +23,7 @@ interface SessionWait {
 }
 
 interface Observation {
-  agent: PanelType;
+  panelType: PanelType;
   token: string;
   accepting: boolean;
   running: boolean;
@@ -38,7 +37,7 @@ interface Observation {
 }
 
 interface ObservedLaunch {
-  agent: PanelType;
+  panelType: PanelType;
   command: AgentCommand;
   directory: string;
 }
@@ -51,28 +50,31 @@ export class ProcessingStatus {
   constructor(
     private changed: () => void,
     private resourceDirectory: string,
+    private reporters: Partial<Record<PanelType, StatusAdapter>>,
   ) {}
 
   async prepare(
     runId: string,
-    { agent, command, directory }: ObservedLaunch,
+    { panelType, command, directory }: ObservedLaunch,
   ): Promise<{ command: AgentCommand; extraEnvironment: Record<string, string> }> {
-    const observation: Observation = {
-      agent,
-      token: randomUUID(),
-      accepting: true,
-      running: false,
-      sessionWaits: [],
-      reportedReady: false,
-      readyWaits: [],
-      sessionId: undefined,
-      cleanup: undefined,
-      interpreter: statusReporters[agent].createInterpreter(),
-    };
-    this.observations.set(runId, observation);
+    const reporter = this.reporters[panelType];
+    if (!reporter) return { command, extraEnvironment: {} };
     try {
+      const observation: Observation = {
+        panelType,
+        token: randomUUID(),
+        accepting: true,
+        running: false,
+        sessionWaits: [],
+        reportedReady: false,
+        readyWaits: [],
+        sessionId: undefined,
+        cleanup: undefined,
+        interpreter: reporter.createInterpreter(),
+      };
+      this.observations.set(runId, observation);
       const url = await (this.endpoint ??= this.listen());
-      const prepared = await statusReporters[agent].prepare({
+      const prepared = await reporter.prepare({
         command,
         directory,
         resourceDirectory: this.resourceDirectory,
@@ -81,7 +83,7 @@ export class ProcessingStatus {
       return {
         command: prepared.command,
         extraEnvironment: {
-          VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify({ url, runId, agent, token: observation.token }),
+          VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify({ url, runId, agent: panelType, token: observation.token }),
         },
       };
     } catch {
@@ -134,7 +136,8 @@ export class ProcessingStatus {
   }
 
   status(run: Run): ProcessingState | undefined {
-    return run.state === 'running' ? (this.observations.get(run.id)?.state ?? 'error') : undefined;
+    const observation = this.observations.get(run.id);
+    return run.state === 'running' && observation ? (observation.state ?? 'error') : undefined;
   }
 
   private listen(): Promise<string> {
@@ -189,7 +192,7 @@ export class ProcessingStatus {
       !credentials.success ||
       !observation?.accepting ||
       credentials.data.token !== observation.token ||
-      credentials.data.agent !== observation.agent
+      credentials.data.agent !== observation.panelType
     )
       return 403;
     const parsed = reportPayload.safeParse(event.data.payload);

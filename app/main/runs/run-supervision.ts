@@ -14,6 +14,7 @@ import {
 } from '../../shared/model';
 import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
+import { statusReporters } from '../agent-status/status-reporters';
 import { TerminalClient } from './terminal-client';
 import { errorMessage } from '../../shared/caught-error';
 
@@ -50,7 +51,7 @@ export class RunSupervision {
     private callbacks: SupervisionCallbacks,
     terminal: TerminalFactory = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
   ) {
-    this.processing = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory);
+    this.processing = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory, statusReporters);
     this.terminal = terminal(
       event => this.acceptTerminalEvent(event),
       (message, stopped) => {
@@ -129,7 +130,11 @@ export class RunSupervision {
     const id = randomUUID();
     this.expectedRuns.set(panel.id, { runId: id, panelType: panel.type });
     try {
-      const launch = await this.processing.prepare(id, { agent: panel.type, command, directory: project.directory });
+      const launch = await this.processing.prepare(id, {
+        panelType: panel.type,
+        command,
+        directory: project.directory,
+      });
       const run = await this.terminal.start({
         id,
         panelId: panel.id,
