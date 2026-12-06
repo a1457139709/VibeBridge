@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { itemNumberSchema } from './forge/forge';
-import { panelTypes, type PanelType } from './panel-types';
+import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } from './panel-types';
+import { isLiveRun, type PanelView, type Run } from './model';
 
 export const dispatchTargetSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('panel'), panelId: z.string() }),
-  z.object({ kind: z.literal('new'), panelType: z.enum(panelTypes) }),
+  z.object({ kind: z.literal('new'), panelType: dispatchableTypeSchema }),
 ]);
 export type DispatchTarget = z.infer<typeof dispatchTargetSchema>;
 
@@ -17,6 +18,11 @@ export const dispatchRequestSchema = z.object({
 });
 export type DispatchRequest = z.infer<typeof dispatchRequestSchema>;
 
+export type DispatchablePanel = PanelView & { type: DispatchableType; run: Run };
+
+export const canReceiveDispatch = (panel: PanelView): panel is DispatchablePanel =>
+  isLiveRun(panel.run) && isDispatchableType(panel.type);
+
 export interface DispatchLocation {
   projectId: string;
   panelId: string;
@@ -25,7 +31,7 @@ export interface DispatchLocation {
 export interface DispatchRecordView {
   issueNumber: number;
   dispatchedAt: string;
-  panelType: PanelType;
+  panelType: DispatchableType;
   skill: string;
   sessionId?: string | undefined;
   location: DispatchLocation | null;

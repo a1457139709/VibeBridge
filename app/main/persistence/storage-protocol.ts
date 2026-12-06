@@ -7,7 +7,7 @@ import {
   type SidebarPreferences,
   type Project,
 } from '../../shared/model';
-import { panelTypeSchema } from '../../shared/panel-types';
+import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
 import { repositoryReferenceSchema } from '../../shared/forge/forge';
 import type { DispatchRecord } from '../dispatch';
 
@@ -23,7 +23,7 @@ const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
   repository: repositoryReferenceSchema,
   issue: z.number(),
   dispatchedAt: z.string(),
-  panelType: panelTypeSchema,
+  panelType: dispatchableTypeSchema,
   skill: z.string(),
   text: z.string(),
   sessionId: z.string(),

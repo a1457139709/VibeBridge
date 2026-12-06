@@ -5,8 +5,8 @@ import { panelTypeIcons } from '../common/panel-type-icons';
 import { useDocumentEvent } from '../common/document-events';
 import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
-import { isLiveRun, projectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
-import { panelTypeDefinitions, panelTypes, type PanelType } from '../../shared/panel-types';
+import { projectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
+import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../shared/panel-types';
 import {
   commandDelivery,
   commandText,
@@ -15,7 +15,7 @@ import {
   type Delivery,
   type WorkflowCommand,
 } from '../../shared/settings/workflows';
-import type { DispatchRequest, DispatchTarget } from '../../shared/dispatch';
+import { canReceiveDispatch, type DispatchRequest, type DispatchTarget } from '../../shared/dispatch';
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
@@ -180,10 +180,10 @@ function DispatchMenu({
     return inverting ? invertedDelivery(configured) : configured;
   };
   const lastTargetOf = (command: MenuCommand) => host.lastTargets.get(commandKey(command));
-  const panels = projectPanels(project).filter(panel => isLiveRun(panel.run));
+  const panels = projectPanels(project).filter(canReceiveDispatch);
   const resident = (panel: PanelView) => project.residentPanels.includes(panel);
-  const targets: { target: DispatchTarget; panelType: PanelType; panel?: PanelView }[] = [
-    ...panelTypes.map(panelType => ({ target: { kind: 'new', panelType } as const, panelType })),
+  const targets: { target: DispatchTarget; panelType: DispatchableType; panel?: PanelView }[] = [
+    ...dispatchableTypes.map(panelType => ({ target: { kind: 'new', panelType } as const, panelType })),
     ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, panelType: panel.type, panel })),
   ];
   const expanded = level === 'targets' ? commands[commandIndex] : undefined;
@@ -317,7 +317,7 @@ function DispatchMenu({
         >
           {targets.map(({ target, panelType, panel }, index) => (
             <Fragment key={targetKey(target)}>
-              {index === panelTypes.length && <hr />}
+              {index === dispatchableTypes.length && <hr />}
               <button
                 id={targetElementId(index)}
                 role="menuitem"

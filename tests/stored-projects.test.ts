@@ -106,6 +106,14 @@ test('a stored panel with an unknown Agent type keeps the workbench closed and t
   await assertRejected(store, /projectDataInvalid/, ['panels.agent', project.id, project.name]);
 });
 
+test('a stored dispatch record whose panel type cannot receive dispatch keeps the workbench closed and the database unchanged', async context => {
+  const store = await storedWorkbench(context, 'stored-undispatchable-record', database =>
+    database.exec(`INSERT INTO dispatches_with_skill VALUES ('${project.id}', 'github', 'github.com', '42',
+        'octo/tools', 7, '2026-01-01T00:00:00Z', 'gemini', 'implement', '/implement', 'session-a');`),
+  );
+  await assertRejected(store, /projectDataInvalid/, ['dispatches_with_skill.agent', project.id, project.name]);
+});
+
 const blob = Uint8Array.from([0xff]);
 for (const [field, change] of [
   ['projects.directory', database => database.prepare('UPDATE projects SET directory=?').run(blob)],

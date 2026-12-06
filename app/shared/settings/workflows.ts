@@ -1,5 +1,5 @@
 import type { MessageId } from '../messages';
-import { panelTypeDefinitions, type PanelType } from '../panel-types';
+import { panelTypeDefinitions, type DispatchableType } from '../panel-types';
 
 export interface WorkflowCommand {
   id: string;
@@ -76,7 +76,7 @@ export interface CommandValues {
   title: string;
 }
 
-export function commandText(panelType: PanelType, command: WorkflowCommand, values: CommandValues): string {
+export function commandText(panelType: DispatchableType, command: WorkflowCommand, values: CommandValues): string {
   const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof CommandValues) => String(values[key]));
   return panelTypeDefinitions[panelType].dispatch(command.skill, args);
 }
