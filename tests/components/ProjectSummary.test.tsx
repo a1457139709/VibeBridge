@@ -54,13 +54,20 @@ function fixture() {
         name: 'Project title stays out of the bar',
         directory: '/project',
         layout: null,
-        residentPanels: (
-          [
-            ['first', 'done'],
-            ['third', 'needs-input'],
-            ['working', 'busy'],
-          ] as const
-        ).map(([id, status]) => panel(id, status)),
+        residentPanels: [
+          ...(
+            [
+              ['first', 'done'],
+              ['third', 'needs-input'],
+              ['working', 'busy'],
+            ] as const
+          ).map(([id, status]) => panel(id, status)),
+          {
+            id: 'unreported',
+            type: 'codex',
+            run: { id: 'unreported', panelId: 'unreported', projectId: 'project', state: 'running' },
+          },
+        ],
         ephemeralPanels: (
           [
             ['second', 'done'],
@@ -129,7 +136,7 @@ function fixture() {
   };
 }
 
-test("summary counts the current project's panels by state in fixed order and always lists members before locating, even one result", async () => {
+test("summary counts the current project's panels by state in fixed order, leaves out panels without a processing status, and always lists members before locating, even one result", async () => {
   const { user, located, snapshot } = fixture();
   const bar = await screen.findByRole('region', { name: t('projectSummary') });
   await screen.findByRole('button', { name: summaryEntryName(1, 'needs-input') });
