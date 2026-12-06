@@ -44,7 +44,7 @@ export interface DesktopAPI {
   dispatch(projectId: string, request: DispatchRequest): Promise<{ delivery: Delivery; panelId: string }>;
   chooseDirectory(): Promise<string | null>;
   activateProject(id: string): Promise<void>;
-  addPanel(projectId: string, agent: PanelType): Promise<PanelCreation>;
+  addPanel(projectId: string, panelType: PanelType): Promise<PanelCreation>;
   closePanel(projectId: string, panelId: string): Promise<void>;
   placeInLayout(projectId: string, placement: PanelPlacement): Promise<void>;
   moveToTray(projectId: string, panelId: string): Promise<void>;

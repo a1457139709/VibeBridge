@@ -76,7 +76,7 @@ export interface CommandValues {
   title: string;
 }
 
-export function commandText(agent: PanelType, command: WorkflowCommand, values: CommandValues): string {
+export function commandText(panelType: PanelType, command: WorkflowCommand, values: CommandValues): string {
   const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof CommandValues) => String(values[key]));
-  return panelTypeDefinitions[agent].dispatch(command.skill, args);
+  return panelTypeDefinitions[panelType].dispatch(command.skill, args);
 }

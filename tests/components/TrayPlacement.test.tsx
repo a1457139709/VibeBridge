@@ -56,7 +56,7 @@ function renderWorkbench(resident = false) {
           ? [
               {
                 id: 'resident',
-                agent: 'claude',
+                type: 'claude',
                 run: {
                   id: 'run-resident',
                   panelId: 'resident',
@@ -70,7 +70,7 @@ function renderWorkbench(resident = false) {
         ephemeralPanels: [
           {
             id: 'ephemeral',
-            agent: 'codex',
+            type: 'codex',
             run: {
               id: 'run-ephemeral',
               panelId: 'ephemeral',

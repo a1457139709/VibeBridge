@@ -40,7 +40,7 @@ interface MenuCommand {
 }
 export const commandKey = ({ workflowId, command }: MenuCommand) => `${workflowId}/${command.id}`;
 const targetKey = (target: DispatchTarget) =>
-  target.kind === 'new' ? `new ${target.agent}` : `panel ${target.panelId}`;
+  target.kind === 'new' ? `new ${target.panelType}` : `panel ${target.panelId}`;
 
 const deliveryText = { submit: 'deliverySubmit', fill: 'deliveryFill' } as const;
 const step = (count: number, by: number) => (index: number) => Math.max(0, Math.min(count - 1, index + by));
@@ -182,9 +182,9 @@ function DispatchMenu({
   const lastTargetOf = (command: MenuCommand) => host.lastTargets.get(commandKey(command));
   const panels = projectPanels(project).filter(panel => isLiveRun(panel.run));
   const resident = (panel: PanelView) => project.residentPanels.includes(panel);
-  const targets: { target: DispatchTarget; agent: PanelType; panel?: PanelView }[] = [
-    ...panelTypes.map(agent => ({ target: { kind: 'new', agent } as const, agent })),
-    ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, agent: panel.agent, panel })),
+  const targets: { target: DispatchTarget; panelType: PanelType; panel?: PanelView }[] = [
+    ...panelTypes.map(panelType => ({ target: { kind: 'new', panelType } as const, panelType })),
+    ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, panelType: panel.type, panel })),
   ];
   const expanded = level === 'targets' ? commands[commandIndex] : undefined;
   const lastTarget = expanded && lastTargetOf(expanded);
@@ -315,7 +315,7 @@ function DispatchMenu({
           role="menu"
           aria-label={t('dispatchTargets', { command: expanded.command.skill })}
         >
-          {targets.map(({ target, agent, panel }, index) => (
+          {targets.map(({ target, panelType, panel }, index) => (
             <Fragment key={targetKey(target)}>
               {index === panelTypes.length && <hr />}
               <button
@@ -328,8 +328,12 @@ function DispatchMenu({
               >
                 {panel ? (
                   <>
-                    <span className={`agent-mark ${agent}`} role="img" aria-label={panelTypeDefinitions[agent].name}>
-                      {panelTypeIcons[agent]}
+                    <span
+                      className={`agent-mark ${panelType}`}
+                      role="img"
+                      aria-label={panelTypeDefinitions[panelType].name}
+                    >
+                      {panelTypeIcons[panelType]}
                     </span>
                     <ProcessingStatusIcon state={panel.status} />
                     <span className="dispatch-title">{panel.run?.title ?? t('untitled')}</span>
@@ -345,10 +349,10 @@ function DispatchMenu({
                   </>
                 ) : (
                   <>
-                    <span className={`agent-mark ${agent}`} aria-hidden="true">
-                      {panelTypeIcons[agent]}
+                    <span className={`agent-mark ${panelType}`} aria-hidden="true">
+                      {panelTypeIcons[panelType]}
                     </span>
-                    {t('dispatchNew', { agent: panelTypeDefinitions[agent].name })}
+                    {t('dispatchNew', { agent: panelTypeDefinitions[panelType].name })}
                     <small>{t('ephemeralPanel')}</small>
                   </>
                 )}
@@ -359,7 +363,7 @@ function DispatchMenu({
           {cursorTarget && (
             <div className="dispatch-preview">
               <code>
-                {commandText(cursorTarget.agent, expanded.command, {
+                {commandText(cursorTarget.panelType, expanded.command, {
                   url: `…#${issue.number}`,
                   number: issue.number,
                   title: issue.title,

@@ -15,7 +15,7 @@ const projectSchema: z.ZodType<Project> = z.object({
   id: z.string(),
   name: z.string(),
   directory: z.string(),
-  residentPanels: z.array(z.object({ id: z.string(), agent: panelTypeSchema })),
+  residentPanels: z.array(z.object({ id: z.string(), type: panelTypeSchema })),
   layout: layoutSchema.nullable(),
 });
 const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
@@ -23,7 +23,7 @@ const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
   repository: repositoryReferenceSchema,
   issue: z.number(),
   dispatchedAt: z.string(),
-  agent: panelTypeSchema,
+  panelType: panelTypeSchema,
   skill: z.string(),
   text: z.string(),
   sessionId: z.string(),

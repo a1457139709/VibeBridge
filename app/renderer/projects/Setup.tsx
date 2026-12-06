@@ -1,7 +1,13 @@
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { arrange, assignedAgents, type DefaultLayout, type LaunchResult, type ProjectDraft } from '../../shared/model';
+import {
+  arrange,
+  assignedPanelTypes,
+  type DefaultLayout,
+  type LaunchResult,
+  type ProjectDraft,
+} from '../../shared/model';
 import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { LaunchResults } from './LaunchResults';
 import { layoutBoxes } from '../../shared/layout';
@@ -103,7 +109,7 @@ export function Setup({
       setChoosing(false);
     }
   }
-  const types = assignedAgents(draft);
+  const types = assignedPanelTypes(draft);
   const preview = Array.from({ length: Math.max(draft.total, assigned) }, (_, index) => String(index));
   const boxes = layoutBoxes(arrange(preview, defaultLayout)).panels;
   async function submit() {

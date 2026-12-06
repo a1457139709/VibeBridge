@@ -85,11 +85,11 @@ export function DispatchRecords({ records, host }: { records: DispatchRecordView
               <RelativeTime iso={record.dispatchedAt} />
             </span>
             <span
-              className={`agent-mark ${record.agent}`}
+              className={`agent-mark ${record.panelType}`}
               role="img"
-              aria-label={panelTypeDefinitions[record.agent].name}
+              aria-label={panelTypeDefinitions[record.panelType].name}
             >
-              {panelTypeIcons[record.agent]}
+              {panelTypeIcons[record.panelType]}
             </span>
             <DispatchSkill record={record} host={host} />
             {record.sessionId && <SessionId id={record.sessionId} report={host.report} />}

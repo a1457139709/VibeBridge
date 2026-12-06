@@ -18,10 +18,10 @@ export const trayTitle = 'Fix it',
 export function withPanels(snapshot: Snapshot) {
   const alpha = snapshot.projects[0];
   alpha.residentPanels[0].status = 'ready';
-  alpha.residentPanels.push({ id: 'idle', agent: 'pi' });
+  alpha.residentPanels.push({ id: 'idle', type: 'pi' });
   alpha.ephemeralPanels.push({
     id: 'tray',
-    agent: 'claude',
+    type: 'claude',
     status: 'busy',
     run: { id: 'tray-run', panelId: 'tray', projectId: 'alpha', state: 'running', title: trayTitle },
   });
@@ -74,7 +74,7 @@ export const record = (
 ): DispatchRecordView => ({
   issueNumber: issue,
   dispatchedAt: hoursAgo(3),
-  agent: 'codex',
+  panelType: 'codex',
   skill: 'implement',
   sessionId: `019a7c2e-${issue}000-7d1f-9b3e-5c6a2f8e4d10`,
   location,
@@ -88,20 +88,27 @@ export const commandNamed = (skill: string, deliveries: Delivery[] = ['submit', 
     name.startsWith(skill) &&
     deliveries.some(delivery => name.slice(skill.length).trim() === t(deliveryMessage[delivery])),
 });
-export const newTargetName = (agent: PanelType) => t('dispatchNew', { agent: panelTypeDefinitions[agent].name });
+export const newTargetName = (panelType: PanelType) =>
+  t('dispatchNew', { agent: panelTypeDefinitions[panelType].name });
 export const command = (skill: string, delivery: Delivery) => [skill, t(deliveryMessage[delivery])];
-export const newTarget = (agent: PanelType) => [newTargetName(agent), t('ephemeralPanel')];
+export const newTarget = (panelType: PanelType) => [newTargetName(panelType), t('ephemeralPanel')];
 export const panelTarget = ({
-  agent,
+  panelType,
   status,
   title,
   resident,
 }: {
-  agent: PanelType;
+  panelType: PanelType;
   status: ProcessingState;
   title: string;
   resident: boolean;
-}) => [panelTypeDefinitions[agent].name, t(status), title, t(status), t(resident ? 'residentPanel' : 'ephemeralPanel')];
+}) => [
+  panelTypeDefinitions[panelType].name,
+  t(status),
+  title,
+  t(status),
+  t(resident ? 'residentPanel' : 'ephemeralPanel'),
+];
 
 export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => ({
   ...summary(number),

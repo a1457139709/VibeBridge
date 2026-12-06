@@ -42,8 +42,8 @@ const implementCommand = requireValue(
   'the implement command',
 );
 const preview = () => selectElement('.dispatch-preview', targetsMenu(implement));
-const previewOf = (agent: PanelType) =>
-  commandText(agent, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
+const previewOf = (panelType: PanelType) =>
+  commandText(panelType, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
 const anyImplement = commandNamed(implement);
 const submitImplement = commandNamed(implement, ['submit']);
 
@@ -81,8 +81,8 @@ test("a command opens its targets: new panels of each Agent type, then the proje
     newTarget('claude'),
     newTarget('codex'),
     newTarget('pi'),
-    panelTarget({ agent: 'codex', status: 'ready', title: residentTitle, resident: true }),
-    panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false }),
+    panelTarget({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
+    panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
   ]);
   await f.user.hover(targets[4]);
   assert.equal(
@@ -169,7 +169,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
           issue: { number: 9, title: summary(9).title },
           workflowId: 'matt',
           commandId: implement,
-          target: { kind: 'new', agent: 'codex' },
+          target: { kind: 'new', panelType: 'codex' },
           invertDelivery: false,
         },
       ],
@@ -190,12 +190,12 @@ test('filling a new panel expands it once it joins the tray, closes the detail a
   await waitFor(() =>
     assert.deepEqual(
       f.dispatches.map(([, request]) => request.target),
-      [{ kind: 'new', agent: 'pi' }],
+      [{ kind: 'new', panelType: 'pi' }],
     ),
   );
   f.snapshot.projects[0].ephemeralPanels.push({
     id: 'new-panel',
-    agent: 'pi',
+    type: 'pi',
     run: { id: 'new-run', panelId: 'new-panel', projectId: 'alpha', state: 'running', title: fresh },
   });
   f.publish();
@@ -276,7 +276,7 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   assert.equal(screen.queryByRole('menu', { name: t('dispatchTargets', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
   await f.user.keyboard(' {ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
-  assert.deepEqual(cursor(), panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false }));
+  assert.deepEqual(cursor(), panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }));
   await f.user.keyboard('{Enter}');
   assert.ok(menu(), 'Enter neither dispatches nor closes the menu');
   assert.deepEqual(f.dispatches, []);
@@ -324,7 +324,7 @@ test('holding ⌥ shows the inverted deliveries, and ⌥+Space or ⌥+click inve
   await waitFor(() =>
     assert.deepEqual(
       f.dispatches.map(([, request]) => [request.target, request.invertDelivery]),
-      [[{ kind: 'new', agent: 'claude' }, true]],
+      [[{ kind: 'new', panelType: 'claude' }, true]],
     ),
   );
   await f.user.click(dispatchButton(9));
@@ -365,9 +365,12 @@ test('the targets mark the one a command last went to and start the cursor there
   const targets = within(targetsMenu(implement)).getAllByRole('menuitem').map(shownTextParts);
   assert.deepEqual(
     targets.filter(target => target.at(-1) === t('lastTarget')),
-    [last(panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false }))],
+    [last(panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }))],
   );
-  assert.deepEqual(cursor(), last(panelTarget({ agent: 'claude', status: 'busy', title: trayTitle, resident: false })));
+  assert.deepEqual(
+    cursor(),
+    last(panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false })),
+  );
   assert.equal(f.dispatches.length, 1, 'the last target is not dispatched to by itself');
   await f.user.keyboard('{ArrowRight}{ArrowUp}{ArrowLeft}');
   assert.equal(

@@ -42,7 +42,7 @@ export class RunSupervision {
   private runs: Run[] = [];
   private processing: ProcessingStatus;
   private terminal: Terminal;
-  private expectedRuns = new Map<string, { runId: string; agent: PanelType }>();
+  private expectedRuns = new Map<string, { runId: string; panelType: PanelType }>();
   private controlledStops = new Set<string>();
   private terminalFailure?: string;
   constructor(
@@ -107,7 +107,7 @@ export class RunSupervision {
       if (event.kind === 'title') {
         const expected = this.expectedRuns.get(run.panelId);
         if (!expected) return;
-        const title = panelTypeDefinitions[expected.agent].title(event.title);
+        const title = panelTypeDefinitions[expected.panelType].title(event.title);
         if (title === run.title) return;
         if (title) run.title = title;
         else delete run.title;
@@ -127,9 +127,9 @@ export class RunSupervision {
   }
   async start(project: Project, panel: Panel, command: AgentCommand): Promise<LaunchResult> {
     const id = randomUUID();
-    this.expectedRuns.set(panel.id, { runId: id, agent: panel.agent });
+    this.expectedRuns.set(panel.id, { runId: id, panelType: panel.type });
     try {
-      const launch = await this.processing.prepare(id, { agent: panel.agent, command, directory: project.directory });
+      const launch = await this.processing.prepare(id, { agent: panel.type, command, directory: project.directory });
       const run = await this.terminal.start({
         id,
         panelId: panel.id,
@@ -137,7 +137,7 @@ export class RunSupervision {
         directory: project.directory,
         ...launch,
       });
-      return { outcome: run.state === 'failed' ? 'failed' : 'started', run, agent: panel.agent };
+      return { outcome: run.state === 'failed' ? 'failed' : 'started', run, panelType: panel.type };
     } catch (error) {
       const observed = this.runs.find(run => run.id === id);
       const run = observed ?? {
@@ -150,7 +150,7 @@ export class RunSupervision {
       return {
         outcome: 'unconfirmed',
         run: structuredClone(run),
-        agent: panel.agent,
+        panelType: panel.type,
         reason: message('launchUnconfirmed', { reason: nestedMessage(errorMessage(error)) }),
       };
     }

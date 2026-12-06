@@ -217,10 +217,10 @@ test('choosing fills an empty name, while chooser and inspection failures preser
   assert.equal(screen.getByRole<HTMLButtonElement>('button', { name: t('chooseDirectory') }).disabled, false);
 });
 
-function launch(panelId: string, agent: PanelType, outcome: 'started' | 'failed'): LaunchResult {
+function launch(panelId: string, panelType: PanelType, outcome: 'started' | 'failed'): LaunchResult {
   return {
     outcome,
-    agent,
+    panelType,
     run: { id: `run-${panelId}`, panelId, projectId: 'created', state: outcome === 'started' ? 'running' : 'failed' },
   };
 }
@@ -233,8 +233,8 @@ test('creation shows each panel launch result when some Agents cannot start, and
       name: 'Project',
       directory: draft.directory,
       residentPanels: [
-        { id: 'a', agent: 'codex' },
-        { id: 'b', agent: 'codex' },
+        { id: 'a', type: 'codex' },
+        { id: 'b', type: 'codex' },
       ],
       layout: null,
     },

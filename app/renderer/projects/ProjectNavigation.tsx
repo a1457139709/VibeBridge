@@ -165,13 +165,13 @@ function PanelLink({ panel, current, locate }: { panel: PanelView; current: bool
       data-hint={label}
       aria-label={label}
       aria-current={current ? 'true' : undefined}
-      className={`panel-link ${panel.agent} ${current ? 'selected' : ''}`}
+      className={`panel-link ${panel.type} ${current ? 'selected' : ''}`}
       onClick={locate}
     >
       <span className="agent-symbols">
         <ProcessingStatusIcon state={status} />
         <span className="agent-mark" aria-hidden="true">
-          {panelTypeIcons[panel.agent]}
+          {panelTypeIcons[panel.type]}
         </span>
       </span>
       <span className="session-title">{title}</span>

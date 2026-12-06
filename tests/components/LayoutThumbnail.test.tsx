@@ -23,15 +23,15 @@ before(() => {
 
 const title = (id: string) => `Session ${id}`;
 
-const panel = (id: string, agent: PanelView['agent'], status: ProcessingState): PanelView => ({
+const panel = (id: string, type: PanelView['type'], status: ProcessingState): PanelView => ({
   id,
-  agent,
+  type,
   run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running', title: title(id) },
   status,
 });
-const untitledPanel = (id: string, agent: PanelView['agent'], status: ProcessingState): PanelView => ({
+const untitledPanel = (id: string, type: PanelView['type'], status: ProcessingState): PanelView => ({
   id,
-  agent,
+  type,
   run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running' },
   status,
 });
@@ -82,8 +82,8 @@ function renderWorkbench(project: Pick<ProjectView, 'layout' | 'residentPanels' 
 }
 
 const thumbnail = () => screen.findByRole('group', { name: t('layoutThumbnail') });
-const tileName = (agent: PanelView['agent'], session: string) =>
-  t('agentPanelTitle', { agent: panelTypeDefinitions[agent].name, title: session });
+const tileName = (type: PanelView['type'], session: string) =>
+  t('agentPanelTitle', { agent: panelTypeDefinitions[type].name, title: session });
 const tile = async (id: string) => within(await thumbnail()).getByRole('button', { name: nameIncluding(title(id)) });
 const currentTiles = async () =>
   within(await thumbnail())

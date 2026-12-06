@@ -105,7 +105,7 @@ test("unfolded Dispatch records list all the issue's dispatches newest first, on
   const located = aged(2, { projectId: 'beta', panelId: 'beta-panel' }, { skill: grillMe, sessionId: 'ccccdddd-1111' });
   const f = await opened(detail(9), snapshot => {
     snapshot.projects[0].dispatches = [
-      aged(50, null, { agent: 'claude', skill: toSpec, sessionId: 'aaaabbbb-1111-2222-3333-444455556666' }),
+      aged(50, null, { panelType: 'claude', skill: toSpec, sessionId: 'aaaabbbb-1111-2222-3333-444455556666' }),
       located,
       withoutSession(aged(1, { projectId: 'alpha', panelId: 'tray' }, { skill: tdd })),
       record(8, null),

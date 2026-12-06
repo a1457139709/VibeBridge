@@ -18,13 +18,13 @@ const parserTitle = 'Review the parser';
 const panels: PanelView[] = [
   {
     id: 'titled',
-    agent: 'claude',
+    type: 'claude',
     run: { id: 'run-titled', panelId: 'titled', projectId: 'project', state: 'running', title: parserTitle },
     status: 'needs-input',
   },
   {
     id: 'untitled',
-    agent: 'pi',
+    type: 'pi',
     run: { id: 'run-untitled', panelId: 'untitled', projectId: 'project', state: 'running' },
     status: 'busy',
   },

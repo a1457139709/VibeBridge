@@ -24,7 +24,7 @@ export const newDraft = (): ProjectDraft => ({
 });
 export interface Panel {
   id: string;
-  agent: PanelType;
+  type: PanelType;
 }
 export type Layout = { panel: string } | { axis: 'row' | 'column'; ratio: number; first: Layout; second: Layout };
 export interface Project {
@@ -65,9 +65,9 @@ export interface Run {
 }
 export const isLiveRun = (run?: Run) => run?.state === 'running' || run?.state === 'starting';
 export type LaunchResult =
-  | { outcome: 'started'; run: Run; agent: PanelType }
-  | { outcome: 'failed'; run: Run; agent: PanelType }
-  | { outcome: 'unconfirmed'; run: Run; agent: PanelType; reason: string };
+  | { outcome: 'started'; run: Run; panelType: PanelType }
+  | { outcome: 'failed'; run: Run; panelType: PanelType }
+  | { outcome: 'unconfirmed'; run: Run; panelType: PanelType; reason: string };
 export interface ProjectCreation {
   project: Project;
   launches: LaunchResult[];
@@ -144,7 +144,7 @@ export type DirectoryInspection =
   | { ok: true; directory: string; name: string }
   | { ok: false; problem: DirectoryProblem };
 
-export function assignedAgents(draft: ProjectDraft): PanelType[] {
+export function assignedPanelTypes(draft: ProjectDraft): PanelType[] {
   return panelTypes.flatMap(type => Array.from({ length: draft.counts[type] }, () => type));
 }
 

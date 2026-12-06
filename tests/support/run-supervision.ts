@@ -87,8 +87,8 @@ export async function runSupervisionFixture(context: TestContext) {
     name: 'Project',
     directory,
     residentPanels: [
-      { id: 'one', agent: 'codex' },
-      { id: 'two', agent: 'codex' },
+      { id: 'one', type: 'codex' },
+      { id: 'two', type: 'codex' },
     ],
     layout: null,
   };

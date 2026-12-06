@@ -74,7 +74,7 @@ test('confirmed projects start independent runs in the selected directory and re
       counts: { codex: 1, claude: 1, pi: 1 },
     });
     assert.deepEqual(
-      project.residentPanels.map(p => p.agent),
+      project.residentPanels.map(p => p.type),
       ['claude', 'codex', 'pi'],
     );
     const runs = runsOf(workbench.snapshot());
@@ -214,9 +214,9 @@ test('the panel limit counts resident and tray panels together, and a failed lau
     await workbench.closePanel(project.id, project.residentPanels[1].id);
     const failed = await workbench.addPanel(project.id, 'codex');
     assert.equal(failed.launch.outcome, 'failed');
-    assert.equal(failed.panel.agent, 'codex');
+    assert.equal(failed.panel.type, 'codex');
     assert.deepEqual(counts(), [7, 2]);
-    assert.ok(workbench.snapshot().projects[0].ephemeralPanels.every(panel => panel.agent === 'pi'));
+    assert.ok(workbench.snapshot().projects[0].ephemeralPanels.every(panel => panel.type === 'pi'));
   } finally {
     await workbench.quit();
   }

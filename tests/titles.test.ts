@@ -212,7 +212,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
 });
 
 test('session titles preserve meaningful text, filter known CLI decorations and retain ambiguous forms', () => {
-  for (const [agent, raw, expected] of [
+  for (const [type, raw, expected] of [
     ['claude', '✳ Claude Code', undefined],
     ['claude', '◐ Review  A ✳ B 👩🏽‍💻 ◑', 'Review  A ✳ B 👩🏽‍💻'],
     ['codex', '⠋ Respond to greeting | VibeBridge ⠹', 'Respond to greeting'],
@@ -224,7 +224,7 @@ test('session titles preserve meaningful text, filter known CLI decorations and 
     ['pi', 'π - A - B - C', 'π - A - B - C'],
     ['pi', 'Custom  π title ✳', 'Custom  π title ✳'],
   ] as const)
-    assert.equal(panelTypeDefinitions[agent].title(raw), expected);
+    assert.equal(panelTypeDefinitions[type].title(raw), expected);
   for (const type of panelTypes) {
     assert.equal(panelTypeDefinitions[type].title(''), undefined);
     assert.equal(panelTypeDefinitions[type].title('   '), undefined);

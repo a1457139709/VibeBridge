@@ -27,7 +27,7 @@ const renamed = 'Renamed session';
 
 const panel = (id: string, status: ProcessingState): PanelView => ({
   id,
-  agent: 'codex',
+  type: 'codex',
   run: { id, panelId: id, projectId: 'project', state: 'running', title: title(id) },
   status,
 });

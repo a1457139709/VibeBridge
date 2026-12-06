@@ -20,7 +20,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       id: 'project',
       name: 'Untitled task 原样',
       directory: '/原样/old',
-      residentPanels: [{ id: 'panel', agent: 'pi' }],
+      residentPanels: [{ id: 'panel', type: 'pi' }],
       ephemeralPanels: [],
       layout: { panel: 'panel' },
       repository: null,
@@ -34,7 +34,11 @@ for (const language of ['en', 'zh-CN'] as const) {
         return {
           project: { ...project, ...edit },
           launches: [
-            { outcome: 'failed', run: { id: 'run', projectId: id, panelId: 'panel', state: 'failed' }, agent: 'pi' },
+            {
+              outcome: 'failed',
+              run: { id: 'run', projectId: id, panelId: 'panel', state: 'failed' },
+              panelType: 'pi',
+            },
           ],
         };
       },

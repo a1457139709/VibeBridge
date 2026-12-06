@@ -30,7 +30,7 @@ module.exports = {
       evaluate(
         '[...document.querySelectorAll(".panel-tray .tray-card")].map(card => [card.dataset.trayPanelId, card.getAttribute("aria-pressed")])',
       );
-    const addThroughPicker = async (open, agent) => {
+    const addThroughPicker = async (open, panelType) => {
       const before = (await tray()).length;
       await open();
       await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
@@ -38,12 +38,12 @@ module.exports = {
         () => evaluate('document.activeElement?.matches("dialog.agent-picker .agent-option.claude")'),
         'agent picker focused Claude Code',
       );
-      await evaluate(`document.querySelector('dialog.agent-picker .agent-option.${agent}').click()`);
+      await evaluate(`document.querySelector('dialog.agent-picker .agent-option.${panelType}').click()`);
       await until(
         async () =>
           (await tray()).length === before + 1 &&
           !(await evaluate('!!document.querySelector("dialog.agent-picker[open]")')),
-        `${agent} panel joined the tray and the agent picker closed`,
+        `${panelType} panel joined the tray and the agent picker closed`,
       );
       return (await tray()).at(-1);
     };

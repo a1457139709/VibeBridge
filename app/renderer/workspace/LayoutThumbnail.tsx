@@ -51,7 +51,7 @@ export function LayoutThumbnail({
         return (
           <button
             key={panelId}
-            className={`thumbnail-tile ${panel.agent} ${maximizedPanelId && maximizedPanelId !== panelId ? 'hidden-behind' : ''}`}
+            className={`thumbnail-tile ${panel.type} ${maximizedPanelId && maximizedPanelId !== panelId ? 'hidden-behind' : ''}`}
             aria-label={agentPanelTitle(t, panel)}
             aria-current={panelId === selectedPanelId || undefined}
             data-hint={title}

@@ -15,11 +15,11 @@ import { provideWorkbench } from './support/workbench';
 afterEach(cleanup);
 
 const failed: PanelCreation = {
-  panel: { id: 'panel', agent: 'pi' },
+  panel: { id: 'panel', type: 'pi' },
   launch: {
     outcome: 'failed',
     run: { id: 'run', panelId: 'panel', projectId: 'project', state: 'failed' },
-    agent: 'pi',
+    panelType: 'pi',
   },
 };
 
@@ -74,10 +74,10 @@ test('an error that is not a launch failure offers no settings entry', async () 
 test('an unconfirmed launch reports its reason without suggesting the Agent settings are wrong', async () => {
   provideWorkbench({
     addPanel: async () => ({
-      panel: { id: 'panel', agent: 'pi' },
+      panel: { id: 'panel', type: 'pi' },
       launch: {
         outcome: 'unconfirmed',
-        agent: 'pi',
+        panelType: 'pi',
         run: { id: 'run', panelId: 'panel', projectId: 'project', state: 'starting' },
         reason: message('launchUnconfirmed', { reason: hostReason }),
       },

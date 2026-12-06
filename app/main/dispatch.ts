@@ -28,7 +28,7 @@ export interface DispatchRecord {
   repository: RepositoryReference;
   issue: number;
   dispatchedAt: string;
-  agent: PanelType;
+  panelType: PanelType;
   skill: string;
   text: string;
   sessionId: string;
@@ -38,7 +38,7 @@ const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
 export interface DispatchTargets {
   panel(panelId: string): PanelView | undefined;
-  add(agent: PanelType, args: string[]): Promise<PanelCreation>;
+  add(panelType: PanelType, args: string[]): Promise<PanelCreation>;
 }
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
@@ -82,13 +82,13 @@ export class Dispatches {
       return open ? { projectId, panelId } : null;
     };
     const view = (
-      { issue, dispatchedAt, agent, skill }: UnrecordedDispatch,
+      { issue, dispatchedAt, panelType, skill }: UnrecordedDispatch,
       sessionId: string | undefined,
       location: PanelLocation | undefined,
     ): DispatchRecordView => ({
       issueNumber: issue,
       dispatchedAt,
-      agent,
+      panelType,
       skill,
       sessionId,
       location: location ? where(location) : null,
@@ -123,8 +123,8 @@ export class Dispatches {
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
     const configured = commandDelivery(workflows, workflowId, commandId);
     const delivery: Delivery = invert ? invertedDelivery(configured) : configured;
-    const dispatchContent = (agent: PanelType): DispatchContent => {
-      const text = commandText(agent, found.command, {
+    const dispatchContent = (panelType: PanelType): DispatchContent => {
+      const text = commandText(panelType, found.command, {
         url: forges[repository.forge].issueUrl(repository, issue.number),
         ...issue,
       });
@@ -132,21 +132,21 @@ export class Dispatches {
         projectId,
         repository,
         issue: issue.number,
-        agent,
+        panelType,
         skill: found.command.skill,
         text,
       };
     };
     const panelId =
       target.kind === 'new'
-        ? await this.toNewPanel(dispatchContent(target.agent), delivery, targets)
+        ? await this.toNewPanel(dispatchContent(target.panelType), delivery, targets)
         : await this.toPanel(targets.panel(target.panelId), dispatchContent, delivery);
     return { delivery, panelId };
   }
 
   private async toNewPanel(content: DispatchContent, delivery: Delivery, targets: DispatchTargets) {
     const dispatch = sentNow(content);
-    const { panel, launch } = await targets.add(dispatch.agent, delivery === 'submit' ? [dispatch.text] : []);
+    const { panel, launch } = await targets.add(dispatch.panelType, delivery === 'submit' ? [dispatch.text] : []);
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
     const runId = launch.run.id;
@@ -177,7 +177,7 @@ export class Dispatches {
 
   private async toPanel(
     panel: PanelView | undefined,
-    dispatchContent: (agent: PanelType) => DispatchContent,
+    dispatchContent: (panelType: PanelType) => DispatchContent,
     delivery: Delivery,
   ) {
     if (!panel) throw new Error(message('panelMissing'));
@@ -189,7 +189,7 @@ export class Dispatches {
     };
     if (!this.dependencies.supervision.awaitFirstSession(run.id, sessionId => onSessionKnown(sessionId)))
       throw new Error(message('dispatchTargetUnavailable'));
-    const content = dispatchContent(panel.agent);
+    const content = dispatchContent(panel.type);
     await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
     if (delivery === 'submit') await this.dependencies.supervision.input(run.id, '\r');
     const written = sentNow(content);

@@ -160,7 +160,7 @@ export function ProjectSummary({
               return (
                 <li key={panel.run?.id} data-run-id={panel.run?.id}>
                   <button
-                    className={`summary-panel ${panel.agent}`}
+                    className={`summary-panel ${panel.type}`}
                     data-hint={agentPanelTitle(t, panel)}
                     onClick={() => {
                       setOpen(undefined);
@@ -168,10 +168,10 @@ export function ProjectSummary({
                     }}
                   >
                     <span className="agent-mark" aria-hidden="true">
-                      {panelTypeIcons[panel.agent]}
+                      {panelTypeIcons[panel.type]}
                     </span>
                     <span className="session-title">{title}</span>
-                    <small>{panelTypeDefinitions[panel.agent].name}</small>
+                    <small>{panelTypeDefinitions[panel.type].name}</small>
                   </button>
                 </li>
               );

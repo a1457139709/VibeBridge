@@ -8,7 +8,7 @@ import {
   sidebarPreferencesSchema,
   type Sidebar,
   type SidebarPreferences,
-  assignedAgents,
+  assignedPanelTypes,
   arrange,
   validateDraft,
   type DirectoryInspection,
@@ -196,7 +196,7 @@ export class Workbench {
       validateDraft(draft);
       const directory = await this.inspectDirectory(draft.directory);
       if (!directory.ok) throw new Error(envelope(directoryProblemMessage(directory.problem, 'create')));
-      const residentPanels = assignedAgents(draft).map(agent => ({ id: randomUUID(), agent }));
+      const residentPanels = assignedPanelTypes(draft).map(type => ({ id: randomUUID(), type }));
       const project = {
         id: randomUUID(),
         name: draft.name.trim(),
@@ -313,8 +313,8 @@ export class Workbench {
       await this.panels.startOnFirstOpen(project);
     });
   }
-  addPanel(projectId: string, agent: PanelType): Promise<PanelCreation> {
-    return this.operation(() => this.panels.add(this.project(projectId), agent));
+  addPanel(projectId: string, panelType: PanelType): Promise<PanelCreation> {
+    return this.operation(() => this.panels.add(this.project(projectId), panelType));
   }
   closePanel(projectId: string, panelId: string) {
     return this.operation(() => this.panels.close(this.project(projectId), panelId));

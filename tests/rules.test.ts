@@ -4,7 +4,7 @@ import test from 'node:test';
 import { projectNameFromDirectory, projectNameMessage, projectNameProblem } from '../app/shared/project-name';
 import {
   arrange,
-  assignedAgents,
+  assignedPanelTypes,
   parseLayout,
   validateDraft,
   type Layout,
@@ -42,7 +42,7 @@ test('a draft with a project name problem is rejected with that problem envelope
 test('Agent allocations require integral bounded counts and exactly the project total', () => {
   const draft: ProjectDraft = { name: 'Example', directory: '/', total: 3, counts: { codex: 1, claude: 0, pi: 2 } };
   assert.doesNotThrow(() => validateDraft(draft));
-  assert.deepEqual(assignedAgents(draft), ['codex', 'pi', 'pi']);
+  assert.deepEqual(assignedPanelTypes(draft), ['codex', 'pi', 'pi']);
   for (const total of [0, 11, 1.5, NaN]) assert.throws(() => validateDraft({ ...draft, total }), /windowCountInvalid/);
   for (const count of [-1, 0.5, 11, NaN, 0, 2])
     assert.throws(() => validateDraft({ ...draft, counts: { ...draft.counts, codex: count } }), /assignmentInvalid/);
@@ -69,7 +69,7 @@ test('nested layout coordinates preserve spatial relationships and invalid saves
       ['c', { x: 0.25, y: 0.5, width: 0.75, height: 0.5 }],
     ],
   );
-  const panels = ['a', 'b', 'c'].map(id => ({ id, agent: 'codex' as const }));
+  const panels = ['a', 'b', 'c'].map(id => ({ id, type: 'codex' as const }));
   assert.deepEqual(parseLayout(layout, panels), layout);
   assert.equal(parseLayout(null, []), null);
   for (const ratio of [0, 1, -0.1, NaN, Infinity])
@@ -90,7 +90,7 @@ test('nested layout coordinates preserve spatial relationships and invalid saves
   const nestedPanels = (depth: number) =>
     ['innermost', ...Array.from({ length: depth }, (_, level) => `p${level}`)].map(id => ({
       id,
-      agent: 'codex' as const,
+      type: 'codex' as const,
     }));
   assert.doesNotThrow(() => parseLayout(nested(10), nestedPanels(10)));
   assert.throws(() => parseLayout(nested(11), nestedPanels(11)), /layoutInvalid/);
