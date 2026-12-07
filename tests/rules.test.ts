@@ -40,7 +40,7 @@ test('a draft with a project name problem is rejected with that problem envelope
   assert.throws(() => validateDraft({ ...draft, name: 'a\nb' }), { message: message('nameControls') });
 });
 
-test('Agent allocations require integral bounded counts and exactly the project total', () => {
+test('panel counts per panel type require integral bounded counts and exactly the project total', () => {
   const draft: ProjectDraft = { name: 'Example', directory: '/', total: 3, counts: panelCounts({ codex: 1, pi: 2 }) };
   assert.doesNotThrow(() => validateDraft(draft));
   assert.deepEqual(assignedPanelTypes(draft), ['codex', 'pi', 'pi']);

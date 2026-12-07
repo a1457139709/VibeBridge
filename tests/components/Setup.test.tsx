@@ -117,7 +117,7 @@ test('creation submits once while pending, retains a failed draft and retries su
   );
 });
 
-test('creation requires a valid name and exact Agent allocation, and rejects pasted controls visibly', async () => {
+test('creation requires a valid name and panel counts that add up to the window total, and rejects pasted controls visibly', async () => {
   provideWorkbench({ inspectDirectory: async () => usable });
   const { user } = renderSetup({ ...validDraft, counts: panelCounts({}) });
   const create = screen.getByRole<HTMLButtonElement>('button', { name: t('createAndStart') });
@@ -290,7 +290,7 @@ test('creation where no Agent starts reports every panel and opens the empty pro
   assert.equal(openAgentSettings.mock.callCount(), 0);
 });
 
-test('the Agent allocation lists every panel type in definition order, each starting at none', () => {
+test('the panel counts list every panel type in definition order, each starting at none', () => {
   renderSetup();
   const increases = panelTypes.map(type =>
     screen.getByRole('button', { name: t('increase', { label: panelTypeDefinitions[type].name }) }),
