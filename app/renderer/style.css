@@ -401,21 +401,7 @@ hr {
 .pi {
   --brand: #8356b3;
 }
-:is(
-  .agent-settings,
-  .quantity-row,
-  .preview-panel,
-  .agent-option,
-  .agent-mark,
-  .panel-link,
-  .panel-slot,
-  .tray-card,
-  .thumbnail-tile,
-  .summary-panel,
-  .panel-drop-preview,
-  .panel-preview-image,
-  .panel-drag-image
-).terminal {
+.terminal:not(.xterm) {
   --brand: #5b6470;
 }
 :root[data-theme='dark'] .codex {
@@ -427,22 +413,7 @@ hr {
 :root[data-theme='dark'] .pi {
   --brand: #b499db;
 }
-:root[data-theme='dark']
-  :is(
-    .agent-settings,
-    .quantity-row,
-    .preview-panel,
-    .agent-option,
-    .agent-mark,
-    .panel-link,
-    .panel-slot,
-    .tray-card,
-    .thumbnail-tile,
-    .summary-panel,
-    .panel-drop-preview,
-    .panel-preview-image,
-    .panel-drag-image
-  ).terminal {
+:root[data-theme='dark'] .terminal:not(.xterm) {
   --brand: #a3acb8;
 }
 .agent-mark {
