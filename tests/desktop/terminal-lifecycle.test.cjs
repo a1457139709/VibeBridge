@@ -21,6 +21,13 @@ module.exports = {
     const created = await require('./support/project.cjs')(context, 'Terminal lifecycle', { Codex: 1 });
     const projectId = created.projects[0].id;
     const [agent] = created.projects[0].residentPanels.map(panel => panel.id);
+    const brandOf = selector =>
+      evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).getPropertyValue('--brand')`);
+    const agentBrand = await brandOf(`[data-panel-id="${agent}"]`);
+    await until(
+      async () => (await brandOf(`[data-panel-id="${agent}"] .xterm`)) === agentBrand,
+      'the terminal inside the Agent panel keeps the Agent type colour',
+    );
     const tray = async () => (await project(evaluate)).ephemeralPanels.map(panel => panel.id);
     const addTerminal = async () => {
       const { panel } = await evaluate(`window.workbench.addPanel(${JSON.stringify(projectId)}, 'terminal')`);
