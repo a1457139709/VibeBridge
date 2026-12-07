@@ -10,3 +10,10 @@ bun.lockb linguist-generated
 **/generated/** linguist-generated
 *.generated.* linguist-generated
 *.gen.* linguist-generated
+prototype-screenshots/en-1-workspace-nav-expanded.png linguist-generated
+prototype-screenshots/en-2-tray-hint-long-title.png linguist-generated
+prototype-screenshots/en-3-strings-hint-aria-toast.png linguist-generated
+prototype-screenshots/en-4-dark.png linguist-generated
+prototype-screenshots/zh-CN-1-workspace-nav-expanded.png linguist-generated
+prototype-screenshots/zh-CN-2-tray-hint-long-title.png linguist-generated
+prototype-screenshots/zh-CN-3-strings-hint-aria-toast.png linguist-generated

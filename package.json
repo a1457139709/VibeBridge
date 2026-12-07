@@ -34,7 +34,8 @@
     "start": "node scripts/start.mjs",
     "dev": "npm run build && npm start",
     "package": "npm run prepare:runtime && npm run build && node scripts/package.mjs",
-    "rebuild:terminal": "electron-rebuild -f -w node-pty"
+    "rebuild:terminal": "electron-rebuild -f -w node-pty",
+    "prototype:terminal-title": "vite --open /prototype/terminal-title.html"
   },
   "dependencies": {
     "@primer/octicons-react": "19.42.0",
