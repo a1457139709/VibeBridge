@@ -8,6 +8,7 @@ import { SettingsPage, type SettingsPageActions } from '../../app/renderer/setti
 import { defaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
 import type { CommandCheck, Settings } from '../../app/shared/model';
 import { message } from '../../app/shared/messages';
+import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
 import { requireValue } from '../../app/renderer/common/required';
 import { descriptionParts } from './support/elements';
@@ -345,19 +346,19 @@ test('save and return during a settings conflict submits the conflicting categor
   assert.equal(screen.getByRole('alert').textContent, t('settingsConflict'));
 });
 
-test('Agent settings list Claude Code, Codex and pi in that order with their default commands', () => {
+test('Agent settings list every panel type in definition order with its default command', () => {
   renderSettings();
-  const headings = ['Claude Code', 'Codex', 'pi'].map(type =>
-    screen.getByRole('heading', { level: 2, name: (name: string) => name.endsWith(type) }),
+  const headings = panelTypes.map(type =>
+    screen.getByRole('heading', { level: 2, name: (name: string) => name.endsWith(panelTypeDefinitions[type].name) }),
   );
   const following = headings
     .slice(1)
     .map((heading, index) =>
       Boolean(headings[index].compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING),
     );
-  assert.deepEqual(following, [true, true]);
+  assert.ok(following.every(Boolean));
   assert.deepEqual(
     screen.getAllByRole<HTMLInputElement>('textbox', { name: t('launchCommand') }).map(field => field.value),
-    ['claude', 'codex', 'pi'],
+    panelTypes.map(type => panelTypeDefinitions[type].defaultCommand),
   );
 });

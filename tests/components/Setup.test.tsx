@@ -12,7 +12,7 @@ import {
   type ProjectCreation,
   type ProjectDraft,
 } from '../../app/shared/model';
-import { type PanelType, panelTypeDefinitions } from '../../app/shared/panel-types';
+import { type PanelType, panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
 import { requireValue } from '../../app/renderer/common/required';
@@ -289,15 +289,15 @@ test('creation where no Agent starts reports every panel and opens the empty pro
   assert.equal(openAgentSettings.mock.callCount(), 0);
 });
 
-test('the Agent allocation lists Claude Code, Codex and pi in that order', () => {
+test('the Agent allocation lists every panel type in definition order', () => {
   renderSetup();
-  const increases = ['Claude Code', 'Codex', 'pi'].map(label =>
-    screen.getByRole('button', { name: t('increase', { label }) }),
+  const increases = panelTypes.map(type =>
+    screen.getByRole('button', { name: t('increase', { label: panelTypeDefinitions[type].name }) }),
   );
   const following = increases
     .slice(1)
     .map((button, index) =>
       Boolean(increases[index].compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING),
     );
-  assert.deepEqual(following, [true, true]);
+  assert.ok(following.every(Boolean));
 });

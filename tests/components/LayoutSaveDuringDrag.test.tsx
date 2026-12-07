@@ -169,8 +169,8 @@ test('a drag is cancelled when the saved layout becomes a different one', async 
   assert.equal(swapPreview('Swap preview: Codex and Claude Code'), null);
   drag.release();
   assert.deepEqual(saves, []);
-  const codex = selectElement('[data-panel-id="codex"]');
-  assert.deepEqual([codex.style.top, codex.style.height], ['0%', '50%']);
+  const codexPanel = selectElement('[data-panel-id="codex"]');
+  assert.deepEqual([codexPanel.style.top, codexPanel.style.height], ['0%', '50%']);
 });
 
 test('releasing a resident panel over its own slot changes nothing', async () => {
@@ -222,6 +222,6 @@ test('a saved layout returning to the one before a drop is drawn when both saves
       project.layout = sideBySide('codex', 'claude');
     },
   );
-  const codex = selectElement('[data-panel-id="codex"]');
-  assert.equal(codex.style.left, '0%');
+  const codexPanel = selectElement('[data-panel-id="codex"]');
+  assert.equal(codexPanel.style.left, '0%');
 });

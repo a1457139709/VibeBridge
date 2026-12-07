@@ -249,4 +249,4 @@ class ClaudeInterpreter implements StatusInterpreter {
   }
 }
 
-export const claude: StatusAdapter = { prepare, createInterpreter: () => new ClaudeInterpreter() };
+export const claudeStatusAdapter: StatusAdapter = { prepare, createInterpreter: () => new ClaudeInterpreter() };

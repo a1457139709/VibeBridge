@@ -6,7 +6,7 @@ import { userEvent } from '@testing-library/user-event';
 import { AgentPicker } from '../../app/renderer/workspace/AgentPicker';
 import { Localization } from '../../app/renderer/common/Localization';
 import { message } from '../../app/shared/messages';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { localize } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import type { PanelCreation } from '../../app/shared/model';
@@ -23,7 +23,7 @@ const failed: PanelCreation = {
   },
 };
 
-const pi = { name: (name: string) => name.endsWith(panelTypeDefinitions.pi.name) };
+const piButton = { name: (name: string) => name.endsWith(panelTypeDefinitions.pi.name) };
 const hostReason = 'host timeout',
   thrown = 'Panel limit';
 
@@ -42,7 +42,7 @@ function renderPicker(language: 'en' | 'zh-CN' = 'en') {
 test('a failed launch keeps the picker open with feedback that leads to Agent settings', async () => {
   provideWorkbench({ addPanel: async () => failed });
   const { user, close, onPanelAdded, openAgentSettings } = renderPicker();
-  await user.click(screen.getByRole('button', pi));
+  await user.click(screen.getByRole('button', piButton));
   assert.equal(screen.getByRole('alert').textContent, t('launchFailed'));
   assert.equal(onPanelAdded.mock.callCount(), 0);
   await user.click(screen.getByRole('button', { name: t('openAgentSettings') }));
@@ -53,7 +53,7 @@ test('a failed launch keeps the picker open with feedback that leads to Agent se
 test('the launch failure and its settings entry are localized', async () => {
   provideWorkbench({ addPanel: async () => failed });
   const { user } = renderPicker('zh-CN');
-  await user.click(screen.getByRole('button', pi));
+  await user.click(screen.getByRole('button', piButton));
   const zh = localize('zh-CN');
   assert.equal(screen.getByRole('alert').textContent, zh.t('launchFailed'));
   assert.ok(screen.getByRole('button', { name: zh.t('openAgentSettings') }));
@@ -66,7 +66,7 @@ test('an error that is not a launch failure offers no settings entry', async () 
     },
   });
   const { user } = renderPicker();
-  await user.click(screen.getByRole('button', pi));
+  await user.click(screen.getByRole('button', piButton));
   assert.equal(screen.getByRole('alert').textContent, thrown);
   assert.equal(screen.queryByRole('button', { name: t('openAgentSettings') }), null);
 });
@@ -84,19 +84,19 @@ test('an unconfirmed launch reports its reason without suggesting the Agent sett
     }),
   });
   const { user, onPanelAdded } = renderPicker();
-  await user.click(screen.getByRole('button', pi));
+  await user.click(screen.getByRole('button', piButton));
   assert.equal(screen.getByRole('alert').textContent, t('launchUnconfirmed', { reason: hostReason }));
   assert.equal(screen.queryByRole('button', { name: t('openAgentSettings') }), null);
   assert.equal(onPanelAdded.mock.callCount(), 0);
 });
 
-test('the picker lists Claude Code, Codex and pi in that order', () => {
+test('the picker lists every panel type in definition order', () => {
   renderPicker();
-  const options = ['Claude Code', 'Codex', 'pi'].map(type =>
-    screen.getByRole('button', { name: (name: string) => name.endsWith(type) }),
+  const options = panelTypes.map(type =>
+    screen.getByRole('button', { name: (name: string) => name.endsWith(panelTypeDefinitions[type].name) }),
   );
   const following = options
     .slice(1)
     .map((option, index) => Boolean(options[index].compareDocumentPosition(option) & Node.DOCUMENT_POSITION_FOLLOWING));
-  assert.deepEqual(following, [true, true]);
+  assert.ok(following.every(Boolean));
 });

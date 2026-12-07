@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Payload } from '../app/main/agent-status/adapter';
-import { claude } from '../app/main/agent-status/claude/status';
+import { claudeStatusAdapter } from '../app/main/agent-status/claude/status';
 import { observe } from './support/interpreter';
 
 function started() {
-  const accept = observe(claude, { session_id: 'session' });
+  const accept = observe(claudeStatusAdapter, { session_id: 'session' });
   accept({ hook_event_name: 'SessionStart', source: 'startup' });
   return (payload: Payload, expected: string) => assert.equal(accept(payload), expected, JSON.stringify(payload));
 }
@@ -207,7 +207,7 @@ test('switching Claude sessions with /clear, /resume or a fork shows Ready and d
 });
 
 test('Claude reports the current session ID, following /clear and /resume but not late facts of old sessions', () => {
-  const accept = observe(claude);
+  const accept = observe(claudeStatusAdapter);
   assert.equal(accept.session(), undefined, 'no session before the first report');
   accept({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'first' });
   assert.equal(accept.session(), 'first');
@@ -226,7 +226,7 @@ test('Claude reports the current session ID, following /clear and /resume but no
 });
 
 test('a Claude run whose hooks were trusted after startup reports the session of its first main fact', () => {
-  const accept = observe(claude);
+  const accept = observe(claudeStatusAdapter);
   accept({ hook_event_name: 'UserPromptSubmit', session_id: 'trusted-late', prompt_id: 'one' });
   assert.equal(accept.session(), 'trusted-late');
 });
@@ -247,7 +247,7 @@ test('Claude launch preparation keeps invocation settings, existing hooks and fi
     await writeFile(file, JSON.stringify(original));
     for (const option of [['--settings', JSON.stringify(original)], ['--settings=./settings with spaces.json']]) {
       const args = [...option, '--', '--settings=literal-prompt'];
-      const prepared = await claude.prepare({
+      const prepared = await claudeStatusAdapter.prepare({
         command: { command: 'claude', args },
         directory,
         resourceDirectory: resources,
@@ -266,7 +266,7 @@ test('Claude launch preparation keeps invocation settings, existing hooks and fi
     }
     for (const value of ['{"hooks":{"Stop":42}}', './missing-settings.json']) {
       await assert.rejects(
-        claude.prepare({
+        claudeStatusAdapter.prepare({
           command: { command: 'claude', args: ['--settings', value] },
           directory,
           resourceDirectory: resources,

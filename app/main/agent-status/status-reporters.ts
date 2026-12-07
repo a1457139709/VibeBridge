@@ -1,7 +1,11 @@
 import type { StatusReportingType } from '../../shared/panel-types';
 import type { StatusAdapter } from './adapter';
-import { claude } from './claude/status';
-import { codex } from './codex/status';
-import { pi } from './pi/status';
+import { claudeStatusAdapter } from './claude/status';
+import { codexStatusAdapter } from './codex/status';
+import { piStatusAdapter } from './pi/status';
 
-export const statusReporters = { claude, codex, pi } satisfies Record<StatusReportingType, StatusAdapter>;
+export const statusReporters = {
+  claude: claudeStatusAdapter,
+  codex: codexStatusAdapter,
+  pi: piStatusAdapter,
+} satisfies Record<StatusReportingType, StatusAdapter>;
