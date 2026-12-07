@@ -10,14 +10,8 @@ import { testNode } from './support/test-node';
 import { firstCapture, lastOf, pidOf } from './support/expected';
 import { killUnlessExited } from './support/process-cleanup';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
-
-async function until(check: () => boolean) {
-  const deadline = Date.now() + 5000;
-  while (!check()) {
-    if (Date.now() > deadline) throw new Error('Timed out waiting for panel operation');
-    await new Promise(resolve => setTimeout(resolve, 20));
-  }
-}
+import { panelCounts } from './support/panel-counts';
+import { until } from './support/until';
 
 test('an added panel enters the tray, leaving the saved layout and existing runs untouched, and closing it removes it', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
@@ -35,7 +29,7 @@ test('an added panel enters the tray, leaving the saved layout and existing runs
       name: 'Panels',
       directory,
       total: 3,
-      counts: { codex: 3, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 3 }),
     });
     const originalRuns = runsOf(workbench.snapshot());
     const layout = {
@@ -125,7 +119,7 @@ test('normal and abnormal run exits of tray panels remove them from the tray', a
       name: 'Empty project',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 1 }),
     });
     const old = runsOf(workbench.snapshot())[0];
     await workbench.closePanel(project.id, project.residentPanels[0].id);
@@ -169,7 +163,7 @@ test('quitting the Workbench preserves panels and layout', async () => {
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
     await workbench.saveSettings(settings);
-    await workbench.createProject({ name: 'Quit', directory, total: 2, counts: { codex: 2, claude: 0, pi: 0 } });
+    await workbench.createProject({ name: 'Quit', directory, total: 2, counts: panelCounts({ codex: 2 }) });
     const [project] = storedProjects(workbench.snapshot());
     assert.equal(project.residentPanels.length, 2);
     await workbench.quit();
@@ -196,7 +190,7 @@ test('an added panel whose Agent cannot start is withdrawn, and adding succeeds 
     workbench.subscribe(event => {
       if (event.kind === 'output') output += event.data;
     });
-    await workbench.createProject({ name: 'Withdraw', directory, total: 2, counts: { codex: 2, claude: 0, pi: 0 } });
+    await workbench.createProject({ name: 'Withdraw', directory, total: 2, counts: panelCounts({ codex: 2 }) });
     const before = workbench.snapshot();
     const snapshots: Snapshot[] = [];
     workbench.subscribe(event => {
@@ -242,7 +236,7 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
       name: 'Partial',
       directory,
       total: 3,
-      counts: { codex: 2, claude: 0, pi: 1 },
+      counts: panelCounts({ codex: 2, pi: 1 }),
     });
     assert.deepEqual(
       partial.launches.map(launch => launch.outcome),
@@ -265,7 +259,7 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
       name: 'None',
       directory: resolve(directory, 'none'),
       total: 2,
-      counts: { codex: 0, claude: 0, pi: 2 },
+      counts: panelCounts({ pi: 2 }),
     });
     assert.deepEqual(
       none.launches.map(launch => launch.outcome),
@@ -297,7 +291,7 @@ test('restoring a layout keeps panels whose Agent cannot start', async () => {
       name: 'Restore',
       directory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 2 }),
     });
     await workbench.saveSettings({ agents: { ...settings.agents, codex: { command: '/no-such-agent', args: [] } } });
     await workbench.quit();
@@ -342,14 +336,14 @@ test('terminal manager failure cleans up runs without removing saved panel confi
       name: 'Fault cleanup',
       directory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 2 }),
     });
     await mkdir(resolve(directory, 'second'));
     const { project: second } = await workbench.createProject({
       name: 'Background cleanup',
       directory: resolve(directory, 'second'),
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 1 }),
     });
     const runs = runsOf(workbench.snapshot());
     await until(() => output.includes('READY:'));
@@ -408,7 +402,7 @@ test('input while a naturally exited run is still being cleaned up is dropped wi
       name: 'Exit cleanup',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 1 }),
     });
     const [run] = runsOf(workbench.snapshot());
     await until(() => output.includes('READY:'));

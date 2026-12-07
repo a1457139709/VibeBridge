@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { mkdir } = require('node:fs/promises');
+const { panelCounts } = require('./support/panel-types.cjs');
 const { workspaceView } = require('./support/workspace-view.cjs');
 
 module.exports = {
@@ -16,7 +17,7 @@ module.exports = {
     const otherDirectory = `${directory}/other`;
     await mkdir(otherDirectory);
     await evaluate(
-      `window.workbench.createProject(${JSON.stringify({ name: 'Other navigation project', directory: otherDirectory, total: 1, counts: { codex: 1, claude: 0, pi: 0 } })})`,
+      `window.workbench.createProject(${JSON.stringify({ name: 'Other navigation project', directory: otherDirectory, total: 1, counts: panelCounts({ codex: 1 }) })})`,
     );
     await click('Other navigation project');
     await until(async () => (await snapshot()).activeProjectId !== project.id, 'Other navigation project active');

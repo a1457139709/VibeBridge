@@ -161,7 +161,7 @@ export const chinese: Record<keyof typeof english, string> = {
   ephemeralGroupAttention: '{group} · {states}',
   panelStateTitle: '{state} · {title}',
   projectPanelCount: '{name} · {panels}',
-  agentPanelTitle: '{panelType} · {title}',
+  panelTitle: '{panelType} · {title}',
   ephemeralPanels: '{name}的临时面板',
   addProject: '添加项目',
   localWorkbench: '本地 Agent 工作台',

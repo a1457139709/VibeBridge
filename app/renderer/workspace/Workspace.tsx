@@ -31,7 +31,7 @@ import { requireValue } from '../common/required';
 import type { ShortcutAction } from '../../shared/settings/shortcuts';
 import { errorMessage } from '../../shared/caught-error';
 import { inputTarget, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
-import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
+import { panelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
 import { LayoutThumbnail } from './LayoutThumbnail';
@@ -72,7 +72,7 @@ type SlotRole = { kind: 'shown' } | { kind: 'covered' } | { kind: 'revealed'; re
 
 function RevealedSegment({ panel, reveal }: { panel: PanelView; reveal(): void }) {
   const { t } = useLocalization();
-  return <button className="revealed-segment" aria-label={agentPanelTitle(t, panel)} onClick={reveal} />;
+  return <button className="revealed-segment" aria-label={panelTitle(t, panel)} onClick={reveal} />;
 }
 
 function AgentPanel({

@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { showing } = require('./support/panel-views.cjs');
+const { panelCounts } = require('./support/panel-types.cjs');
 
 module.exports = {
   async run({ window, evaluate, until, click, directory }) {
@@ -12,7 +13,7 @@ module.exports = {
         name: 'pi extension panels',
         directory,
         total: 2,
-        counts: { codex: 0, claude: 0, pi: 2 },
+        counts: panelCounts({ pi: 2 }),
       })})`,
     );
     await click(created.project.name);

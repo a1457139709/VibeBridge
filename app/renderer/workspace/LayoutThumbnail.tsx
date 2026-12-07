@@ -5,7 +5,7 @@ import { requireValue } from '../common/required';
 import type { Layout, PanelView } from '../../shared/model';
 import { layoutBoxes } from '../../shared/layout';
 import { attentionStates } from '../../shared/processing-status';
-import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
+import { panelTitle, sessionTitle } from '../panels/panel-title';
 
 const thumbnailHeight = 30;
 const narrowest = 36;
@@ -52,7 +52,7 @@ export function LayoutThumbnail({
           <button
             key={panelId}
             className={`thumbnail-tile ${panel.type} ${maximizedPanelId && maximizedPanelId !== panelId ? 'hidden-behind' : ''}`}
-            aria-label={agentPanelTitle(t, panel)}
+            aria-label={panelTitle(t, panel)}
             aria-current={panelId === selectedPanelId || undefined}
             data-hint={title}
             style={{

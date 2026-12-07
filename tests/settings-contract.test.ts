@@ -6,6 +6,7 @@ import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { fromAny } from '@total-typescript/shoehorn';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
+import { panelTypeDefinitions, panelTypeRecord } from '../app/shared/panel-types';
 
 const mattCommands = [
   'grill-with-docs',
@@ -54,6 +55,7 @@ test('missing and invalid settings values fall back to their defaults field by f
       sidebarCoexistence: 'squeeze',
       detailCoexistence: 'overlay',
       agents: {
+        ...panelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
         codex: { command: 'codex', args: ['--yes'] },
         claude: { command: ' custom-claude ', args: [] },
         pi: { command: 'pi', args: [] },

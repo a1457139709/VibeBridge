@@ -6,6 +6,7 @@ import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
+import { panelCounts } from './support/panel-counts';
 
 test('saved preferences apply at their intended boundaries and manual edits apply on reopen', async context => {
   const directory = await testDirectory(context, 'settings-persistence');
@@ -24,7 +25,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
       name: 'Settings',
       directory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 2 }),
     });
     const runs = runsOf(workbench.snapshot());
     assert.equal(runs.length, 2);
@@ -56,7 +57,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
       name: 'New layout',
       directory: nextDirectory,
       total: 2,
-      counts: { codex: 0, claude: 2, pi: 0 },
+      counts: panelCounts({ claude: 2 }),
     });
     assert.equal(next.project.layout && 'axis' in next.project.layout && next.project.layout.axis, 'column');
     await workbench.quit();

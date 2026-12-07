@@ -27,7 +27,15 @@ const startingRun = {
   title: 'Session starting',
 } as const;
 
-test("navigation reads each panel view's state, exposes all five states to keyboard users, and keeps background updates", async () => {
+const shellRun = {
+  id: 'shell',
+  panelId: 'shell',
+  projectId: 'project',
+  state: 'running',
+  title: 'red@Mac: ~/project',
+} as const;
+
+test("navigation reads each panel view's state, exposes all five states to keyboard users, shows none for panels without one, and keeps background updates", async () => {
   const snapshot: Snapshot = {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: false, width: 380 },
@@ -54,6 +62,11 @@ test("navigation reads each panel view's state, exposes all five states to keybo
             id: 'starting',
             type: 'codex',
             run: startingRun,
+          },
+          {
+            id: 'shell',
+            type: 'terminal',
+            run: shellRun,
           },
         ],
         ephemeralPanels: [],
@@ -121,6 +134,8 @@ test("navigation reads each panel view's state, exposes all five states to keybo
   }
   const starting = screen.getByRole('button', { name: startingRun.title });
   assert.equal(within(starting).queryByRole('img'), null);
+  const shell = screen.getByRole('button', { name: shellRun.title });
+  assert.equal(within(shell).queryByRole('img'), null);
   await user.click(selectElement('[data-locate-panel-id="done"]'));
   assert.deepEqual(located, ['done']);
   assert.ok(screen.getByRole('img', { name: t('done') }));

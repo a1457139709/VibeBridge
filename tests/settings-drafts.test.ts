@@ -9,11 +9,7 @@ async function writeShortcutConflict(directory: string) {
   const contents = JSON.stringify({
     theme: 'dark',
     defaultLayout: 'row',
-    agents: {
-      codex: { command: 'custom-codex', args: ['custom'] },
-      claude: { command: 'claude', args: [] },
-      pi: { command: 'pi', args: [] },
-    },
+    agents: { codex: { command: 'custom-codex', args: ['custom'] } },
     shortcuts: {
       previousProject: 'Command+Shift+[',
       nextProject: 'Command+Shift+]',

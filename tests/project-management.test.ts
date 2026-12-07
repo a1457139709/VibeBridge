@@ -8,6 +8,7 @@ import { runsOf, storedProjects } from './support/panel-views';
 import { alive, interactiveWorkbench, until } from './support/interactive-workbench';
 import { firstCapture, pidOf } from './support/expected';
 import { envelope } from '../app/shared/messages';
+import { panelCounts } from './support/panel-counts';
 
 const fixture = () => interactiveWorkbench('project-management');
 
@@ -212,7 +213,7 @@ test('deletion cleans only the target project, preserves files, persists removal
         name: 'Fresh',
         directory: paths[1],
         total: 2,
-        counts: { codex: 2, claude: 0, pi: 0 },
+        counts: panelCounts({ codex: 2 }),
       });
       assert.notEqual(fresh.project.id, projects[1].id);
       assert.equal(fresh.project.residentPanels.length, 2);
@@ -234,7 +235,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
       name: 'Mixed',
       directory: f.directory,
       total: 2,
-      counts: { codex: 1, claude: 1, pi: 0 },
+      counts: panelCounts({ codex: 1, claude: 1 }),
     });
     settings.agents.codex.command = '/vibebridge-test/missing-agent';
     await f.workbench.saveSettings(settings);

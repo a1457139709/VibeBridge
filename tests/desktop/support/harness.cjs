@@ -4,6 +4,7 @@ const { resolve } = require('node:path');
 const { app, BrowserWindow, dialog } = require('electron');
 const { runsOf } = require('./panel-views.cjs');
 const until = require('./until.cjs');
+const { panelTypeRecord } = require('./panel-types.cjs');
 
 let window;
 async function fail(error) {
@@ -25,7 +26,7 @@ void (async () => {
     const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/interactive.cjs')] };
     await writeFile(
       `${directory}/settings.json`,
-      JSON.stringify({ theme: 'light', agents: { codex: command, claude: command, pi: command } }),
+      JSON.stringify({ theme: 'light', agents: panelTypeRecord(() => command) }),
     );
   }
   dialog.showMessageBox = async (_window, options) => {

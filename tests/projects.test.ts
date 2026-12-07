@@ -7,6 +7,7 @@ import type { WorkbenchEvent } from '../app/shared/model';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture, pidOf } from './support/expected';
+import { panelCounts } from './support/panel-counts';
 
 async function until(check: () => boolean) {
   const deadline = Date.now() + 5000;
@@ -36,7 +37,7 @@ test('projects share a terminal host while retaining independent runs, backgroun
     const secondDirectory = resolve(directory, 'second');
     await mkdir(secondDirectory);
     const create = (name: string, path: string) =>
-      workbench.createProject({ name, directory: path, total: 1, counts: { codex: 1, claude: 0, pi: 0 } });
+      workbench.createProject({ name, directory: path, total: 1, counts: panelCounts({ codex: 1 }) });
     const { project: first } = await create('First', directory);
     const { project: second } = await create('Second', secondDirectory);
     const runs = runsOf(workbench.snapshot());

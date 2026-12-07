@@ -5,7 +5,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { defaultShortcuts, displayShortcut } from '../../app/shared/settings/shortcuts';
 import { commandText, workflows } from '../../app/shared/settings/workflows';
-import type { PanelType } from '../../app/shared/panel-types';
+import type { DispatchableType } from '../../app/shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -36,13 +36,14 @@ before(stubSidebarApis);
 const implement = 'implement',
   toSpec = 'to-spec',
   grillMe = 'grill-me',
-  fresh = 'Fresh';
+  fresh = 'Fresh',
+  shellTitle = 'red@Mac: ~/alpha';
 const implementCommand = requireValue(
   workflows.flatMap(workflow => workflow.commands).find(({ id }) => id === implement),
   'the implement command',
 );
 const preview = () => selectElement('.dispatch-preview', targetsMenu(implement));
-const previewOf = (panelType: PanelType) =>
+const previewOf = (panelType: DispatchableType) =>
   commandText(panelType, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
 const anyImplement = commandNamed(implement);
 const submitImplement = commandNamed(implement, ['submit']);
@@ -72,8 +73,14 @@ test('with every workflow off the menu only says where to turn one on', async ()
   assert.deepEqual(descriptionParts(menu()), [t('noEnabledWorkflows')]);
 });
 
-test("a command opens its targets: new panels of each Agent type, then the project's panels with a run", async () => {
-  const f = await listed();
+test("a command opens its targets: new panels of each dispatchable type, then the project's dispatchable panels with a run", async () => {
+  const f = await listed(undefined, snapshot => {
+    snapshot.projects[0].ephemeralPanels.push({
+      id: 'shell',
+      type: 'terminal',
+      run: { id: 'shell-run', panelId: 'shell', projectId: 'alpha', state: 'running', title: shellTitle },
+    });
+  });
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
   const targets = within(targetsMenu(implement)).getAllByRole('menuitem');

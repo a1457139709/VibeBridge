@@ -2,16 +2,14 @@ const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { runsOf, showing } = require('./panel-views.cjs');
 const { entryLabel } = require('./summary-entries.cjs');
+const { panelTypeRecord } = require('./panel-types.cjs');
+const { startCollectingRunOutput, runOutputExpression } = require('./run-output.cjs');
 
 module.exports = async context => {
   const { evaluate, until, click, window } = context;
   const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/status-cli.cjs')] };
-  await evaluate(
-    `window.workbench.saveSettings(${JSON.stringify({ agents: { codex: command, claude: command, pi: command } })})`,
-  );
-  await evaluate(`window.summaryOutput = {}; window.workbench.subscribe(event => {
-    if (event.kind === 'output') window.summaryOutput[event.runId] = (window.summaryOutput[event.runId] || '') + event.data;
-  }); void 0;`);
+  await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: panelTypeRecord(() => command) })})`);
+  await startCollectingRunOutput(evaluate);
   const created = await require('./project.cjs')(context, 'Summary project', { Codex: 3 });
   const projectId = created.activeProjectId;
   const snapshot = () => evaluate('window.workbench.fetchSnapshot()');
@@ -25,7 +23,7 @@ module.exports = async context => {
       `window.workbench.sendInput(${JSON.stringify(run.id)}, ${JSON.stringify(JSON.stringify({ ...message, payload, id }) + '\n')})`,
     );
     await until(
-      () => evaluate(`window.summaryOutput[${JSON.stringify(run.id)}]?.includes(${JSON.stringify(`ACK:${id}\r\n`)})`),
+      () => evaluate(`${runOutputExpression(run.id)}.includes(${JSON.stringify(`ACK:${id}\r\n`)})`),
       `run ${run.id} acknowledged message ${id}`,
     );
   };
@@ -42,11 +40,10 @@ module.exports = async context => {
     for (const character of message) window.webContents.sendInputEvent({ type: 'char', keyCode: character });
     nativeKey('Enter');
     await until(
-      () =>
-        evaluate(`window.summaryOutput[${JSON.stringify(run.id)}]?.includes(${JSON.stringify(`ACK:${marker}\r\n`)})`),
+      () => evaluate(`${runOutputExpression(run.id)}.includes(${JSON.stringify(`ACK:${marker}\r\n`)})`),
       `run ${run.id} acknowledged typed input ${marker}`,
     );
-    const outputs = await evaluate('window.summaryOutput');
+    const outputs = await evaluate('window.runOutput');
     for (const other of runs.filter(other => other.id !== run.id))
       assert.ok(!outputs[other.id]?.includes(`ACK:${marker}\r\n`));
     await until(

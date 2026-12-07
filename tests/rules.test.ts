@@ -17,6 +17,7 @@ import {
   shortcutFromEvent,
   shortcutFormatError,
 } from '../app/shared/settings/shortcuts';
+import { panelCounts } from './support/panel-counts';
 
 test('project names reject controls and clean only automatic directory names', () => {
   assert.deepEqual(projectNameProblem('  '), { kind: 'required' });
@@ -34,19 +35,19 @@ test('each project name problem maps to its message', () => {
 });
 
 test('a draft with a project name problem is rejected with that problem enveloped', () => {
-  const draft: ProjectDraft = { name: ' ', directory: '/', total: 1, counts: { codex: 1, claude: 0, pi: 0 } };
+  const draft: ProjectDraft = { name: ' ', directory: '/', total: 1, counts: panelCounts({ codex: 1 }) };
   assert.throws(() => validateDraft(draft), { message: message('nameRequired') });
   assert.throws(() => validateDraft({ ...draft, name: 'a\nb' }), { message: message('nameControls') });
 });
 
-test('Agent allocations require integral bounded counts and exactly the project total', () => {
-  const draft: ProjectDraft = { name: 'Example', directory: '/', total: 3, counts: { codex: 1, claude: 0, pi: 2 } };
+test('panel counts per panel type require integral bounded counts and exactly the project total', () => {
+  const draft: ProjectDraft = { name: 'Example', directory: '/', total: 3, counts: panelCounts({ codex: 1, pi: 2 }) };
   assert.doesNotThrow(() => validateDraft(draft));
   assert.deepEqual(assignedPanelTypes(draft), ['codex', 'pi', 'pi']);
   for (const total of [0, 11, 1.5, NaN]) assert.throws(() => validateDraft({ ...draft, total }), /windowCountInvalid/);
   for (const count of [-1, 0.5, 11, NaN, 0, 2])
     assert.throws(() => validateDraft({ ...draft, counts: { ...draft.counts, codex: count } }), /assignmentInvalid/);
-  assert.doesNotThrow(() => validateDraft({ ...draft, total: 10, counts: { codex: 10, claude: 0, pi: 0 } }));
+  assert.doesNotThrow(() => validateDraft({ ...draft, total: 10, counts: panelCounts({ codex: 10 }) }));
 });
 
 test('nested layout coordinates preserve spatial relationships and invalid saves are rejected', () => {

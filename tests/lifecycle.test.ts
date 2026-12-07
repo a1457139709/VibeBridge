@@ -9,6 +9,7 @@ import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { killUnlessExited } from './support/process-cleanup';
+import { panelCounts } from './support/panel-counts';
 
 const alive = (pid: number) => {
   try {
@@ -101,7 +102,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
       name: 'Refusing run',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 1 }),
     });
     const run = runsOf(workbench.snapshot())[0];
     await until(() => output.includes('READY:'));
