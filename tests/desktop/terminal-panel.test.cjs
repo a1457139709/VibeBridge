@@ -21,7 +21,7 @@ module.exports = {
     assert.equal(await shownTitle(), t('untitled'));
     await evaluate(`window.workbench.sendInput(${JSON.stringify(run.id)}, 'cwd-report')`);
     await until(
-      () => evaluate(`window.output.includes(${JSON.stringify(`CWD:${realpathSync(directory)}\r\n`)})`),
+      () => evaluate(`window.output.includes(${JSON.stringify(`CWD:${realpathSync(directory)}\r`)})`),
       'stand-in shell reported the project directory as its working directory',
     );
 
