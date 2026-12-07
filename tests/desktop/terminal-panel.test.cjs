@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { realpathSync } = require('node:fs');
 const { runsOf } = require('./support/panel-views.cjs');
 const { t } = require('./support/localization.cjs');
-const { choosePanelType } = require('./support/panel-types.cjs');
+const { choosePanelTypeExpression } = require('./support/panel-types.cjs');
 
 const shellTitle = 'red@Mac: ~/Project/VibeBridge';
 
@@ -15,8 +15,8 @@ module.exports = {
     const [run] = runsOf(created);
     assert.equal(panel.type, 'terminal');
     assert.equal(run.state, 'running');
-    const header = `[data-panel-id="${panel.id}"] .panel-header .session-title`;
-    const shownTitle = () => evaluate(`document.querySelector(${JSON.stringify(header)})?.textContent`);
+    const titleSelector = `[data-panel-id="${panel.id}"] .panel-header .session-title`;
+    const shownTitle = () => evaluate(`document.querySelector(${JSON.stringify(titleSelector)})?.textContent`);
 
     await until(() => evaluate('window.output.includes("READY:")'), 'stand-in shell reported READY:');
     assert.equal(await shownTitle(), t('untitled'));
@@ -37,12 +37,12 @@ module.exports = {
       `window.workbench.sendInput(${JSON.stringify(run.id)}, ${JSON.stringify(`title:  ${shellTitle} `)})`,
     );
     await until(async () => (await shownTitle()) === shellTitle, 'panel header shows the trimmed shell title');
-    const titled = runsOf(await evaluate('window.workbench.fetchSnapshot()')).find(({ id }) => id === run.id);
-    assert.equal(titled.title, shellTitle);
+    const snapshotRun = runsOf(await evaluate('window.workbench.fetchSnapshot()')).find(({ id }) => id === run.id);
+    assert.equal(snapshotRun.title, shellTitle);
 
     await click(t('addPanel'));
     await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
-    await evaluate(choosePanelType('terminal'));
+    await evaluate(choosePanelTypeExpression('terminal'));
     await until(async () => {
       const [added] = (await evaluate('window.workbench.fetchSnapshot()')).projects[0].ephemeralPanels;
       return added?.type === 'terminal' && added.run?.state === 'running';

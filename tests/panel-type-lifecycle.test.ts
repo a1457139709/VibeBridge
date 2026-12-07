@@ -15,11 +15,11 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
   const workbench = await Workbench.open(directory);
   try {
     const standIn = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
-    const missing = { command: '/no-such-command', args: [] };
+    const missingCommand = { command: '/no-such-command', args: [] };
     await workbench.saveSettings({ agents: panelTypeRecord(() => standIn) });
     const events: WorkbenchEvent[] = [];
     workbench.subscribe(event => events.push(event));
-    const reported = (run: Run) =>
+    const reportedReady = (run: Run) =>
       events.some(event => event.kind === 'output' && event.runId === run.id && event.data.includes('READY:'));
     const { project } = await workbench.createProject({
       name: 'Lifecycle',
@@ -27,22 +27,22 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
       total: 1,
       counts: panelCounts({ [panelTypes[0]]: 1 }),
     });
-    const tray = () => workbench.snapshot().projects[0].ephemeralPanels.map(panel => panel.id);
+    const trayPanelIds = () => workbench.snapshot().projects[0].ephemeralPanels.map(panel => panel.id);
     for (const type of panelTypes) {
-      await workbench.saveSettings({ agents: panelTypeRecord(() => missing) });
+      await workbench.saveSettings({ agents: panelTypeRecord(() => missingCommand) });
       const failed = await workbench.addPanel(project.id, type);
       assert.equal(failed.launch.outcome, 'failed', `${type} reports the failed launch`);
-      assert.deepEqual(tray(), [], `the failed ${type} addition was withdrawn`);
+      assert.deepEqual(trayPanelIds(), [], `the failed ${type} addition was withdrawn`);
       await workbench.saveSettings({ agents: panelTypeRecord(() => standIn) });
-      const exiting = await workbench.addPanel(project.id, type);
-      await until(() => reported(exiting.launch.run));
-      await workbench.runs.input(exiting.launch.run.id, 'exit');
-      await until(() => tray().length === 0);
-      const closing = await workbench.addPanel(project.id, type);
-      await until(() => reported(closing.launch.run));
-      await workbench.closePanel(project.id, closing.panel.id);
-      assert.throws(() => process.kill(pidOf(closing.launch.run), 0), `closing ${type} ended its process`);
-      assert.deepEqual(tray(), []);
+      const toExit = await workbench.addPanel(project.id, type);
+      await until(() => reportedReady(toExit.launch.run));
+      await workbench.runs.input(toExit.launch.run.id, 'exit');
+      await until(() => trayPanelIds().length === 0);
+      const toClose = await workbench.addPanel(project.id, type);
+      await until(() => reportedReady(toClose.launch.run));
+      await workbench.closePanel(project.id, toClose.panel.id);
+      assert.throws(() => process.kill(pidOf(toClose.launch.run), 0), `closing ${type} ended its process`);
+      assert.deepEqual(trayPanelIds(), []);
     }
   } finally {
     await workbench.quit();

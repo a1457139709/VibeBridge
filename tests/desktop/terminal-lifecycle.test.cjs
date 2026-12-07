@@ -3,10 +3,10 @@ const { readFile, writeFile } = require('node:fs/promises');
 const { panelViews } = require('./support/panel-views.cjs');
 const dragging = require('./support/dragging.cjs');
 const { t, named } = require('./support/localization.cjs');
-const { choosePanelType } = require('./support/panel-types.cjs');
-const { subscribeRunOutput, runOutputExpression } = require('./support/run-output.cjs');
+const { choosePanelTypeExpression } = require('./support/panel-types.cjs');
+const { startCollectingRunOutput, runOutputExpression } = require('./support/run-output.cjs');
 
-const oldShellInput = 'old-shell-input';
+const firstShellInput = 'first-shell-input';
 const rowsExpression = panelId =>
   `(document.querySelector('[data-panel-id="${panelId}"] .xterm-rows')?.textContent ?? '')`;
 const closeButton = panelId => named(`[data-panel-id="${panelId}"] button`, t('closePanel'));
@@ -19,17 +19,17 @@ const ended = pid => {
     throw error;
   }
 };
-const project = async evaluate => (await evaluate('window.workbench.fetchSnapshot()')).projects[0];
+const fetchFirstProject = async evaluate => (await evaluate('window.workbench.fetchSnapshot()')).projects[0];
 const runOf = async (evaluate, panelId) =>
-  panelViews({ projects: [await project(evaluate)] }).find(panel => panel.id === panelId)?.run;
-const placedAt = async (geometry, layoutGeometry) =>
-  JSON.stringify(await geometry(Object.keys(layoutGeometry))) === JSON.stringify(layoutGeometry);
+  panelViews({ projects: [await fetchFirstProject(evaluate)] }).find(panel => panel.id === panelId)?.run;
+const placedAt = async (measureGeometry, expectedGeometry) =>
+  JSON.stringify(await measureGeometry(Object.keys(expectedGeometry))) === JSON.stringify(expectedGeometry);
 
 module.exports = {
   async run(context) {
     const { evaluate, until, click, directory } = context;
     const { rect, geometry, press, hover, release } = dragging(context);
-    await subscribeRunOutput(evaluate);
+    await startCollectingRunOutput(evaluate);
     const created = await require('./support/project.cjs')(context, 'Terminal lifecycle', { Codex: 1 });
     const projectId = created.projects[0].id;
     const [agent] = created.projects[0].residentPanels.map(panel => panel.id);
@@ -40,8 +40,8 @@ module.exports = {
       async () => (await brandOf(`[data-panel-id="${agent}"] .xterm`)) === agentBrand,
       'the terminal inside the Agent panel keeps the Agent type colour',
     );
-    const tray = async () => (await project(evaluate)).ephemeralPanels.map(panel => panel.id);
-    const addTerminal = async () => {
+    const trayPanelIds = async () => (await fetchFirstProject(evaluate)).ephemeralPanels.map(panel => panel.id);
+    const addReadyTerminal = async () => {
       const { panel } = await evaluate(`window.workbench.addPanel(${JSON.stringify(projectId)}, 'terminal')`);
       await until(
         async () => (await runOf(evaluate, panel.id))?.state === 'running',
@@ -55,56 +55,60 @@ module.exports = {
       return { panelId: panel.id, run };
     };
 
-    const resident = await addTerminal();
+    const resident = await addReadyTerminal();
     const target = await rect(`[data-panel-id="${agent}"]`);
     const point = { x: Math.round(target.left + target.width * 0.1), y: Math.round(target.top + target.height / 2) };
     await press(`[data-tray-panel-id="${resident.panelId}"]`);
     await hover(point, t('splitPreview', { panelType: 'Terminal', side: t('sideLeft'), target: 'Codex' }));
     release(point);
-    const layoutGeometry = { [resident.panelId]: [0, 0, 0.5, 1], [agent]: [0.5, 0, 0.5, 1] };
+    const expectedGeometry = { [resident.panelId]: [0, 0, 0.5, 1], [agent]: [0.5, 0, 0.5, 1] };
     await until(
-      () => placedAt(geometry, layoutGeometry),
+      () => placedAt(geometry, expectedGeometry),
       'the dragged terminal panel takes the left half of the layout area',
     );
-    assert.deepEqual(await tray(), []);
+    assert.deepEqual(await trayPanelIds(), []);
     assert.deepEqual(await runOf(evaluate, resident.panelId), resident.run, 'placing the terminal kept its shell');
-    await evaluate(`window.workbench.sendInput(${JSON.stringify(resident.run.id)}, ${JSON.stringify(oldShellInput)})`);
+    await evaluate(
+      `window.workbench.sendInput(${JSON.stringify(resident.run.id)}, ${JSON.stringify(firstShellInput)})`,
+    );
     await until(
-      () => evaluate(`${rowsExpression(resident.panelId)}.includes(${JSON.stringify(`INPUT:${oldShellInput}`)})`),
+      () => evaluate(`${rowsExpression(resident.panelId)}.includes(${JSON.stringify(`INPUT:${firstShellInput}`)})`),
       'the resident terminal panel shows output from its first shell',
     );
 
-    const exiting = await addTerminal();
-    await evaluate(`window.workbench.sendInput(${JSON.stringify(exiting.run.id)}, 'exit')`);
-    await until(async () => (await tray()).length === 0, 'the terminal panel whose shell exited left the tray');
-    await until(() => ended(exiting.run.pid), 'the exited shell is gone');
+    const toExit = await addReadyTerminal();
+    await evaluate(`window.workbench.sendInput(${JSON.stringify(toExit.run.id)}, 'exit')`);
+    await until(async () => (await trayPanelIds()).length === 0, 'the terminal panel whose shell exited left the tray');
+    await until(() => ended(toExit.run.pid), 'the exited shell is gone');
 
-    const closing = await addTerminal();
-    await evaluate(`window.workbench.sendInput(${JSON.stringify(closing.run.id)}, 'child')`);
+    const toClose = await addReadyTerminal();
+    await evaluate(`window.workbench.sendInput(${JSON.stringify(toClose.run.id)}, 'child')`);
     await until(
-      () => evaluate(`/CHILD:\\d+/.test(${runOutputExpression(closing.run.id)})`),
+      () => evaluate(`/CHILD:\\d+/.test(${runOutputExpression(toClose.run.id)})`),
       'the shell of the closing terminal panel started a command',
     );
-    const commandPid = Number(await evaluate(`${runOutputExpression(closing.run.id)}.match(/CHILD:(\\d+)/)[1]`));
-    await evaluate(`document.querySelector('[data-tray-panel-id="${closing.panelId}"]').click()`);
+    const commandPid = Number(await evaluate(`${runOutputExpression(toClose.run.id)}.match(/CHILD:(\\d+)/)[1]`));
+    await evaluate(`document.querySelector('[data-tray-panel-id="${toClose.panelId}"]').click()`);
     await until(
-      () => evaluate(`!!document.querySelector(${closeButton(closing.panelId)})`),
+      () => evaluate(`!!document.querySelector(${closeButton(toClose.panelId)})`),
       'the expanded terminal panel shows its close button',
     );
-    await evaluate(`document.querySelector(${closeButton(closing.panelId)}).click()`);
-    await until(async () => (await tray()).length === 0, 'the closed terminal panel left the tray');
-    await until(() => ended(closing.run.pid), 'closing the terminal panel ended its shell');
+    await evaluate(`document.querySelector(${closeButton(toClose.panelId)}).click()`);
+    await until(async () => (await trayPanelIds()).length === 0, 'the closed terminal panel left the tray');
+    await until(() => ended(toClose.run.pid), 'closing the terminal panel ended its shell');
     await until(() => ended(commandPid), 'closing the terminal panel ended the command its shell started');
 
     const { settings } = await evaluate('window.workbench.fetchSnapshot()');
-    const terminalCommand = settings.agents.terminal;
-    const missing = { ...settings.agents, terminal: { command: '/no-such-shell', args: [] } };
-    assert.equal((await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: missing })})`)).ok, true);
-    const panelIds = async () => panelViews({ projects: [await project(evaluate)] }).map(panel => panel.id);
-    const before = await panelIds();
+    const agentsWithMissingShell = { ...settings.agents, terminal: { command: '/no-such-shell', args: [] } };
+    assert.equal(
+      (await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: agentsWithMissingShell })})`)).ok,
+      true,
+    );
+    const panelIds = async () => panelViews({ projects: [await fetchFirstProject(evaluate)] }).map(panel => panel.id);
+    const panelIdsBeforeFailedAdd = await panelIds();
     await click(t('addPanel'));
     await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
-    await evaluate(choosePanelType('terminal'));
+    await evaluate(choosePanelTypeExpression('terminal'));
     await until(
       () =>
         evaluate(
@@ -112,15 +116,17 @@ module.exports = {
         ),
       'the agent picker shows the launch failure',
     );
-    assert.deepEqual(await panelIds(), before, 'the failed terminal addition was withdrawn');
+    assert.deepEqual(await panelIds(), panelIdsBeforeFailedAdd, 'the failed terminal addition was withdrawn');
     await click(t('closeAgentPicker'));
     await until(() => evaluate('!document.querySelector("dialog.agent-picker[open]")'), 'agent picker closed');
-    const restored = { ...settings.agents, terminal: terminalCommand };
-    assert.equal((await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: restored })})`)).ok, true);
+    assert.equal(
+      (await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: settings.agents })})`)).ok,
+      true,
+    );
 
     await writeFile(
       `${directory}/terminal-lifecycle.json`,
-      JSON.stringify({ panelId: resident.panelId, pid: resident.run.pid, layoutGeometry }),
+      JSON.stringify({ panelId: resident.panelId, pid: resident.run.pid, expectedGeometry }),
     );
     console.log(
       'A terminal panel dragged from the tray became resident; a terminal whose shell exited left the tray; closing a terminal ended its shell and command; a terminal with a missing command was withdrawn with the launch failure shown.',
@@ -141,11 +147,11 @@ module.exports = {
       'the reopened terminal panel shows its new shell',
     );
     assert.ok(
-      !(await evaluate(`${rowsExpression(saved.panelId)}.includes(${JSON.stringify(oldShellInput)})`)),
+      !(await evaluate(`${rowsExpression(saved.panelId)}.includes(${JSON.stringify(firstShellInput)})`)),
       'the reopened terminal panel holds no output from the old shell',
     );
     await until(
-      () => placedAt(geometry, saved.layoutGeometry),
+      () => placedAt(geometry, saved.expectedGeometry),
       'the reopened terminal panel keeps its place in the layout',
     );
     console.log('The resident terminal panel reopened in its place with a new shell and none of the old output.');

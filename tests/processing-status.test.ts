@@ -428,9 +428,9 @@ test('launch failures use launch feedback and contribute no processing state or 
 test('a terminal panel runs with no processing state, since its type reports none', async () => {
   const f = await fixture();
   try {
-    const result = await f.create('terminal');
-    assert.equal(result.launches[0].outcome, 'started');
-    const run = result.launches[0].run;
+    const created = await f.create('terminal');
+    assert.equal(created.launches[0].outcome, 'started');
+    const run = created.launches[0].run;
     assert.equal(runsOf(f.workbench.snapshot())[0].state, 'running');
     assert.equal(statusOf(f.workbench.snapshot(), run.id), undefined);
   } finally {

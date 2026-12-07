@@ -3,13 +3,13 @@ const { resolve } = require('node:path');
 const { runsOf, showing } = require('./panel-views.cjs');
 const { entryLabel } = require('./summary-entries.cjs');
 const { panelTypeRecord } = require('./panel-types.cjs');
-const { subscribeRunOutput, runOutputExpression } = require('./run-output.cjs');
+const { startCollectingRunOutput, runOutputExpression } = require('./run-output.cjs');
 
 module.exports = async context => {
   const { evaluate, until, click, window } = context;
   const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/status-cli.cjs')] };
   await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: panelTypeRecord(() => command) })})`);
-  await subscribeRunOutput(evaluate);
+  await startCollectingRunOutput(evaluate);
   const created = await require('./project.cjs')(context, 'Summary project', { Codex: 3 });
   const projectId = created.activeProjectId;
   const snapshot = () => evaluate('window.workbench.fetchSnapshot()');

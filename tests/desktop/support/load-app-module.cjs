@@ -10,7 +10,11 @@ module.exports = path => {
     format: 'cjs',
     write: false,
   }).outputFiles;
-  const compiled = { exports: {} };
-  runInThisContext(`(function (module, exports, require) {${bundle.text}\n})`)(compiled, compiled.exports, require);
-  return compiled.exports;
+  const loadedModule = { exports: {} };
+  runInThisContext(`(function (module, exports, require) {${bundle.text}\n})`)(
+    loadedModule,
+    loadedModule.exports,
+    require,
+  );
+  return loadedModule.exports;
 };
