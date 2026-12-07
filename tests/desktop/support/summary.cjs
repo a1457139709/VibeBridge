@@ -2,13 +2,12 @@ const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { runsOf, showing } = require('./panel-views.cjs');
 const { entryLabel } = require('./summary-entries.cjs');
+const { panelTypeRecord } = require('./panel-types.cjs');
 
 module.exports = async context => {
   const { evaluate, until, click, window } = context;
   const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/status-cli.cjs')] };
-  await evaluate(
-    `window.workbench.saveSettings(${JSON.stringify({ agents: { codex: command, claude: command, pi: command } })})`,
-  );
+  await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: panelTypeRecord(() => command) })})`);
   await evaluate(`window.summaryOutput = {}; window.workbench.subscribe(event => {
     if (event.kind === 'output') window.summaryOutput[event.runId] = (window.summaryOutput[event.runId] || '') + event.data;
   }); void 0;`);

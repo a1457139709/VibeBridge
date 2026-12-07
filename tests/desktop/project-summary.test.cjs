@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const { runsOf, showing, statusOf, storedProjects } = require('./support/panel-views.cjs');
+const { panelCounts } = require('./support/panel-types.cjs');
 const { localize, t, named } = require('./support/localization.cjs');
 const { workspaceView } = require('./support/workspace-view.cjs');
 const { summaryStates, summaryEntry, entryLabel, entryLabels } = require('./support/summary-entries.cjs');
@@ -92,7 +93,7 @@ module.exports = {
     const otherDirectory = `${directory}/other`;
     await mkdir(otherDirectory);
     await evaluate(
-      `window.workbench.createProject(${JSON.stringify({ name: 'Other summary project', directory: otherDirectory, total: 1, counts: { codex: 1, claude: 0, pi: 0 } })})`,
+      `window.workbench.createProject(${JSON.stringify({ name: 'Other summary project', directory: otherDirectory, total: 1, counts: panelCounts({ codex: 1 }) })})`,
     );
     await click('Other summary project');
     await until(async () => (await f.snapshot()).activeProjectId !== f.projectId, 'other summary project active');
@@ -137,7 +138,7 @@ module.exports = {
       const path = `${directory}/dense-${i}`;
       await mkdir(path);
       await evaluate(
-        `window.workbench.createProject(${JSON.stringify({ name: `Dense project ${i} ${'long '.repeat(12)}`, directory: path, total: 1, counts: { codex: 1, claude: 0, pi: 0 } })})`,
+        `window.workbench.createProject(${JSON.stringify({ name: `Dense project ${i} ${'long '.repeat(12)}`, directory: path, total: 1, counts: panelCounts({ codex: 1 }) })})`,
       );
     }
     await click(project.name);

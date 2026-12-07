@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const { runsOf, storedProjects } = require('./support/panel-views.cjs');
+const { panelCounts } = require('./support/panel-types.cjs');
 
 async function renderedLayout(evaluate, project) {
   return evaluate(`(() => {
@@ -30,7 +31,7 @@ module.exports = {
     const otherDirectory = `${directory}/other`;
     await mkdir(otherDirectory);
     await evaluate(
-      `window.workbench.createProject(${JSON.stringify({ name: 'Other project', directory: otherDirectory, total: 1, counts: { codex: 0, claude: 1, pi: 0 } })})`,
+      `window.workbench.createProject(${JSON.stringify({ name: 'Other project', directory: otherDirectory, total: 1, counts: panelCounts({ claude: 1 }) })})`,
     );
     await click('Saved project');
     await until(

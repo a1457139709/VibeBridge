@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const { runsOf } = require('./support/panel-views.cjs');
+const { panelCounts } = require('./support/panel-types.cjs');
 const dragging = require('./support/dragging.cjs');
 const { t } = require('./support/localization.cjs');
 
@@ -12,7 +13,7 @@ module.exports = {
     const projectDirectory = `${directory}/drops`;
     await mkdir(projectDirectory);
     await evaluate(
-      `window.workbench.createProject(${JSON.stringify({ name: 'Drop project', directory: projectDirectory, total: 3, counts: { codex: 1, claude: 1, pi: 1 } })})`,
+      `window.workbench.createProject(${JSON.stringify({ name: 'Drop project', directory: projectDirectory, total: 3, counts: panelCounts({ codex: 1, claude: 1, pi: 1 }) })})`,
     );
     await click('Drop project');
     const project = () =>

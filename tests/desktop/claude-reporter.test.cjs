@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { showing } = require('./support/panel-views.cjs');
+const { panelCounts } = require('./support/panel-types.cjs');
 
 module.exports = {
   async run({ window, evaluate, until, click, directory }) {
@@ -14,7 +15,7 @@ module.exports = {
         name: 'Claude hook panels',
         directory,
         total: 2,
-        counts: { codex: 0, claude: 2, pi: 0 },
+        counts: panelCounts({ claude: 2 }),
       })})`,
     );
     const project = created.project.id;
