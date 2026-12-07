@@ -33,19 +33,6 @@ README and `docs/` state what the current design is and why. Phrasings such as "
 
 These rules apply to every change. Old design found outside the change under review becomes its own issue rather than growing the current change.
 
-## Names
-
-A name states what its code does or holds, read at the call site without opening the definition. Matching a glossary term is a start, not the test.
-
-- A function or method is named with a verb for what it does: `follow(projectId, found)` moves a binding; `on(...)` or `handle(...)` says only that something happens.
-- A callback field is named for the event it answers: `onRunExited`, not `moved` or `done`.
-- A short name or abbreviation stands for exactly one thing in its scope, and that thing is what the full word would say.
-- Two functions that behave differently carry different names, even in different layers: a shared name tells the reader they do the same thing.
-- A lower layer names things in its own terms. `ProcessingStatus` speaks of reports and observations; dispatch is a word of the layers above it.
-- When behaviour changes, its names change with it in the same change.
-
-Review each new or changed name by reading its call site alone and asking whether it says what happens there.
-
 ## Functions
 
 A function takes at most three parameters. Beyond that, its values travel as one object named for what they describe, so each call site reads them by name. `npm run check:lint` enforces it with oxlint's `max-params`, holding existing functions to `scripts/max-params-baseline.json`, a baseline that only shrinks.
@@ -76,6 +63,8 @@ How a failure is shaped and carried across processes is under **Assertions** in 
 ### Data
 
 Each test creates the data it needs and cleans it up, so a clean checkout passes without artifacts left by earlier tasks. Fixtures are named by the behaviour they stand for.
+
+A test that covers every member of a domain set (panel types, dispatchable types) iterates the program's own list, such as `panelTypes`, so adding a member adds no test.
 
 ### Branches
 
