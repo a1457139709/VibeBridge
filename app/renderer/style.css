@@ -401,6 +401,9 @@ hr {
 .pi {
   --brand: #8356b3;
 }
+.terminal {
+  --brand: #5b6470;
+}
 :root[data-theme='dark'] .codex {
   --brand: #71bb8c;
 }
@@ -409,6 +412,9 @@ hr {
 }
 :root[data-theme='dark'] .pi {
   --brand: #b499db;
+}
+:root[data-theme='dark'] .terminal {
+  --brand: #a3acb8;
 }
 .agent-mark {
   color: var(--brand, var(--muted));
@@ -427,7 +433,8 @@ hr {
 }
 .preview-panel.codex,
 .preview-panel.claude,
-.preview-panel.pi {
+.preview-panel.pi,
+.preview-panel.terminal {
   color: inherit;
   background: var(--surface);
 }

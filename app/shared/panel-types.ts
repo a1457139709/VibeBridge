@@ -51,7 +51,18 @@ const piDefinition = {
   writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
-export const panelTypeDefinitions = { claude: claudeDefinition, codex: codexDefinition, pi: piDefinition };
+const terminalDefinition = {
+  name: 'Terminal',
+  defaultCommand: 'zsh',
+  title: raw => raw.trim() || undefined,
+} as const satisfies PanelTypeDefinition;
+
+export const panelTypeDefinitions = {
+  claude: claudeDefinition,
+  codex: codexDefinition,
+  pi: piDefinition,
+  terminal: terminalDefinition,
+};
 type Definitions = typeof panelTypeDefinitions;
 
 export type PanelType = keyof Definitions;

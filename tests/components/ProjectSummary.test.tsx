@@ -67,6 +67,11 @@ function fixture() {
             type: 'codex',
             run: { id: 'unreported', panelId: 'unreported', projectId: 'project', state: 'running' },
           },
+          {
+            id: 'shell',
+            type: 'terminal',
+            run: { id: 'shell', panelId: 'shell', projectId: 'project', state: 'running', title: title('shell') },
+          },
         ],
         ephemeralPanels: (
           [
@@ -136,7 +141,7 @@ function fixture() {
   };
 }
 
-test("summary counts the current project's panels by state in fixed order, leaves out panels without a processing status, and always lists members before locating, even one result", async () => {
+test("summary counts the current project's panels by state in fixed order, leaves out panels without a processing status such as terminals, and always lists members before locating, even one result", async () => {
   const { user, located, snapshot } = fixture();
   const bar = await screen.findByRole('region', { name: t('projectSummary') });
   await screen.findByRole('button', { name: summaryEntryName(1, 'needs-input') });

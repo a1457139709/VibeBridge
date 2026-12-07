@@ -224,6 +224,10 @@ test('session titles preserve meaningful text, filter known CLI decorations and 
     ['pi', 'π - Read  A + B 👩🏽‍💻 - directory', 'Read  A + B 👩🏽‍💻'],
     ['pi', 'π - A - B - C', 'π - A - B - C'],
     ['pi', 'Custom  π title ✳', 'Custom  π title ✳'],
+    ['terminal', 'red@Mac: ~/Project/VibeBridge', 'red@Mac: ~/Project/VibeBridge'],
+    ['terminal', '  vim README.md \t', 'vim README.md'],
+    ['terminal', '', undefined],
+    ['terminal', ' \t ', undefined],
   ] as const)
     assert.equal(panelTypeDefinitions[type].title(raw), expected);
   for (const type of panelTypes) {

@@ -36,7 +36,8 @@ before(stubSidebarApis);
 const implement = 'implement',
   toSpec = 'to-spec',
   grillMe = 'grill-me',
-  fresh = 'Fresh';
+  fresh = 'Fresh',
+  shellTitle = 'red@Mac: ~/alpha';
 const implementCommand = requireValue(
   workflows.flatMap(workflow => workflow.commands).find(({ id }) => id === implement),
   'the implement command',
@@ -72,8 +73,14 @@ test('with every workflow off the menu only says where to turn one on', async ()
   assert.deepEqual(descriptionParts(menu()), [t('noEnabledWorkflows')]);
 });
 
-test("a command opens its targets: new panels of each Agent type, then the project's panels with a run", async () => {
-  const f = await listed();
+test("a command opens its targets: new panels of each dispatchable type, then the project's dispatchable panels with a run", async () => {
+  const f = await listed(undefined, snapshot => {
+    snapshot.projects[0].ephemeralPanels.push({
+      id: 'shell',
+      type: 'terminal',
+      run: { id: 'shell-run', panelId: 'shell', projectId: 'alpha', state: 'running', title: shellTitle },
+    });
+  });
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
   const targets = within(targetsMenu(implement)).getAllByRole('menuitem');

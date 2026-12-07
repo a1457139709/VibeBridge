@@ -290,10 +290,19 @@ test('creation where no Agent starts reports every panel and opens the empty pro
   assert.equal(openAgentSettings.mock.callCount(), 0);
 });
 
-test('the Agent allocation lists every panel type in definition order', () => {
+test('the Agent allocation lists every panel type in definition order, each starting at none', () => {
   renderSetup();
   const increases = panelTypes.map(type =>
     screen.getByRole('button', { name: t('increase', { label: panelTypeDefinitions[type].name }) }),
+  );
+  assert.deepEqual(
+    panelTypes.map(
+      type =>
+        screen.getByRole<HTMLButtonElement>('button', {
+          name: t('decrease', { label: panelTypeDefinitions[type].name }),
+        }).disabled,
+    ),
+    panelTypes.map(() => true),
   );
   const following = increases
     .slice(1)

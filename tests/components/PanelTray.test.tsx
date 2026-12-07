@@ -28,6 +28,11 @@ const panels: PanelView[] = [
     run: { id: 'run-untitled', panelId: 'untitled', projectId: 'project', state: 'running' },
     status: 'busy',
   },
+  {
+    id: 'shell',
+    type: 'terminal',
+    run: { id: 'run-shell', panelId: 'shell', projectId: 'project', state: 'running' },
+  },
 ];
 
 function renderTray(language: 'en' | 'zh-CN', expandedPanelId?: string) {
@@ -47,7 +52,7 @@ function renderTray(language: 'en' | 'zh-CN', expandedPanelId?: string) {
   return { calls, rerender: (expanded?: string) => result.rerender(view(expanded)), user: userEvent.setup() };
 }
 
-test("tray cards show each panel's Agent type, session title or placeholder and processing state, in tray order, with no add entry", () => {
+test("tray cards show each panel's type, session title or placeholder and any processing state, in tray order, with no add entry", () => {
   renderTray('en');
   const tray = screen.getByRole('region', { name: t('panelTray') });
   const cards = within(tray).getAllByRole('button');
@@ -57,17 +62,19 @@ test("tray cards show each panel's Agent type, session title or placeholder and 
     [
       t('agentPanelTitle', { panelType: panelTypeDefinitions.claude.name, title: parserTitle }),
       t('agentPanelTitle', { panelType: panelTypeDefinitions.pi.name, title: t('untitled') }),
+      t('agentPanelTitle', { panelType: panelTypeDefinitions.terminal.name, title: t('untitled') }),
     ],
   );
   assert.ok(cards[0].classList.contains('claude'));
   assert.ok(cards[1].classList.contains('pi'));
+  assert.ok(cards[2].classList.contains('terminal'));
   assert.deepEqual(
-    cards.map(card => within(card).getByRole('img').getAttribute('aria-label')),
-    [t('needs-input'), t('busy')],
+    cards.map(card => within(card).queryByRole('img')?.getAttribute('aria-label')),
+    [t('needs-input'), t('busy'), undefined],
   );
   assert.deepEqual(
     cards.map(card => card.querySelector('.session-title')?.textContent),
-    [parserTitle, t('untitled')],
+    [parserTitle, t('untitled'), t('untitled')],
   );
 });
 
