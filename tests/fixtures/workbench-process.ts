@@ -11,7 +11,7 @@ void (async () => {
   const directory = process.argv[2];
   const workbench = await Workbench.open(directory);
   const settings = workbench.snapshot().settings;
-  settings.agents.codex = {
+  settings.launchCommands.codex = {
     command: testNode,
     args: [resolve('tests/fixtures/interactive.cjs')],
   };

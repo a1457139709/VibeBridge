@@ -10,7 +10,7 @@ module.exports = {
     const [first, second, third] = f.runs;
     const before = await f.snapshot();
     const settingsVisible = () => evaluate('!!document.querySelector(".settings-page")');
-    const command = before.settings.agents.codex.command;
+    const command = before.settings.launchCommands.codex.command;
     const leaveDialog = () => evaluate('!!document.querySelector(".settings-leave[open]")');
     const locate = run => evaluate(`document.querySelector('[data-locate-panel-id="${run.panelId}"]').click()`);
     const navigationStatus = run =>
@@ -18,7 +18,7 @@ module.exports = {
         `document.querySelector('[data-locate-panel-id="${run.panelId}"] .processing-status')?.getAttribute('aria-label')`,
       );
     const assertDrafts = async expectedCommand => {
-      await click(t('agents'));
+      await click(t('launchCommands'));
       assert.equal(await evaluate('document.getElementById("command-codex").value'), expectedCommand);
       await click(t('appearance'));
       assert.ok(await evaluate('document.querySelector("input[value=dark]").checked'));
@@ -29,7 +29,7 @@ module.exports = {
       );
     };
     await click(t('settings'));
-    await click(t('agents'));
+    await click(t('launchCommands'));
     await fill('command-codex', `${command}-draft`);
     await click(t('appearance'));
     await evaluate('document.querySelector("input[value=dark]").click()');
@@ -59,7 +59,7 @@ module.exports = {
     await click(t('cancel'));
     assert.ok(await settingsVisible());
     await assertDrafts(`${command}-draft`);
-    await click(t('agents'));
+    await click(t('launchCommands'));
     await fill('command-codex', '');
     await locate(first);
     await until(leaveDialog, 'leave-settings dialog opened');
@@ -72,9 +72,9 @@ module.exports = {
     await assertDrafts('');
     assert.deepEqual((await f.snapshot()).settings, before.settings);
 
-    await click(t('agents'));
+    await click(t('launchCommands'));
     await fill('command-codex', command);
-    const argumentsDraft = [...before.settings.agents.codex.args, '--saved-draft'].join('\n');
+    const argumentsDraft = [...before.settings.launchCommands.codex.args, '--saved-draft'].join('\n');
     await evaluate(`(() => { const input = document.getElementById('arguments-codex');
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, ${JSON.stringify(argumentsDraft)});
       input.dispatchEvent(new Event('input', { bubbles: true })); })()`);
@@ -95,7 +95,7 @@ module.exports = {
       assert.ok(await settingsVisible());
       assert.deepEqual((await f.snapshot()).settings, before.settings);
       await assertDrafts(command);
-      await click(t('agents'));
+      await click(t('launchCommands'));
       assert.equal(await evaluate('document.getElementById("arguments-codex").value'), argumentsDraft);
       assert.equal(await readFile(`${directory}/settings.backup`, 'utf8'), originalFile);
     } finally {
@@ -110,9 +110,9 @@ module.exports = {
     const saved = await f.snapshot();
     const expected = {
       ...before.settings,
-      agents: {
-        ...before.settings.agents,
-        codex: { command, args: [...before.settings.agents.codex.args, '--saved-draft'] },
+      launchCommands: {
+        ...before.settings.launchCommands,
+        codex: { command, args: [...before.settings.launchCommands.codex.args, '--saved-draft'] },
       },
       theme: 'dark',
       shortcuts: { ...before.settings.shortcuts, nextPanel: 'Command+K' },
@@ -125,7 +125,7 @@ module.exports = {
     );
 
     await click(t('settings'));
-    await click(t('agents'));
+    await click(t('launchCommands'));
     await fill('command-codex', 'discard-this-draft');
     await locate(first);
     await until(leaveDialog, 'leave-settings dialog opened');
@@ -133,7 +133,7 @@ module.exports = {
     await f.receiveInput(first, 'discarded-settings-selection');
     assert.deepEqual((await f.snapshot()).settings, expected);
     await click(t('settings'));
-    await click(t('agents'));
+    await click(t('launchCommands'));
     assert.equal(await evaluate('document.getElementById("command-codex").value'), command);
 
     await fill('command-codex', 'another-discarded-draft');

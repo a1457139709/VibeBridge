@@ -20,7 +20,7 @@ test('an added panel enters the tray, leaving the saved layout and existing runs
   workbench.subscribe(event => events.push(event));
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
@@ -109,11 +109,11 @@ test('normal and abnormal run exits of tray panels remove them from the tray', a
   let workbench = await Workbench.open(directory);
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-    settings.agents.claude = { command: '/usr/bin/false', args: [] };
+    settings.launchCommands.claude = { command: '/usr/bin/false', args: [] };
     await workbench.saveSettings(settings);
     const { project } = await workbench.createProject({
       name: 'Empty project',
@@ -158,7 +158,7 @@ test('quitting the Workbench preserves panels and layout', async () => {
   let workbench = await Workbench.open(directory);
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
@@ -180,11 +180,11 @@ test('an added panel whose Agent cannot start is withdrawn, and adding succeeds 
   let workbench = await Workbench.open(directory);
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-    settings.agents.pi = { command: '/no-such-agent', args: [] };
+    settings.launchCommands.pi = { command: '/no-such-agent', args: [] };
     await workbench.saveSettings(settings);
     let output = '';
     workbench.subscribe(event => {
@@ -208,7 +208,7 @@ test('an added panel whose Agent cannot start is withdrawn, and adding succeeds 
     workbench = await Workbench.open(directory);
     assert.deepEqual(storedProjects(workbench.snapshot()), storedProjects(before));
     await workbench.activateProject(before.projects[0].id);
-    await workbench.saveSettings({ agents: { ...settings.agents, pi: settings.agents.codex } });
+    await workbench.saveSettings({ launchCommands: { ...settings.launchCommands, pi: settings.launchCommands.codex } });
     const fixed = await workbench.addPanel(before.projects[0].id, 'pi');
     assert.equal(fixed.launch.outcome, 'started');
     assert.deepEqual(
@@ -226,11 +226,11 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
   let workbench = await Workbench.open(directory);
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-    settings.agents.pi = { command: '/no-such-agent', args: [] };
+    settings.launchCommands.pi = { command: '/no-such-agent', args: [] };
     await workbench.saveSettings(settings);
     const partial = await workbench.createProject({
       name: 'Partial',
@@ -282,7 +282,7 @@ test('restoring a layout keeps panels whose Agent cannot start', async () => {
   let workbench = await Workbench.open(directory);
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
@@ -293,7 +293,9 @@ test('restoring a layout keeps panels whose Agent cannot start', async () => {
       total: 2,
       counts: panelCounts({ codex: 2 }),
     });
-    await workbench.saveSettings({ agents: { ...settings.agents, codex: { command: '/no-such-agent', args: [] } } });
+    await workbench.saveSettings({
+      launchCommands: { ...settings.launchCommands, codex: { command: '/no-such-agent', args: [] } },
+    });
     await workbench.quit();
     workbench = await Workbench.open(directory);
     await workbench.activateProject(project.id);
@@ -323,7 +325,7 @@ test('terminal manager failure cleans up runs without removing saved panel confi
   let orphanPid = 0;
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
@@ -387,7 +389,7 @@ test('input while a naturally exited run is still being cleaned up is dropped wi
   let lingerPid = 0;
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };

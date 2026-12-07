@@ -1,6 +1,6 @@
 # pi status integration
 
-Workbench adds one `--extension <bundled pi-reporter.mjs>` to each pi invocation, before an argument delimiter if present. Existing explicit extensions, discovery settings, model arguments and saved Agent Settings remain unchanged. pi's `--no-extensions` disables discovery but still permits explicit extension paths. This Status Reporter registers only notification handlers through pi's official extension API: it registers no tools, changes no prompts, answers no UI and cancels no operations. Missing extension support or failure to load leaves the running terminal at Error without preventing input.
+Workbench adds one `--extension <bundled pi-reporter.mjs>` to each pi invocation, before an argument delimiter if present. Existing explicit extensions, discovery settings, model arguments and saved Launch Commands remain unchanged. pi's `--no-extensions` disables discovery but still permits explicit extension paths. This Status Reporter registers only notification handlers through pi's official extension API: it registers no tools, changes no prompts, answers no UI and cancels no operations. Missing extension support or failure to load leaves the running terminal at Error without preventing input.
 
 ## Source and delivery
 

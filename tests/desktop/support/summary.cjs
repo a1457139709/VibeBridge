@@ -8,7 +8,9 @@ const { startCollectingRunOutput, runOutputExpression } = require('./run-output.
 module.exports = async context => {
   const { evaluate, until, click, window } = context;
   const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/status-cli.cjs')] };
-  await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: panelTypeRecord(() => command) })})`);
+  await evaluate(
+    `window.workbench.saveSettings(${JSON.stringify({ launchCommands: panelTypeRecord(() => command) })})`,
+  );
   await startCollectingRunOutput(evaluate);
   const created = await require('./project.cjs')(context, 'Summary project', { Codex: 3 });
   const projectId = created.activeProjectId;

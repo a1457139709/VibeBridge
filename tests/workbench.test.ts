@@ -41,7 +41,7 @@ test('project creation rejects incomplete allocation and invalid directories wit
       /nameRequired|nameControls/,
     );
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = { command: '/no-such-test-agent', args: [] };
+    settings.launchCommands.codex = { command: '/no-such-test-agent', args: [] };
     await workbench.saveSettings(settings);
     for (const name of ['Manual\u001bname', 'Manual\nname', 'Manual\u2028name']) {
       await assert.rejects(
@@ -64,7 +64,7 @@ test('confirmed projects start independent runs in the selected directory and re
   try {
     const settings = workbench.snapshot().settings;
     for (const type of panelTypes)
-      settings.agents[type] = {
+      settings.launchCommands[type] = {
         command: testNode,
         args: [resolve('tests/fixtures/interactive.cjs')],
       };
@@ -120,7 +120,7 @@ test('quit cleans up runs and detached children while preserving the saved works
   let workbench = await Workbench.open(dataDirectory);
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
@@ -182,7 +182,7 @@ test('the panel limit counts resident and tray panels together, and a failed lau
   const workbench = await Workbench.open(dataDirectory);
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.pi = {
+    settings.launchCommands.pi = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
@@ -211,7 +211,9 @@ test('the panel limit counts resident and tray panels together, and a failed lau
       return [view.residentPanels.length, view.ephemeralPanels.length];
     };
     assert.deepEqual(counts(), [8, 2]);
-    await workbench.saveSettings({ agents: { ...settings.agents, codex: { command: '/no-such-agent', args: [] } } });
+    await workbench.saveSettings({
+      launchCommands: { ...settings.launchCommands, codex: { command: '/no-such-agent', args: [] } },
+    });
     await workbench.closePanel(project.id, project.residentPanels[1].id);
     const failed = await workbench.addPanel(project.id, 'codex');
     assert.equal(failed.launch.outcome, 'failed');
@@ -245,7 +247,7 @@ test('damaged configuration is reported and preserved instead of being overwritt
 test('a project database read failure does not overwrite the existing user configuration', async context => {
   const directory = await testDirectory(context, 'workbench-damaged-storage');
   const settings =
-    '{ "theme": "dark", "agents": { "codex": { "command": "custom-codex", "args": [] }, "claude": { "command": "claude", "args": [] }, "pi": { "command": "pi", "args": [] } } }';
+    '{ "theme": "dark", "launchCommands": { "codex": { "command": "custom-codex", "args": [] }, "claude": { "command": "claude", "args": [] }, "pi": { "command": "pi", "args": [] } } }';
   await writeFile(`${directory}/settings.json`, settings);
   await writeFile(`${directory}/projects.sqlite`, 'damaged database');
   await assert.rejects(Workbench.open(directory));

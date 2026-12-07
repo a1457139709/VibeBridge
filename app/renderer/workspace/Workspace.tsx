@@ -21,7 +21,7 @@ import {
 } from '../../shared/model';
 import { layoutBoxes } from '../../shared/layout';
 import { mountTerminal } from '../panels/terminals';
-import { AgentPicker } from './AgentPicker';
+import { PanelTypePicker } from './PanelTypePicker';
 import { createPanelGestures, type PanelGestureContext } from '../panels/panel-interactions';
 import { fitPanel } from '../panels/panel-measurement';
 import { useResizeObserver } from '../common/resize-observer';
@@ -170,14 +170,14 @@ function PanelAction({ label, perform, children }: { label: string; perform(): v
 export function Workspace({
   project,
   report,
-  openAgentSettings,
+  openLaunchCommands,
   location,
   visible,
   ref,
 }: {
   project: ProjectView;
   report(message: string): void;
-  openAgentSettings(): void;
+  openLaunchCommands(): void;
   location: PanelLocation;
   visible: boolean;
   ref: Ref<WorkspaceActions>;
@@ -480,7 +480,7 @@ export function Workspace({
         </div>
       )}
       {adding && (
-        <AgentPicker
+        <PanelTypePicker
           projectId={project.id}
           atPanelLimit={atPanelLimit}
           close={() => setAdding(false)}
@@ -488,7 +488,7 @@ export function Workspace({
             setAdding(false);
             panelLocation.expandAddedPanel(panelId);
           }}
-          openAgentSettings={openAgentSettings}
+          openLaunchCommands={openLaunchCommands}
         />
       )}
     </div>

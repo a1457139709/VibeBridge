@@ -6,26 +6,26 @@ import { panelTypeIcons } from '../common/panel-type-icons';
 import { errorMessage } from '../../shared/caught-error';
 import { showModalWhileAttached } from '../common/modal-dialog';
 
-export function AgentPicker({
+export function PanelTypePicker({
   projectId,
   atPanelLimit,
   close,
   onPanelAdded,
-  openAgentSettings,
+  openLaunchCommands,
 }: {
   projectId: string;
   atPanelLimit: boolean;
   close(): void;
   onPanelAdded(panelId: string): void;
-  openAgentSettings(): void;
+  openLaunchCommands(): void;
 }) {
   const { t, text } = useLocalization();
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<{ error: string; offerAgentSettings: boolean }>();
+  const [failure, setFailure] = useState<{ error: string; offerLaunchCommands: boolean }>();
   return (
     <dialog
       ref={showModalWhileAttached}
-      className="agent-picker"
+      className="panel-type-picker"
       aria-label={t('addPanel')}
       onCancel={close}
       onClick={event => {
@@ -35,7 +35,7 @@ export function AgentPicker({
       {panelTypes.map(type => (
         <button
           key={type}
-          className={`agent-option ${type}`}
+          className={`panel-type-option ${type}`}
           disabled={busy || atPanelLimit}
           onClick={async () => {
             setBusy(true);
@@ -45,10 +45,10 @@ export function AgentPicker({
               const { launch } = result;
               if (launch.outcome === 'started') onPanelAdded(result.panel.id);
               else if (launch.outcome === 'failed')
-                setFailure({ error: message('launchFailed'), offerAgentSettings: true });
-              else setFailure({ error: launch.reason, offerAgentSettings: false });
+                setFailure({ error: message('launchFailed'), offerLaunchCommands: true });
+              else setFailure({ error: launch.reason, offerLaunchCommands: false });
             } catch (error) {
-              setFailure({ error: errorMessage(error), offerAgentSettings: false });
+              setFailure({ error: errorMessage(error), offerLaunchCommands: false });
             } finally {
               setBusy(false);
             }
@@ -58,7 +58,7 @@ export function AgentPicker({
           {panelTypeDefinitions[type].name}
         </button>
       ))}
-      <button className="picker-close" aria-label={t('closeAgentPicker')} onClick={close}>
+      <button className="picker-close" aria-label={t('closePanelTypePicker')} onClick={close}>
         ×
       </button>
       {failure && (
@@ -66,15 +66,15 @@ export function AgentPicker({
           {text(failure.error)}
         </p>
       )}
-      {failure?.offerAgentSettings && (
+      {failure?.offerLaunchCommands && (
         <button
           className="picker-settings"
           onClick={() => {
             close();
-            openAgentSettings();
+            openLaunchCommands();
           }}
         >
-          {t('openAgentSettings')}
+          {t('openLaunchCommands')}
         </button>
       )}
     </dialog>

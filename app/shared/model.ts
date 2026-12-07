@@ -34,7 +34,7 @@ export interface Project {
   residentPanels: Panel[];
   layout: Layout | null;
 }
-export type AgentCommand = {
+export type LaunchCommand = {
   command: string;
   args: string[];
 };
@@ -50,7 +50,7 @@ export interface Settings {
   defaultLayout: DefaultLayout;
   sidebarCoexistence: SidebarCoexistence;
   detailCoexistence: DetailCoexistence;
-  agents: Record<PanelType, AgentCommand>;
+  launchCommands: Record<PanelType, LaunchCommand>;
   shortcuts: Shortcuts;
   workflows: Record<WorkflowId, WorkflowSettings>;
 }

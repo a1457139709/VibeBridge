@@ -11,7 +11,7 @@ export function renderSettings(settings = defaultSettings()) {
   const report = mock.fn();
   render(
     <SettingsPage
-      initialCategory="agents"
+      initialCategory="launchCommands"
       settings={settings}
       startupTheme={settings.theme}
       ref={ref}

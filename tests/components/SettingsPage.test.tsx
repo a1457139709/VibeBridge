@@ -44,7 +44,7 @@ test('category drafts survive switching, and ordinary save submits only the curr
   );
   await user.click(sidebar.getByRole('radio', { name: startsWith(t('sidebarOverlay')) }));
   await user.click(detail.getByRole('radio', { name: startsWith(t('detailSqueeze')) }));
-  await click(user, t('agents'));
+  await click(user, t('launchCommands'));
   assert.equal(command().value, '/draft-claude');
   await click(user, t('appearance'));
   await click(user, t('save'));
@@ -52,7 +52,7 @@ test('category drafts survive switching, and ordinary save submits only the curr
     saveSettings.mock.calls.map(call => call.arguments),
     [[{ theme: 'dark', defaultLayout: 'column', sidebarCoexistence: 'overlay', detailCoexistence: 'squeeze' }]],
   );
-  await click(user, t('agents'));
+  await click(user, t('launchCommands'));
   assert.equal(command().value, '/draft-claude');
   await click(user, t('discardChanges'));
   assert.equal(command().value, 'claude');
@@ -67,13 +67,16 @@ test('category drafts survive switching, and ordinary save submits only the curr
 test('settings from a newer snapshot become the saved settings that drafts are compared with and discarded to', async () => {
   provideWorkbench({});
   const ref = createRef<SettingsPageActions>();
-  const props = { initialCategory: 'agents' as const, ref, back: () => {}, report: () => {} };
+  const props = { initialCategory: 'launchCommands' as const, ref, back: () => {}, report: () => {} };
   const settings = defaultSettings();
   const { rerender } = render(<SettingsPage {...props} settings={settings} startupTheme={settings.theme} />);
   const user = userEvent.setup();
   const newer = {
     ...settings,
-    agents: { ...settings.agents, claude: { ...settings.agents.claude, command: 'claude-new' } },
+    launchCommands: {
+      ...settings.launchCommands,
+      claude: { ...settings.launchCommands.claude, command: 'claude-new' },
+    },
   };
   rerender(<SettingsPage {...props} settings={newer} startupTheme={settings.theme} />);
   await user.clear(command());
@@ -102,11 +105,11 @@ test('save and leave submits all changed categories together and allows leaving 
     leave = requireValue(ref.current, 'the settings page').requestLeave();
   });
   assert.deepEqual(descriptionParts(screen.getByRole('dialog')), [
-    t('settingsUnsaved', { categories: [t('agents'), t('appearance'), t('shortcuts')] }),
+    t('settingsUnsaved', { categories: [t('launchCommands'), t('appearance'), t('shortcuts')] }),
   ]);
   await click(user, t('saveAndReturn'));
   const patch = {
-    agents: { ...saved.agents, claude: { command: '/new-claude', args: [] } },
+    launchCommands: { ...saved.launchCommands, claude: { command: '/new-claude', args: [] } },
     theme: 'dark' as const,
     defaultLayout: 'auto' as const,
     sidebarCoexistence: 'squeeze' as const,
@@ -130,7 +133,12 @@ test('validation failure reveals field errors, retains every draft and blocks le
     ok: false,
     kind: 'validation',
     issues: [
-      { category: 'agents', field: 'agents.claude.command', code: 'required', message: message('commandRequired') },
+      {
+        category: 'launchCommands',
+        field: 'launchCommands.claude.command',
+        code: 'required',
+        message: message('commandRequired'),
+      },
     ],
   }));
   provideWorkbench({ saveSettings });
@@ -154,7 +162,7 @@ test('validation failure reveals field errors, retains every draft and blocks le
   assert.deepEqual(report.mock.calls[0].arguments, [t('settingsInvalid')]);
   await click(user, t('appearance'));
   assert.equal(screen.getByRole<HTMLInputElement>('radio', { name: t('themeDark') }).checked, true);
-  await click(user, t('agents'));
+  await click(user, t('launchCommands'));
   await user.type(command(), '/fixed');
   assert.notEqual(command().getAttribute('aria-invalid'), 'true');
 });
@@ -190,7 +198,7 @@ test('storage and unavailable failures keep drafts and block leaving, then allow
     await click(user, t('saveAndReturn'));
     assert.equal(await leave, true);
     assert.deepEqual(saveSettings.mock.calls[0].arguments, [
-      { agents: { ...saved.agents, claude: { command: '/preserved', args: [] } } },
+      { launchCommands: { ...saved.launchCommands, claude: { command: '/preserved', args: [] } } },
     ]);
     cleanup();
   }
@@ -217,7 +225,10 @@ test('a pending ordinary save blocks repeated submissions and draft mutation', a
   await act(async () =>
     pending.resolve({
       ok: true,
-      settings: { ...saved, agents: { ...saved.agents, claude: { command: 'claude-edited', args: [] } } },
+      settings: {
+        ...saved,
+        launchCommands: { ...saved.launchCommands, claude: { command: 'claude-edited', args: [] } },
+      },
     }),
   );
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), true);
@@ -303,7 +314,7 @@ test('during a settings conflict every leave asks to fix the conflicting categor
   });
   assert.deepEqual(descriptionParts(screen.getByRole('dialog')), [
     conflict,
-    t('settingsUnsaved', { categories: [t('agents')] }),
+    t('settingsUnsaved', { categories: [t('launchCommands')] }),
   ]);
   await click(user, t('cancel'));
   assert.equal(await leave, false);

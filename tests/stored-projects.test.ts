@@ -53,9 +53,9 @@ test('projects without panels and navigation that was never saved reopen as stor
   const directory = await testDirectory(context, 'stored-current-format');
   let workbench = await Workbench.open(directory);
   try {
-    const agents = workbench.snapshot().settings.agents;
-    agents.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
-    await workbench.saveSettings({ agents });
+    const launchCommands = workbench.snapshot().settings.launchCommands;
+    launchCommands.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
+    await workbench.saveSettings({ launchCommands });
     await workbench.createProject({ name: 'Arranged', directory, total: 2, counts: panelCounts({ codex: 2 }) });
     await mkdir(join(directory, 'empty'));
     const { project: empty } = await workbench.createProject({

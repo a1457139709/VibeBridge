@@ -29,7 +29,7 @@ test('projects share a terminal host while retaining independent runs, backgroun
       .join('');
   try {
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };

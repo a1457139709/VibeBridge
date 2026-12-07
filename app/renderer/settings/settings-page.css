@@ -96,7 +96,7 @@
   font-size: 12px;
   line-height: 1.7;
 }
-.agent-settings {
+.launch-command-settings {
   border-bottom: 1px solid var(--line);
   padding: 24px 0;
   margin-bottom: 16px;
@@ -120,7 +120,7 @@
   overflow-wrap: anywhere;
 }
 .command-result:not(:empty),
-.agent-settings > .error-text:not(:empty) {
+.launch-command-settings > .error-text:not(:empty) {
   margin-top: 7px;
 }
 .radio-options {

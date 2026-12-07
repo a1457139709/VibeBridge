@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, mock } from 'node:test';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { AgentPicker } from '../../app/renderer/workspace/AgentPicker';
+import { PanelTypePicker } from '../../app/renderer/workspace/PanelTypePicker';
 import { Localization } from '../../app/renderer/common/Localization';
 import { message } from '../../app/shared/messages';
 import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
@@ -30,24 +30,24 @@ const hostReason = 'host timeout',
 function renderPicker(language: 'en' | 'zh-CN' = 'en') {
   const close = mock.fn(),
     onPanelAdded = mock.fn(),
-    openAgentSettings = mock.fn();
+    openLaunchCommands = mock.fn();
   render(
     <Localization language={language}>
-      <AgentPicker projectId="project" atPanelLimit={false} {...{ close, onPanelAdded, openAgentSettings }} />
+      <PanelTypePicker projectId="project" atPanelLimit={false} {...{ close, onPanelAdded, openLaunchCommands }} />
     </Localization>,
   );
-  return { user: userEvent.setup(), close, onPanelAdded, openAgentSettings };
+  return { user: userEvent.setup(), close, onPanelAdded, openLaunchCommands };
 }
 
 test('a failed launch keeps the picker open with feedback that leads to Agent settings', async () => {
   provideWorkbench({ addPanel: async () => failed });
-  const { user, close, onPanelAdded, openAgentSettings } = renderPicker();
+  const { user, close, onPanelAdded, openLaunchCommands } = renderPicker();
   await user.click(screen.getByRole('button', piButton));
   assert.equal(screen.getByRole('alert').textContent, t('launchFailed'));
   assert.equal(onPanelAdded.mock.callCount(), 0);
-  await user.click(screen.getByRole('button', { name: t('openAgentSettings') }));
+  await user.click(screen.getByRole('button', { name: t('openLaunchCommands') }));
   assert.equal(close.mock.callCount(), 1);
-  assert.equal(openAgentSettings.mock.callCount(), 1);
+  assert.equal(openLaunchCommands.mock.callCount(), 1);
 });
 
 test('the launch failure and its settings entry are localized', async () => {
@@ -56,7 +56,7 @@ test('the launch failure and its settings entry are localized', async () => {
   await user.click(screen.getByRole('button', piButton));
   const zh = localize('zh-CN');
   assert.equal(screen.getByRole('alert').textContent, zh.t('launchFailed'));
-  assert.ok(screen.getByRole('button', { name: zh.t('openAgentSettings') }));
+  assert.ok(screen.getByRole('button', { name: zh.t('openLaunchCommands') }));
 });
 
 test('an error that is not a launch failure offers no settings entry', async () => {
@@ -68,7 +68,7 @@ test('an error that is not a launch failure offers no settings entry', async () 
   const { user } = renderPicker();
   await user.click(screen.getByRole('button', piButton));
   assert.equal(screen.getByRole('alert').textContent, thrown);
-  assert.equal(screen.queryByRole('button', { name: t('openAgentSettings') }), null);
+  assert.equal(screen.queryByRole('button', { name: t('openLaunchCommands') }), null);
 });
 
 test('an unconfirmed launch reports its reason without suggesting the Agent settings are wrong', async () => {
@@ -86,7 +86,7 @@ test('an unconfirmed launch reports its reason without suggesting the Agent sett
   const { user, onPanelAdded } = renderPicker();
   await user.click(screen.getByRole('button', piButton));
   assert.equal(screen.getByRole('alert').textContent, t('launchUnconfirmed', { reason: hostReason }));
-  assert.equal(screen.queryByRole('button', { name: t('openAgentSettings') }), null);
+  assert.equal(screen.queryByRole('button', { name: t('openLaunchCommands') }), null);
   assert.equal(onPanelAdded.mock.callCount(), 0);
 });
 

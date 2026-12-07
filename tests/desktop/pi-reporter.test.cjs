@@ -7,7 +7,9 @@ module.exports = {
   async run({ window, evaluate, until, click, directory }) {
     const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/pi-cli.cjs')] };
     const settings = await evaluate('window.workbench.fetchSnapshot().then(snapshot => snapshot.settings)');
-    await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: { ...settings.agents, pi: command } })})`);
+    await evaluate(
+      `window.workbench.saveSettings(${JSON.stringify({ launchCommands: { ...settings.launchCommands, pi: command } })})`,
+    );
     const created = await evaluate(
       `window.workbench.createProject(${JSON.stringify({
         name: 'pi extension panels',

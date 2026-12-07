@@ -113,7 +113,7 @@ function WorkbenchView({
         setSettingsOpen(true);
       });
   };
-  const openAgentSettings = () => openSettings('agents');
+  const openLaunchCommands = () => openSettings('launchCommands');
   const toggleSettings = () => {
     if (settingsOpen) void leaveSettings();
     else openSettings();
@@ -238,7 +238,7 @@ function WorkbenchView({
                 }}
                 openProject={openProject}
                 report={report}
-                openAgentSettings={openAgentSettings}
+                openLaunchCommands={openLaunchCommands}
               />
             ) : active ? (
               <Workspace
@@ -247,7 +247,7 @@ function WorkbenchView({
                 key={active.id}
                 project={active}
                 report={report}
-                openAgentSettings={openAgentSettings}
+                openLaunchCommands={openLaunchCommands}
                 location={location}
               />
             ) : (

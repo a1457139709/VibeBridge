@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { message, nestedMessage } from '../../shared/messages';
 import {
   isLiveRun,
-  type AgentCommand,
+  type LaunchCommand,
   type LaunchResult,
   type Panel,
   type PanelView,
@@ -135,7 +135,7 @@ export class RunSupervision {
     }
     this.callbacks.onTerminalEvent(event);
   }
-  async start(project: Project, panel: Panel, command: AgentCommand): Promise<LaunchResult> {
+  async start(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
     const id = randomUUID();
     this.expectedRuns.set(panel.id, { runId: id, panelType: panel.type });
     try {

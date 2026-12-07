@@ -25,20 +25,20 @@ function renderSetup(initial = newDraft()) {
     cancel = mock.fn(),
     openProject = mock.fn(),
     report = mock.fn(),
-    openAgentSettings = mock.fn();
+    openLaunchCommands = mock.fn();
   function Form() {
     const [draft, change] = useState(initial);
     return (
       <Setup
         draft={draft}
         changeDraft={change}
-        {...{ onSetupFinished, cancel, openProject, report, openAgentSettings }}
+        {...{ onSetupFinished, cancel, openProject, report, openLaunchCommands }}
         defaultLayout="auto"
       />
     );
   }
   render(<Form />);
-  return { user: userEvent.setup(), onSetupFinished, cancel, openProject, report, openAgentSettings };
+  return { user: userEvent.setup(), onSetupFinished, cancel, openProject, report, openLaunchCommands };
 }
 
 const usable: DirectoryInspection = { ok: true, directory: '/projects/example', name: 'example' };
@@ -63,7 +63,7 @@ test('choosing a directory uses the latest handwritten project name and cancella
         onSetupFinished={() => {}}
         openProject={() => {}}
         report={() => {}}
-        openAgentSettings={() => {}}
+        openLaunchCommands={() => {}}
         defaultLayout="auto"
       />
     );
@@ -242,7 +242,7 @@ test('creation shows each panel launch result when some Agents cannot start, and
     launches: [launch('a', 'codex', 'started'), launch('b', 'codex', 'started'), launch('c', 'pi', 'failed')],
   };
   provideWorkbench({ inspectDirectory: async () => usable, createProject: async () => result });
-  const { user, onSetupFinished, openAgentSettings } = renderSetup(draft);
+  const { user, onSetupFinished, openLaunchCommands } = renderSetup(draft);
   const create = screen.getByRole<HTMLButtonElement>('button', { name: t('createAndStart') });
   await waitFor(() => assert.equal(create.disabled, false));
   await user.click(create);
@@ -256,12 +256,12 @@ test('creation shows each panel launch result when some Agents cannot start, and
       t('panelLaunchResult', { number: 3, panelType: panelTypeDefinitions.pi.name, result: t('launchFailed') }),
     ],
   );
-  await user.click(screen.getByRole('button', { name: t('openAgentSettings') }));
+  await user.click(screen.getByRole('button', { name: t('openLaunchCommands') }));
   assert.deepEqual(
     onSetupFinished.mock.calls.map(call => call.arguments),
     [['created']],
   );
-  assert.equal(openAgentSettings.mock.callCount(), 1);
+  assert.equal(openLaunchCommands.mock.callCount(), 1);
 });
 
 test('creation where no Agent starts reports every panel and opens the empty project when done', async () => {
@@ -271,7 +271,7 @@ test('creation where no Agent starts reports every panel and opens the empty pro
     launches: [launch('a', 'claude', 'failed'), launch('b', 'pi', 'failed')],
   };
   provideWorkbench({ inspectDirectory: async () => usable, createProject: async () => result });
-  const { user, onSetupFinished, openAgentSettings } = renderSetup(draft);
+  const { user, onSetupFinished, openLaunchCommands } = renderSetup(draft);
   const create = screen.getByRole<HTMLButtonElement>('button', { name: t('createAndStart') });
   await waitFor(() => assert.equal(create.disabled, false));
   await user.click(create);
@@ -287,7 +287,7 @@ test('creation where no Agent starts reports every panel and opens the empty pro
     onSetupFinished.mock.calls.map(call => call.arguments),
     [['created']],
   );
-  assert.equal(openAgentSettings.mock.callCount(), 0);
+  assert.equal(openLaunchCommands.mock.callCount(), 0);
 });
 
 test('the panel counts list every panel type in definition order, each starting at none', () => {

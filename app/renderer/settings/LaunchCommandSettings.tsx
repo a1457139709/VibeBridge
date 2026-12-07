@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import { type AgentCommand, type CommandCheck, type Settings } from '../../shared/model';
+import { type LaunchCommand, type CommandCheck, type Settings } from '../../shared/model';
 import { panelTypes, panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
 import { errorMessage } from '../../shared/caught-error';
 
-function AgentFields({
+function LaunchCommandFields({
   type,
   value,
   change,
@@ -15,8 +15,8 @@ function AgentFields({
   error?: string;
   argsError?: string;
   type: PanelType;
-  value: AgentCommand;
-  change(value: AgentCommand): void;
+  value: LaunchCommand;
+  change(value: LaunchCommand): void;
 }) {
   const { t, text } = useLocalization();
   const [check, setCheck] = useState<CommandCheck>();
@@ -36,7 +36,7 @@ function AgentFields({
     }
   }
   return (
-    <section className={`agent-settings ${type}`}>
+    <section className={`launch-command-settings ${type}`}>
       <div className="settings-row-heading">
         <h2>
           <span className="agent-mark">{panelTypeIcons[type]}</span>
@@ -49,7 +49,7 @@ function AgentFields({
       <label htmlFor={`command-${type}`}>{t('launchCommand')}</label>
       <input
         id={`command-${type}`}
-        data-settings-field={`agents.${type}.command`}
+        data-settings-field={`launchCommands.${type}.command`}
         className="command-input"
         aria-invalid={!!error || undefined}
         aria-describedby={
@@ -79,7 +79,7 @@ function AgentFields({
       </label>
       <textarea
         id={`arguments-${type}`}
-        data-settings-field={`agents.${type}.args`}
+        data-settings-field={`launchCommands.${type}.args`}
         aria-invalid={!!argsError || undefined}
         aria-describedby={argsError ? `arguments-error-${type}` : undefined}
         className="command-input"
@@ -97,15 +97,15 @@ function AgentFields({
   );
 }
 
-export function AgentSettings({
-  agents,
-  agentRevision,
+export function LaunchCommandSettings({
+  launchCommands,
+  launchCommandsRevision,
   fieldError,
   changeDraft,
   submit,
 }: {
-  agents: Settings['agents'];
-  agentRevision: number;
+  launchCommands: Settings['launchCommands'];
+  launchCommandsRevision: number;
   fieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
   submit(): void;
@@ -118,15 +118,15 @@ export function AgentSettings({
         submit();
       }}
     >
-      <p className="muted">{t('agentSettingsHelp')}</p>
+      <p className="muted">{t('launchCommandsHelp')}</p>
       {panelTypes.map(type => (
-        <AgentFields
-          key={`${type}-${agentRevision}`}
+        <LaunchCommandFields
+          key={`${type}-${launchCommandsRevision}`}
           type={type}
-          value={agents[type]}
-          error={fieldError(`agents.${type}.command`)}
-          argsError={fieldError(`agents.${type}.args`)}
-          change={value => changeDraft({ agents: { ...agents, [type]: value } })}
+          value={launchCommands[type]}
+          error={fieldError(`launchCommands.${type}.command`)}
+          argsError={fieldError(`launchCommands.${type}.args`)}
+          change={value => changeDraft({ launchCommands: { ...launchCommands, [type]: value } })}
         />
       ))}
     </form>

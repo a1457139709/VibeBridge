@@ -29,7 +29,7 @@ export async function interactiveWorkbench(scope: string) {
   workbench.subscribe(event => events.push(event));
   const settings = workbench.snapshot().settings;
   for (const agent of panelTypes)
-    settings.agents[agent] = {
+    settings.launchCommands[agent] = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };

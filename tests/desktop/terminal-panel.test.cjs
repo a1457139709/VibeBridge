@@ -41,12 +41,15 @@ module.exports = {
     assert.equal(snapshotRun.title, shellTitle);
 
     await click(t('addPanel'));
-    await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
+    await until(
+      () => evaluate('!!document.querySelector("dialog.panel-type-picker[open]")'),
+      'panel type picker opened',
+    );
     await evaluate(choosePanelTypeExpression('terminal'));
     await until(async () => {
       const [added] = (await evaluate('window.workbench.fetchSnapshot()')).projects[0].ephemeralPanels;
       return added?.type === 'terminal' && added.run?.state === 'running';
-    }, 'a terminal chosen in the agent picker joined the tray running');
+    }, 'a terminal chosen in the panel type picker joined the tray running');
     console.log(
       'A terminal panel from the creation guide started in the project directory, echoed input, and showed the trimmed shell title after an OSC title; a terminal from the picker joined the tray running.',
     );

@@ -308,8 +308,10 @@ test('a new panel that ends before reporting a session leaves no record', async 
 test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch and leaves no record', async context => {
   const f = await dispatching(context);
   try {
-    const { agents } = f.workbench.snapshot().settings;
-    await f.workbench.saveSettings({ agents: { ...agents, codex: { command: '/no-such-agent', args: [] } } });
+    const { launchCommands } = f.workbench.snapshot().settings;
+    await f.workbench.saveSettings({
+      launchCommands: { ...launchCommands, codex: { command: '/no-such-agent', args: [] } },
+    });
     await assert.rejects(
       f.workbench.dispatch(f.projectId, {
         issue: { number: 7, title: 'Issue 7' },

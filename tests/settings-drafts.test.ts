@@ -9,7 +9,7 @@ async function writeShortcutConflict(directory: string) {
   const contents = JSON.stringify({
     theme: 'dark',
     defaultLayout: 'row',
-    agents: { codex: { command: 'custom-codex', args: ['custom'] } },
+    launchCommands: { codex: { command: 'custom-codex', args: ['custom'] } },
     shortcuts: {
       previousProject: 'Command+Shift+[',
       nextProject: 'Command+Shift+]',
@@ -34,7 +34,7 @@ test('a settings conflict takes effect at startup, and quitting writes it back f
     const { settings, errors } = workbench.snapshot();
     assert.equal(settings.shortcuts.closePanel, 'Command+Shift+W');
     assert.equal(settings.shortcuts.nextPanel, 'Command+Shift+W');
-    assert.equal(settings.agents.codex.command, 'custom-codex');
+    assert.equal(settings.launchCommands.codex.command, 'custom-codex');
     assert.deepEqual(errors, []);
     assert.deepEqual(conflictFields(workbench), [
       ['shortcuts', 'shortcuts.nextPanel'],
@@ -104,12 +104,19 @@ test('empty Agent commands return field errors while failed partial saves retain
   try {
     const before = workbench.snapshot().settings;
     assert.deepEqual(
-      await workbench.saveSettings({ agents: { ...before.agents, codex: { command: '  ', args: [] } } }),
+      await workbench.saveSettings({
+        launchCommands: { ...before.launchCommands, codex: { command: '  ', args: [] } },
+      }),
       {
         ok: false,
         kind: 'validation',
         issues: [
-          { category: 'agents', field: 'agents.codex.command', code: 'required', message: message('commandRequired') },
+          {
+            category: 'launchCommands',
+            field: 'launchCommands.codex.command',
+            code: 'required',
+            message: message('commandRequired'),
+          },
         ],
       },
     );
@@ -130,7 +137,7 @@ test('empty Agent commands return field errors while failed partial saves retain
     await rm(`${directory}/settings.json`);
     await mkdir(`${directory}/settings.json`);
     const validCommand = { command: '/not-installed-but-valid', args: [] };
-    assert.deepEqual(await workbench.saveSettings({ agents: { ...before.agents, pi: validCommand } }), {
+    assert.deepEqual(await workbench.saveSettings({ launchCommands: { ...before.launchCommands, pi: validCommand } }), {
       ok: false,
       kind: 'storage',
       message: message('settingsWriteFailed'),

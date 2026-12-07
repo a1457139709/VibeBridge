@@ -26,7 +26,7 @@ void (async () => {
     const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/interactive.cjs')] };
     await writeFile(
       `${directory}/settings.json`,
-      JSON.stringify({ theme: 'light', agents: panelTypeRecord(() => command) }),
+      JSON.stringify({ theme: 'light', launchCommands: panelTypeRecord(() => command) }),
     );
   }
   dialog.showMessageBox = async (_window, options) => {

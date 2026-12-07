@@ -32,8 +32,8 @@ module.exports = {
       'pending input line drawn in the first panel',
     );
     await click(t('settings'));
-    await click(t('agents'));
-    await fill('command-codex', `${before.settings.agents.codex.command}-draft`);
+    await click(t('launchCommands'));
+    await fill('command-codex', `${before.settings.launchCommands.codex.command}-draft`);
     await click(t('general'));
     const selectLanguage = async language => {
       await evaluate(`(() => {
@@ -57,10 +57,10 @@ module.exports = {
       Menu.getApplicationMenu().items.map(item => item.label),
       menuLabels(chinese),
     );
-    await click(chinese('agents'));
+    await click(chinese('launchCommands'));
     assert.equal(
       await evaluate('document.getElementById("command-codex").value'),
-      `${before.settings.agents.codex.command}-draft`,
+      `${before.settings.launchCommands.codex.command}-draft`,
     );
     await click(chinese('discardChanges'));
     await click(chinese('general'));

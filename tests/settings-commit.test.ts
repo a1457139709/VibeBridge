@@ -13,7 +13,7 @@ test('a settings submission reports every field problem and commits none of its 
     await workbench.saveSettings(before);
     const original = await readFile(`${directory}/settings.json`, 'utf8');
     const result = await workbench.saveSettings({
-      agents: { ...before.agents, codex: { command: '', args: [] }, pi: { command: '  ', args: [] } },
+      launchCommands: { ...before.launchCommands, codex: { command: '', args: [] }, pi: { command: '  ', args: [] } },
       theme: 'dark',
       shortcuts: { ...before.shortcuts, nextPanel: 'Command+C', closePanel: 'Shift+W', settings: 'Command+N' },
     });
@@ -22,8 +22,8 @@ test('a settings submission reports every field problem and commits none of its 
     assert.deepEqual(
       result.issues.map(issue => [issue.category, issue.field, issue.code]),
       [
-        ['agents', 'agents.codex.command', 'required'],
-        ['agents', 'agents.pi.command', 'required'],
+        ['launchCommands', 'launchCommands.codex.command', 'required'],
+        ['launchCommands', 'launchCommands.pi.command', 'required'],
         ['shortcuts', 'shortcuts.closePanel', 'invalid'],
         ['shortcuts', 'shortcuts.nextPanel', 'conflict'],
         ['shortcuts', 'shortcuts.addPanel', 'conflict'],
@@ -33,12 +33,12 @@ test('a settings submission reports every field problem and commits none of its 
     assert.deepEqual(workbench.snapshot().settings, before);
     assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), original);
     const saved = await workbench.saveSettings({
-      agents: { ...before.agents, pi: { command: '/unavailable-but-valid', args: [] } },
+      launchCommands: { ...before.launchCommands, pi: { command: '/unavailable-but-valid', args: [] } },
       theme: 'dark',
     });
     assert.equal(saved.ok, true);
     assert.equal(workbench.snapshot().settings.theme, 'dark');
-    assert.equal(workbench.snapshot().settings.agents.pi.command, '/unavailable-but-valid');
+    assert.equal(workbench.snapshot().settings.launchCommands.pi.command, '/unavailable-but-valid');
   } finally {
     await workbench.quit();
   }
@@ -53,7 +53,7 @@ test('a real whole-submission write failure preserves the file and current setti
     const original = await readFile(`${directory}/settings.json`, 'utf8');
     const patch = {
       language: 'zh-CN' as const,
-      agents: { ...before.agents, pi: { command: '/new-pi', args: ['new'] } },
+      launchCommands: { ...before.launchCommands, pi: { command: '/new-pi', args: ['new'] } },
       theme: 'dark' as const,
       defaultLayout: 'column' as const,
       shortcuts: { ...before.shortcuts, nextPanel: 'Command+K' },

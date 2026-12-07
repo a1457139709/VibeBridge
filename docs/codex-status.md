@@ -2,7 +2,7 @@
 
 Workbench adds command hooks to its Codex launches with `-c hooks.<Event>=...` and disables automatic attachment to Codex's shared daemon for that invocation, so the native interactive CLI stays in the terminal host. The bundled Status Reporter `codex-reporter.cjs` runs briefly for each hook using the application's Electron binary in Node mode.
 
-User, project, system and plugin hooks remain under Codex's config loader. Hooks supplied in the Agent Settings command-line arguments are retained when the session layer is augmented. Saved Agent Settings, the user's Codex home, profiles, hooks files and notify command are unchanged. If launch preparation cannot safely parse an existing hook override, Workbench launches the original command, observed as Error. Custom launch wrappers must forward the additional arguments and inherited environment to the local CLI.
+User, project, system and plugin hooks remain under Codex's config loader. Hooks supplied in the Launch Commands arguments are retained when the session layer is augmented. Saved Launch Commands, the user's Codex home, profiles, hooks files and notify command are unchanged. If launch preparation cannot safely parse an existing hook override, Workbench launches the original command, observed as Error. Custom launch wrappers must forward the additional arguments and inherited environment to the local CLI.
 
 ## Native trust
 
