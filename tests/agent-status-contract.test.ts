@@ -4,9 +4,9 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { StatusReportingType } from '../app/shared/panel-types';
 import type { Outcome, Payload, StatusAdapter } from '../app/main/agent-status/adapter';
-import { codex } from '../app/main/agent-status/codex/status';
-import { claude } from '../app/main/agent-status/claude/status';
-import { pi } from '../app/main/agent-status/pi/status';
+import { codexStatusAdapter } from '../app/main/agent-status/codex/status';
+import { claudeStatusAdapter } from '../app/main/agent-status/claude/status';
+import { piStatusAdapter } from '../app/main/agent-status/pi/status';
 
 interface Contract {
   adapter: StatusAdapter;
@@ -27,7 +27,7 @@ const fact = (type: string, fields: Payload = {}) => ({ type, isIdle: false, has
 
 const contracts: Record<StatusReportingType, Contract> = {
   codex: {
-    adapter: codex,
+    adapter: codexStatusAdapter,
     configured: ['-c', 'hooks.Stop=[]'],
     unsafe: ['-c', 'hooks=1'],
     ready: [hook('SessionStart', { source: 'startup' })],
@@ -49,7 +49,7 @@ const contracts: Record<StatusReportingType, Contract> = {
     },
   },
   claude: {
-    adapter: claude,
+    adapter: claudeStatusAdapter,
     configured: ['--settings', 'settings.json'],
     unsafe: ['--settings', '[]'],
     ready: [hook('SessionStart', { source: 'startup' })],
@@ -68,7 +68,7 @@ const contracts: Record<StatusReportingType, Contract> = {
     },
   },
   pi: {
-    adapter: pi,
+    adapter: piStatusAdapter,
     configured: ['--extension', './mine.mjs'],
     unsafe: null,
     ready: [fact('session_start', { isIdle: true, sessionId: 'session' })],

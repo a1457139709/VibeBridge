@@ -126,7 +126,7 @@ class PiInterpreter implements StatusInterpreter {
   }
 }
 
-export const pi: StatusAdapter = {
+export const piStatusAdapter: StatusAdapter = {
   async prepare({ command }) {
     const boundary = command.args.indexOf('--');
     const index = boundary < 0 ? command.args.length : boundary;

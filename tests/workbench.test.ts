@@ -10,6 +10,7 @@ import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
+import { panelTypeRecord, panelTypes } from '../app/shared/panel-types';
 
 async function until(check: () => boolean) {
   const deadline = Date.now() + 5000;
@@ -61,25 +62,25 @@ test('confirmed projects start independent runs in the selected directory and re
   const unsubscribe = workbench.subscribe(event => events.push(event));
   try {
     const settings = workbench.snapshot().settings;
-    for (const type of ['codex', 'claude', 'pi'] as const)
+    for (const type of panelTypes)
       settings.agents[type] = {
         command: testNode,
         args: [resolve('tests/fixtures/interactive.cjs')],
       };
     await workbench.saveSettings(settings);
     const { project } = await workbench.createProject({
-      name: 'Three agents',
+      name: 'Every agent',
       directory: dataDirectory,
-      total: 3,
-      counts: { codex: 1, claude: 1, pi: 1 },
+      total: panelTypes.length,
+      counts: panelTypeRecord(() => 1),
     });
     assert.deepEqual(
       project.residentPanels.map(p => p.type),
-      ['claude', 'codex', 'pi'],
+      panelTypes,
     );
     const runs = runsOf(workbench.snapshot());
-    assert.equal(runs.length, 3);
-    assert.equal(new Set(runs.map(r => r.id)).size, 3);
+    assert.equal(runs.length, panelTypes.length);
+    assert.equal(new Set(runs.map(r => r.id)).size, panelTypes.length);
     const output = (runId: string) =>
       events
         .filter(e => e.kind === 'output' && e.runId === runId)
@@ -88,13 +89,12 @@ test('confirmed projects start independent runs in the selected directory and re
     await until(() => runs.every(run => output(run.id).includes(`:${dataDirectory}`)));
     await workbench.runs.input(runs[1].id, 'unique-target');
     await until(() => output(runs[1].id).includes('INPUT:unique-target'));
-    assert.ok(!output(runs[0].id).includes('unique-target'));
-    assert.ok(!output(runs[2].id).includes('unique-target'));
+    assert.ok(runs.filter(run => run !== runs[1]).every(run => !output(run.id).includes('unique-target')));
     await workbench.runs.resize(runs[1].id, { cols: 93, rows: 27 });
     await until(() => output(runs[1].id).includes('SIZE:93x27'));
     assert.deepEqual(await workbench.inspectDirectory(`${dataDirectory}/.`), {
       ok: false,
-      problem: { kind: 'duplicate', projectId: project.id, projectName: 'Three agents' },
+      problem: { kind: 'duplicate', projectId: project.id, projectName: 'Every agent' },
     });
     await assert.rejects(
       workbench.createProject({
@@ -103,10 +103,10 @@ test('confirmed projects start independent runs in the selected directory and re
         total: 1,
         counts: { codex: 1, claude: 0, pi: 0 },
       }),
-      { message: envelope({ id: 'duplicateCreate', values: { name: 'Three agents' } }) },
+      { message: envelope({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
     );
     await workbench.runs.input(runs[1].id, 'exit');
-    await until(() => workbench.snapshot().projects[0].residentPanels.length === 2);
+    await until(() => workbench.snapshot().projects[0].residentPanels.length === panelTypes.length - 1);
     await assert.rejects(workbench.runs.input(runs[1].id, 'stale'), /runInvalid/);
   } finally {
     unsubscribe();

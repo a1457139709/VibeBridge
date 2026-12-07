@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Payload } from '../app/main/agent-status/adapter';
-import { codex } from '../app/main/agent-status/codex/status';
+import { codexStatusAdapter } from '../app/main/agent-status/codex/status';
 import { observe } from './support/interpreter';
 
 function started(defaults: Payload = {}) {
-  const accept = observe(codex, { session_id: 'session', ...defaults });
+  const accept = observe(codexStatusAdapter, { session_id: 'session', ...defaults });
   accept({ hook_event_name: 'SessionStart', source: 'startup' });
   return (payload: Payload, expected: string) => assert.equal(accept(payload), expected, JSON.stringify(payload));
 }
@@ -196,7 +196,7 @@ test('fresh Codex facts recover after a missed prompt, and same-turn hook contin
 });
 
 test('Codex reports the current session ID, following new and resumed sessions but not late facts of old sessions', () => {
-  const accept = observe(codex);
+  const accept = observe(codexStatusAdapter);
   assert.equal(accept.session(), undefined, 'no session before the first report');
   accept({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'first' });
   assert.equal(accept.session(), 'first');

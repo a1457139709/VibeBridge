@@ -8,7 +8,7 @@ interface PanelTypeDefinition {
   writeSkillInvocation?: (skill: string, args: string) => string;
 }
 
-const claude = {
+const claudeDefinition = {
   name: 'Claude Code',
   defaultCommand: 'claude',
   title: raw => {
@@ -19,7 +19,7 @@ const claude = {
   writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
-const codex = {
+const codexDefinition = {
   name: 'Codex',
   defaultCommand: 'codex',
   title: raw => {
@@ -33,7 +33,7 @@ const codex = {
   writeSkillInvocation: (skill, args) => `$${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
-const pi = {
+const piDefinition = {
   name: 'pi',
   defaultCommand: 'pi',
   title: raw => {
@@ -51,7 +51,7 @@ const pi = {
   writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
-export const panelTypeDefinitions = { claude, codex, pi };
+export const panelTypeDefinitions = { claude: claudeDefinition, codex: codexDefinition, pi: piDefinition };
 type Definitions = typeof panelTypeDefinitions;
 
 export type PanelType = keyof Definitions;
