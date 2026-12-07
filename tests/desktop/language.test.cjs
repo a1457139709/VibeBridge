@@ -4,6 +4,7 @@ const { Menu, dialog } = require('electron');
 const { panelViews, runsOf } = require('./support/panel-views.cjs');
 const { localize, t, named } = require('./support/localization.cjs');
 const { entryLabel } = require('./support/summary-entries.cjs');
+const { runOutputExpression } = require('./support/run-output.cjs');
 
 const chinese = localize('zh-CN').t;
 const menuLabels = translate => ['VibeBridge', translate('editMenu'), translate('windowMenu')];
@@ -128,10 +129,7 @@ module.exports = {
     await until(() => f.focused(first), 'first panel terminal focused after choosing it');
     f.nativeKey('Enter');
     await until(
-      () =>
-        evaluate(
-          `window.summaryOutput[${JSON.stringify(first.id)}].includes(${JSON.stringify('ACK:input-across-language\r\n')})`,
-        ),
+      () => evaluate(`${runOutputExpression(first.id)}.includes(${JSON.stringify('ACK:input-across-language\r\n')})`),
       'first run acknowledged the input kept across language saves',
     );
     assert.ok(

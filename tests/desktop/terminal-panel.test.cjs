@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { realpathSync } = require('node:fs');
 const { runsOf } = require('./support/panel-views.cjs');
 const { t } = require('./support/localization.cjs');
+const { choosePanelType } = require('./support/panel-types.cjs');
 
 const shellTitle = 'red@Mac: ~/Project/VibeBridge';
 
@@ -41,7 +42,7 @@ module.exports = {
 
     await click(t('addPanel'));
     await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
-    await evaluate(`document.querySelector('dialog.agent-picker .agent-option.terminal').click()`);
+    await evaluate(choosePanelType('terminal'));
     await until(async () => {
       const [added] = (await evaluate('window.workbench.fetchSnapshot()')).projects[0].ephemeralPanels;
       return added?.type === 'terminal' && added.run?.state === 'running';

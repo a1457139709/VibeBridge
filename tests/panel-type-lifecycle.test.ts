@@ -8,14 +8,7 @@ import { panelTypeRecord, panelTypes } from '../app/shared/panel-types';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
-
-async function until(check: () => boolean) {
-  const deadline = Date.now() + 5000;
-  while (!check()) {
-    if (Date.now() > deadline) throw new Error('Timed out waiting for panel operation');
-    await new Promise(resolve => setTimeout(resolve, 20));
-  }
-}
+import { until } from './support/until';
 
 test('every panel type is withdrawn when its command cannot start, leaves the tray when its process exits, and ends its process when closed', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));

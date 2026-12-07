@@ -11,14 +11,7 @@ import { firstCapture, lastOf, pidOf } from './support/expected';
 import { killUnlessExited } from './support/process-cleanup';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
 import { panelCounts } from './support/panel-counts';
-
-async function until(check: () => boolean) {
-  const deadline = Date.now() + 5000;
-  while (!check()) {
-    if (Date.now() > deadline) throw new Error('Timed out waiting for panel operation');
-    await new Promise(resolve => setTimeout(resolve, 20));
-  }
-}
+import { until } from './support/until';
 
 test('an added panel enters the tray, leaving the saved layout and existing runs untouched, and closing it removes it', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
