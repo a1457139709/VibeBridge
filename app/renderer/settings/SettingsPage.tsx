@@ -7,7 +7,7 @@ import type { Settings } from '../../shared/model';
 import type { ShortcutAction } from '../../shared/settings/shortcuts';
 import type { ReportNotice } from '../common/Notices';
 import { showModalWhileAttached } from '../common/modal-dialog';
-import { AgentSettings } from './AgentSettings';
+import { LaunchCommandSettings } from './LaunchCommandSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { ShortcutSettings } from './ShortcutSettings';
@@ -50,7 +50,7 @@ function SettingsEditor({
   const [stored, setStored] = useState({ snapshot: settings, saved: settings });
   if (stored.snapshot !== settings) setStored({ snapshot: settings, saved: settings });
   const { saved } = stored;
-  const { agents, shortcuts } = draft;
+  const { launchCommands, shortcuts } = draft;
   const [submittedIssues, setSubmittedIssues] = useState<SettingsIssue[]>([]);
   const issues = [...submittedIssues, ...settingsIssues(draft)];
   const fieldError = (field: string) => text(issues.find(issue => issue.field === field)?.message ?? '');
@@ -58,7 +58,7 @@ function SettingsEditor({
     setDraft(previous => ({ ...previous, ...patch }));
     setSubmittedIssues(previous => previous.filter(issue => !(issue.field.split('.')[0] in patch)));
   }
-  const [agentRevision, setAgentRevision] = useState(0);
+  const [launchCommandsRevision, setLaunchCommandsRevision] = useState(0);
   const [search, setSearch] = useState('');
   const [recording, setRecording] = useState<ShortcutAction>();
   const [error, setError] = useState('');
@@ -102,7 +102,7 @@ function SettingsEditor({
   function resetCategoryDraft(values: Settings) {
     setError('');
     changeDraft(settingsPatch(values, [currentCategory]));
-    setAgentRevision(value => value + 1);
+    setLaunchCommandsRevision(value => value + 1);
     setRecording(undefined);
   }
   async function save(categories: readonly SettingsCategory[]): Promise<boolean> {
@@ -209,10 +209,10 @@ function SettingsEditor({
                 {currentCategory === 'general' && (
                   <GeneralSettings language={draft.language} fieldError={fieldError} changeDraft={changeDraft} />
                 )}
-                {currentCategory === 'agents' && (
-                  <AgentSettings
-                    agents={agents}
-                    agentRevision={agentRevision}
+                {currentCategory === 'launchCommands' && (
+                  <LaunchCommandSettings
+                    launchCommands={launchCommands}
+                    launchCommandsRevision={launchCommandsRevision}
                     fieldError={fieldError}
                     changeDraft={changeDraft}
                     submit={() => void save([currentCategory])}

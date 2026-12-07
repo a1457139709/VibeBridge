@@ -25,7 +25,7 @@ import type { DispatchTargets } from '../dispatch';
 interface ProjectPanelsDependencies {
   store: Pick<ProjectStore, 'save'>;
   supervision: RunSupervision;
-  agents: () => Settings['agents'];
+  launchCommands: () => Settings['launchCommands'];
   changed: () => void;
 }
 
@@ -50,7 +50,7 @@ export class ProjectPanels {
     return this.ephemeralPanelsByProject.get(projectId) ?? [];
   }
   private startPanel(project: Project, panel: Panel, args: string[] = []) {
-    const command = this.dependencies.agents()[panel.type];
+    const command = this.dependencies.launchCommands()[panel.type];
     return this.dependencies.supervision.start(project, panel, { ...command, args: [...command.args, ...args] });
   }
   async startOnFirstOpen(project: Project): Promise<LaunchResult[]> {

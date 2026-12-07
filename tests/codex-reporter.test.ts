@@ -37,7 +37,7 @@ test('Codex keeps existing hook commands and user launch settings beside the rep
     assert.ok(f.output(run.id).includes('USER-HOOK-RAN'));
     assert.equal(f.state(run.id), 'busy');
     assert.deepEqual(
-      f.workbench.snapshot().settings.agents.codex.args.slice(1),
+      f.workbench.snapshot().settings.launchCommands.codex.args.slice(1),
       args,
       'launch additions are never saved into settings',
     );

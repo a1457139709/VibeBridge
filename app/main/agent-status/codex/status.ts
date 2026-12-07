@@ -1,5 +1,5 @@
 import { parse } from 'smol-toml';
-import type { AgentCommand } from '../../../shared/model';
+import type { LaunchCommand } from '../../../shared/model';
 import {
   reporterCommand,
   type Outcome,
@@ -33,7 +33,7 @@ function inline(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function withReporterHooks(command: AgentCommand): AgentCommand {
+function withReporterHooks(command: LaunchCommand): LaunchCommand {
   const hooks: Record<string, unknown> = {};
   const boundary = command.args.indexOf('--');
   const args = command.args.slice(0, boundary < 0 ? undefined : boundary);

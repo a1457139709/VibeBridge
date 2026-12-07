@@ -53,7 +53,7 @@ export function Setup({
   onSetupFinished,
   openProject,
   report,
-  openAgentSettings,
+  openLaunchCommands,
   defaultLayout,
 }: {
   draft: ProjectDraft;
@@ -62,7 +62,7 @@ export function Setup({
   onSetupFinished(id: string): void;
   openProject(id: string): void;
   report(message: string): void;
-  openAgentSettings(): void;
+  openLaunchCommands(): void;
   defaultLayout: DefaultLayout;
 }) {
   const { t, translate } = useLocalization();
@@ -146,10 +146,10 @@ export function Setup({
                 type="button"
                 onClick={() => {
                   onSetupFinished(launchReport.projectId);
-                  openAgentSettings();
+                  openLaunchCommands();
                 }}
               >
-                {t('openAgentSettings')}
+                {t('openLaunchCommands')}
               </button>
             )}
             <button type="button" className="primary" autoFocus onClick={() => onSetupFinished(launchReport.projectId)}>

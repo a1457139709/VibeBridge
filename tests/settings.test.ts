@@ -15,11 +15,11 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     assert.equal(workbench.snapshot().startupTheme, 'system');
     assert.equal(workbench.snapshot().resolvedTheme, 'dark');
     const settings = workbench.snapshot().settings;
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-    settings.agents.claude = settings.agents.codex;
+    settings.launchCommands.claude = settings.launchCommands.codex;
     await workbench.saveSettings(settings);
     const { project } = await workbench.createProject({
       name: 'Settings',
@@ -40,7 +40,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     await Promise.all([
       workbench.saveSettings({ language: 'zh-CN', theme: 'light', defaultLayout: 'column' }),
       workbench.saveSettings({
-        agents: { ...settings.agents, codex: { command: '/missing-agent', args: ['changed'] } },
+        launchCommands: { ...settings.launchCommands, codex: { command: '/missing-agent', args: ['changed'] } },
       }),
     ]);
     assert.equal(workbench.snapshot().resolvedTheme, 'dark');
@@ -63,7 +63,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     await workbench.quit();
     workbench = await Workbench.open(directory, true);
     assert.equal(workbench.snapshot().resolvedTheme, 'light');
-    assert.equal(workbench.snapshot().settings.agents.codex.command, '/missing-agent');
+    assert.equal(workbench.snapshot().settings.launchCommands.codex.command, '/missing-agent');
     assert.deepEqual(workbench.snapshot().projects[0].layout, layout);
     await workbench.quit();
     await writeFile(

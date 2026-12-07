@@ -32,7 +32,7 @@ async function fixture() {
     if (event.kind === 'output') workbench.runs.acknowledgeOutput(event.runId, event.data.length);
   });
   const command = { command: testNode, args: [resolve('tests/fixtures/status-cli.cjs')] };
-  await workbench.saveSettings({ agents: panelTypeRecord(() => command) });
+  await workbench.saveSettings({ launchCommands: panelTypeRecord(() => command) });
   const output = (runId: string) =>
     events.flatMap(event => (event.kind === 'output' && event.runId === runId ? [event.data] : [])).join('');
   let next = 0;
@@ -133,7 +133,9 @@ test('a launch configuration that cannot be safely extended starts the original 
       command: testNode,
       args: [resolve('tests/fixtures/status-cli.cjs'), '-c', 'hooks=1'],
     };
-    await f.workbench.saveSettings({ agents: { ...f.workbench.snapshot().settings.agents, codex: command } });
+    await f.workbench.saveSettings({
+      launchCommands: { ...f.workbench.snapshot().settings.launchCommands, codex: command },
+    });
     const {
       launches: [{ run }],
     } = await f.create();
@@ -164,7 +166,9 @@ test('a Workbench started inside another Workbench terminal passes on none of it
       command: testNode,
       args: [resolve('tests/fixtures/status-cli.cjs'), '-c', 'hooks=1'],
     };
-    await f.workbench.saveSettings({ agents: { ...f.workbench.snapshot().settings.agents, codex: command } });
+    await f.workbench.saveSettings({
+      launchCommands: { ...f.workbench.snapshot().settings.launchCommands, codex: command },
+    });
     const {
       launches: [{ run }],
     } = await f.create();
@@ -407,8 +411,8 @@ test('launch failures use launch feedback and contribute no processing state or 
   const f = await fixture();
   try {
     await f.workbench.saveSettings({
-      agents: {
-        ...f.workbench.snapshot().settings.agents,
+      launchCommands: {
+        ...f.workbench.snapshot().settings.launchCommands,
         codex: { command: join(f.directory, 'missing-cli'), args: [] },
       },
     });

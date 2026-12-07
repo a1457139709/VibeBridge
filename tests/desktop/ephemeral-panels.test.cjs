@@ -33,17 +33,21 @@ module.exports = {
     const addThroughPicker = async (open, panelType) => {
       const before = (await tray()).length;
       await open();
-      await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
       await until(
-        () => evaluate('document.activeElement === document.querySelector("dialog.agent-picker .agent-option")'),
-        'agent picker focused the first panel type',
+        () => evaluate('!!document.querySelector("dialog.panel-type-picker[open]")'),
+        'panel type picker opened',
       );
-      await evaluate(`document.querySelector('dialog.agent-picker .agent-option.${panelType}').click()`);
+      await until(
+        () =>
+          evaluate('document.activeElement === document.querySelector("dialog.panel-type-picker .panel-type-option")'),
+        'panel type picker focused the first panel type',
+      );
+      await evaluate(`document.querySelector('dialog.panel-type-picker .panel-type-option.${panelType}').click()`);
       await until(
         async () =>
           (await tray()).length === before + 1 &&
-          !(await evaluate('!!document.querySelector("dialog.agent-picker[open]")')),
-        `${panelType} panel joined the tray and the agent picker closed`,
+          !(await evaluate('!!document.querySelector("dialog.panel-type-picker[open]")')),
+        `${panelType} panel joined the tray and the panel type picker closed`,
       );
       return (await tray()).at(-1);
     };

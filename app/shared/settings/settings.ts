@@ -27,7 +27,7 @@ export const defaultSettings = (): Settings => ({
   sidebarCoexistence: 'squeeze',
   detailCoexistence: 'overlay',
   shortcuts: defaultShortcuts(),
-  agents: panelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
+  launchCommands: panelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: defaultWorkflowSettings(),
 });
 
@@ -50,13 +50,13 @@ function settingsSchema(reading: boolean) {
   const defaults = defaultSettings();
   const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => (reading ? schema.catch(fallback) : schema);
   const object = <T extends z.ZodRawShape>(shape: T, error: string) => z.looseObject(shape, { error });
-  const agentSettings = (type: PanelType) =>
+  const launchCommandSetting = (type: PanelType) =>
     field(
       object(
-        { command: field(command(type), defaults.agents[type].command), args: field(args, []) },
+        { command: field(command(type), defaults.launchCommands[type].command), args: field(args, []) },
         message('commandInvalid', { panelType: panelTypeDefinitions[type].name }),
       ),
-      defaults.agents[type],
+      defaults.launchCommands[type],
     );
   const shortcutSetting = (action: ShortcutAction) => field(shortcut, defaults.shortcuts[action]);
   const workflowSettings = (workflow: Workflow & { id: WorkflowId }) =>
@@ -103,7 +103,10 @@ function settingsSchema(reading: boolean) {
         z.enum(['overlay', 'squeeze'], { error: message('detailCoexistenceInvalid') }),
         defaults.detailCoexistence,
       ),
-      agents: field(object(panelTypeRecord(agentSettings), message('settingsInvalid')), defaults.agents),
+      launchCommands: field(
+        object(panelTypeRecord(launchCommandSetting), message('settingsInvalid')),
+        defaults.launchCommands,
+      ),
       shortcuts: field(
         object(
           {
@@ -144,7 +147,7 @@ export const settingsPatchSchema = z.looseObject({
   defaultLayout: z.enum(defaultLayouts).exactOptional(),
   sidebarCoexistence: z.enum(['squeeze', 'overlay']).exactOptional(),
   detailCoexistence: z.enum(['overlay', 'squeeze']).exactOptional(),
-  agents: z
+  launchCommands: z
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
   shortcuts: z.looseRecord(z.enum(shortcutActions), z.string()).exactOptional(),
@@ -162,12 +165,13 @@ export const settingsPatchSchema = z.looseObject({
 export function readSettings(value: unknown): Settings {
   const result = readSchema.safeParse(value);
   if (!result.success) throw new Error(result.error.issues[0].message);
-  return result.data;
+  const { agents: _droppedAgentCommands, ...settings } = result.data;
+  return settings;
 }
 
 export const settingsCategories = [
   { id: 'general', keys: ['language'] },
-  { id: 'agents', keys: ['agents'] },
+  { id: 'launchCommands', keys: ['launchCommands'] },
   { id: 'workflows', keys: ['workflows'] },
   { id: 'appearance', keys: ['theme', 'defaultLayout', 'sidebarCoexistence', 'detailCoexistence'] },
   {

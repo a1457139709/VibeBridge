@@ -49,7 +49,9 @@ export async function fixture(agent: PanelType, args: string[] = []) {
     args: [resolve(`tests/fixtures/${agent}-cli.cjs`), ...args],
   };
   try {
-    await workbench.saveSettings({ agents: { ...workbench.snapshot().settings.agents, [agent]: command } });
+    await workbench.saveSettings({
+      launchCommands: { ...workbench.snapshot().settings.launchCommands, [agent]: command },
+    });
   } catch (error) {
     await close();
     throw error;

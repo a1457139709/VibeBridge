@@ -45,7 +45,7 @@ test('switching language preserves project input and old notice identity and exp
           onSetupFinished={() => {}}
           openProject={() => {}}
           report={report}
-          openAgentSettings={() => {}}
+          openLaunchCommands={() => {}}
         />
         <SettingsPage settings={settings} startupTheme="system" ref={null} back={() => {}} report={report} />
         <Notices notices={notices} dismiss={dismiss} />

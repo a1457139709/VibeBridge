@@ -93,7 +93,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
   try {
     const settings = workbench.snapshot().settings;
     const terminationFile = join(directory, 'termination.txt');
-    settings.agents.codex = {
+    settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs'), '--termination-file', terminationFile],
     };

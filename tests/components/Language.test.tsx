@@ -45,14 +45,14 @@ test('language is a category draft until save, and ordinary save preserves other
   const language = screen.getByRole('combobox', { name: t('language') });
   await user.selectOptions(language, 'zh-CN');
   assert.ok(screen.getByRole('button', { name: t('general') }));
-  await user.click(screen.getByRole('button', { name: t('agents') }));
+  await user.click(screen.getByRole('button', { name: t('launchCommands') }));
   const command = screen.getAllByRole<HTMLInputElement>('textbox', { name: t('launchCommand') })[0];
   await user.type(command, '-draft');
   await user.click(screen.getByRole('button', { name: t('general') }));
   assert.equal(screen.getByRole<HTMLSelectElement>('combobox', { name: t('language') }).value, 'zh-CN');
   await user.click(screen.getByRole('button', { name: t('save') }));
   assert.ok(screen.getByRole('button', { name: zh('general') }));
-  await user.click(screen.getByRole('button', { name: t('agents') }));
+  await user.click(screen.getByRole('button', { name: zh('launchCommands') }));
   assert.equal(
     screen.getAllByRole<HTMLInputElement>('textbox', { name: zh('launchCommand') })[0].value,
     'claude-draft',
@@ -95,17 +95,17 @@ test('discard, restore defaults and cancel leave preserve the effective language
   await user.click(screen.getByRole('button', { name: zh('cancel') }));
   assert.equal(await leave, false);
   assert.equal(language.value, 'en');
-  await user.click(screen.getByRole('button', { name: t('agents') }));
+  await user.click(screen.getByRole('button', { name: zh('launchCommands') }));
   await user.type(screen.getAllByRole('textbox', { name: zh('launchCommand') })[0], '-draft');
   act(() => {
     leave = requireValue(ref.current, 'the settings page').requestLeave();
   });
   assert.deepEqual(descriptionParts(screen.getByRole('dialog')), [
-    zh('settingsUnsaved', { categories: [zh('general'), zh('agents')] }),
+    zh('settingsUnsaved', { categories: [zh('general'), zh('launchCommands')] }),
   ]);
   await user.click(screen.getByRole('button', { name: zh('saveAndReturn') }));
   assert.deepEqual(patches, [
-    { language: 'en', agents: { ...saved.agents, claude: { command: 'claude-draft', args: [] } } },
+    { language: 'en', launchCommands: { ...saved.launchCommands, claude: { command: 'claude-draft', args: [] } } },
   ]);
   await user.click(screen.getByRole('button', { name: zh('general') }));
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), false);
@@ -137,8 +137,8 @@ test('validation keeps language drafts, translates command checks and conflicts,
             kind: 'validation',
             issues: [
               {
-                category: 'agents',
-                field: 'agents.claude.command',
+                category: 'launchCommands',
+                field: 'launchCommands.claude.command',
                 code: 'required',
                 message: message('commandRequired'),
               },
@@ -162,7 +162,7 @@ test('validation keeps language drafts, translates command checks and conflicts,
   render(<Harness />);
   const user = userEvent.setup();
   await user.selectOptions(screen.getByRole('combobox', { name: t('language') }), 'zh-CN');
-  await user.click(screen.getByRole('button', { name: t('agents') }));
+  await user.click(screen.getByRole('button', { name: t('launchCommands') }));
   await user.clear(screen.getAllByRole('textbox', { name: t('launchCommand') })[0]);
   let leave!: Promise<boolean>;
   act(() => {

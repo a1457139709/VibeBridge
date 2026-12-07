@@ -16,7 +16,7 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
   try {
     const standIn = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
     const missingCommand = { command: '/no-such-command', args: [] };
-    await workbench.saveSettings({ agents: panelTypeRecord(() => standIn) });
+    await workbench.saveSettings({ launchCommands: panelTypeRecord(() => standIn) });
     const events: WorkbenchEvent[] = [];
     workbench.subscribe(event => events.push(event));
     const reportedReady = (run: Run) =>
@@ -29,11 +29,11 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
     });
     const trayPanelIds = () => workbench.snapshot().projects[0].ephemeralPanels.map(panel => panel.id);
     for (const type of panelTypes) {
-      await workbench.saveSettings({ agents: panelTypeRecord(() => missingCommand) });
+      await workbench.saveSettings({ launchCommands: panelTypeRecord(() => missingCommand) });
       const failed = await workbench.addPanel(project.id, type);
       assert.equal(failed.launch.outcome, 'failed', `${type} reports the failed launch`);
       assert.deepEqual(trayPanelIds(), [], `the failed ${type} addition was withdrawn`);
-      await workbench.saveSettings({ agents: panelTypeRecord(() => standIn) });
+      await workbench.saveSettings({ launchCommands: panelTypeRecord(() => standIn) });
       const toExit = await workbench.addPanel(project.id, type);
       await until(() => reportedReady(toExit.launch.run));
       await workbench.runs.input(toExit.launch.run.id, 'exit');

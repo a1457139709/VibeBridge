@@ -1,17 +1,17 @@
 import { join } from 'node:path';
-import type { AgentCommand } from '../../shared/model';
+import type { LaunchCommand } from '../../shared/model';
 import type { ProcessingState } from '../../shared/processing-status';
 
 export type Payload = Record<string, unknown>;
 export type Transition = ProcessingState | 'keep';
 export type Outcome = Transition | 'discard';
 export interface Launch {
-  command: AgentCommand;
+  command: LaunchCommand;
   directory: string;
   resourceDirectory: string;
 }
 export interface PreparedLaunch {
-  command: AgentCommand;
+  command: LaunchCommand;
   cleanup?: (() => Promise<void>) | undefined;
 }
 

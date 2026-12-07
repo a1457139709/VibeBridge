@@ -546,7 +546,7 @@ hr {
 .empty p {
   margin-bottom: 20px;
 }
-.agent-picker {
+.panel-type-picker {
   position: fixed;
   inset: 0;
   margin: auto;
@@ -558,7 +558,7 @@ hr {
   padding: 40px 24px 24px;
   box-shadow: 0 20px 60px #0002;
 }
-.agent-picker::backdrop {
+.panel-type-picker::backdrop {
   background: var(--modal-backdrop, #0004);
   backdrop-filter: blur(3px);
 }
@@ -570,7 +570,7 @@ hr {
   background: none;
   font-size: 22px;
 }
-.agent-option {
+.panel-type-option {
   display: flex;
   align-items: center;
   width: 100%;
@@ -579,7 +579,7 @@ hr {
   border: 0;
   font-size: 16px;
 }
-.agent-option .agent-mark {
+.panel-type-option .agent-mark {
   font-size: 28px;
 }
 .notices {

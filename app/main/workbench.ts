@@ -114,7 +114,7 @@ export class Workbench {
     this.panels = new ProjectPanels({
       store,
       supervision: this.runs,
-      agents: () => this.state.settings.agents,
+      launchCommands: () => this.state.settings.launchCommands,
       changed: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches(stored.dispatches, {

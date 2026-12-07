@@ -8,7 +8,9 @@ module.exports = {
   async run(context) {
     const { window, evaluate, until, click } = context;
     const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/status-cli.cjs')] };
-    await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: panelTypeRecord(() => command) })})`);
+    await evaluate(
+      `window.workbench.saveSettings(${JSON.stringify({ launchCommands: panelTypeRecord(() => command) })})`,
+    );
     const created = await require('./support/project.cjs')(context, 'Status panels', { Codex: 5 });
     const projectId = created.activeProjectId;
     const runs = runsOf(await evaluate('window.workbench.fetchSnapshot()'));

@@ -81,7 +81,7 @@ test('pi preserves explicit extensions and arguments', async () => {
     const args: string[] = JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/));
     assert.deepEqual(args.slice(0, 3), ['--no-extensions', '-e', './existing.mjs']);
     assert.deepEqual(args.slice(-2), ['--', 'literal --extension']);
-    assert.deepEqual(f.workbench.snapshot().settings.agents.pi.args.slice(1), [
+    assert.deepEqual(f.workbench.snapshot().settings.launchCommands.pi.args.slice(1), [
       '--no-extensions',
       '-e',
       './existing.mjs',

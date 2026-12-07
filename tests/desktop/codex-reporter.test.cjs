@@ -9,7 +9,7 @@ module.exports = {
     const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/codex-cli.cjs')] };
     const settings = await evaluate('window.workbench.fetchSnapshot().then(snapshot => snapshot.settings)');
     await evaluate(
-      `window.workbench.saveSettings(${JSON.stringify({ agents: { ...settings.agents, codex: command } })})`,
+      `window.workbench.saveSettings(${JSON.stringify({ launchCommands: { ...settings.launchCommands, codex: command } })})`,
     );
     const created = await require('./support/project.cjs')(context, 'Codex hook panels', { Codex: 2 });
     const project = created.activeProjectId;

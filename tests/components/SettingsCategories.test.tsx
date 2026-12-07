@@ -86,7 +86,7 @@ test('Workflows sits between Agent and Appearance, and saves the workflow switch
   const categories = within(screen.getByRole('navigation', { name: t('settingsCategories') })).getAllByRole('button');
   assert.deepEqual(
     categories.map(button => button.textContent),
-    [t('general'), t('agents'), t('workflows'), t('appearance'), t('shortcuts')],
+    [t('general'), t('launchCommands'), t('workflows'), t('appearance'), t('shortcuts')],
   );
   await click(user, t('workflows'));
   assert.equal(screen.queryByRole('checkbox'), null, 'the workflow switch is not a checkbox');

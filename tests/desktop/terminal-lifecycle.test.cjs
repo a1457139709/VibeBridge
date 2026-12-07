@@ -99,28 +99,36 @@ module.exports = {
     await until(() => ended(commandPid), 'closing the terminal panel ended the command its shell started');
 
     const { settings } = await evaluate('window.workbench.fetchSnapshot()');
-    const agentsWithMissingShell = { ...settings.agents, terminal: { command: '/no-such-shell', args: [] } };
+    const agentsWithMissingShell = { ...settings.launchCommands, terminal: { command: '/no-such-shell', args: [] } };
     assert.equal(
-      (await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: agentsWithMissingShell })})`)).ok,
+      (await evaluate(`window.workbench.saveSettings(${JSON.stringify({ launchCommands: agentsWithMissingShell })})`))
+        .ok,
       true,
     );
     const panelIds = async () => panelViews({ projects: [await fetchFirstProject(evaluate)] }).map(panel => panel.id);
     const panelIdsBeforeFailedAdd = await panelIds();
     await click(t('addPanel'));
-    await until(() => evaluate('!!document.querySelector("dialog.agent-picker[open]")'), 'agent picker opened');
+    await until(
+      () => evaluate('!!document.querySelector("dialog.panel-type-picker[open]")'),
+      'panel type picker opened',
+    );
     await evaluate(choosePanelTypeExpression('terminal'));
     await until(
       () =>
         evaluate(
-          `document.querySelector('dialog.agent-picker [role=alert]')?.textContent === ${JSON.stringify(t('launchFailed'))}`,
+          `document.querySelector('dialog.panel-type-picker [role=alert]')?.textContent === ${JSON.stringify(t('launchFailed'))}`,
         ),
-      'the agent picker shows the launch failure',
+      'the panel type picker shows the launch failure',
     );
     assert.deepEqual(await panelIds(), panelIdsBeforeFailedAdd, 'the failed terminal addition was withdrawn');
-    await click(t('closeAgentPicker'));
-    await until(() => evaluate('!document.querySelector("dialog.agent-picker[open]")'), 'agent picker closed');
+    await click(t('closePanelTypePicker'));
+    await until(
+      () => evaluate('!document.querySelector("dialog.panel-type-picker[open]")'),
+      'panel type picker closed',
+    );
     assert.equal(
-      (await evaluate(`window.workbench.saveSettings(${JSON.stringify({ agents: settings.agents })})`)).ok,
+      (await evaluate(`window.workbench.saveSettings(${JSON.stringify({ launchCommands: settings.launchCommands })})`))
+        .ok,
       true,
     );
 

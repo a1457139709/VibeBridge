@@ -4,9 +4,9 @@ import { desktopRequestArguments } from '../app/main/desktop-requests';
 import { defaultSettings } from '../app/shared/settings/settings';
 
 test('settings whose values a save rejects still reach the save, which reports each field', () => {
-  const { agents, shortcuts } = defaultSettings();
+  const { launchCommands, shortcuts } = defaultSettings();
   const patch = {
-    agents: { ...agents, codex: { command: ' ', args: [] } },
+    launchCommands: { ...launchCommands, codex: { command: ' ', args: [] } },
     shortcuts: { ...shortcuts, settings: 'Q' },
   };
   assert.deepEqual(desktopRequestArguments.saveSettings.parse([patch]), [patch]);
@@ -19,7 +19,7 @@ test('settings keys outside the current settings pass through, as reading settin
 });
 
 for (const [request, args] of [
-  ['saveSettings', [{ agents: { codex: { command: 'codex', args: [] } } }]],
+  ['saveSettings', [{ launchCommands: { codex: { command: 'codex', args: [] } } }]],
   ['saveSettings', [{ language: 'fr' }]],
   ['createProject', [{ name: 'Tools', directory: '/tools', total: 1, counts: { codex: 1 } }]],
   ['saveSidebar', ['toolbar', { visible: true, width: 240 }]],

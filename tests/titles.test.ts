@@ -23,7 +23,7 @@ async function fixture() {
   const events: WorkbenchEvent[] = [];
   workbench.subscribe(event => events.push(event));
   const settings = workbench.snapshot().settings;
-  settings.agents.codex = {
+  settings.launchCommands.codex = {
     command: testNode,
     args: [resolve('tests/fixtures/title-cli.cjs')],
   };
@@ -187,7 +187,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
     await until(() => /HOST:(\d+)/.test(f.output(first.id)));
     host = Number(firstCapture(f.output(first.id), /HOST:(\d+)/));
     const settings = f.workbench.snapshot().settings;
-    settings.agents.codex.args.push('--initial-title', ' Late title | raw ');
+    settings.launchCommands.codex.args.push('--initial-title', ' Late title | raw ');
     await f.workbench.saveSettings(settings);
     process.kill(host, 'SIGSTOP');
     const created = await f.workbench.createProject({
