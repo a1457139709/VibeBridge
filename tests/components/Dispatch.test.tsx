@@ -5,7 +5,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { defaultShortcuts, displayShortcut } from '../../app/shared/settings/shortcuts';
 import { commandText, workflows } from '../../app/shared/settings/workflows';
-import type { PanelType } from '../../app/shared/panel-types';
+import type { DispatchableType } from '../../app/shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -42,7 +42,7 @@ const implementCommand = requireValue(
   'the implement command',
 );
 const preview = () => selectElement('.dispatch-preview', targetsMenu(implement));
-const previewOf = (panelType: PanelType) =>
+const previewOf = (panelType: DispatchableType) =>
   commandText(panelType, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
 const anyImplement = commandNamed(implement);
 const submitImplement = commandNamed(implement, ['submit']);

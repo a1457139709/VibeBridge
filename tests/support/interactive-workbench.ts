@@ -4,6 +4,7 @@ import { Workbench } from '../../app/main/workbench';
 import type { WorkbenchEvent } from '../../app/shared/model';
 import { panelTypes } from '../../app/shared/panel-types';
 import { testNode } from './test-node';
+import { panelCounts } from './panel-counts';
 
 export async function until(check: () => boolean, timeout = 7000) {
   const deadline = Date.now() + timeout;
@@ -43,7 +44,7 @@ export async function interactiveWorkbench(scope: string) {
         .map(e => (e.kind === 'output' ? e.data : ''))
         .join(''),
     create: (name: string, path = directory, total = 1) =>
-      workbench.createProject({ name, directory: path, total, counts: { codex: total, claude: 0, pi: 0 } }),
+      workbench.createProject({ name, directory: path, total, counts: panelCounts({ codex: total }) }),
     close: async () => {
       await workbench.quit();
       await rm(directory, { recursive: true, force: true });

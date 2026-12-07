@@ -6,6 +6,7 @@ import type { PanelType } from '../../app/shared/panel-types';
 import { statusOf } from './panel-views';
 import { firstCapture } from './expected';
 import { testNode } from './test-node';
+import { panelCounts } from './panel-counts';
 
 export async function until(check: () => boolean, output?: () => string) {
   const deadline = Date.now() + 8000;
@@ -65,7 +66,7 @@ export async function fixture(agent: PanelType, args: string[] = []) {
         name: `${agent} reporter`,
         directory,
         total,
-        counts: { codex: 0, claude: 0, pi: 0, [agent]: total },
+        counts: panelCounts({ [agent]: total }),
       });
       for (const { run } of created.launches) {
         await until(

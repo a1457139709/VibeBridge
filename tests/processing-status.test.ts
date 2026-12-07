@@ -7,12 +7,13 @@ import { ProcessingStatus } from '../app/main/runs/processing-status';
 import { statusReporters } from '../app/main/agent-status/status-reporters';
 import { Workbench } from '../app/main/workbench';
 import type { Run, WorkbenchEvent } from '../app/shared/model';
-import type { PanelType } from '../app/shared/panel-types';
+import { panelTypeRecord, type PanelType } from '../app/shared/panel-types';
 import type { ProcessingState } from '../app/shared/processing-status';
 import { testDirectory } from './support/directory';
 import { panelViews, runsOf, showing, statusOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture } from './support/expected';
+import { panelCounts } from './support/panel-counts';
 
 async function until(check: () => boolean) {
   const deadline = Date.now() + 7000;
@@ -31,7 +32,7 @@ async function fixture() {
     if (event.kind === 'output') workbench.runs.acknowledgeOutput(event.runId, event.data.length);
   });
   const command = { command: testNode, args: [resolve('tests/fixtures/status-cli.cjs')] };
-  await workbench.saveSettings({ agents: { codex: command, claude: command, pi: command } });
+  await workbench.saveSettings({ agents: panelTypeRecord(() => command) });
   const output = (runId: string) =>
     events.flatMap(event => (event.kind === 'output' && event.runId === runId ? [event.data] : [])).join('');
   let next = 0;
@@ -45,7 +46,7 @@ async function fixture() {
         name: 'Processing status',
         directory: path,
         total,
-        counts: { codex: 0, claude: 0, pi: 0, [panelType]: total },
+        counts: panelCounts({ [panelType]: total }),
       });
       for (const launch of result.launches) await until(() => output(launch.run.id).includes('STATUS-CLI-READY'));
       return result;
@@ -415,7 +416,7 @@ test('launch failures use launch feedback and contribute no processing state or 
       name: 'Launch failure',
       directory: f.directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 1 }),
     });
     assert.equal(result.launches[0].outcome, 'failed');
     assert.ok(panelViews(f.workbench.snapshot()).every(panel => !panel.status));

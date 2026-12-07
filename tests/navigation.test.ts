@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { testNode } from './support/test-node';
+import { panelCounts } from './support/panel-counts';
 
 test('navigation preferences default open and survive project deletion and reopening independently from user settings', async context => {
   const directory = await testDirectory(context, 'navigation-persistence');
@@ -27,7 +28,7 @@ test('navigation preferences default open and survive project deletion and reope
       name: 'Navigation persistence',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 1 }),
     });
     await workbench.deleteProject(project.id);
     assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 318 });

@@ -11,6 +11,7 @@ import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
 import { panelTypeRecord, panelTypes } from '../app/shared/panel-types';
+import { panelCounts } from './support/panel-counts';
 
 async function until(check: () => boolean) {
   const deadline = Date.now() + 5000;
@@ -24,19 +25,19 @@ test('project creation rejects incomplete allocation and invalid directories wit
   const dataDirectory = await testDirectory(context, 'workbench-project-validation');
   const workbench = await Workbench.open(dataDirectory);
   try {
-    const draft = { name: 'Example', directory: dataDirectory, total: 3, counts: { codex: 0, claude: 0, pi: 0 } };
+    const draft = { name: 'Example', directory: dataDirectory, total: 3, counts: panelCounts({}) };
     await assert.rejects(workbench.createProject(draft), /assignmentInvalid/);
     await assert.rejects(
       workbench.createProject({
         ...draft,
         total: 1,
-        counts: { codex: 1, claude: 0, pi: 0 },
+        counts: panelCounts({ codex: 1 }),
         directory: `${dataDirectory}/missing`,
       }),
       { message: envelope({ id: 'directoryInvalid' }) },
     );
     await assert.rejects(
-      workbench.createProject({ ...draft, name: ' ', total: 1, counts: { codex: 1, claude: 0, pi: 0 } }),
+      workbench.createProject({ ...draft, name: ' ', total: 1, counts: panelCounts({ codex: 1 }) }),
       /nameRequired|nameControls/,
     );
     const settings = workbench.snapshot().settings;
@@ -44,7 +45,7 @@ test('project creation rejects incomplete allocation and invalid directories wit
     await workbench.saveSettings(settings);
     for (const name of ['Manual\u001bname', 'Manual\nname', 'Manual\u2028name']) {
       await assert.rejects(
-        workbench.createProject({ ...draft, name, total: 1, counts: { codex: 1, claude: 0, pi: 0 } }),
+        workbench.createProject({ ...draft, name, total: 1, counts: panelCounts({ codex: 1 }) }),
         /nameControls/,
       );
     }
@@ -101,7 +102,7 @@ test('confirmed projects start independent runs in the selected directory and re
         name: 'Duplicate',
         directory: dataDirectory,
         total: 1,
-        counts: { codex: 1, claude: 0, pi: 0 },
+        counts: panelCounts({ codex: 1 }),
       }),
       { message: envelope({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
     );
@@ -130,7 +131,7 @@ test('quit cleans up runs and detached children while preserving the saved works
       name: 'Persistent',
       directory: dataDirectory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: panelCounts({ codex: 2 }),
     });
     const oldRuns = runsOf(workbench.snapshot());
     await until(() => events.some(e => e.kind === 'output' && e.data.includes('READY:')));
@@ -190,7 +191,7 @@ test('the panel limit counts resident and tray panels together, and a failed lau
       name: 'Limit',
       directory: dataDirectory,
       total: 8,
-      counts: { codex: 0, claude: 0, pi: 8 },
+      counts: panelCounts({ pi: 8 }),
     });
     assert.ok(launches.every(launch => launch.outcome === 'started'));
     const trayPanels = [await workbench.addPanel(project.id, 'pi'), await workbench.addPanel(project.id, 'pi')];
