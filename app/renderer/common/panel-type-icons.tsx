@@ -9,4 +9,5 @@ export const panelTypeIcons = {
     </svg>
   ),
   pi: 'π',
+  terminal: '❯',
 } satisfies Record<PanelType, ReactNode>;

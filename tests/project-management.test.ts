@@ -212,7 +212,7 @@ test('deletion cleans only the target project, preserves files, persists removal
         name: 'Fresh',
         directory: paths[1],
         total: 2,
-        counts: { codex: 2, claude: 0, pi: 0 },
+        counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
       });
       assert.notEqual(fresh.project.id, projects[1].id);
       assert.equal(fresh.project.residentPanels.length, 2);
@@ -234,7 +234,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
       name: 'Mixed',
       directory: f.directory,
       total: 2,
-      counts: { codex: 1, claude: 1, pi: 0 },
+      counts: { codex: 1, claude: 1, pi: 0, terminal: 0 },
     });
     settings.agents.codex.command = '/vibebridge-test/missing-agent';
     await f.workbench.saveSettings(settings);

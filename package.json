@@ -32,6 +32,7 @@
     "test:desktop:all": "node scripts/test-desktop.mjs --all",
     "build": "npm run typecheck && node scripts/build.mjs && vite build",
     "start": "node scripts/start.mjs",
+    "prototype:terminal-title": "vite --open /prototype-terminal-title.html",
     "dev": "npm run build && npm start",
     "package": "npm run prepare:runtime && npm run build && node scripts/package.mjs",
     "rebuild:terminal": "electron-rebuild -f -w node-pty"

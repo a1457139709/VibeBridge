@@ -10,3 +10,6 @@ bun.lockb linguist-generated
 **/generated/** linguist-generated
 *.generated.* linguist-generated
 *.gen.* linguist-generated
+
+# Prototype screenshots are tool-produced.
+prototype-screenshots/** linguist-generated

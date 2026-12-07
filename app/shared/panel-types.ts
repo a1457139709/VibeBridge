@@ -51,7 +51,27 @@ const piDefinition = {
   writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
-export const panelTypeDefinitions = { claude: claudeDefinition, codex: codexDefinition, pi: piDefinition };
+const terminalDefinition = {
+  name: 'Terminal',
+  defaultCommand: 'zsh',
+  title: raw => {
+    const title = raw.trim();
+    const path = /^(?:[^\s:]+:\s*)?([~/]\S*)$/u.exec(title)?.[1];
+    return path
+      ? path
+          .replace(/(?<=.)\/+$/u, '')
+          .split('/')
+          .at(-1) || path
+      : title || undefined;
+  },
+} as const satisfies PanelTypeDefinition;
+
+export const panelTypeDefinitions = {
+  claude: claudeDefinition,
+  codex: codexDefinition,
+  pi: piDefinition,
+  terminal: terminalDefinition,
+};
 type Definitions = typeof panelTypeDefinitions;
 
 export type PanelType = keyof Definitions;

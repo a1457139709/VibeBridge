@@ -27,7 +27,7 @@ test('navigation preferences default open and survive project deletion and reope
       name: 'Navigation persistence',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     await workbench.deleteProject(project.id);
     assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 318 });

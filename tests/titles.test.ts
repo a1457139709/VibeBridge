@@ -52,7 +52,7 @@ test('PTY OSC 0 titles survive chunk boundaries into the session title while out
       name: 'Titles',
       directory: f.directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const run = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
@@ -78,7 +78,7 @@ test('OSC 2 and OSC 0 publish each session title change once, with split ST term
       name: 'Title changes',
       directory: f.directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const run = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
@@ -119,7 +119,7 @@ test('titles stay with their running instance, reset on directory restart and ne
       name: 'Isolated titles',
       directory: f.directory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
     });
     const [first, second] = runsOf(f.workbench.snapshot());
     await until(() => [first, second].every(run => f.output(run.id).includes('READY:')));
@@ -175,7 +175,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
       name: 'Existing',
       directory: f.directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const first = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(first.id).includes('READY:'));
@@ -193,7 +193,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
       name: 'Delayed',
       directory: secondDirectory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const pending = created.launches[0].run;
     assert.equal(pending.state, 'starting');

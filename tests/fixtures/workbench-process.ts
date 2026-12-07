@@ -19,14 +19,19 @@ void (async () => {
   workbench.subscribe(event => {
     if (event.kind === 'output') output += event.data;
   });
-  await workbench.createProject({ name: 'First', directory, total: 2, counts: { codex: 2, claude: 0, pi: 0 } });
+  await workbench.createProject({
+    name: 'First',
+    directory,
+    total: 2,
+    counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
+  });
   const second = resolve(directory, 'second');
   await mkdir(second);
   await workbench.createProject({
     name: 'Second',
     directory: second,
     total: 1,
-    counts: { codex: 1, claude: 0, pi: 0 },
+    counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
   });
   const run = runsOf(workbench.snapshot())[0];
   await workbench.runs.input(run.id, 'host orphan');

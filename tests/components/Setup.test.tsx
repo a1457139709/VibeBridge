@@ -46,7 +46,7 @@ const validDraft: ProjectDraft = {
   name: 'Project',
   directory: '/projects/example',
   total: 1,
-  counts: { codex: 1, claude: 0, pi: 0 },
+  counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
 };
 
 test('choosing a directory uses the latest handwritten project name and cancellation preserves it', async () => {
@@ -118,7 +118,7 @@ test('creation submits once while pending, retains a failed draft and retries su
 
 test('creation requires a valid name and exact Agent allocation, and rejects pasted controls visibly', async () => {
   provideWorkbench({ inspectDirectory: async () => usable });
-  const { user } = renderSetup({ ...validDraft, counts: { codex: 0, claude: 0, pi: 0 } });
+  const { user } = renderSetup({ ...validDraft, counts: { codex: 0, claude: 0, pi: 0, terminal: 0 } });
   const create = screen.getByRole<HTMLButtonElement>('button', { name: t('createAndStart') });
   assert.equal(create.disabled, true);
   assert.ok(
@@ -226,7 +226,7 @@ function launch(panelId: string, panelType: PanelType, outcome: 'started' | 'fai
 }
 
 test('creation shows each panel launch result when some Agents cannot start, and leads to Agent settings', async () => {
-  const draft: ProjectDraft = { ...validDraft, total: 3, counts: { codex: 2, claude: 0, pi: 1 } };
+  const draft: ProjectDraft = { ...validDraft, total: 3, counts: { codex: 2, claude: 0, pi: 1, terminal: 0 } };
   const result: ProjectCreation = {
     project: {
       id: 'created',
@@ -264,7 +264,7 @@ test('creation shows each panel launch result when some Agents cannot start, and
 });
 
 test('creation where no Agent starts reports every panel and opens the empty project when done', async () => {
-  const draft: ProjectDraft = { ...validDraft, total: 2, counts: { codex: 0, claude: 1, pi: 1 } };
+  const draft: ProjectDraft = { ...validDraft, total: 2, counts: { codex: 0, claude: 1, pi: 1, terminal: 0 } };
   const result: ProjectCreation = {
     project: { id: 'created', name: 'Project', directory: draft.directory, residentPanels: [], layout: null },
     launches: [launch('a', 'claude', 'failed'), launch('b', 'pi', 'failed')],

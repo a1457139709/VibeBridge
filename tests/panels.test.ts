@@ -35,7 +35,7 @@ test('an added panel enters the tray, leaving the saved layout and existing runs
       name: 'Panels',
       directory,
       total: 3,
-      counts: { codex: 3, claude: 0, pi: 0 },
+      counts: { codex: 3, claude: 0, pi: 0, terminal: 0 },
     });
     const originalRuns = runsOf(workbench.snapshot());
     const layout = {
@@ -125,7 +125,7 @@ test('normal and abnormal run exits of tray panels remove them from the tray', a
       name: 'Empty project',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const old = runsOf(workbench.snapshot())[0];
     await workbench.closePanel(project.id, project.residentPanels[0].id);
@@ -169,7 +169,12 @@ test('quitting the Workbench preserves panels and layout', async () => {
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
     await workbench.saveSettings(settings);
-    await workbench.createProject({ name: 'Quit', directory, total: 2, counts: { codex: 2, claude: 0, pi: 0 } });
+    await workbench.createProject({
+      name: 'Quit',
+      directory,
+      total: 2,
+      counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
+    });
     const [project] = storedProjects(workbench.snapshot());
     assert.equal(project.residentPanels.length, 2);
     await workbench.quit();
@@ -196,7 +201,12 @@ test('an added panel whose Agent cannot start is withdrawn, and adding succeeds 
     workbench.subscribe(event => {
       if (event.kind === 'output') output += event.data;
     });
-    await workbench.createProject({ name: 'Withdraw', directory, total: 2, counts: { codex: 2, claude: 0, pi: 0 } });
+    await workbench.createProject({
+      name: 'Withdraw',
+      directory,
+      total: 2,
+      counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
+    });
     const before = workbench.snapshot();
     const snapshots: Snapshot[] = [];
     workbench.subscribe(event => {
@@ -242,7 +252,7 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
       name: 'Partial',
       directory,
       total: 3,
-      counts: { codex: 2, claude: 0, pi: 1 },
+      counts: { codex: 2, claude: 0, pi: 1, terminal: 0 },
     });
     assert.deepEqual(
       partial.launches.map(launch => launch.outcome),
@@ -265,7 +275,7 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
       name: 'None',
       directory: resolve(directory, 'none'),
       total: 2,
-      counts: { codex: 0, claude: 0, pi: 2 },
+      counts: { codex: 0, claude: 0, pi: 2, terminal: 0 },
     });
     assert.deepEqual(
       none.launches.map(launch => launch.outcome),
@@ -297,7 +307,7 @@ test('restoring a layout keeps panels whose Agent cannot start', async () => {
       name: 'Restore',
       directory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
     });
     await workbench.saveSettings({ agents: { ...settings.agents, codex: { command: '/no-such-agent', args: [] } } });
     await workbench.quit();
@@ -342,14 +352,14 @@ test('terminal manager failure cleans up runs without removing saved panel confi
       name: 'Fault cleanup',
       directory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
     });
     await mkdir(resolve(directory, 'second'));
     const { project: second } = await workbench.createProject({
       name: 'Background cleanup',
       directory: resolve(directory, 'second'),
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const runs = runsOf(workbench.snapshot());
     await until(() => output.includes('READY:'));
@@ -408,7 +418,7 @@ test('input while a naturally exited run is still being cleaned up is dropped wi
       name: 'Exit cleanup',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const [run] = runsOf(workbench.snapshot());
     await until(() => output.includes('READY:'));

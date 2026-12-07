@@ -65,7 +65,7 @@ export async function fixture(agent: PanelType, args: string[] = []) {
         name: `${agent} reporter`,
         directory,
         total,
-        counts: { codex: 0, claude: 0, pi: 0, [agent]: total },
+        counts: { codex: 0, claude: 0, pi: 0, terminal: 0, [agent]: total },
       });
       for (const { run } of created.launches) {
         await until(

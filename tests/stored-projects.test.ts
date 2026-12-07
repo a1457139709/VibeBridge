@@ -55,13 +55,18 @@ test('projects without panels and navigation that was never saved reopen as stor
     const agents = workbench.snapshot().settings.agents;
     agents.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
     await workbench.saveSettings({ agents });
-    await workbench.createProject({ name: 'Arranged', directory, total: 2, counts: { codex: 2, claude: 0, pi: 0 } });
+    await workbench.createProject({
+      name: 'Arranged',
+      directory,
+      total: 2,
+      counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
+    });
     await mkdir(join(directory, 'empty'));
     const { project: empty } = await workbench.createProject({
       name: 'Empty',
       directory: join(directory, 'empty'),
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     await workbench.closePanel(empty.id, empty.residentPanels[0].id);
     const stored = storedProjects(workbench.snapshot());

@@ -24,7 +24,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
       name: 'Settings',
       directory,
       total: 2,
-      counts: { codex: 2, claude: 0, pi: 0 },
+      counts: { codex: 2, claude: 0, pi: 0, terminal: 0 },
     });
     const runs = runsOf(workbench.snapshot());
     assert.equal(runs.length, 2);
@@ -56,7 +56,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
       name: 'New layout',
       directory: nextDirectory,
       total: 2,
-      counts: { codex: 0, claude: 2, pi: 0 },
+      counts: { codex: 0, claude: 2, pi: 0, terminal: 0 },
     });
     assert.equal(next.project.layout && 'axis' in next.project.layout && next.project.layout.axis, 'column');
     await workbench.quit();

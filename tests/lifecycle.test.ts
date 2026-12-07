@@ -101,7 +101,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
       name: 'Refusing run',
       directory,
       total: 1,
-      counts: { codex: 1, claude: 0, pi: 0 },
+      counts: { codex: 1, claude: 0, pi: 0, terminal: 0 },
     });
     const run = runsOf(workbench.snapshot())[0];
     await until(() => output.includes('READY:'));

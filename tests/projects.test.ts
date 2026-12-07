@@ -36,7 +36,7 @@ test('projects share a terminal host while retaining independent runs, backgroun
     const secondDirectory = resolve(directory, 'second');
     await mkdir(secondDirectory);
     const create = (name: string, path: string) =>
-      workbench.createProject({ name, directory: path, total: 1, counts: { codex: 1, claude: 0, pi: 0 } });
+      workbench.createProject({ name, directory: path, total: 1, counts: { codex: 1, claude: 0, pi: 0, terminal: 0 } });
     const { project: first } = await create('First', directory);
     const { project: second } = await create('Second', secondDirectory);
     const runs = runsOf(workbench.snapshot());
