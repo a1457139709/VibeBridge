@@ -76,11 +76,42 @@ test('projects without panels and navigation that was never saved reopen as stor
   }
 });
 
+test('stored panels and dispatch records read back with their panel types', async context => {
+  const { directory } = await storedWorkbench(context, 'stored-panel-types', database =>
+    database.exec(`
+    INSERT INTO bound_repositories VALUES ('${project.id}', 'github', 'github.com', '42', 'octo/tools');
+    INSERT INTO dispatches_with_skill VALUES ('${project.id}', 'github', 'github.com', '42', 'octo/tools', 7,
+      '2026-01-01T00:00:00Z', 'pi', 'implement', '/skill:implement', 'session-a');`),
+  );
+  const workbench = await Workbench.open(directory);
+  try {
+    const [stored] = workbench.snapshot().projects;
+    assert.deepEqual(stored.residentPanels, [
+      { id: 'panel-a', type: 'codex' },
+      { id: 'panel-b', type: 'claude' },
+    ]);
+    assert.deepEqual(
+      stored.dispatches.map(record => [record.issueNumber, record.panelType, record.skill]),
+      [[7, 'pi', 'implement']],
+    );
+  } finally {
+    await workbench.quit();
+  }
+});
+
 test('a stored panel with an unknown Agent type keeps the workbench closed and the database unchanged', async context => {
   const store = await storedWorkbench(context, 'stored-unknown-agent', database =>
     database.prepare('UPDATE panels SET agent=? WHERE id=?').run('gemini', 'panel-b'),
   );
   await assertRejected(store, /projectDataInvalid/, ['panels.agent', project.id, project.name]);
+});
+
+test('a stored dispatch record whose panel type cannot receive dispatch keeps the workbench closed and the database unchanged', async context => {
+  const store = await storedWorkbench(context, 'stored-undispatchable-record', database =>
+    database.exec(`INSERT INTO dispatches_with_skill VALUES ('${project.id}', 'github', 'github.com', '42',
+        'octo/tools', 7, '2026-01-01T00:00:00Z', 'gemini', 'implement', '/implement', 'session-a');`),
+  );
+  await assertRejected(store, /projectDataInvalid/, ['dispatches_with_skill.agent', project.id, project.name]);
 });
 
 const blob = Uint8Array.from([0xff]);

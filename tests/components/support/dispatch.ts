@@ -5,7 +5,8 @@ import type { IssueDetail } from '../../../app/shared/forge/forge';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
 import { requireValue } from '../../../app/renderer/common/required';
-import { agentNames, type AgentType, type Snapshot } from '../../../app/shared/model';
+import { type Snapshot } from '../../../app/shared/model';
+import { type PanelType, panelTypeDefinitions } from '../../../app/shared/panel-types';
 import type { ProcessingState } from '../../../app/shared/processing-status';
 import type { Delivery } from '../../../app/shared/settings/workflows';
 import { t } from './localization';
@@ -17,10 +18,10 @@ export const trayTitle = 'Fix it',
 export function withPanels(snapshot: Snapshot) {
   const alpha = snapshot.projects[0];
   alpha.residentPanels[0].status = 'ready';
-  alpha.residentPanels.push({ id: 'idle', agent: 'pi' });
+  alpha.residentPanels.push({ id: 'idle', type: 'pi' });
   alpha.ephemeralPanels.push({
     id: 'tray',
-    agent: 'claude',
+    type: 'claude',
     status: 'busy',
     run: { id: 'tray-run', panelId: 'tray', projectId: 'alpha', state: 'running', title: trayTitle },
   });
@@ -73,7 +74,7 @@ export const record = (
 ): DispatchRecordView => ({
   issueNumber: issue,
   dispatchedAt: hoursAgo(3),
-  agent: 'codex',
+  panelType: 'codex',
   skill: 'implement',
   sessionId: `019a7c2e-${issue}000-7d1f-9b3e-5c6a2f8e4d10`,
   location,
@@ -87,20 +88,27 @@ export const commandNamed = (skill: string, deliveries: Delivery[] = ['submit', 
     name.startsWith(skill) &&
     deliveries.some(delivery => name.slice(skill.length).trim() === t(deliveryMessage[delivery])),
 });
-export const newTargetName = (agent: AgentType) => t('dispatchNew', { agent: agentNames[agent] });
+export const newTargetName = (panelType: PanelType) =>
+  t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name });
 export const command = (skill: string, delivery: Delivery) => [skill, t(deliveryMessage[delivery])];
-export const newTarget = (agent: AgentType) => [newTargetName(agent), t('ephemeralPanel')];
+export const newTarget = (panelType: PanelType) => [newTargetName(panelType), t('ephemeralPanel')];
 export const panelTarget = ({
-  agent,
+  panelType,
   status,
   title,
   resident,
 }: {
-  agent: AgentType;
+  panelType: PanelType;
   status: ProcessingState;
   title: string;
   resident: boolean;
-}) => [agentNames[agent], t(status), title, t(status), t(resident ? 'residentPanel' : 'ephemeralPanel')];
+}) => [
+  panelTypeDefinitions[panelType].name,
+  t(status),
+  title,
+  t(status),
+  t(resident ? 'residentPanel' : 'ephemeralPanel'),
+];
 
 export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => ({
   ...summary(number),

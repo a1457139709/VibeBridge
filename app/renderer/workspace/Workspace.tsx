@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import {
   useCallback,
   useImperativeHandle,
@@ -112,7 +112,7 @@ function AgentPanel({
       ref={expanded ? growExpandedPanel : undefined}
       data-panel-id={panel.id}
       data-input-target={inputTarget || undefined}
-      className={`panel-slot ${panel.agent} ${expanded ? 'expanded' : ''} ${covered ? 'covered' : ''}`}
+      className={`panel-slot ${panel.type} ${expanded ? 'expanded' : ''} ${covered ? 'covered' : ''}`}
       style={position}
     >
       <div
@@ -137,7 +137,7 @@ function AgentPanel({
             <span className="agent-symbols">
               <ProcessingStatusIcon state={panel.status} focusable />
               <span className="agent-mark" aria-hidden="true">
-                {agentIcons[panel.agent]}
+                {panelTypeIcons[panel.type]}
               </span>
             </span>
             <span className="session-title">{title}</span>

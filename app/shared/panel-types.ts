@@ -1,0 +1,79 @@
+import { z } from 'zod';
+
+interface PanelTypeDefinition {
+  name: string;
+  defaultCommand: string;
+  title(raw: string): string | undefined;
+  reportsStatus?: true;
+  writeSkillInvocation?: (skill: string, args: string) => string;
+}
+
+const claude = {
+  name: 'Claude Code',
+  defaultCommand: 'claude',
+  title: raw => {
+    const title = raw.trim().replace(/^[✳◐◑\s]+|[✳◐◑\s]+$/gu, '');
+    return !title || title === 'Claude Code' ? undefined : title;
+  },
+  reportsStatus: true,
+  writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+} as const satisfies PanelTypeDefinition;
+
+const codex = {
+  name: 'Codex',
+  defaultCommand: 'codex',
+  title: raw => {
+    const title = raw.trim().replace(/^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏\s]+|[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏\s]+$/gu, '');
+    const parts = ` ${title} `.split(/(?<= )\|(?= )/u);
+    if (parts.length === 1 && !title.includes('|')) return undefined;
+    if (parts.length === 2 && parts.every(part => part.trim())) return parts[0].trim();
+    return title;
+  },
+  reportsStatus: true,
+  writeSkillInvocation: (skill, args) => `$${skill} ${args}`,
+} as const satisfies PanelTypeDefinition;
+
+const pi = {
+  name: 'pi',
+  defaultCommand: 'pi',
+  title: raw => {
+    const title = raw.trim();
+    if (title.startsWith('π - ')) {
+      const parts = ` ${title.slice(4)} `.split(/(?<= )-(?= )/u);
+      if (parts.every(part => part.trim())) {
+        if (parts.length === 1) return undefined;
+        if (parts.length === 2) return parts[0].trim();
+      }
+    }
+    return title || undefined;
+  },
+  reportsStatus: true,
+  writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
+} as const satisfies PanelTypeDefinition;
+
+export const panelTypeDefinitions = { claude, codex, pi };
+type Definitions = typeof panelTypeDefinitions;
+
+export type PanelType = keyof Definitions;
+export type StatusReportingType = {
+  [Type in PanelType]: Definitions[Type] extends { reportsStatus: true } ? Type : never;
+}[PanelType];
+export type DispatchableType = {
+  [Type in PanelType]: Definitions[Type] extends {
+    writeSkillInvocation: NonNullable<PanelTypeDefinition['writeSkillInvocation']>;
+  }
+    ? Type
+    : never;
+}[PanelType];
+
+const isPanelType = (key: string): key is PanelType => Object.hasOwn(panelTypeDefinitions, key);
+export const panelTypes = Object.keys(panelTypeDefinitions).filter(isPanelType);
+export const panelTypeSchema = z.enum(panelTypes);
+
+export const isDispatchableType = (type: PanelType): type is DispatchableType =>
+  'writeSkillInvocation' in panelTypeDefinitions[type];
+export const dispatchableTypes = panelTypes.filter(isDispatchableType);
+export const dispatchableTypeSchema = z.enum(dispatchableTypes);
+
+export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>
+  z.record(panelTypeSchema, z.custom<T>()).parse(Object.fromEntries(panelTypes.map(type => [type, value(type)])));

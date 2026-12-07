@@ -1,8 +1,9 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { agentNames, type PanelView } from '../../shared/model';
+import { type PanelView } from '../../shared/model';
+import { panelTypeDefinitions } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
-import { agentIcons } from '../common/agent-icons';
+import { panelTypeIcons } from '../common/panel-type-icons';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useWindowEvent } from '../common/window-events';
 import { useDismissal } from '../common/popover';
@@ -159,7 +160,7 @@ export function ProjectSummary({
               return (
                 <li key={panel.run?.id} data-run-id={panel.run?.id}>
                   <button
-                    className={`summary-panel ${panel.agent}`}
+                    className={`summary-panel ${panel.type}`}
                     data-hint={agentPanelTitle(t, panel)}
                     onClick={() => {
                       setOpen(undefined);
@@ -167,10 +168,10 @@ export function ProjectSummary({
                     }}
                   >
                     <span className="agent-mark" aria-hidden="true">
-                      {agentIcons[panel.agent]}
+                      {panelTypeIcons[panel.type]}
                     </span>
                     <span className="session-title">{title}</span>
-                    <small>{agentNames[panel.agent]}</small>
+                    <small>{panelTypeDefinitions[panel.type].name}</small>
                   </button>
                 </li>
               );

@@ -22,7 +22,7 @@ before(() => {
 
 const panel = (id: string): PanelView => ({
   id,
-  agent: 'codex',
+  type: 'codex',
   run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running', title: `Session ${id}` },
   status: 'done',
 });

@@ -1,4 +1,5 @@
-import { agentNames, type Panel, type Layout, type Language } from '../../shared/model';
+import { type Panel, type Layout, type Language } from '../../shared/model';
+import { panelTypeDefinitions } from '../../shared/panel-types';
 import { dropIntoLayout, layoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { localize } from '../../shared/localization/localization';
 import { requireElement, requireValue } from '../common/required';
@@ -111,7 +112,7 @@ export function createDragPreview({
     image: frozenCopy(element),
   });
   const dragged = resident ?? trayImage(requireValue(element, 'the dragged tray panel element'));
-  const agent = agentNames[source.agent];
+  const typeName = panelTypeDefinitions[source.type].name;
   const trayArea = resident && tray ? tray.getBoundingClientRect() : undefined;
   const dropArea =
     trayArea?.height && trayArea.top > area.top && trayArea.top < area.bottom
@@ -149,7 +150,7 @@ export function createDragPreview({
     return wrapper;
   };
   const outline = (label: string, box: { x: number; y: number; width: number; height: number }) =>
-    figure(`panel-drop-preview ${source.agent}`, label, box);
+    figure(`panel-drop-preview ${source.type}`, label, box);
   const placed = (result: Layout) => {
     const box = requireValue(layoutBoxes(result).panels.get(source.id), 'the dragged panel in the layout');
     return {
@@ -167,36 +168,39 @@ export function createDragPreview({
     const element = document.createElement('div');
     element.className = 'panel-swap-preview';
     element.setAttribute('role', 'img');
-    element.setAttribute('aria-label', t('swapPreview', { first: agent, second: agentNames[other.panel.agent] }));
+    element.setAttribute(
+      'aria-label',
+      t('swapPreview', { first: typeName, second: panelTypeDefinitions[other.panel.type].name }),
+    );
     hidden = other.element;
     hidden.classList.add('panel-drag-hidden');
     element.append(
       resident
         ? framed(frozenCopy(other.image), {
             box: dragged.box,
-            label: agentNames[other.panel.agent],
-            className: `panel-preview-image ${other.panel.agent}`,
+            label: panelTypeDefinitions[other.panel.type].name,
+            className: `panel-preview-image ${other.panel.type}`,
           })
-        : outline(agent, placed(result)),
+        : outline(typeName, placed(result)),
     );
     return element;
   };
   const dropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) =>
     outline(
       !original
-        ? t('wholePreview', { agent })
+        ? t('wholePreview', { panelType: typeName })
         : drop.kind === 'fill'
-          ? t('fillPreview', { agent, side: t(sideNames[drop.side]) })
+          ? t('fillPreview', { panelType: typeName, side: t(sideNames[drop.side]) })
           : t('splitPreview', {
-              agent,
+              panelType: typeName,
               side: t(sideNames[drop.side]),
               target:
-                agentNames[
+                panelTypeDefinitions[
                   requireValue(
                     images.find(image => image.panel.id === drop.panel),
                     'the split target panel',
-                  ).panel.agent
-                ],
+                  ).panel.type
+                ].name,
             }),
       placed(result),
     );
@@ -211,7 +215,7 @@ export function createDragPreview({
     if (!drop) return;
     if (drop.kind === 'tray') {
       next = { kind: 'tray' };
-      preview = outline(t('trayPreview', { agent }), requireValue(trayArea, 'the tray area'));
+      preview = outline(t('trayPreview', { panelType: typeName }), requireValue(trayArea, 'the tray area'));
     } else {
       const result = dropIntoLayout(original, source.id, drop);
       if (JSON.stringify(result) === JSON.stringify(original)) return;
@@ -244,8 +248,8 @@ export function createDragPreview({
       dragged.element.classList.add('panel-drag-hidden');
       ghost = framed(frozenCopy(dragged.image), {
         box: dragged.box,
-        label: t('draggingPanel', { agent }),
-        className: `panel-drag-image ${source.agent}`,
+        label: t('draggingPanel', { panelType: typeName }),
+        className: `panel-drag-image ${source.type}`,
       });
       document.body.append(ghost);
     }

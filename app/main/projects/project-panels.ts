@@ -9,8 +9,6 @@ import {
   panelPath,
   projectPanels,
   panelLimitReached,
-  agentTypes,
-  type AgentType,
   type LaunchResult,
   type Layout,
   type Panel,
@@ -19,6 +17,7 @@ import {
   type Project,
   type Settings,
 } from '../../shared/model';
+import { panelTypes, type PanelType } from '../../shared/panel-types';
 import type { ProjectStore } from '../persistence/storage';
 import type { RunSupervision } from '../runs/run-supervision';
 import type { DispatchTargets } from '../dispatch';
@@ -51,7 +50,7 @@ export class ProjectPanels {
     return this.ephemeralPanelsByProject.get(projectId) ?? [];
   }
   private startPanel(project: Project, panel: Panel, args: string[] = []) {
-    const command = this.dependencies.agents()[panel.agent];
+    const command = this.dependencies.agents()[panel.type];
     return this.dependencies.supervision.start(project, panel, { ...command, args: [...command.args, ...args] });
   }
   async startOnFirstOpen(project: Project): Promise<LaunchResult[]> {
@@ -83,12 +82,12 @@ export class ProjectPanels {
       await this.dependencies.store.save(project);
     }
   }
-  async add(project: Project, agent: AgentType, args?: string[]): Promise<PanelCreation> {
-    if (!agentTypes.includes(agent)) throw new Error(message('agentInvalid'));
+  async add(project: Project, panelType: PanelType, args?: string[]): Promise<PanelCreation> {
+    if (!panelTypes.includes(panelType)) throw new Error(message('panelTypeInvalid'));
     const ephemeralPanels = this.ephemeralPanelsOf(project.id);
     if (panelLimitReached({ residentPanels: project.residentPanels, ephemeralPanels }))
       throw new Error(message('panelLimit'));
-    const panel = { id: randomUUID(), agent };
+    const panel = { id: randomUUID(), type: panelType };
     this.ephemeralPanelsByProject.set(project.id, [...ephemeralPanels, panel]);
     this.dependencies.changed();
     const launch = await this.startPanel(project, panel, args);
@@ -101,7 +100,7 @@ export class ProjectPanels {
         const panel = this.all(project).find(panel => panel.id === id);
         return panel && this.dependencies.supervision.panelView(panel);
       },
-      add: (agent, args) => this.add(project, agent, args),
+      add: (panelType, args) => this.add(project, panelType, args),
     };
   }
   async close(project: Project, panelId: string) {

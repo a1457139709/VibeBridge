@@ -15,8 +15,8 @@ module.exports = async (
   const current = await evaluate('Number(document.querySelector(".quantity-row output").textContent)');
   for (let step = current; step > total; step--) await click(t('decrease', { label: t('windowCount') }));
   for (let step = current; step < total; step++) await click(t('increase', { label: t('windowCount') }));
-  for (const [agent, count] of Object.entries(counts))
-    for (let i = 0; i < count; i++) await click(t('increase', { label: agent }));
+  for (const [typeName, count] of Object.entries(counts))
+    for (let i = 0; i < count; i++) await click(t('increase', { label: typeName }));
   await until(() => evaluate('!document.querySelector("button[type=submit]").disabled'), 'Create and start enabled');
   await click(t('createAndStart'));
   await until(

@@ -8,26 +8,23 @@ import type { WorkflowId, WorkflowSettings } from './settings/workflows';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
 import type { DispatchRecordView } from './dispatch';
 import type { ForgeSidebarEvent } from './forge/sidebar-data';
+import { panelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
-export const agentTypes = ['codex', 'claude', 'pi'] as const;
-export type AgentType = (typeof agentTypes)[number];
-export const agentTypeSchema = z.enum(agentTypes);
-export const agentNames: Record<AgentType, string> = { codex: 'Codex', claude: 'Claude Code', pi: 'pi' };
 export interface ProjectDraft {
   name: string;
   directory: string;
   total: number;
-  counts: Record<AgentType, number>;
+  counts: Record<PanelType, number>;
 }
 export const newDraft = (): ProjectDraft => ({
   name: '',
   directory: '',
   total: 3,
-  counts: { codex: 0, claude: 0, pi: 0 },
+  counts: panelTypeRecord(() => 0),
 });
 export interface Panel {
   id: string;
-  agent: AgentType;
+  type: PanelType;
 }
 export type Layout = { panel: string } | { axis: 'row' | 'column'; ratio: number; first: Layout; second: Layout };
 export interface Project {
@@ -53,7 +50,7 @@ export interface Settings {
   defaultLayout: DefaultLayout;
   sidebarCoexistence: SidebarCoexistence;
   detailCoexistence: DetailCoexistence;
-  agents: Record<AgentType, AgentCommand>;
+  agents: Record<PanelType, AgentCommand>;
   shortcuts: Shortcuts;
   workflows: Record<WorkflowId, WorkflowSettings>;
 }
@@ -68,9 +65,9 @@ export interface Run {
 }
 export const isLiveRun = (run?: Run) => run?.state === 'running' || run?.state === 'starting';
 export type LaunchResult =
-  | { outcome: 'started'; run: Run; agent: AgentType }
-  | { outcome: 'failed'; run: Run; agent: AgentType }
-  | { outcome: 'unconfirmed'; run: Run; agent: AgentType; reason: string };
+  | { outcome: 'started'; run: Run; panelType: PanelType }
+  | { outcome: 'failed'; run: Run; panelType: PanelType }
+  | { outcome: 'unconfirmed'; run: Run; panelType: PanelType; reason: string };
 export interface ProjectCreation {
   project: Project;
   launches: LaunchResult[];
@@ -147,8 +144,8 @@ export type DirectoryInspection =
   | { ok: true; directory: string; name: string }
   | { ok: false; problem: DirectoryProblem };
 
-export function assignedAgents(draft: ProjectDraft): AgentType[] {
-  return agentTypes.flatMap(type => Array.from({ length: draft.counts[type] }, () => type));
+export function assignedPanelTypes(draft: ProjectDraft): PanelType[] {
+  return panelTypes.flatMap(type => Array.from({ length: draft.counts[type] }, () => type));
 }
 
 export function validateDraft(draft: ProjectDraft): void {
@@ -156,10 +153,10 @@ export function validateDraft(draft: ProjectDraft): void {
   if (!Number.isInteger(draft.total) || draft.total < 1 || draft.total > 10)
     throw new Error(message('windowCountInvalid'));
   if (
-    agentTypes.some(
+    panelTypes.some(
       type => !Number.isInteger(draft.counts[type]) || draft.counts[type] < 0 || draft.counts[type] > 10,
     ) ||
-    agentTypes.reduce((sum, type) => sum + draft.counts[type], 0) !== draft.total
+    panelTypes.reduce((sum, type) => sum + draft.counts[type], 0) !== draft.total
   )
     throw new Error(message('assignmentInvalid'));
 }

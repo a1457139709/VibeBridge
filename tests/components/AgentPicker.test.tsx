@@ -6,7 +6,7 @@ import { userEvent } from '@testing-library/user-event';
 import { AgentPicker } from '../../app/renderer/workspace/AgentPicker';
 import { Localization } from '../../app/renderer/common/Localization';
 import { message } from '../../app/shared/messages';
-import { agentNames } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { localize } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import type { PanelCreation } from '../../app/shared/model';
@@ -15,15 +15,15 @@ import { provideWorkbench } from './support/workbench';
 afterEach(cleanup);
 
 const failed: PanelCreation = {
-  panel: { id: 'panel', agent: 'pi' },
+  panel: { id: 'panel', type: 'pi' },
   launch: {
     outcome: 'failed',
     run: { id: 'run', panelId: 'panel', projectId: 'project', state: 'failed' },
-    agent: 'pi',
+    panelType: 'pi',
   },
 };
 
-const pi = { name: (name: string) => name.endsWith(agentNames.pi) };
+const pi = { name: (name: string) => name.endsWith(panelTypeDefinitions.pi.name) };
 const hostReason = 'host timeout',
   thrown = 'Panel limit';
 
@@ -74,10 +74,10 @@ test('an error that is not a launch failure offers no settings entry', async () 
 test('an unconfirmed launch reports its reason without suggesting the Agent settings are wrong', async () => {
   provideWorkbench({
     addPanel: async () => ({
-      panel: { id: 'panel', agent: 'pi' },
+      panel: { id: 'panel', type: 'pi' },
       launch: {
         outcome: 'unconfirmed',
-        agent: 'pi',
+        panelType: 'pi',
         run: { id: 'run', panelId: 'panel', projectId: 'project', state: 'starting' },
         reason: message('launchUnconfirmed', { reason: hostReason }),
       },
@@ -88,4 +88,15 @@ test('an unconfirmed launch reports its reason without suggesting the Agent sett
   assert.equal(screen.getByRole('alert').textContent, t('launchUnconfirmed', { reason: hostReason }));
   assert.equal(screen.queryByRole('button', { name: t('openAgentSettings') }), null);
   assert.equal(onPanelAdded.mock.callCount(), 0);
+});
+
+test('the picker lists Claude Code, Codex and pi in that order', () => {
+  renderPicker();
+  const options = ['Claude Code', 'Codex', 'pi'].map(type =>
+    screen.getByRole('button', { name: (name: string) => name.endsWith(type) }),
+  );
+  const following = options
+    .slice(1)
+    .map((option, index) => Boolean(options[index].compareDocumentPosition(option) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.deepEqual(following, [true, true]);
 });

@@ -237,7 +237,7 @@ void app.whenReady().then(async () => {
     return workbench.performDirectAction(id, action);
   });
   handle('activateProject', (workbench, id) => workbench.activateProject(id));
-  handle('addPanel', (workbench, project, agent) => workbench.addPanel(project, agent));
+  handle('addPanel', (workbench, project, panelType) => workbench.addPanel(project, panelType));
   handle('closePanel', (workbench, project, panel) => workbench.closePanel(project, panel));
   handle('placeInLayout', (workbench, project, placement) => workbench.placeInLayout(project, placement));
   handle('moveToTray', (workbench, project, panel) => workbench.moveToTray(project, panel));

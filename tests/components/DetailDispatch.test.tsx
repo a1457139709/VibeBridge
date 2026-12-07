@@ -18,7 +18,7 @@ import {
   trayTitle,
   commandNamed,
 } from './support/dispatch';
-import { agentNames } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { selectElement } from './support/elements';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
@@ -105,7 +105,7 @@ test("unfolded Dispatch records list all the issue's dispatches newest first, on
   const located = aged(2, { projectId: 'beta', panelId: 'beta-panel' }, { skill: grillMe, sessionId: 'ccccdddd-1111' });
   const f = await opened(detail(9), snapshot => {
     snapshot.projects[0].dispatches = [
-      aged(50, null, { agent: 'claude', skill: toSpec, sessionId: 'aaaabbbb-1111-2222-3333-444455556666' }),
+      aged(50, null, { panelType: 'claude', skill: toSpec, sessionId: 'aaaabbbb-1111-2222-3333-444455556666' }),
       located,
       withoutSession(aged(1, { projectId: 'alpha', panelId: 'tray' }, { skill: tdd })),
       record(8, null),
@@ -115,9 +115,9 @@ test("unfolded Dispatch records list all the issue's dispatches newest first, on
   await waitFor(() => assert.equal(within(records(3)).getAllByRole('listitem').length, 3));
   const shown = within(records(3)).getAllByRole('listitem');
   assert.deepEqual(shown.map(line), [
-    [t('hoursAgo', { count: 1 }), agentNames.codex, tdd],
-    [t('hoursAgo', { count: 2 }), agentNames.codex, grillMe, 'ccccdddd'],
-    [t('daysAgo', { count: 2 }), agentNames.claude, toSpec, 'aaaabbbb'],
+    [t('hoursAgo', { count: 1 }), panelTypeDefinitions.codex.name, tdd],
+    [t('hoursAgo', { count: 2 }), panelTypeDefinitions.codex.name, grillMe, 'ccccdddd'],
+    [t('daysAgo', { count: 2 }), panelTypeDefinitions.claude.name, toSpec, 'aaaabbbb'],
   ]);
   assert.deepEqual(
     shown.map((item, index) => !!within(item).queryByRole('button', { name: [tdd, grillMe, toSpec][index] })),
@@ -174,7 +174,7 @@ for (const issue of [detail(9), detail(9, { state: 'closed', closedAs: 'complete
     const toggle = within(records(2)).getByRole('button', { name: t('dispatchRecords', { count: 2 }) });
     assert.equal(toggle.getAttribute('aria-expanded'), 'false');
     assert.deepEqual(within(records(2)).getAllByRole('listitem').map(line), [
-      [t('hoursAgo', { count: 1 }), agentNames.codex, tdd],
+      [t('hoursAgo', { count: 1 }), panelTypeDefinitions.codex.name, tdd],
     ]);
     await f.user.click(toggle);
     await waitFor(() => assert.equal(within(records(2)).getAllByRole('listitem').length, 2));

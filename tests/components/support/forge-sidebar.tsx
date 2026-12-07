@@ -25,7 +25,7 @@ const project = (id: string, name: string, repository: ProjectView['repository']
   residentPanels: [
     {
       id: `${id}-panel`,
-      agent: 'codex',
+      type: 'codex',
       run: { id: `${id}-run`, panelId: `${id}-panel`, projectId: id, state: 'running', title: `${name} session` },
     },
   ],

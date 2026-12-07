@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
-import { sessionTitle } from '../app/main/runs/session-title';
+import { panelTypeDefinitions, panelTypes } from '../app/shared/panel-types';
 import type { WorkbenchEvent } from '../app/shared/model';
 import { runsOf, showing, statusOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
@@ -212,7 +212,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
 });
 
 test('session titles preserve meaningful text, filter known CLI decorations and retain ambiguous forms', () => {
-  for (const [agent, raw, expected] of [
+  for (const [type, raw, expected] of [
     ['claude', '✳ Claude Code', undefined],
     ['claude', '◐ Review  A ✳ B 👩🏽‍💻 ◑', 'Review  A ✳ B 👩🏽‍💻'],
     ['codex', '⠋ Respond to greeting | VibeBridge ⠹', 'Respond to greeting'],
@@ -224,9 +224,9 @@ test('session titles preserve meaningful text, filter known CLI decorations and 
     ['pi', 'π - A - B - C', 'π - A - B - C'],
     ['pi', 'Custom  π title ✳', 'Custom  π title ✳'],
   ] as const)
-    assert.equal(sessionTitle(agent, raw), expected);
-  for (const agent of ['claude', 'codex', 'pi'] as const) {
-    assert.equal(sessionTitle(agent, ''), undefined);
-    assert.equal(sessionTitle(agent, '   '), undefined);
+    assert.equal(panelTypeDefinitions[type].title(raw), expected);
+  for (const type of panelTypes) {
+    assert.equal(panelTypeDefinitions[type].title(''), undefined);
+    assert.equal(panelTypeDefinitions[type].title('   '), undefined);
   }
 });

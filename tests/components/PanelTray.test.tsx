@@ -5,7 +5,8 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { PanelTray } from '../../app/renderer/workspace/PanelTray';
 import { Localization } from '../../app/renderer/common/Localization';
-import { agentNames, type PanelView } from '../../app/shared/model';
+import { type PanelView } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { localize } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 
@@ -17,13 +18,13 @@ const parserTitle = 'Review the parser';
 const panels: PanelView[] = [
   {
     id: 'titled',
-    agent: 'claude',
+    type: 'claude',
     run: { id: 'run-titled', panelId: 'titled', projectId: 'project', state: 'running', title: parserTitle },
     status: 'needs-input',
   },
   {
     id: 'untitled',
-    agent: 'pi',
+    type: 'pi',
     run: { id: 'run-untitled', panelId: 'untitled', projectId: 'project', state: 'running' },
     status: 'busy',
   },
@@ -54,8 +55,8 @@ test("tray cards show each panel's Agent type, session title or placeholder and 
   assert.deepEqual(
     cards.map(card => card.dataset.hint),
     [
-      t('agentPanelTitle', { agent: agentNames.claude, title: parserTitle }),
-      t('agentPanelTitle', { agent: agentNames.pi, title: t('untitled') }),
+      t('agentPanelTitle', { panelType: panelTypeDefinitions.claude.name, title: parserTitle }),
+      t('agentPanelTitle', { panelType: panelTypeDefinitions.pi.name, title: t('untitled') }),
     ],
   );
   assert.ok(cards[0].classList.contains('claude'));
@@ -74,7 +75,10 @@ test('clicking a collapsed card expands it, and clicking the expanded card colla
   const { calls, rerender, user } = renderTray('zh-CN');
   const tray = screen.getByRole('region', { name: zh('panelTray') });
   const [titled, untitled] = within(tray).getAllByRole('button');
-  assert.equal(untitled.dataset.hint, zh('agentPanelTitle', { agent: agentNames.pi, title: zh('untitled') }));
+  assert.equal(
+    untitled.dataset.hint,
+    zh('agentPanelTitle', { panelType: panelTypeDefinitions.pi.name, title: zh('untitled') }),
+  );
   assert.deepEqual(
     [titled, untitled].map(card => card.getAttribute('aria-pressed')),
     ['false', 'false'],

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { message } from '../../app/shared/messages';
-import { RunSupervision, type Terminal } from '../../app/main/runs/run-supervision';
+import { RunSupervision, type SupervisionDependencies, type Terminal } from '../../app/main/runs/run-supervision';
+import { statusReporters } from '../../app/main/agent-status/status-reporters';
 import type { CommandCheck, Panel, Project, Run, TerminalEvent, WorkbenchEvent } from '../../app/shared/model';
 import { testDirectory } from './directory';
 import { cleanUpAfterFailure } from '../../app/shared/caught-error';
@@ -61,7 +62,10 @@ class FakeTerminal implements Terminal {
   }
 }
 
-export async function runSupervisionFixture(context: TestContext) {
+export async function runSupervisionFixture(
+  context: TestContext,
+  reporters: SupervisionDependencies['statusReporters'] = statusReporters,
+) {
   const directory = await testDirectory(context, 'run-supervision');
   const exited: Run[] = [],
     errors: string[] = [],
@@ -79,7 +83,10 @@ export async function runSupervisionFixture(context: TestContext) {
       onFailure: message => errors.push(message),
       onRunExited: run => exited.push(run),
     },
-    (onEvent, onFailure) => (terminal = new FakeTerminal(onEvent, onFailure, () => onShutdown())),
+    {
+      terminal: (onEvent, onFailure) => (terminal = new FakeTerminal(onEvent, onFailure, () => onShutdown())),
+      statusReporters: reporters,
+    },
   );
   context.after(() => cleanUpAfterFailure(supervision.shutdown()));
   const project: Project = {
@@ -87,8 +94,8 @@ export async function runSupervisionFixture(context: TestContext) {
     name: 'Project',
     directory,
     residentPanels: [
-      { id: 'one', agent: 'codex' },
-      { id: 'two', agent: 'codex' },
+      { id: 'one', type: 'codex' },
+      { id: 'two', type: 'codex' },
     ],
     layout: null,
   };
@@ -107,8 +114,9 @@ export async function runSupervisionFixture(context: TestContext) {
     },
     async start(panel: Panel = project.residentPanels[0]) {
       const launch = await supervision.start(project, panel, command);
-      const start = terminal.starts.find(start => start.id === launch.run.id);
-      if (start) credentials.set(launch.run.id, JSON.parse(start.extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT));
+      const statusContext = terminal.starts.find(start => start.id === launch.run.id)?.extraEnvironment
+        .VIBEBRIDGE_STATUS_CONTEXT;
+      if (statusContext) credentials.set(launch.run.id, JSON.parse(statusContext));
       return launch;
     },
     enter: (runId: string, session: string) =>
