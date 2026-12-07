@@ -144,8 +144,7 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
 }
 
 const card = (id: string) => within(tray()).getByRole('button', { name: nameIncluding(title(id)) });
-const segmentName = (id: string) =>
-  t('agentPanelTitle', { panelType: panelTypeDefinitions.codex.name, title: title(id) });
+const segmentName = (id: string) => t('panelTitle', { panelType: panelTypeDefinitions.codex.name, title: title(id) });
 const canvas = () => selectElement('.canvas');
 const segment = (id: string) => within(canvas()).getByRole('button', { name: segmentName(id) });
 const segments = () =>

@@ -165,7 +165,7 @@ export const english = {
   ephemeralGroupAttention: '{group} · {states}',
   panelStateTitle: '{state} · {title}',
   projectPanelCount: '{name} · {panels}',
-  agentPanelTitle: '{panelType} · {title}',
+  panelTitle: '{panelType} · {title}',
   ephemeralPanels: 'Ephemeral panels in {name}',
   addProject: 'Add project',
   localWorkbench: 'Local Agent Workbench',

@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import type { PanelView } from '../../shared/model';
-import { agentPanelTitle, sessionTitle } from '../panels/panel-title';
+import { panelTitle, sessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useId, type PointerEvent, type Ref } from 'react';
 
@@ -42,7 +42,7 @@ export function PanelTray({
             data-tray-panel-id={panel.id}
             className={`tray-card ${panel.type} ${panel.id === landedPanelId ? 'landed' : ''}`}
             aria-pressed={expanded}
-            data-hint={agentPanelTitle(t, panel)}
+            data-hint={panelTitle(t, panel)}
             onPointerDown={event => cardPointerDown?.(event, panel.id)}
             onClick={() => (expanded ? collapse() : expand(panel.id))}
             onAnimationEnd={event => {

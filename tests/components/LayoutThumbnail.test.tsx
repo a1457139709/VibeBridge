@@ -83,7 +83,7 @@ function renderWorkbench(project: Pick<ProjectView, 'layout' | 'residentPanels' 
 
 const thumbnail = () => screen.findByRole('group', { name: t('layoutThumbnail') });
 const tileName = (type: PanelView['type'], session: string) =>
-  t('agentPanelTitle', { panelType: panelTypeDefinitions[type].name, title: session });
+  t('panelTitle', { panelType: panelTypeDefinitions[type].name, title: session });
 const tile = async (id: string) => within(await thumbnail()).getByRole('button', { name: nameIncluding(title(id)) });
 const currentTiles = async () =>
   within(await thumbnail())
