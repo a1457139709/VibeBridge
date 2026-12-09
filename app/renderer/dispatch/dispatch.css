@@ -121,6 +121,12 @@
   width: 13px;
   height: 13px;
 }
+.dispatch-record .agent-mark {
+  width: auto;
+}
+.dispatch-record .agent-mark svg {
+  flex-shrink: 0;
+}
 .dispatch-targets .processing-status {
   width: 11px;
   height: 11px;
