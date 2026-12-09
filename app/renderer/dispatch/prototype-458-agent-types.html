@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PROTOTYPE #458 · 新 Agent 类型的类型标记与派发菜单</title>
+<!--
+  PROTOTYPE — throwaway. Issue #458.
+  Questions:
+    1. Marks and type colors for OpenCode, GitHub Copilot, Antigravity, seen next to Claude Code / Codex / pi
+       in every place a type mark appears.
+    2. What the dispatch menu does when "fill into a new panel" is unavailable (Copilot, Antigravity).
+    3. A glance at the new Copilot panel showing 「异常」 before its first submit.
+  Axes, all switchable from the bottom bar or URL:
+    ?marks=A|B|C   A official marks · B glyphs · C two-letter badges
+    ?colors=1|2    two palettes for the three new types
+    ?menu=1|2|3    1 greyed + skipped, reason inline · 2 greyed, cursor may stop, reason in preview · 3 hidden, one note
+    ?theme=light|dark   ?first=error|none
+  Real app CSS is linked from app/renderer, so the marks sit in real sizes. Everything else is in memory.
+  Copilot in A is the real octicon; OpenCode and Antigravity in A are rough tracings, swap in official SVGs.
+  Menu 1 and 3 skip unavailable targets; menu 2 lets the cursor rest on them.
+  The real app squashes SVG marks in dispatch records (the "·" ::before eats the 14px box, Codex shows as a dot);
+  the prototype widens them so the marks can be judged.
+  Open the file directly in a browser: `open app/renderer/dispatch/prototype-458-agent-types.html`.
+-->
+<link rel="stylesheet" href="../style.css" />
+<link rel="stylesheet" href="../common/processing-status.css" />
+<link rel="stylesheet" href="../projects/project-navigation.css" />
+<link rel="stylesheet" href="../workspace/panel-tray.css" />
+<link rel="stylesheet" href="../workspace/project-summary.css" />
+<link rel="stylesheet" href="../panels/agent-panel.css" />
+<link rel="stylesheet" href="../settings/settings-page.css" />
+<link rel="stylesheet" href="./dispatch.css" />
+<link rel="stylesheet" href="./prototype-458-agent-types.css" />
+</head>
+<body>
+<h1>PROTOTYPE #458 · 新 Agent 类型的类型标记，以及填入到新面板不可用时的派发菜单</h1>
+<p class="intro">底部切换：标记 A/B/C、颜色 1/2、菜单 1/2/3、浅色/深色、第一次提交前的状态。←→ 切换标记（焦点不在派发菜单里时）。派发菜单可以用键盘操作，按住 ⌥ 反转填入/提交。</p>
+<div class="stations" id="stations"></div>
+<div class="proto-bar" id="bar"></div>
+
+<script src="./prototype-458-agent-types-data.js"></script>
+<script src="./prototype-458-agent-types.js"></script>
+</body>
+</html>
