@@ -51,6 +51,17 @@ const piDefinition = {
   writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
+const openCodeDefinition = {
+  name: 'OpenCode',
+  defaultCommand: 'opencode',
+  title: raw => {
+    const title = raw.trim();
+    const prefixed = /^OC \|(?: |$)/u.exec(title);
+    const stripped = prefixed ? title.slice(prefixed[0].length).trim() : title;
+    return !stripped || (!prefixed && stripped === 'OpenCode') ? undefined : stripped;
+  },
+} as const satisfies PanelTypeDefinition;
+
 const terminalDefinition = {
   name: 'Terminal',
   defaultCommand: 'zsh',
@@ -61,6 +72,7 @@ export const panelTypeDefinitions = {
   claude: claudeDefinition,
   codex: codexDefinition,
   pi: piDefinition,
+  opencode: openCodeDefinition,
   terminal: terminalDefinition,
 };
 type Definitions = typeof panelTypeDefinitions;
