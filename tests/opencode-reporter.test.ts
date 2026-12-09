@@ -71,3 +71,114 @@ for (const [failure, args] of [
     }
   });
 }
+
+async function opened(args: string[] = []) {
+  const f = await fixture('opencode', args);
+  const {
+    launches: [{ run }],
+  } = await f.create();
+  return {
+    ...f,
+    settles: (state: string, session: string | undefined) =>
+      until(() => f.state(run.id) === state && f.workbench.runs.locate(session ?? '')?.panelId === run.panelId),
+    settlesWithoutSession: (state: string, sessions: string[]) =>
+      until(() => f.state(run.id) === state && sessions.every(session => !f.workbench.runs.locate(session))),
+    session: (session: Record<string, unknown>, options: Record<string, unknown> = {}) =>
+      f.send(run.id, undefined, { session, ...options }),
+    route: (route: Record<string, unknown>) => f.send(run.id, undefined, { route }),
+    emit: (payload: Record<string, unknown>) => f.send(run.id, payload),
+  };
+}
+const asked = (id: string, sessionID: string) => ({
+  type: 'permission.asked',
+  data: { id, sessionID, action: 'bash', resources: [] },
+});
+
+test("events of other sessions on the shared service leave the OpenCode panel's state alone", async () => {
+  const f = await opened();
+  try {
+    await f.session({ id: 'ses_root' });
+    await f.session({ id: 'ses_known' });
+    await f.session({ id: 'ses_unloaded' }, { unloaded: true });
+    await f.route({ type: 'session', sessionID: 'ses_root' });
+    await f.settles('ready', 'ses_root');
+    await f.emit(asked('per_known', 'ses_known'));
+    await f.emit(asked('per_unloaded', 'ses_unloaded'));
+    await f.emit({
+      type: 'form.created',
+      data: { form: { id: 'frm_mcp', sessionID: 'global', title: 'MCP', fields: [] } },
+    });
+    await f.emit(execution('started'));
+    await f.settles('busy', 'ses_root');
+  } finally {
+    await f.close();
+  }
+});
+
+test('switching sessions makes the OpenCode panel show the routed session, its status and its session ID', async () => {
+  const f = await opened();
+  try {
+    await f.session({ id: 'ses_idle', status: 'idle' });
+    await f.session({ id: 'ses_running', status: 'running' });
+    await f.route({ type: 'session', sessionID: 'ses_idle' });
+    await f.settles('ready', 'ses_idle');
+    await f.route({ type: 'session', sessionID: 'ses_running' });
+    await f.settles('busy', 'ses_running');
+    await f.route({ type: 'home' });
+    await f.settlesWithoutSession('ready', ['ses_idle', 'ses_running']);
+  } finally {
+    await f.close();
+  }
+});
+
+test('a sub-agent session shows as its root session, and its permission requests make the panel Needs input', async () => {
+  const f = await opened();
+  try {
+    await f.session({ id: 'ses_root', status: 'running' });
+    await f.session({ id: 'ses_child', parentID: 'ses_root', status: 'running' });
+    await f.route({ type: 'session', sessionID: 'ses_child' });
+    await f.settles('busy', 'ses_root');
+    await f.emit(asked('per_child', 'ses_child'));
+    await f.settles('needs-input', 'ses_root');
+    await f.emit({
+      type: 'permission.replied',
+      data: { sessionID: 'ses_child', requestID: 'per_child', reply: 'once' },
+    });
+    await f.settles('busy', 'ses_root');
+    await f.session({ id: 'ses_new_child', parentID: 'ses_root' }, { unloaded: true });
+    await f.emit(asked('per_new_child', 'ses_new_child'));
+    await f.settles('needs-input', 'ses_root');
+  } finally {
+    await f.close();
+  }
+});
+
+test('a plugin page keeps the OpenCode panel on the last session, and continuing a session waits for its real ID', async () => {
+  const f = await opened(['--continue']);
+  try {
+    await f.settlesWithoutSession('ready', ['dummy']);
+    await f.session({ id: 'ses_root', status: 'running' });
+    await f.route({ type: 'session', sessionID: 'ses_root' });
+    await f.settles('busy', 'ses_root');
+    await f.route({ type: 'plugin', id: 'other.plugin', name: 'Other' });
+    await f.emit(asked('per_1', 'ses_root'));
+    await f.settles('needs-input', 'ses_root');
+  } finally {
+    await f.close();
+  }
+});
+
+test("a status that changes without an event, as when OpenCode's status snapshot lands after a reconnect, reaches the OpenCode panel", async () => {
+  const f = await opened();
+  try {
+    await f.session({ id: 'ses_root', status: 'idle' });
+    await f.route({ type: 'session', sessionID: 'ses_root' });
+    await f.settles('ready', 'ses_root');
+    await f.session({ id: 'ses_root', status: 'running' });
+    await f.settles('busy', 'ses_root');
+    await f.session({ id: 'ses_root', status: 'idle' });
+    await f.settles('ready', 'ses_root');
+  } finally {
+    await f.close();
+  }
+});

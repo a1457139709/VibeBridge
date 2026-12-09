@@ -67,11 +67,13 @@ class OpenCodeInterpreter implements StatusInterpreter {
   private acceptCurrentSession(fact: Payload): Outcome {
     if (fact.currentSessionID === null) {
       this.currentSession = undefined;
+      this.waits.clear();
       this.state = 'ready';
       return this.shown();
     }
     const sessionID = text(fact.currentSessionID);
     if (!sessionID || (fact.status !== 'idle' && fact.status !== 'running')) return 'error';
+    if (sessionID !== this.currentSession) this.waits.clear();
     this.currentSession = sessionID;
     this.state = fact.status === 'running' ? 'busy' : 'ready';
     return this.shown();
