@@ -1,4 +1,4 @@
-import { report, reportingContext } from '../reporter';
+import { orderedDelivery, reportingContext } from '../reporter';
 
 type Payload = Record<string, unknown>;
 interface Context {
@@ -9,32 +9,13 @@ interface Context {
 interface ExtensionAPI {
   on(name: string, handler: (event: Payload, context: Context) => Promise<void>): void;
 }
-interface Delivery {
-  pending: Promise<void>;
-  lost: boolean;
-}
-const key = Symbol.for('vibebridge.pi.status.delivery');
-function processDeliveries(): Map<string, Delivery> {
-  const kept: unknown = Reflect.get(globalThis, key);
-  if (kept instanceof Map) return kept;
-  const deliveries = new Map<string, Delivery>();
-  Reflect.set(globalThis, key, deliveries);
-  return deliveries;
-}
 const fieldOf = (value: unknown, name: string): unknown =>
   typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
 
 export default function install(pi: ExtensionAPI) {
   const reporting = reportingContext('pi');
   if (!reporting) return;
-  const deliveries = processDeliveries();
-  let delivery = deliveries.get(reporting.token);
-  if (!delivery) {
-    delivery = { pending: Promise.resolve(), lost: false };
-    deliveries.set(reporting.token, delivery);
-  }
-  const source = delivery;
-  const send = (payload: Payload) => report(reporting, payload);
+  const send = orderedDelivery(reporting);
   const events = [
     'session_start',
     'session_switch',
@@ -80,14 +61,6 @@ export default function install(pi: ExtensionAPI) {
           payload.sessionId = piContext.sessionManager.getSessionId();
         } catch {}
       }
-      source.pending = source.pending
-        .then(async () => {
-          if (source.lost && !(await send({ observation: 'lost' }))) return;
-          source.lost = !(await send(payload));
-        })
-        .catch(() => {
-          source.lost = true;
-        });
-      return source.pending;
+      return send(payload);
     });
 }

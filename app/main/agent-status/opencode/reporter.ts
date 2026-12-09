@@ -1,4 +1,4 @@
-import { report, reportingContext } from '../reporter';
+import { orderedDelivery, reportingContext } from '../reporter';
 
 type Payload = Record<string, unknown>;
 type Route = { type: 'home' } | { type: 'session'; sessionID: string } | { type: string };
@@ -20,20 +20,6 @@ interface Context {
   };
   ui: { router: { current(): Route } };
 }
-interface Delivery {
-  pending: Promise<void>;
-  lost: boolean;
-}
-
-const key = Symbol.for('vibebridge.opencode.status.delivery');
-function processDeliveries(): Map<string, Delivery> {
-  const kept: unknown = Reflect.get(globalThis, key);
-  if (kept instanceof Map) return kept;
-  const deliveries = new Map<string, Delivery>();
-  Reflect.set(globalThis, key, deliveries);
-  return deliveries;
-}
-
 const forwarded = [
   'session.execution.started',
   'session.execution.succeeded',
@@ -108,25 +94,7 @@ function spawnedTaskRunning(data: Context['data'], sessionID: string | null | un
 function setup(context: Context) {
   const reporting = reportingContext('opencode');
   if (!reporting) return;
-  const deliveries = processDeliveries();
-  let delivery = deliveries.get(reporting.token);
-  if (!delivery) {
-    delivery = { pending: Promise.resolve(), lost: false };
-    deliveries.set(reporting.token, delivery);
-  }
-  const source = delivery;
-  const send = (queued: Payload | Promise<Payload | undefined>) => {
-    source.pending = source.pending
-      .then(async () => {
-        const payload = await queued;
-        if (!payload) return;
-        if (source.lost && !(await report(reporting, { observation: 'lost' }))) return;
-        source.lost = !(await report(reporting, payload));
-      })
-      .catch(() => {
-        source.lost = true;
-      });
-  };
+  const send = orderedDelivery(reporting);
   let shown: string | null | undefined;
   let shownStatus: 'idle' | 'running' | undefined;
   const currentSession = () => {

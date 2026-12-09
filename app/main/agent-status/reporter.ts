@@ -43,6 +43,43 @@ export function report(context: ReportingContext, payload: Payload): Promise<boo
   });
 }
 
+interface Delivery {
+  pending: Promise<void>;
+  lost: boolean;
+}
+
+function processDeliveries(agent: string): Map<string, Delivery> {
+  const key = Symbol.for(`vibebridge.${agent}.status.delivery`);
+  const kept: unknown = Reflect.get(globalThis, key);
+  if (kept instanceof Map) return kept;
+  const deliveries = new Map<string, Delivery>();
+  Reflect.set(globalThis, key, deliveries);
+  return deliveries;
+}
+
+export function orderedDelivery(context: ReportingContext) {
+  const deliveries = processDeliveries(context.agent);
+  let delivery = deliveries.get(context.token);
+  if (!delivery) {
+    delivery = { pending: Promise.resolve(), lost: false };
+    deliveries.set(context.token, delivery);
+  }
+  const queue = delivery;
+  return (queued: Payload | Promise<Payload | undefined>) => {
+    queue.pending = queue.pending
+      .then(async () => {
+        const payload = await queued;
+        if (!payload) return;
+        if (queue.lost && !(await report(context, { observation: 'lost' }))) return;
+        queue.lost = !(await report(context, payload));
+      })
+      .catch(() => {
+        queue.lost = true;
+      });
+    return queue.pending;
+  };
+}
+
 async function readAndReport(context: ReportingContext, select: (raw: Payload) => Payload) {
   let input = '',
     size = 0;
