@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { fixture, until } from './support/cli-double';
 import { runsOf } from './support/panel-views';
 import { firstCapture } from './support/expected';
@@ -71,3 +73,38 @@ for (const [failure, args] of [
     }
   });
 }
+
+test("the user's own OpenCode plugins still load, before the Status Reporter", async () => {
+  const configDirectory = await mkdtemp(resolve('work/opencode-config-'));
+  const previous = process.env.OPENCODE_CONFIG_DIR;
+  process.env.OPENCODE_CONFIG_DIR = configDirectory;
+  const f = await fixture('opencode');
+  try {
+    const absolutePlugin = join(configDirectory, 'absolute-plugin');
+    for (const plugin of ['relative-plugin', 'absolute-plugin']) {
+      await mkdir(join(configDirectory, plugin));
+      await writeFile(join(configDirectory, plugin, 'package.json'), JSON.stringify({ type: 'module' }));
+      await writeFile(
+        join(configDirectory, plugin, 'tui.js'),
+        `export default { id: ${JSON.stringify(`user.${plugin}`)}, setup() {} };`,
+      );
+    }
+    await writeFile(
+      join(configDirectory, 'cli.json'),
+      `{ // the user's plugins\n "plugins": ["./relative-plugin", "-*", ${JSON.stringify(absolutePlugin)},] }`,
+    );
+    const {
+      launches: [{ run }],
+    } = await f.create();
+    await until(() => f.state(run.id) === 'ready');
+    const loaded = [...f.output(run.id).matchAll(/PLUGIN-LOADED:([^\r\n]+)/g)].map(match => match[1]);
+    assert.deepEqual(loaded.slice(0, 2), ['./relative-plugin', absolutePlugin]);
+    assert.equal(loaded.length, 3);
+    assert.match(loaded[2], /opencode-reporter$/);
+  } finally {
+    await f.close();
+    if (previous === undefined) delete process.env.OPENCODE_CONFIG_DIR;
+    else process.env.OPENCODE_CONFIG_DIR = previous;
+    await rm(configDirectory, { recursive: true, force: true });
+  }
+});

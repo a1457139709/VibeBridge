@@ -1,6 +1,7 @@
 const readline = require('node:readline');
 const net = require('node:net');
-const { join, isAbsolute } = require('node:path');
+const { join, resolve } = require('node:path');
+const { homedir } = require('node:os');
 const { pathToFileURL } = require('node:url');
 
 const args = process.argv.slice(2);
@@ -72,10 +73,12 @@ async function load() {
     plugins = [];
   }
   if (args.includes('--skip-loading')) return;
+  const configDirectory =
+    process.env.OPENCODE_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode');
   for (const entry of plugins) {
-    if (typeof entry !== 'string' || !isAbsolute(entry)) continue;
+    if (typeof entry !== 'string' || !/^(\.\.?\/|\/)/.test(entry)) continue;
     try {
-      const plugin = (await import(pathToFileURL(join(entry, 'tui.js')).href)).default;
+      const plugin = (await import(pathToFileURL(join(resolve(configDirectory, entry), 'tui.js')).href)).default;
       if (typeof plugin?.id !== 'string' || !plugin.id || typeof plugin.setup !== 'function')
         throw new Error('Invalid V2 TUI plugin module');
       await plugin.setup(context);

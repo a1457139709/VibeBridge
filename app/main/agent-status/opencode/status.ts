@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { parse, type ParseError } from 'jsonc-parser/lib/esm/main.js';
+import { errorCode } from '../../../shared/caught-error';
 import type { ProcessingState } from '../../../shared/processing-status';
-import type { Outcome, Payload, StatusAdapter, StatusInterpreter } from '../adapter';
+import type { Launch, Outcome, Payload, PreparedLaunch, StatusAdapter, StatusInterpreter } from '../adapter';
 
 interface Wait {
   kind: 'permission' | 'form';
@@ -88,12 +92,41 @@ class OpenCodeInterpreter implements StatusInterpreter {
   }
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+function parseConfiguration(text: string) {
+  const errors: ParseError[] = [];
+  const value: unknown = parse(text, errors, { allowTrailingComma: true });
+  if (errors.length || !isRecord(value)) throw new Error('Invalid OpenCode CLI configuration');
+  return value;
+}
+
+const configDirectory = () =>
+  process.env.OPENCODE_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode');
+
+async function readCliJson() {
+  try {
+    return parseConfiguration(await readFile(join(configDirectory(), 'cli.json'), 'utf8'));
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT') return {};
+    throw error;
+  }
+}
+
+async function prepare({ command }: Launch): Promise<PreparedLaunch> {
+  const variable = process.env.OPENCODE_CLI_CONFIG_CONTENT;
+  const own = variable ? parseConfiguration(variable) : {};
+  const existing = 'plugins' in own ? own.plugins : ((await readCliJson()).plugins ?? []);
+  if (!Array.isArray(existing)) throw new Error('Invalid OpenCode plugins');
+  const content = JSON.stringify({ ...own, plugins: [...existing, join(__dirname, 'opencode-reporter')] });
+  if (content.length > longestEnvironmentValue) throw new Error('OpenCode CLI configuration too long');
+  return { command, environment: { OPENCODE_CLI_CONFIG_CONTENT: content } };
+}
+
+const longestEnvironmentValue = 32_767;
+
 export const openCodeStatusAdapter: StatusAdapter = {
-  async prepare({ command }) {
-    return {
-      command,
-      environment: { OPENCODE_CLI_CONFIG_CONTENT: JSON.stringify({ plugins: [join(__dirname, 'opencode-reporter')] }) },
-    };
-  },
+  prepare,
   createInterpreter: () => new OpenCodeInterpreter(),
 };
