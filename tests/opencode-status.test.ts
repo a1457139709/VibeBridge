@@ -16,6 +16,7 @@ const event = (type: string, sessionID = 'root', fields: Payload = {}) => ({
   type,
   sessionID,
   currentSessionID: 'root',
+  spawnedTaskRunning: false,
   ...fields,
 });
 const asked = (requestID: string, sessionID = 'root') => event('permission.asked', sessionID, { requestID });
@@ -63,6 +64,30 @@ test('OpenCode maps each native fact of the current session to its processing st
   }
 });
 
+test('a root success or user interrupt stays Busy while a Spawned Task runs', () => {
+  for (const [ending, withoutSpawnedTask] of [
+    [event('session.execution.succeeded'), 'done'],
+    [event('session.execution.interrupted', 'root', { reason: 'user' }), 'ready'],
+  ] as const) {
+    const check = started();
+    check(event('session.execution.started'), 'busy');
+    check({ ...ending, spawnedTaskRunning: true }, 'busy');
+    check(event('session.execution.started'), 'busy');
+    check(ending, withoutSpawnedTask);
+  }
+});
+
+test('a root success or user interrupt without a readable Spawned Task fact is Error', () => {
+  for (const ending of [
+    event('session.execution.succeeded', 'root', { spawnedTaskRunning: undefined }),
+    event('session.execution.interrupted', 'root', { reason: 'user', spawnedTaskRunning: 'yes' }),
+  ]) {
+    const check = started();
+    check(event('session.execution.started'), 'busy');
+    check(ending, 'error');
+  }
+});
+
 test('switching to a running session keeps showing Needs input while a wait is unresolved', () => {
   const check = started();
   check(event('session.execution.started'), 'busy');
@@ -101,7 +126,7 @@ test("a descendant session's success does not end the turn", () => {
   const check = started();
   check(event('session.execution.started'), 'busy');
   check(event('session.execution.started', 'child'), 'busy');
-  check(event('session.execution.succeeded', 'child'), 'busy');
+  check(event('session.execution.succeeded', 'child', { spawnedTaskRunning: false }), 'busy');
   check(event('session.execution.succeeded'), 'done');
 });
 
