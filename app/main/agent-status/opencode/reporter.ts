@@ -55,18 +55,18 @@ async function loadLineage(data: Context['data'], sessionID: string) {
 function nativeFact({ type, data }: OpenCodeEvent): Payload {
   switch (type) {
     case 'permission.asked':
-      return { sessionID: data.sessionID, requestID: data.id };
+      return { sessionID: data.sessionID, waitID: data.id };
     case 'permission.replied':
-      return { sessionID: data.sessionID, requestID: data.requestID };
+      return { sessionID: data.sessionID, waitID: data.requestID };
     case 'form.created': {
       const form = data.form;
       return typeof form === 'object' && form !== null
-        ? { sessionID: Reflect.get(form, 'sessionID'), formID: Reflect.get(form, 'id') }
+        ? { sessionID: Reflect.get(form, 'sessionID'), waitID: Reflect.get(form, 'id') }
         : {};
     }
     case 'form.replied':
     case 'form.cancelled':
-      return { sessionID: data.sessionID, formID: data.id };
+      return { sessionID: data.sessionID, waitID: data.id };
     case 'session.execution.interrupted':
       return { sessionID: data.sessionID, reason: data.reason };
     default:

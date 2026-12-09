@@ -20,8 +20,8 @@ const event = (type: string, sessionID = 'root', fields: Payload = {}) => ({
   spawnedTaskRunning: false,
   ...fields,
 });
-const asked = (requestID: string, sessionID = 'root') => event('permission.asked', sessionID, { requestID });
-const replied = (requestID: string, sessionID = 'root') => event('permission.replied', sessionID, { requestID });
+const asked = (waitID: string, sessionID = 'root') => event('permission.asked', sessionID, { waitID });
+const replied = (waitID: string, sessionID = 'root') => event('permission.replied', sessionID, { waitID });
 
 function started(first: Payload = current('root', 'idle')) {
   const accept = observe(openCodeStatusAdapter);
@@ -38,7 +38,7 @@ test('OpenCode maps each native fact of the current session to its processing st
     [[current('root', 'running')], 'busy'],
     [[event('session.execution.started')], 'busy'],
     [[event('session.execution.started'), asked('per_1')], 'needs-input'],
-    [[event('session.execution.started'), event('form.created', 'root', { formID: 'frm_1' })], 'needs-input'],
+    [[event('session.execution.started'), event('form.created', 'root', { waitID: 'frm_1' })], 'needs-input'],
     [[event('session.execution.started'), asked('per_1'), replied('per_1')], 'busy'],
     [[event('session.execution.started'), event('session.execution.succeeded')], 'done'],
     [[event('session.execution.started'), event('session.execution.interrupted', 'root', { reason: 'user' })], 'ready'],
@@ -101,13 +101,13 @@ test('OpenCode waits resolve by ID, so answering one of several does not return 
   const check = started();
   check(event('session.execution.started'), 'busy');
   check(asked('per_1'), 'needs-input');
-  check(event('form.created', 'root', { formID: 'frm_1' }), 'needs-input');
+  check(event('form.created', 'root', { waitID: 'frm_1' }), 'needs-input');
   check(asked('per_2'), 'needs-input');
   check(replied('per_unknown'), 'needs-input');
   check(replied('per_1'), 'needs-input');
-  check(event('form.replied', 'root', { formID: 'frm_1' }), 'needs-input');
-  check(event('form.created', 'root', { formID: 'frm_2' }), 'needs-input');
-  check(event('form.cancelled', 'root', { formID: 'frm_2' }), 'needs-input');
+  check(event('form.replied', 'root', { waitID: 'frm_1' }), 'needs-input');
+  check(event('form.created', 'root', { waitID: 'frm_2' }), 'needs-input');
+  check(event('form.cancelled', 'root', { waitID: 'frm_2' }), 'needs-input');
   check(replied('per_2'), 'busy');
 });
 

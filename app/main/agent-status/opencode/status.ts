@@ -43,7 +43,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
         return 'error';
       case 'permission.asked':
       case 'form.created': {
-        const id = text(fact.type === 'permission.asked' ? fact.requestID : fact.formID);
+        const id = text(fact.waitID);
         if (!id) return 'error';
         this.waits.set(id, { kind: fact.type === 'permission.asked' ? 'permission' : 'form', sessionID });
         this.state = 'busy';
@@ -52,7 +52,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       case 'permission.replied':
       case 'form.replied':
       case 'form.cancelled': {
-        const id = text(fact.type === 'permission.replied' ? fact.requestID : fact.formID);
+        const id = text(fact.waitID);
         if (!id) return 'error';
         if (!this.waits.delete(id)) return 'keep';
         break;
