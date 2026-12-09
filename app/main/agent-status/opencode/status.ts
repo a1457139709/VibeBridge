@@ -11,7 +11,7 @@ interface Wait {
   sessionID: string;
 }
 
-const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+const nonEmptyString = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
 class OpenCodeInterpreter implements StatusInterpreter {
   private currentSession: string | undefined;
@@ -20,7 +20,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
 
   accept(fact: Payload): Outcome {
     if (fact.type === 'session.current') return this.acceptCurrentSession(fact);
-    const sessionID = text(fact.sessionID);
+    const sessionID = nonEmptyString(fact.sessionID);
     if (!sessionID) return 'error';
     switch (fact.type) {
       case 'session.execution.started':
@@ -43,24 +43,24 @@ class OpenCodeInterpreter implements StatusInterpreter {
         return 'error';
       case 'permission.asked':
       case 'form.created': {
-        const id = text(fact.waitID);
-        if (!id) return 'error';
-        this.waits.set(id, { kind: fact.type === 'permission.asked' ? 'permission' : 'form', sessionID });
+        const waitID = nonEmptyString(fact.waitID);
+        if (!waitID) return 'error';
+        this.waits.set(waitID, { kind: fact.type === 'permission.asked' ? 'permission' : 'form', sessionID });
         this.state = 'busy';
         break;
       }
       case 'permission.replied':
       case 'form.replied':
       case 'form.cancelled': {
-        const id = text(fact.waitID);
-        if (!id) return 'error';
-        if (!this.waits.delete(id)) return 'keep';
+        const waitID = nonEmptyString(fact.waitID);
+        if (!waitID) return 'error';
+        if (!this.waits.delete(waitID)) return 'keep';
         break;
       }
       default:
         return 'error';
     }
-    return this.shown();
+    return this.projection();
   }
 
   discardEvidence() {
@@ -77,14 +77,14 @@ class OpenCodeInterpreter implements StatusInterpreter {
       this.currentSession = undefined;
       this.waits.clear();
       this.state = 'ready';
-      return this.shown();
+      return this.projection();
     }
-    const sessionID = text(fact.currentSessionID);
+    const sessionID = nonEmptyString(fact.currentSessionID);
     if (!sessionID || (fact.status !== 'idle' && fact.status !== 'running')) return 'error';
     if (sessionID !== this.currentSession) this.waits.clear();
     this.currentSession = sessionID;
     this.state = fact.status === 'running' ? 'busy' : 'ready';
-    return this.shown();
+    return this.projection();
   }
 
   private clearPermissions(sessionID: string) {
@@ -92,7 +92,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       if (wait.kind === 'permission' && wait.sessionID === sessionID) this.waits.delete(id);
   }
 
-  private shown(): Outcome {
+  private projection(): Outcome {
     if (this.state === 'busy' && this.waits.size) return 'needs-input';
     return this.state ?? 'error';
   }
@@ -122,10 +122,13 @@ async function readCliJson() {
 
 async function prepare({ command }: Launch): Promise<PreparedLaunch> {
   const variable = process.env.OPENCODE_CLI_CONFIG_CONTENT;
-  const own = variable ? parseConfiguration(variable) : {};
-  const existing = 'plugins' in own ? own.plugins : ((await readCliJson()).plugins ?? []);
+  const userConfiguration = variable ? parseConfiguration(variable) : {};
+  const existing = 'plugins' in userConfiguration ? userConfiguration.plugins : ((await readCliJson()).plugins ?? []);
   if (!Array.isArray(existing)) throw new Error('Invalid OpenCode plugins');
-  const content = JSON.stringify({ ...own, plugins: [...existing, join(__dirname, 'opencode-reporter')] });
+  const content = JSON.stringify({
+    ...userConfiguration,
+    plugins: [...existing, join(__dirname, 'opencode-reporter')],
+  });
   if (content.length > longestEnvironmentValue) throw new Error('OpenCode CLI configuration too long');
   return { command, environment: { OPENCODE_CLI_CONFIG_CONTENT: content } };
 }

@@ -1,6 +1,7 @@
 import { orderedDelivery, reportingContext } from '../reporter';
 
 type Payload = Record<string, unknown>;
+type SessionOnScreen = string | null;
 type Route = { type: 'home' } | { type: 'session'; sessionID: string } | { type: string };
 interface OpenCodeEvent {
   type: string;
@@ -38,9 +39,9 @@ const unscopedSession = 'global';
 
 const isSessionRoute = (route: Route): route is { type: 'session'; sessionID: string } => route.type === 'session';
 
-function routedSession(route: Route, shown: string | null | undefined): string | null | undefined {
+function routedSession(route: Route, reportedSession: SessionOnScreen | undefined): SessionOnScreen | undefined {
   if (route.type === 'home') return null;
-  if (!isSessionRoute(route)) return shown;
+  if (!isSessionRoute(route)) return reportedSession;
   return route.sessionID === continuedSessionPlaceholder ? null : route.sessionID;
 }
 
@@ -82,7 +83,7 @@ function jobRunning(data: Context['data'], rootSessionID: string) {
   );
 }
 
-function spawnedTaskRunning(data: Context['data'], sessionID: string | null | undefined) {
+function spawnedTaskRunning(data: Context['data'], sessionID: SessionOnScreen | undefined) {
   if (!sessionID) return false;
   const root = data.session.root(sessionID);
   return (
@@ -95,22 +96,22 @@ function setup(context: Context) {
   const reporting = reportingContext('opencode');
   if (!reporting) return;
   const send = orderedDelivery(reporting);
-  let shown: string | null | undefined;
-  let shownStatus: 'idle' | 'running' | undefined;
+  let reportedSession: SessionOnScreen | undefined;
+  let reportedStatus: 'idle' | 'running' | undefined;
   const currentSession = () => {
-    const routed = routedSession(context.ui.router.current(), shown);
+    const routed = routedSession(context.ui.router.current(), reportedSession);
     const session = typeof routed === 'string' ? context.data.session.root(routed) : routed;
     return { session, status: typeof session === 'string' ? context.data.session.status(session) : undefined };
   };
   const reportCurrentSession = ({ session, status }: ReturnType<typeof currentSession>) => {
-    shown = session;
-    shownStatus = status;
+    reportedSession = session;
+    reportedStatus = status;
     send({ type: 'session.current', currentSessionID: session, status });
   };
   const followCurrentSession = () => {
     const current = currentSession();
     if (current.session === undefined) return;
-    if (current.session !== shown || current.status !== shownStatus) reportCurrentSession(current);
+    if (current.session !== reportedSession || current.status !== reportedStatus) reportCurrentSession(current);
   };
   const inFamily = (sessionID: string, root: string) =>
     sessionID === root || context.data.session.family(root).includes(sessionID);
@@ -129,13 +130,13 @@ function setup(context: Context) {
     let queued: Payload | Promise<Payload | undefined> | undefined;
     try {
       const current = currentSession();
-      if (current.session !== undefined && current.session !== shown) reportCurrentSession(current);
-      shownStatus = current.status;
+      if (current.session !== undefined && current.session !== reportedSession) reportCurrentSession(current);
+      reportedStatus = current.status;
       queued = scoped({
         type: event.type,
         ...nativeFact(event),
-        currentSessionID: shown,
-        spawnedTaskRunning: spawnedTaskRunning(context.data, shown),
+        currentSessionID: reportedSession,
+        spawnedTaskRunning: spawnedTaskRunning(context.data, reportedSession),
       });
     } catch {
       queued = { observation: 'lost' };
