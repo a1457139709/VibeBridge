@@ -120,11 +120,6 @@
 .dispatch-record .agent-mark svg {
   width: 13px;
   height: 13px;
-}
-.dispatch-record .agent-mark {
-  width: auto;
-}
-.dispatch-record .agent-mark svg {
   flex-shrink: 0;
 }
 .dispatch-targets .processing-status {
@@ -224,12 +219,18 @@ button.dispatch-skill:hover {
 .dispatch-records ul .dispatch-record:first-child {
   border-top: 0;
 }
-.dispatch-record > * + *::before {
+.dispatch-record > * + :not(.agent-mark)::before,
+.dispatch-record > :has(+ .agent-mark)::after {
   content: '·';
-  margin-right: 6px;
   color: var(--muted);
   text-decoration: none;
   display: inline-block;
+}
+.dispatch-record > * + :not(.agent-mark)::before {
+  margin-right: 6px;
+}
+.dispatch-record > :has(+ .agent-mark)::after {
+  margin-left: 6px;
 }
 .dispatch-record-when {
   color: var(--muted);
