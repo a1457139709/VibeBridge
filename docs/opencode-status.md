@@ -44,7 +44,8 @@ Event schemas: [session-event.ts L244-263](https://github.com/anomalyco/opencode
 | Root `session.execution.succeeded` with a running descendant session or a running job | Busy: a Spawned Task is still running |
 | Root `session.execution.succeeded` with neither | Done, meaning this turn ended |
 | Descendant `session.execution.succeeded` | No change: the descendant is a Spawned Task |
-| `session.execution.interrupted`, `reason: "user"` | Ready, or Busy while a Spawned Task runs |
+| Root `session.execution.interrupted`, `reason: "user"` | Ready, or Busy while a Spawned Task runs |
+| Descendant `session.execution.interrupted`, `reason: "user"` | No change: the root's turn continues |
 | `session.execution.interrupted`, `reason` `shutdown`, `superseded`, `inactivity` or unknown | Error |
 | `session.execution.failed` | Error |
 | Unrecognised fact; reported observation loss | Error |

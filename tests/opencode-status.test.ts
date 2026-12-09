@@ -131,6 +131,15 @@ test("a descendant session's success does not end the turn", () => {
   check(event('session.execution.succeeded'), 'done');
 });
 
+test("a descendant session's user interrupt does not end the turn and clears that session's permissions", () => {
+  const check = started();
+  check(event('session.execution.started'), 'busy');
+  check(event('session.execution.started', 'child'), 'busy');
+  check(asked('per_child', 'child'), 'needs-input');
+  check(event('session.execution.interrupted', 'child', { reason: 'user', spawnedTaskRunning: false }), 'busy');
+  check(event('session.execution.succeeded'), 'done');
+});
+
 test('the session ID follows the current session and is absent on the home route', () => {
   const check = started(current(null));
   assert.equal(check.session(), undefined);

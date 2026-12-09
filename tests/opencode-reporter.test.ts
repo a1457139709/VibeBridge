@@ -109,6 +109,26 @@ test('an OpenCode user interrupt while a sub-agent session runs stays Busy, and 
   }
 });
 
+test("an OpenCode user interrupt of a sub-agent session clears its permission request and leaves the root's turn Busy", async () => {
+  const f = await fixture('opencode');
+  try {
+    const { run, settles } = await rootSessionShown(f);
+    await f.send(run.id, undefined, { session: { id: 'ses_child', parentID: 'ses_root' } });
+    await f.send(run.id, execution('started', 'ses_child'));
+    await f.send(run.id, {
+      type: 'permission.asked',
+      data: { id: 'per_child', sessionID: 'ses_child', action: 'bash' },
+    });
+    await settles('needs-input');
+    await f.send(run.id, execution('interrupted', 'ses_child', { reason: 'user' }));
+    await settles('busy');
+    await f.send(run.id, execution('succeeded'));
+    await settles('done');
+  } finally {
+    await f.close();
+  }
+});
+
 for (const [failure, args] of [
   ['a missing Status Reporter', ['--skip-loading']],
   ['a reporting address that receives nothing', ['--unreachable-reporting']],
