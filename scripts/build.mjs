@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { writeFile } from 'node:fs/promises';
+import { buildOpenCodeReporter } from './opencode-reporter.mjs';
 
 await build({
   entryPoints: {
@@ -31,13 +31,4 @@ await build({
   sourcemap: true,
 });
 
-await build({
-  entryPoints: { 'opencode-reporter/tui': 'app/main/agent-status/opencode/reporter.ts' },
-  outdir: 'dist',
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  target: 'node22',
-  sourcemap: true,
-});
-await writeFile('dist/opencode-reporter/package.json', JSON.stringify({ type: 'module' }));
+await buildOpenCodeReporter('dist', { target: 'node22', sourcemap: true });
