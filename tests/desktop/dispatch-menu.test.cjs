@@ -10,7 +10,11 @@ const drawnWhole = selector => `(() => {
 const highlighted = `[...document.querySelectorAll('.dispatch-targets [role=menuitem]')]
   .flatMap((item, index) => getComputedStyle(item).backgroundColor === 'rgba(0, 0, 0, 0)' ? []
     : [[index, [...item.querySelector('.agent-mark').classList].find(name => name !== 'agent-mark')]])`;
-const { t } = require('./support/localization.cjs');
+const typeMarkSetSize = 13;
+const { t, named } = require('./support/localization.cjs');
+const { dispatchableTypes, panelTypeDefinitions } = require('./support/load-app-module.cjs')(
+  'app/shared/panel-types.ts',
+);
 
 module.exports = {
   async run(context) {
@@ -130,8 +134,39 @@ module.exports = {
     );
     assert.equal(new Set(colors).size, 3, `the three Agent types have their own colors: ${colors}`);
     assert.equal(colors[1], panelColor, "the new Codex target has the Codex panel's type color");
+    key('Escape');
+    await until(() => evaluate('!document.querySelector(".dispatch-menu")'), 'dispatch menu closed');
+    for (const panelType of dispatchableTypes)
+      await evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
+        issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'tdd',
+        target: { kind: 'new', panelType: ${JSON.stringify(panelType)} }, invertDelivery: false })`);
+    const records = named('section', t('dispatchRecords', { count: dispatchableTypes.length }));
+    await until(() => evaluate(`!!document.querySelector(${records})`), 'a dispatch record for each dispatchable type');
+    await evaluate(`document.querySelector(${records}).querySelector('[aria-expanded=false]').click()`);
+    const markNames = dispatchableTypes.map(type => panelTypeDefinitions[type].name);
+    await until(
+      async () =>
+        JSON.stringify(
+          await evaluate(`[...document.querySelector(${records}).querySelectorAll('li [role=img]')]
+            .map(mark => mark.getAttribute('aria-label')).sort()`),
+        ) === JSON.stringify(markNames.toSorted()),
+      'every dispatch record listed with its type mark',
+    );
+    const typeMarkWidths = () =>
+      evaluate(`[...document.querySelector(${records}).querySelectorAll('li [role=img] svg')]
+        .map(svg => svg.getBoundingClientRect().width)`);
+    const narrowerThanSetSize = widths => widths.filter(width => width < typeMarkSetSize);
+    await until(
+      async () => narrowerThanSetSize(await typeMarkWidths()).length === 0,
+      'every SVG type mark in the dispatch records drawn at its set size',
+    );
+    assert.deepEqual(
+      narrowerThanSetSize(await typeMarkWidths()),
+      [],
+      'no SVG type mark in the dispatch records is narrower than its set size',
+    );
     console.log(
-      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color.",
+      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color; dispatch records drew each type mark at its set size.",
     );
   },
 };
