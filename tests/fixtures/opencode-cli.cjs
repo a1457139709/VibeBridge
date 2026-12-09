@@ -2,9 +2,19 @@ const readline = require('node:readline');
 const net = require('node:net');
 const { join, resolve } = require('node:path');
 const { homedir } = require('node:os');
+const { statSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 
 const args = process.argv.slice(2);
+const valueOptions = ['--prompt', '-p', '--session', '-s', '--server', '--url'];
+const boundary = args.includes('--') ? args.indexOf('--') : args.length;
+const directory = args
+  .slice(0, boundary)
+  .find((arg, index, options) => !arg.startsWith('-') && !valueOptions.includes(options[index - 1]));
+if (directory !== undefined && !statSync(directory, { throwIfNoEntry: false })?.isDirectory()) {
+  console.error(`No directory or command named "${directory}"`);
+  process.exit(1);
+}
 const handlers = new Map();
 const stored = new Map();
 const sessions = new Map();

@@ -8,12 +8,12 @@ import { firstCapture } from './support/expected';
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 const issueUrl = 'https://github.com/octo/tools/issues/7';
 
-async function dispatching(context: test.TestContext) {
+async function dispatching(context: test.TestContext, args: string[] = []) {
   await ghDouble(context, {
     ...forgeAccount,
     issues: [{ number: 7, title: 'Issue 7', state: 'OPEN' as const, createdAt: day(7), labels: [] }],
   });
-  const f = await fixture('opencode');
+  const f = await fixture('opencode', args);
   const {
     project,
     launches: [{ run }],
@@ -85,3 +85,27 @@ test('filling a new OpenCode panel pastes the skill once its home route reports 
     await f.close();
   }
 });
+
+for (const [configured, launched] of [
+  [[], ['--prompt', `@implement ${issueUrl}`]],
+  [
+    ['--print-logs', '--', 'after'],
+    ['--print-logs', '--prompt', `@implement ${issueUrl}`, '--', 'after'],
+  ],
+] as const) {
+  test(`submitting to a new OpenCode panel configured with ${JSON.stringify(configured)} passes the skill as its --prompt option, before any --, and records the session it starts`, async context => {
+    const f = await dispatching(context, [...configured]);
+    try {
+      const { panelId } = await f.dispatch({ kind: 'new', panelType: 'opencode' });
+      const run = f.workbench.snapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
+      assert.ok(run, 'the new panel is in the tray with a run');
+      await until(() => f.output(run.id).includes('CLI-DOUBLE-READY'));
+      await f.send(run.id, undefined, { arguments: true });
+      assert.deepEqual(JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/)), launched);
+      await f.enterSession(run.id, 'ses_prompted');
+      await until(() => f.records()[0]?.sessionId === 'ses_prompted');
+    } finally {
+      await f.close();
+    }
+  });
+}

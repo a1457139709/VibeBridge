@@ -39,7 +39,7 @@ const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
 export interface DispatchTargets {
   panel(panelId: string): PanelView | undefined;
-  add(panelType: DispatchableType, args: string[]): Promise<PanelCreation>;
+  add(panelType: DispatchableType, startupInstruction: string | undefined): Promise<PanelCreation>;
 }
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
@@ -147,7 +147,7 @@ export class Dispatches {
 
   private async toNewPanel(content: DispatchContent, delivery: Delivery, targets: DispatchTargets) {
     const dispatch = sentNow(content);
-    const { panel, launch } = await targets.add(dispatch.panelType, delivery === 'submit' ? [dispatch.text] : []);
+    const { panel, launch } = await targets.add(dispatch.panelType, delivery === 'submit' ? dispatch.text : undefined);
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
     const runId = launch.run.id;

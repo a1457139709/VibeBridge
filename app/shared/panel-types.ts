@@ -6,6 +6,7 @@ interface PanelTypeDefinition {
   title(raw: string): string | undefined;
   reportsStatus?: true;
   writeSkillInvocation?: (skill: string, args: string) => string;
+  startupInstructionOption?: string;
 }
 
 const claudeDefinition = {
@@ -62,6 +63,7 @@ const openCodeDefinition = {
   },
   reportsStatus: true,
   writeSkillInvocation: (skill, args) => `@${skill} ${args}`,
+  startupInstructionOption: '--prompt',
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {
@@ -99,6 +101,15 @@ export const isDispatchableType = (type: PanelType): type is DispatchableType =>
   'writeSkillInvocation' in panelTypeDefinitions[type];
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
+
+export const launchArguments = (type: PanelType, configured: string[], startupInstruction: string | undefined) => {
+  if (startupInstruction === undefined) return configured;
+  const definition: PanelTypeDefinition = panelTypeDefinitions[type];
+  const option = definition.startupInstructionOption;
+  if (option === undefined) return [...configured, startupInstruction];
+  const boundary = configured.includes('--') ? configured.indexOf('--') : configured.length;
+  return [...configured.slice(0, boundary), option, startupInstruction, ...configured.slice(boundary)];
+};
 
 export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>
   z.record(panelTypeSchema, z.custom<T>()).parse(Object.fromEntries(panelTypes.map(type => [type, value(type)])));

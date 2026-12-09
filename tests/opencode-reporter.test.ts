@@ -12,7 +12,7 @@ const execution = (type: string, sessionID = 'ses_root', fields: Record<string, 
 });
 
 test('the OpenCode Status Reporter projects a turn from Ready through Needs input to Done and follows the title', async () => {
-  const f = await fixture('opencode', ['--model', 'provider/model']);
+  const f = await fixture('opencode', ['--auto']);
   try {
     const {
       launches: [{ run }],
@@ -48,7 +48,7 @@ test('the OpenCode Status Reporter projects a turn from Ready through Needs inpu
     await f.send(run.id, undefined, { session: { id: 'ses_root', title: 'Fix the parser and lexer' } });
     await until(() => title() === 'Fix the parser and lexer');
     await f.send(run.id, undefined, { arguments: true });
-    assert.deepEqual(JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/)), ['--model', 'provider/model']);
+    assert.deepEqual(JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/)), ['--auto']);
   } finally {
     await f.close();
   }

@@ -85,17 +85,34 @@ module.exports = {
     await check(existing, 'busy');
     await recordedOn(existing.panelId, 'ses_root');
 
+    const newPanelRun = panelId =>
+      evaluate(
+        `window.workbench.fetchSnapshot().then(snapshot => snapshot.projects[0].ephemeralPanels.find(panel => panel.id === ${JSON.stringify(panelId)})?.run)`,
+      );
     const { panelId } = await dispatch({ kind: 'new', panelType: 'opencode' }, true);
-    const fresh = await evaluate(
-      `window.workbench.fetchSnapshot().then(snapshot => snapshot.projects[0].ephemeralPanels.find(panel => panel.id === ${JSON.stringify(panelId)})?.run)`,
-    );
+    const fresh = await newPanelRun(panelId);
     await settles(fresh, 'ready');
     await typedInto(fresh, paste(invocation));
     await enterSession(fresh, 'ses_new');
     await settles(fresh, 'busy');
     await recordedOn(panelId, 'ses_new');
+
+    const { panelId: promptedPanelId } = await dispatch({ kind: 'new', panelType: 'opencode' }, false);
+    const prompted = await newPanelRun(promptedPanelId);
+    await settles(prompted, 'ready');
+    await send(prompted, { arguments: true });
+    await until(
+      () =>
+        evaluate(
+          `${runOutputExpression(prompted.id)}.includes(${JSON.stringify(`ARGUMENTS:${JSON.stringify(['--prompt', invocation])}\r\n`)})`,
+        ),
+      `run ${prompted.id} launched with the skill as its --prompt option`,
+    );
+    await enterSession(prompted, 'ses_prompted');
+    await settles(prompted, 'busy');
+    await recordedOn(promptedPanelId, 'ses_prompted');
     console.log(
-      'OpenCode panels took a dispatched skill as an @ mention, submitted to an existing panel and filled into a new one once Ready, and recorded each dispatch on its root session.',
+      'OpenCode panels took a dispatched skill as an @ mention, submitted to an existing panel, filled into a new one once Ready, and submitted to a new one as its --prompt option, and recorded each dispatch on its root session.',
     );
   },
 };

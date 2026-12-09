@@ -17,7 +17,7 @@ import {
   type Project,
   type Settings,
 } from '../../shared/model';
-import { panelTypes, type PanelType } from '../../shared/panel-types';
+import { launchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
 import type { ProjectStore } from '../persistence/storage';
 import type { RunSupervision } from '../runs/run-supervision';
 import type { DispatchTargets } from '../dispatch';
@@ -49,9 +49,12 @@ export class ProjectPanels {
   private ephemeralPanelsOf(projectId: string) {
     return this.ephemeralPanelsByProject.get(projectId) ?? [];
   }
-  private startPanel(project: Project, panel: Panel, args: string[] = []) {
+  private startPanel(project: Project, panel: Panel, startupInstruction?: string) {
     const command = this.dependencies.launchCommands()[panel.type];
-    return this.dependencies.supervision.start(project, panel, { ...command, args: [...command.args, ...args] });
+    return this.dependencies.supervision.start(project, panel, {
+      ...command,
+      args: launchArguments(panel.type, command.args, startupInstruction),
+    });
   }
   async startOnFirstOpen(project: Project): Promise<LaunchResult[]> {
     if (this.startedProjects.has(project.id)) return [];
@@ -82,7 +85,7 @@ export class ProjectPanels {
       await this.dependencies.store.save(project);
     }
   }
-  async add(project: Project, panelType: PanelType, args?: string[]): Promise<PanelCreation> {
+  async add(project: Project, panelType: PanelType, startupInstruction?: string): Promise<PanelCreation> {
     if (!panelTypes.includes(panelType)) throw new Error(message('panelTypeInvalid'));
     const ephemeralPanels = this.ephemeralPanelsOf(project.id);
     if (panelLimitReached({ residentPanels: project.residentPanels, ephemeralPanels }))
@@ -90,7 +93,7 @@ export class ProjectPanels {
     const panel = { id: randomUUID(), type: panelType };
     this.ephemeralPanelsByProject.set(project.id, [...ephemeralPanels, panel]);
     this.dependencies.changed();
-    const launch = await this.startPanel(project, panel, args);
+    const launch = await this.startPanel(project, panel, startupInstruction);
     if (launch.outcome === 'failed') this.removeEphemeralPanel(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
   }
@@ -100,7 +103,7 @@ export class ProjectPanels {
         const panel = this.all(project).find(panel => panel.id === id);
         return panel && this.dependencies.supervision.panelView(panel);
       },
-      add: (panelType, args) => this.add(project, panelType, args),
+      add: (panelType, startupInstruction) => this.add(project, panelType, startupInstruction),
     };
   }
   async close(project: Project, panelId: string) {
