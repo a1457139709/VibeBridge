@@ -6,19 +6,16 @@ const { pathToFileURL } = require('node:url');
 
 const args = process.argv.slice(2);
 const handlers = new Map();
+const stored = new Map();
 const sessions = new Map();
+const active = new Map();
 const jobs = new Map();
-const route = { type: 'home' };
+const route = args.includes('--continue') ? { type: 'session', sessionID: 'dummy' } : { type: 'home' };
 const settledStatus = {
   'session.execution.started': 'running',
   'session.execution.succeeded': 'idle',
   'session.execution.failed': 'idle',
   'session.execution.interrupted': 'idle',
-};
-
-const root = id => {
-  const parentID = sessions.get(id)?.parentID;
-  return parentID ? root(parentID) : id;
 };
 
 const context = {
@@ -31,9 +28,18 @@ const context = {
     },
     session: {
       get: id => sessions.get(id),
-      status: id => sessions.get(id)?.status ?? 'idle',
       root,
       family: id => [...sessions.keys()].filter(member => root(member) === root(id)),
+      status: id => active.get(id) ?? 'idle',
+      sync: id =>
+        new Promise((resolve, reject) =>
+          setImmediate(() => {
+            const info = stored.get(id);
+            if (!info) return reject(new Error(`Session not found: ${id}`));
+            sessions.set(id, info);
+            resolve();
+          }),
+        ),
     },
     job: {
       list: id => [...jobs.values()].filter(job => root(job.sessionID) === id),
@@ -41,6 +47,16 @@ const context = {
   },
   ui: { router: { current: () => route } },
 };
+
+function root(id) {
+  let current = id;
+  const seen = new Set([id]);
+  for (let parent = sessions.get(id)?.parentID; parent && !seen.has(parent); parent = sessions.get(parent)?.parentID) {
+    seen.add(parent);
+    current = parent;
+  }
+  return current;
+}
 
 function showTitle() {
   const title = route.type === 'session' ? sessions.get(route.sessionID)?.title : undefined;
@@ -55,10 +71,7 @@ function navigate(destination) {
 
 function emit(event) {
   const status = settledStatus[event.type];
-  if (status) {
-    const session = sessions.get(event.data.sessionID) ?? {};
-    sessions.set(event.data.sessionID, { ...session, status });
-  }
+  if (status) active.set(event.data.sessionID, status);
   if (event.type === 'experimental.job.updated') {
     const { info } = event.data;
     if (info.status === 'running') jobs.set(info.id, info);
@@ -125,8 +138,10 @@ readline.createInterface({ input: process.stdin }).on('line', entered => {
       if (message.arguments) console.log(`ARGUMENTS:${JSON.stringify(args)}`);
       if (message.configuration) console.log(`CONFIGURATION:${process.env.OPENCODE_CLI_CONFIG_CONTENT}`);
       if (message.session) {
-        const { id, ...info } = message.session;
-        sessions.set(id, { ...sessions.get(id), ...info });
+        const { status, ...info } = message.session;
+        stored.set(info.id, { ...stored.get(info.id), ...info });
+        if (!message.unloaded) sessions.set(info.id, stored.get(info.id));
+        if (status) active.set(info.id, status);
         showTitle();
       }
       if (message.route) navigate(message.route);

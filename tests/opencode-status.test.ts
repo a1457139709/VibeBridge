@@ -142,6 +142,28 @@ test('the session ID follows the current session and is absent on the home route
   assert.equal(check.session(), undefined);
 });
 
+test("switching the current session shows the new session's status and session ID", () => {
+  for (const [facts, state, session] of [
+    [[current('first', 'running'), current('second', 'idle')], 'ready', 'second'],
+    [[current('first', 'idle'), current('second', 'running')], 'busy', 'second'],
+    [[current('first', 'running'), asked('per_1', 'first'), current('second', 'running')], 'busy', 'second'],
+    [[current('first', 'running'), asked('per_1', 'first'), current(null)], 'ready', undefined],
+    [
+      [current('first', 'running'), asked('per_1', 'first'), current('second', 'idle'), current('first', 'running')],
+      'busy',
+      'first',
+    ],
+    [[current('first', 'running'), asked('per_1', 'first'), current('first', 'running')], 'needs-input', 'first'],
+  ] as const) {
+    const accept = observe(openCodeStatusAdapter);
+    assert.deepEqual(
+      [facts.map(fact => accept(fact)).at(-1), accept.session()],
+      [state, session],
+      JSON.stringify(facts),
+    );
+  }
+});
+
 interface UserConfiguration {
   cliJson?: string;
   variable?: string;
