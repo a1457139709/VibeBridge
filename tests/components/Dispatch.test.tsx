@@ -5,7 +5,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { defaultShortcuts, displayShortcut } from '../../app/shared/settings/shortcuts';
 import { commandText, workflows } from '../../app/shared/settings/workflows';
-import type { DispatchableType } from '../../app/shared/panel-types';
+import { dispatchableTypes, type DispatchableType } from '../../app/shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -85,13 +85,11 @@ test("a command opens its targets: new panels of each dispatchable type, then th
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
   const targets = within(targetsMenu(implement)).getAllByRole('menuitem');
   assert.deepEqual(targets.map(shownTextParts), [
-    newTarget('claude'),
-    newTarget('codex'),
-    newTarget('pi'),
+    ...dispatchableTypes.map(type => newTarget(type)),
     panelTarget({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
     panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
   ]);
-  await f.user.hover(targets[4]);
+  await f.user.hover(targets[dispatchableTypes.length + 1]);
   assert.equal(
     selectElement('code', preview()).textContent,
     previewOf('claude'),
