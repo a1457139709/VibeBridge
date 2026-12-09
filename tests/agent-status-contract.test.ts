@@ -7,6 +7,7 @@ import type { Outcome, Payload, StatusAdapter } from '../app/main/agent-status/a
 import { codexStatusAdapter } from '../app/main/agent-status/codex/status';
 import { claudeStatusAdapter } from '../app/main/agent-status/claude/status';
 import { piStatusAdapter } from '../app/main/agent-status/pi/status';
+import { openCodeStatusAdapter } from '../app/main/agent-status/opencode/status';
 
 interface Contract {
   adapter: StatusAdapter;
@@ -24,6 +25,12 @@ interface Contract {
 
 const hook = (hook_event_name: string, fields: Payload = {}) => ({ hook_event_name, session_id: 'session', ...fields });
 const fact = (type: string, fields: Payload = {}) => ({ type, isIdle: false, hasPendingMessages: false, ...fields });
+const native = (type: string, fields: Payload = {}) => ({
+  type,
+  sessionID: 'session',
+  currentSessionID: 'session',
+  ...fields,
+});
 
 const contracts: Record<StatusReportingType, Contract> = {
   codex: {
@@ -84,6 +91,19 @@ const contracts: Record<StatusReportingType, Contract> = {
     progress: () => fact('tool_execution_start'),
     retired: null,
   },
+  opencode: {
+    adapter: openCodeStatusAdapter,
+    configured: ['--model', 'provider/model'],
+    unsafe: null,
+    ready: [{ type: 'session.current', currentSessionID: 'session', status: 'idle' }],
+    busy: [native('session.execution.started')],
+    waiting: [native('session.execution.started'), native('permission.asked', { requestID: 'per_wait' })],
+    done: [native('session.execution.started'), native('session.execution.succeeded')],
+    auxiliary: [native('session.execution.started'), native('permission.replied', { requestID: 'per_unknown' })],
+    unclassified: [native('unclassified')],
+    progress: () => native('session.execution.started'),
+    retired: null,
+  },
 };
 
 function observe(adapter: StatusAdapter) {
@@ -109,7 +129,11 @@ for (const [agent, contract] of Object.entries(contracts)) {
         assert.equal(prepared.command.command, 'cli');
         assert.deepEqual(prepared.command.args.slice(0, before.length), before);
         assert.deepEqual(prepared.command.args.slice(-2), ['--', 'literal --settings']);
-        assert.ok(prepared.command.args.length > command.args.length, 'the Status Reporter is added');
+        assert.notDeepEqual(
+          [prepared.command.args, prepared.environment],
+          [command.args, undefined],
+          'the Status Reporter is added',
+        );
         await prepared.cleanup?.();
         await prepared.cleanup?.();
         assert.deepEqual(await readdir(resources), [], 'no invocation resources remain');

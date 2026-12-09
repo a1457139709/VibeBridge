@@ -60,6 +60,7 @@ const openCodeDefinition = {
     const stripped = prefixed ? title.slice(prefixed[0].length).trim() : title;
     return !stripped || (!prefixed && stripped === 'OpenCode') ? undefined : stripped;
   },
+  reportsStatus: true,
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {

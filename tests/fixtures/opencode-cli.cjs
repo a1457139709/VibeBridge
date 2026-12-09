@@ -1,0 +1,112 @@
+const readline = require('node:readline');
+const net = require('node:net');
+const { join, isAbsolute } = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const args = process.argv.slice(2);
+const handlers = new Map();
+const sessions = new Map();
+const route = { type: 'home' };
+const settledStatus = {
+  'session.execution.started': 'running',
+  'session.execution.succeeded': 'idle',
+  'session.execution.failed': 'idle',
+  'session.execution.interrupted': 'idle',
+};
+
+const context = {
+  data: {
+    on(type, handler) {
+      const list = handlers.get(type) ?? new Set();
+      list.add(handler);
+      handlers.set(type, list);
+      return () => list.delete(handler);
+    },
+    session: {
+      get: id => sessions.get(id),
+      status: id => sessions.get(id)?.status ?? 'idle',
+    },
+  },
+  ui: { router: { current: () => route } },
+};
+
+function showTitle() {
+  const title = route.type === 'session' ? sessions.get(route.sessionID)?.title : undefined;
+  process.stdout.write(`\x1b]0;${title ? `OC | ${title}` : 'OpenCode'}\x07`);
+}
+
+function navigate(destination) {
+  for (const key of Object.keys(route)) delete route[key];
+  Object.assign(route, destination);
+  showTitle();
+}
+
+function emit(event) {
+  const status = settledStatus[event.type];
+  if (status) {
+    const session = sessions.get(event.data.sessionID) ?? {};
+    sessions.set(event.data.sessionID, { ...session, status });
+  }
+  for (const handler of handlers.get(event.type) ?? []) handler({ id: `evt_${event.type}`, ...event });
+}
+
+function closedPort() {
+  return new Promise(resolve => {
+    const server = net.createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function load() {
+  if (args.includes('--unreachable-reporting')) {
+    const reporting = JSON.parse(process.env.VIBEBRIDGE_STATUS_CONTEXT);
+    reporting.url = `http://127.0.0.1:${await closedPort()}/events`;
+    process.env.VIBEBRIDGE_STATUS_CONTEXT = JSON.stringify(reporting);
+  }
+  let plugins;
+  try {
+    plugins = JSON.parse(process.env.OPENCODE_CLI_CONFIG_CONTENT ?? '{}').plugins ?? [];
+  } catch {
+    plugins = [];
+  }
+  if (args.includes('--skip-loading')) return;
+  for (const entry of plugins) {
+    if (typeof entry !== 'string' || !isAbsolute(entry)) continue;
+    try {
+      const plugin = (await import(pathToFileURL(join(entry, 'tui.js')).href)).default;
+      if (typeof plugin?.id !== 'string' || !plugin.id || typeof plugin.setup !== 'function')
+        throw new Error('Invalid V2 TUI plugin module');
+      await plugin.setup(context);
+      console.log(`PLUGIN-LOADED:${entry}`);
+    } catch (error) {
+      console.log(`PLUGIN-FAILED:${entry}:${error.message}`);
+    }
+  }
+}
+
+showTitle();
+let pending = load().then(() => console.log('CLI-DOUBLE-READY'));
+readline.createInterface({ input: process.stdin }).on('line', line => {
+  pending = pending
+    .then(() => {
+      const message = JSON.parse(line);
+      if (message.context) console.log(`CONTEXT:${process.env.VIBEBRIDGE_STATUS_CONTEXT}`);
+      if (message.arguments) console.log(`ARGUMENTS:${JSON.stringify(args)}`);
+      if (message.configuration) console.log(`CONFIGURATION:${process.env.OPENCODE_CLI_CONFIG_CONTENT}`);
+      if (message.session) {
+        const { id, ...info } = message.session;
+        sessions.set(id, { ...sessions.get(id), ...info });
+        showTitle();
+      }
+      if (message.route) navigate(message.route);
+      if (message.payload) emit(message.payload);
+      if (message.output) console.log(message.output);
+      console.log(`ACK:${message.id}`);
+    })
+    .catch(error => {
+      console.error(error);
+      process.exitCode = 1;
+    });
+});

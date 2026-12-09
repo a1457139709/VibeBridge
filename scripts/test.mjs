@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 
 const files = process.argv.slice(2);
@@ -47,6 +47,14 @@ try {
     format: 'esm',
     outExtension: { '.js': '.mjs' },
   });
+  await build({
+    entryPoints: { 'opencode-reporter/tui': 'app/main/agent-status/opencode/reporter.ts' },
+    outdir: directory,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+  });
+  await writeFile(resolve(directory, 'opencode-reporter/package.json'), JSON.stringify({ type: 'module' }));
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
   const result = spawnSync(
     binary,
