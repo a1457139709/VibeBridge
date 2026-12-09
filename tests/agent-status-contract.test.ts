@@ -29,6 +29,7 @@ const native = (type: string, fields: Payload = {}) => ({
   type,
   sessionID: 'session',
   currentSessionID: 'session',
+  spawnedTaskRunning: false,
   ...fields,
 });
 

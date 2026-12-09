@@ -1,6 +1,7 @@
 const readline = require('node:readline');
 const net = require('node:net');
-const { join, isAbsolute } = require('node:path');
+const { join, resolve } = require('node:path');
+const { homedir } = require('node:os');
 const { pathToFileURL } = require('node:url');
 
 const args = process.argv.slice(2);
@@ -8,6 +9,7 @@ const handlers = new Map();
 const stored = new Map();
 const sessions = new Map();
 const active = new Map();
+const jobs = new Map();
 const route = args.includes('--continue') ? { type: 'session', sessionID: 'dummy' } : { type: 'home' };
 const settledStatus = {
   'session.execution.started': 'running',
@@ -39,6 +41,9 @@ const context = {
           }),
         ),
     },
+    job: {
+      list: id => [...jobs.values()].filter(job => root(job.sessionID) === id),
+    },
   },
   ui: { router: { current: () => route } },
 };
@@ -67,6 +72,11 @@ function navigate(destination) {
 function emit(event) {
   const status = settledStatus[event.type];
   if (status) active.set(event.data.sessionID, status);
+  if (event.type === 'experimental.job.updated') {
+    const { info } = event.data;
+    if (info.status === 'running') jobs.set(info.id, info);
+    else jobs.delete(info.id);
+  }
   for (const handler of handlers.get(event.type) ?? []) handler({ id: `evt_${event.type}`, ...event });
 }
 
@@ -92,10 +102,12 @@ async function load() {
     plugins = [];
   }
   if (args.includes('--skip-loading')) return;
+  const configDirectory =
+    process.env.OPENCODE_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode');
   for (const entry of plugins) {
-    if (typeof entry !== 'string' || !isAbsolute(entry)) continue;
+    if (typeof entry !== 'string' || !/^(\.\.?\/|\/)/.test(entry)) continue;
     try {
-      const plugin = (await import(pathToFileURL(join(entry, 'tui.js')).href)).default;
+      const plugin = (await import(pathToFileURL(join(resolve(configDirectory, entry), 'tui.js')).href)).default;
       if (typeof plugin?.id !== 'string' || !plugin.id || typeof plugin.setup !== 'function')
         throw new Error('Invalid V2 TUI plugin module');
       await plugin.setup(context);
@@ -123,6 +135,7 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
         showTitle();
       }
       if (message.route) navigate(message.route);
+      if (message.job) emit({ type: 'experimental.job.updated', data: { info: message.job } });
       if (message.payload) emit(message.payload);
       if (message.output) console.log(message.output);
       console.log(`ACK:${message.id}`);

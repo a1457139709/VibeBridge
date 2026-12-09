@@ -16,6 +16,7 @@ interface Context {
       status(sessionID: string): 'idle' | 'running';
       sync(sessionID: string): Promise<void>;
     };
+    job?: { list?: (sessionID: string) => unknown };
   };
   ui: { router: { current(): Route } };
 }
@@ -87,6 +88,23 @@ function nativeFact({ type, data }: OpenCodeEvent): Payload {
   }
 }
 
+function jobRunning(data: Context['data'], rootSessionID: string) {
+  const jobs = typeof data.job?.list === 'function' ? data.job.list(rootSessionID) : undefined;
+  return (
+    Array.isArray(jobs) &&
+    jobs.some(job => typeof job === 'object' && job !== null && Reflect.get(job, 'status') === 'running')
+  );
+}
+
+function spawnedTaskRunning(data: Context['data'], sessionID: string | null | undefined) {
+  if (!sessionID) return false;
+  const root = data.session.root(sessionID);
+  return (
+    data.session.family(root).some(member => member !== root && data.session.status(member) === 'running') ||
+    jobRunning(data, root)
+  );
+}
+
 function setup(context: Context) {
   const reporting = reportingContext('opencode');
   if (!reporting) return;
@@ -145,7 +163,12 @@ function setup(context: Context) {
       const current = currentSession();
       if (current.session !== undefined && current.session !== shown) reportCurrentSession(current);
       shownStatus = current.status;
-      queued = scoped({ type: event.type, ...nativeFact(event), currentSessionID: shown });
+      queued = scoped({
+        type: event.type,
+        ...nativeFact(event),
+        currentSessionID: shown,
+        spawnedTaskRunning: spawnedTaskRunning(context.data, shown),
+      });
     } catch {
       queued = { observation: 'lost' };
     }
