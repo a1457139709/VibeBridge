@@ -6,12 +6,18 @@ const { pathToFileURL } = require('node:url');
 const args = process.argv.slice(2);
 const handlers = new Map();
 const sessions = new Map();
+const jobs = new Map();
 const route = { type: 'home' };
 const settledStatus = {
   'session.execution.started': 'running',
   'session.execution.succeeded': 'idle',
   'session.execution.failed': 'idle',
   'session.execution.interrupted': 'idle',
+};
+
+const root = id => {
+  const parentID = sessions.get(id)?.parentID;
+  return parentID ? root(parentID) : id;
 };
 
 const context = {
@@ -25,6 +31,11 @@ const context = {
     session: {
       get: id => sessions.get(id),
       status: id => sessions.get(id)?.status ?? 'idle',
+      root,
+      family: id => [...sessions.keys()].filter(member => root(member) === root(id)),
+    },
+    job: {
+      list: id => [...jobs.values()].filter(job => root(job.sessionID) === id),
     },
   },
   ui: { router: { current: () => route } },
@@ -46,6 +57,11 @@ function emit(event) {
   if (status) {
     const session = sessions.get(event.data.sessionID) ?? {};
     sessions.set(event.data.sessionID, { ...session, status });
+  }
+  if (event.type === 'experimental.job.updated') {
+    const { info } = event.data;
+    if (info.status === 'running') jobs.set(info.id, info);
+    else jobs.delete(info.id);
   }
   for (const handler of handlers.get(event.type) ?? []) handler({ id: `evt_${event.type}`, ...event });
 }
@@ -101,6 +117,7 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
         showTitle();
       }
       if (message.route) navigate(message.route);
+      if (message.job) emit({ type: 'experimental.job.updated', data: { info: message.job } });
       if (message.payload) emit(message.payload);
       if (message.output) console.log(message.output);
       console.log(`ACK:${message.id}`);
