@@ -6,7 +6,7 @@ interface PanelTypeDefinition {
   title(raw: string): string | undefined;
   reportsStatus?: true;
   writeSkillInvocation?: (skill: string, args: string) => string;
-  startupInstructionOption?: string;
+  startupInstructionOption?: string | undefined;
 }
 
 const claudeDefinition = {
