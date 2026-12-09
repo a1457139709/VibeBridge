@@ -6,7 +6,9 @@ const names = {
   opencode: 'OpenCode',
   copilot: 'GitHub Copilot',
   antigravity: 'Antigravity',
+  terminal: 'Terminal',
 };
+const panelKinds = [...types, 'terminal'];
 const noFillIntoNew = new Set(['copilot', 'antigravity']);
 const invocation = {
   claude: (s, a) => `/${s} ${a}`,
@@ -24,6 +26,7 @@ const marks = {
   codex: () =>
     `<svg class="openai-mark" viewBox="0 0 180 180" fill="currentColor" aria-hidden="true"><path d="${openaiPath}"/></svg>`,
   pi: () => 'π',
+  terminal: () => '❯',
 };
 const candidateMarks = {
   A: {
@@ -56,6 +59,8 @@ const panels = [
   { id: 'p4', type: 'opencode', status: 'needs-input', title: '迁移设置存储', resident: false },
   { id: 'p5', type: 'copilot', status: 'FIRST', title: undefined, resident: false },
   { id: 'p6', type: 'antigravity', status: 'done', title: undefined, resident: false },
+  { id: 't1', type: 'terminal', title: '~/Project/VibeBridge', resident: true },
+  { id: 't2', type: 'terminal', title: 'npm run dev', resident: false },
 ];
 const statusText = { ready: '就绪', busy: '处理中', 'needs-input': '等待输入', done: '本轮结束', error: '异常' };
 const commands = [

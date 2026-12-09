@@ -30,17 +30,17 @@ const statusIcon = s => {
 const agentMark = (type, extra = '') => `<span class="agent-mark ${extra}" aria-hidden="true">${mark(type)}</span>`;
 
 function picker() {
-  return `<div class="agent-picker static-picker">${types.map(t => `<button class="agent-option ${t}">${agentMark(t)}${names[t]}</button>`).join('')}<button class="picker-close">×</button></div>`;
+  return `<div class="agent-picker static-picker">${panelKinds.map(t => `<button class="agent-option ${t}">${agentMark(t)}${names[t]}</button>`).join('')}<button class="picker-close">×</button></div>`;
 }
 function setup() {
-  const cells = types
+  const cells = panelKinds
     .map((t, i) => {
       const col = i % 3,
         row = Math.floor(i / 3);
-      return `<div class="preview-panel ${t}" style="left:${col * 33.33}%;top:${row * 50}%;width:33.33%;height:50%">${agentMark(t)}<span>${names[t]}</span><small>${i + 1}</small></div>`;
+      return `<div class="preview-panel ${t}" style="left:${col * 33.33}%;top:${row * 33.33}%;width:33.33%;height:33.33%">${agentMark(t)}<span>${names[t]}</span><small>${i + 1}</small></div>`;
     })
     .join('');
-  const rows = types
+  const rows = panelKinds
     .map(
       t =>
         `<div class="quantity-row ${t}"><span>${agentMark(t)}${names[t]}</span><span style="color:var(--muted)">− 1 ＋</span></div>`,
@@ -49,7 +49,7 @@ function setup() {
   return `<div class="setup-preview">${cells}</div>${rows}`;
 }
 function settings() {
-  return types
+  return panelKinds
     .map(
       t =>
         `<section class="agent-settings ${t}" style="padding:10px 0;margin:0"><div class="settings-row-heading"><h2 style="margin:0;font-size:15px">${agentMark(t)}${names[t]}</h2><button type="button">检查命令</button></div></section>`,
@@ -63,7 +63,13 @@ function nav() {
   return `<div class="nav-box"><div class="nav-project">VibeBridge</div><div class="project-panels">${panels.map((p, i) => `<button class="panel-link ${p.type} ${i === 4 ? 'selected' : ''}"><span class="agent-symbols">${statusIcon(statusOf(p))}${agentMark(p.type)}</span><span class="session-title">${titleOf(p)}</span></button>`).join('')}</div></div>`;
 }
 function summary() {
-  return `<div class="summary-box"><div class="summary-list"><header><strong>全部面板 · 6</strong><button>×</button></header><ul>${panels.map(p => `<li><button class="summary-panel ${p.type}">${agentMark(p.type)}<span class="session-title">${titleOf(p)}</span><small>${names[p.type]}</small></button></li>`).join('')}</ul></div></div>`;
+  return `<div class="summary-box"><div class="summary-list"><header><strong>全部面板 · 6</strong><button>×</button></header><ul>${panels
+    .filter(p => p.type !== 'terminal')
+    .map(
+      p =>
+        `<li><button class="summary-panel ${p.type}">${agentMark(p.type)}<span class="session-title">${titleOf(p)}</span><small>${names[p.type]}</small></button></li>`,
+    )
+    .join('')}</ul></div></div>`;
 }
 function records() {
   const rows = ['刚刚', '2 分钟前', '5 分钟前', '1 小时前', '昨天', '3 天前']
@@ -82,12 +88,12 @@ Describe a task to get started.
 
 <span style="color:inherit">&gt; </span>▌`;
 function panelHeaders() {
-  const big = [panels[4], panels[3], panels[5]]
+  const big = [panels[4], panels[3], panels[5], panels[6]]
     .map(
       (p, i) => `
     <section class="agent-panel ${p.type} ${i === 0 ? 'focused' : ''}">
       <header class="panel-header"><span class="agent-title" data-hint="${titleOf(p)}"><span class="agent-symbols">${statusIcon(statusOf(p))}${agentMark(p.type)}</span><span class="session-title">${titleOf(p)}</span></span><span class="panel-actions"><button>⋯</button><button>×</button></span></header>
-      <div class="fake-terminal">${p.type === 'copilot' ? copilotTerminal : '…'}</div>
+      <div class="fake-terminal">${p.type === 'copilot' ? copilotTerminal : p.type === 'terminal' ? 'red@Mac VibeBridge % git status\nOn branch main\nred@Mac VibeBridge % ▌' : '…'}</div>
     </section>`,
     )
     .join('');
@@ -110,7 +116,7 @@ function panelHeaders() {
 const shownDelivery = c => (state.inverting ? (c.delivery === 'fill' ? 'submit' : 'fill') : c.delivery);
 const allTargets = () => [
   ...types.map(t => ({ key: `new ${t}`, type: t })),
-  ...panels.map(p => ({ key: `panel ${p.id}`, type: p.type, panel: p })),
+  ...panels.filter(p => p.type !== 'terminal').map(p => ({ key: `panel ${p.id}`, type: p.type, panel: p })),
 ];
 const unavailable = (target, c) => !target.panel && noFillIntoNew.has(target.type) && shownDelivery(c) === 'fill';
 const listedTargets = c => allTargets().filter(t => !(state.menu === '3' && unavailable(t, c)));

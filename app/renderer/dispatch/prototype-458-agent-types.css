@@ -109,7 +109,7 @@ h1 {
 }
 .setup-preview {
   position: relative;
-  height: 216px;
+  height: 300px;
   border-radius: 10px;
   background: var(--hover);
 }
@@ -143,7 +143,7 @@ h1 {
 }
 .panels-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   height: 220px;
 }
@@ -155,14 +155,14 @@ h1 {
 }
 .tiny-row {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 6px;
   height: 64px;
   margin-top: 8px;
 }
 .strip-row {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 6px;
   height: 34px;
   margin-top: 6px;
@@ -296,4 +296,10 @@ h1 {
 }
 .proto-bar .k {
   color: #999;
+}
+.terminal {
+  --brand: #5b6470;
+}
+:root[data-theme='dark'] .terminal {
+  --brand: #a3acb8;
 }
