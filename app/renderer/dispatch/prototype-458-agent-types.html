@@ -17,7 +17,10 @@
     ?menu=1|2|3    1 greyed + skipped, reason inline · 2 greyed, cursor may stop, reason in preview · 3 hidden, one note
     ?theme=light|dark   ?first=error|none
   Real app CSS is linked from app/renderer, so the marks sit in real sizes. Everything else is in memory.
-  Copilot in A is the real octicon; OpenCode and Antigravity in A are rough tracings, swap in official SVGs.
+  Marks A use official artwork, single-colored in the type color (sources listed at the bottom of the page):
+    OpenCode    anomalyco/opencode@c617e09 services/site/public/brand/files/opencode-logo-light-square.svg
+    Copilot     @primer/octicons-react 19.42.0 CopilotIcon (primer/octicons@9a274e2 icons/copilot-16.svg)
+    Antigravity https://antigravity.google/favicon.svg, fetched 2026-12-09, sha256 de7911c3d206a3d2fe3d5b4e76e84b185c581d7a259406f64db247b5b824f02e
   Menu 1 and 3 skip unavailable targets; menu 2 lets the cursor rest on them.
   The real app squashes SVG marks in dispatch records (the "·" ::before eats the 14px box, Codex shows as a dot);
   the prototype widens them so the marks can be judged.

@@ -279,7 +279,8 @@ function render() {
     <div class="station"><h3>派发记录</h3>${records()}</div>
     <div class="station"><h3>选择器</h3>${picker()}</div>
     <div class="station"><h3>项目创建引导</h3>${setup()}</div>
-    <div class="station"><h3>设置</h3>${settings()}</div>`;
+    <div class="station"><h3>设置</h3>${settings()}</div>
+    <div class="station wide"><h3>图标来源（标记 A）</h3>${iconSources()}</div>`;
   renderMenu();
   renderBar();
   const p = new URLSearchParams({
@@ -323,3 +324,34 @@ addEventListener('keydown', e => {
   render();
 });
 render();
+function iconSources() {
+  const rows = [
+    [
+      'opencode',
+      'OpenCode',
+      'anomalyco/opencode 品牌素材 opencode-logo-light-square.svg',
+      'https://github.com/anomalyco/opencode/blob/c617e0993708983edb469fef5508c0d023507d25/services/site/public/brand/files/opencode-logo-light-square.svg',
+      '原图是深色外框加浅灰内块；这里外框用类型色，内块用类型色 30% 不透明度。',
+    ],
+    [
+      'copilot',
+      'GitHub Copilot',
+      '@primer/octicons-react 19.42.0 的 CopilotIcon（仓库已有依赖）',
+      'https://github.com/primer/octicons/blob/9a274e212ee25c400ff666ce25a57866b7eacc25/icons/copilot-16.svg',
+      '原样使用。',
+    ],
+    [
+      'antigravity',
+      'Antigravity',
+      'antigravity.google 官网 favicon.svg（2026-12-09 取得，sha256 de7911c3…）',
+      'https://antigravity.google/favicon.svg',
+      '取拱形轮廓路径；原图里面是 Google 多色渐变，这里改用类型色单色，和 Codex 用单色 OpenAI 标志一致。官网文件没有版本号，只能记录取得日期和哈希。',
+    ],
+  ];
+  return `<table style="width:100%;border-collapse:collapse;font-size:12px">${rows
+    .map(
+      ([t, name, source, url, note]) =>
+        `<tr class="${t}" style="border-top:1px solid var(--line)"><td style="padding:8px;width:40px"><span class="agent-mark" style="width:28px;font-size:28px">${candidateMarks.A[t]}</span></td><td style="padding:8px;width:120px">${name}</td><td style="padding:8px"><a href="${url}" target="_blank">${source}</a><br><span style="color:var(--muted)">${note}</span></td></tr>`,
+    )
+    .join('')}</table>`;
+}
