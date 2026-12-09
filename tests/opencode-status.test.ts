@@ -123,6 +123,14 @@ test("an ended execution clears that session's unanswered permissions and keeps 
   check(event('session.execution.succeeded', 'child'), 'busy');
 });
 
+test("a failed execution shows Error and clears that session's unanswered permissions", () => {
+  const check = started();
+  check(event('session.execution.started'), 'busy');
+  check(asked('per_root'), 'needs-input');
+  check(event('session.execution.failed'), 'error');
+  check(event('session.execution.started'), 'busy');
+});
+
 test("a descendant session's success does not end the turn", () => {
   const check = started();
   check(event('session.execution.started'), 'busy');
