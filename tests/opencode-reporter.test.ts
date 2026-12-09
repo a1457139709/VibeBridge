@@ -54,6 +54,61 @@ test('the OpenCode Status Reporter projects a turn from Ready through Needs inpu
   }
 });
 
+async function rootSessionShown(f: Awaited<ReturnType<typeof fixture>>) {
+  const {
+    launches: [{ run }],
+  } = await f.create();
+  const settles = (state: string) => until(() => f.state(run.id) === state);
+  await settles('ready');
+  await f.send(run.id, undefined, { session: { id: 'ses_root' } });
+  await f.send(run.id, undefined, { route: { type: 'session', sessionID: 'ses_root' } });
+  await f.send(run.id, execution('started'));
+  await settles('busy');
+  const asked = () =>
+    f.send(run.id, { type: 'permission.asked', data: { id: 'per_1', sessionID: 'ses_root', action: 'bash' } });
+  return { run, settles, asked };
+}
+
+test('an OpenCode turn whose background job still runs stays Busy until a later execution ends without one', async () => {
+  const f = await fixture('opencode');
+  try {
+    const { run, settles, asked } = await rootSessionShown(f);
+    await f.send(run.id, undefined, { job: { id: 'job_1', sessionID: 'ses_root', kind: 'shell', status: 'running' } });
+    await asked();
+    await settles('needs-input');
+    await f.send(run.id, execution('succeeded'));
+    await settles('busy');
+    await f.send(run.id, undefined, {
+      job: { id: 'job_1', sessionID: 'ses_root', kind: 'shell', status: 'completed' },
+    });
+    await f.send(run.id, execution('started'));
+    await f.send(run.id, execution('succeeded'));
+    await settles('done');
+  } finally {
+    await f.close();
+  }
+});
+
+test('an OpenCode user interrupt while a sub-agent session runs stays Busy, and its success ends no turn', async () => {
+  const f = await fixture('opencode');
+  try {
+    const { run, settles, asked } = await rootSessionShown(f);
+    await f.send(run.id, undefined, { session: { id: 'ses_child', parentID: 'ses_root' } });
+    await f.send(run.id, execution('started', 'ses_child'));
+    await asked();
+    await settles('needs-input');
+    await f.send(run.id, execution('interrupted', 'ses_root', { reason: 'user' }));
+    await settles('busy');
+    await asked();
+    await settles('needs-input');
+    await f.send(run.id, execution('succeeded', 'ses_child'));
+    await f.send(run.id, execution('interrupted', 'ses_root', { reason: 'user' }));
+    await settles('ready');
+  } finally {
+    await f.close();
+  }
+});
+
 for (const [failure, args] of [
   ['a missing Status Reporter', ['--skip-loading']],
   ['a reporting address that receives nothing', ['--unreachable-reporting']],

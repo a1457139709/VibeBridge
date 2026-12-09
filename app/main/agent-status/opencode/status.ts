@@ -28,12 +28,14 @@ class OpenCodeInterpreter implements StatusInterpreter {
         break;
       case 'session.execution.succeeded':
         this.clearPermissions(sessionID);
-        if (sessionID === fact.currentSessionID) this.state = 'done';
+        if (sessionID !== fact.currentSessionID) break;
+        if (typeof fact.spawnedTaskRunning !== 'boolean') return 'error';
+        this.state = fact.spawnedTaskRunning ? 'busy' : 'done';
         break;
       case 'session.execution.interrupted':
         this.clearPermissions(sessionID);
-        if (fact.reason !== 'user') return 'error';
-        this.state = 'ready';
+        if (fact.reason !== 'user' || typeof fact.spawnedTaskRunning !== 'boolean') return 'error';
+        this.state = fact.spawnedTaskRunning ? 'busy' : 'ready';
         break;
       case 'session.execution.failed':
         return 'error';
