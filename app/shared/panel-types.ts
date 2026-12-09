@@ -61,6 +61,7 @@ const openCodeDefinition = {
     return !stripped || (!prefixed && stripped === 'OpenCode') ? undefined : stripped;
   },
   reportsStatus: true,
+  writeSkillInvocation: (skill, args) => `@${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {

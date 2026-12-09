@@ -16,6 +16,7 @@ test('a command is written in the skill call syntax of each Agent type', () => {
     commandText('pi', command('triage'), issue),
     '/skill:triage look at https://github.com/acme/app/issues/7',
   );
+  assert.equal(commandText('opencode', command('to-spec'), issue), '@to-spec https://github.com/acme/app/issues/7');
 });
 
 test('an argument template fills only url, number and title, and leaves other braces as written', () => {

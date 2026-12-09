@@ -88,10 +88,20 @@ async function load() {
 
 showTitle();
 let pending = load().then(() => console.log('CLI-DOUBLE-READY'));
-readline.createInterface({ input: process.stdin }).on('line', line => {
+let typed = '';
+readline.createInterface({ input: process.stdin }).on('line', entered => {
+  const line = entered.replace(/\x1b\[200~[\s\S]*?\x1b\[201~/gu, pasted => {
+    typed += pasted;
+    return '';
+  });
+  if (!line) {
+    typed += '\r';
+    return;
+  }
   pending = pending
     .then(() => {
       const message = JSON.parse(line);
+      if (message.typed) console.log(`TYPED:${JSON.stringify(typed)}`);
       if (message.context) console.log(`CONTEXT:${process.env.VIBEBRIDGE_STATUS_CONTEXT}`);
       if (message.arguments) console.log(`ARGUMENTS:${JSON.stringify(args)}`);
       if (message.configuration) console.log(`CONFIGURATION:${process.env.OPENCODE_CLI_CONFIG_CONTENT}`);
