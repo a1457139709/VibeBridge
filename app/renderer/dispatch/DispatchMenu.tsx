@@ -21,7 +21,7 @@ import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { errorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
-import { presentDispatchTarget } from './dispatch-target';
+import { presentDispatchTarget, type DispatchTargetAvailability } from './dispatch-target';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
@@ -176,19 +176,27 @@ function DispatchMenu({
     .filter(workflow => host.workflows[workflow.id]?.enabled)
     .flatMap(workflow => workflow.commands.map(command => ({ workflowId: workflow.id, command })));
   const workflowCount = new Set(commands.map(command => command.workflowId)).size;
-  const deliveryOf = ({ workflowId, command }: MenuCommand, invert: boolean) => {
+  const effectiveDelivery = ({ workflowId, command }: MenuCommand, inverted: boolean) => {
     const configured = commandDelivery(host.workflows, workflowId, command.id);
-    return invert ? invertedDelivery(configured) : configured;
+    return inverted ? invertedDelivery(configured) : configured;
   };
-  const shownDelivery = (command: MenuCommand) => deliveryOf(command, inverting);
+  const shownDelivery = (command: MenuCommand) => effectiveDelivery(command, inverting);
   const lastTargetOf = (command: MenuCommand) => host.lastTargets.get(commandKey(command));
   const panels = projectPanels(project).filter(canReceiveDispatch);
   const resident = (panel: PanelView) => project.residentPanels.includes(panel);
-  const targets: { target: DispatchTarget; panelType: DispatchableType; panel?: PanelView }[] = [
+  const expanded = level === 'targets' ? commands[commandIndex] : undefined;
+  const targets: {
+    target: DispatchTarget;
+    panelType: DispatchableType;
+    panel?: PanelView;
+    availability: DispatchTargetAvailability | undefined;
+  }[] = [
     ...dispatchableTypes.map(panelType => ({ target: { kind: 'new', panelType } as const, panelType })),
     ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, panelType: panel.type, panel })),
-  ];
-  const expanded = level === 'targets' ? commands[commandIndex] : undefined;
+  ].map(entry => ({
+    ...entry,
+    availability: expanded && presentDispatchTarget(entry.target, shownDelivery(expanded)),
+  }));
   const lastTarget = expanded && lastTargetOf(expanded);
   const lastTargetKey = lastTarget && targetKey(lastTarget);
 
@@ -211,7 +219,7 @@ function DispatchMenu({
     const menuCommand = expanded,
       target = targets[index]?.target;
     if (!menuCommand || !target) return;
-    if (presentDispatchTarget(target, deliveryOf(menuCommand, invert)).kind === 'unavailable') return;
+    if (presentDispatchTarget(target, effectiveDelivery(menuCommand, invert)).kind === 'unavailable') return;
     const request: DispatchRequest = {
       issue: { number: issue.number, title: issue.title },
       workflowId: menuCommand.workflowId,
@@ -255,7 +263,7 @@ function DispatchMenu({
   const commandElementId = (index: number) => `${menuId}-command-${index}`,
     targetElementId = (index: number) => `${menuId}-target-${index}`;
   const cursorTarget = expanded && targets[targetIndex];
-  const cursorAvailability = cursorTarget && presentDispatchTarget(cursorTarget.target, shownDelivery(expanded));
+  const cursorAvailability = cursorTarget && cursorTarget.availability;
   const unavailableReasonId = `${menuId}-unavailable-reason`,
     unavailableId = `${menuId}-unavailable`;
   return (
@@ -321,8 +329,8 @@ function DispatchMenu({
           role="menu"
           aria-label={t('dispatchTargets', { command: expanded.command.skill })}
         >
-          {targets.map(({ target, panelType, panel }, index) => {
-            const unavailable = presentDispatchTarget(target, shownDelivery(expanded)).kind === 'unavailable';
+          {targets.map(({ target, panelType, panel, availability }, index) => {
+            const unavailable = availability?.kind === 'unavailable';
             return (
               <Fragment key={targetKey(target)}>
                 {index === dispatchableTypes.length && <hr />}

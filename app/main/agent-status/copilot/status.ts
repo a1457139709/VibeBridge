@@ -1,5 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { insertBeforeOptionsEnd } from '../../../shared/panel-types';
 import {
   reporterCommand,
   type Launch,
@@ -40,14 +41,7 @@ async function prepare({ command, resourceDirectory }: Launch): Promise<Prepared
     await cleanup();
     throw error;
   }
-  const boundary = command.args.includes('--') ? command.args.indexOf('--') : command.args.length;
-  return {
-    command: {
-      ...command,
-      args: [...command.args.slice(0, boundary), '--plugin-dir', plugin, ...command.args.slice(boundary)],
-    },
-    cleanup,
-  };
+  return { command: { ...command, args: insertBeforeOptionsEnd(command.args, ['--plugin-dir', plugin]) }, cleanup };
 }
 
 const inputRequests = new Set(['permission_prompt', 'elicitation_dialog']);

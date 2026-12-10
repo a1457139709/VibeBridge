@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MessageReference } from './messages';
 
 interface PanelTypeDefinition {
   name: string;
@@ -120,13 +121,22 @@ export const dispatchableTypeSchema = z.enum(dispatchableTypes);
 
 export const canFillIntoNewPanel = (type: PanelType) => !('fillIntoNewPanelUnsupported' in panelTypeDefinitions[type]);
 
+export const fillIntoNewPanelRefusal = (type: PanelType): MessageReference => ({
+  id: 'fillIntoNewPanelUnsupported',
+  values: { panelType: panelTypeDefinitions[type].name },
+});
+
+export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
+  const end = args.includes('--') ? args.indexOf('--') : args.length;
+  return [...args.slice(0, end), ...inserted, ...args.slice(end)];
+};
+
 export const launchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
   if (initialInstruction === undefined) return configured;
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
   const option = definition.initialInstructionOption;
   if (option === undefined) return [...configured, initialInstruction];
-  const boundary = configured.includes('--') ? configured.indexOf('--') : configured.length;
-  return [...configured.slice(0, boundary), option, initialInstruction, ...configured.slice(boundary)];
+  return insertBeforeOptionsEnd(configured, [option, initialInstruction]);
 };
 
 export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>
