@@ -20,8 +20,6 @@ interface Contract {
   done: Payload[];
   auxiliary: Payload[];
   unclassified: Payload[];
-  progress: ((id: string) => Payload) | null;
-  retired: { before: Payload[]; stale: Payload } | null;
 }
 
 const hook = (hook_event_name: string, fields: Payload = {}) => ({ hook_event_name, session_id: 'session', ...fields });
@@ -54,14 +52,6 @@ const contracts: Record<StatusReportingType, Contract> = {
     done: [hook('UserPromptSubmit', { turn_id: 'turn' }), hook('Stop', { turn_id: 'turn' })],
     auxiliary: [hook('UserPromptSubmit', { turn_id: 'turn' }), hook('SessionEnd')],
     unclassified: [hook('Unclassified')],
-    progress: id => hook('PreToolUse', { turn_id: 'turn', tool_use_id: id, tool_name: 'Bash' }),
-    retired: {
-      before: [
-        hook('SessionStart', { source: 'startup', session_id: 'old' }),
-        hook('SessionStart', { source: 'clear' }),
-      ],
-      stale: hook('Stop', { session_id: 'old' }),
-    },
   },
   claude: {
     adapter: claudeStatusAdapter,
@@ -73,14 +63,6 @@ const contracts: Record<StatusReportingType, Contract> = {
     done: [hook('UserPromptSubmit'), hook('Stop')],
     auxiliary: [hook('UserPromptSubmit'), hook('SessionEnd')],
     unclassified: [hook('Unclassified')],
-    progress: id => hook('PreToolUse', { tool_name: 'Read', tool_use_id: id }),
-    retired: {
-      before: [
-        hook('SessionStart', { source: 'startup', session_id: 'old' }),
-        hook('SessionStart', { source: 'clear' }),
-      ],
-      stale: hook('Stop', { session_id: 'old' }),
-    },
   },
   pi: {
     adapter: piStatusAdapter,
@@ -96,8 +78,6 @@ const contracts: Record<StatusReportingType, Contract> = {
     ],
     auxiliary: [fact('agent_start'), fact('turn_start')],
     unclassified: [fact('unclassified')],
-    progress: () => fact('tool_execution_start'),
-    retired: null,
   },
   opencode: {
     adapter: openCodeStatusAdapter,
@@ -112,8 +92,6 @@ const contracts: Record<StatusReportingType, Contract> = {
       reportedFact('permission.replied', { waitID: 'per_unknown' }),
     ],
     unclassified: [reportedFact('unclassified')],
-    progress: () => reportedFact('session.execution.started'),
-    retired: null,
   },
   copilot: {
     adapter: copilotStatusAdapter,
@@ -131,13 +109,45 @@ const contracts: Record<StatusReportingType, Contract> = {
       copilotHook('notification', { notification_type: 'shell_completed' }),
     ],
     unclassified: [copilotHook('unclassified')],
-    progress: null,
-    retired: {
+  },
+};
+
+const retirements = new Map<StatusReportingType, { before: Payload[]; stale: Payload }>([
+  [
+    'codex',
+    {
+      before: [
+        hook('SessionStart', { source: 'startup', session_id: 'old' }),
+        hook('SessionStart', { source: 'clear' }),
+      ],
+      stale: hook('Stop', { session_id: 'old' }),
+    },
+  ],
+  [
+    'claude',
+    {
+      before: [
+        hook('SessionStart', { source: 'startup', session_id: 'old' }),
+        hook('SessionStart', { source: 'clear' }),
+      ],
+      stale: hook('Stop', { session_id: 'old' }),
+    },
+  ],
+  [
+    'copilot',
+    {
       before: [copilotHook('userPromptSubmitted', { systemNotification: false }), copilotHook('sessionEnd')],
       stale: copilotHook('agentStop'),
     },
-  },
-};
+  ],
+]);
+
+const progress = new Map<StatusReportingType, (id: string) => Payload>([
+  ['codex', id => hook('PreToolUse', { turn_id: 'turn', tool_use_id: id, tool_name: 'Bash' })],
+  ['claude', id => hook('PreToolUse', { tool_name: 'Read', tool_use_id: id })],
+  ['pi', () => fact('tool_execution_start')],
+  ['opencode', () => reportedFact('session.execution.started')],
+]);
 
 function observe(adapter: StatusAdapter) {
   const interpreter = adapter.createInterpreter();
@@ -197,23 +207,6 @@ for (const [agent, contract] of Object.entries(contracts)) {
     }
   });
 
-  test(`${agent}: discarding evidence ends a wait but keeps session identity`, () => {
-    const progress = contract.progress;
-    if (progress) {
-      const waiting = observe(contract.adapter);
-      waiting.feed(contract.waiting);
-      assert.equal(waiting.accept(progress('first')), 'needs-input', 'a wait outlives progress');
-      waiting.interpreter.discardEvidence();
-      assert.equal(waiting.accept(progress('second')), 'busy');
-    }
-    if (contract.retired) {
-      const retired = observe(contract.adapter);
-      retired.feed(contract.retired.before);
-      retired.interpreter.discardEvidence();
-      assert.equal(retired.accept(contract.retired.stale), 'discard');
-    }
-  });
-
   test(`${agent}: the ready sample reports its session ID, which discarding evidence keeps`, () => {
     const run = observe(contract.adapter);
     assert.equal(run.interpreter.sessionId(), undefined);
@@ -223,19 +216,40 @@ for (const [agent, contract] of Object.entries(contracts)) {
     assert.equal(run.interpreter.sessionId(), 'session');
   });
 
-  test(`${agent}: interpreters of two runs are independent`, () => {
+  test(`${agent}: interpreters of two runs keep their sessions apart`, () => {
     const reporting = observe(contract.adapter),
       silent = observe(contract.adapter);
     reporting.feed(contract.ready);
-    assert.equal(silent.interpreter.sessionId(), undefined, 'a session belongs only to the run that reported it');
-    const progress = contract.progress;
-    if (progress) {
-      const first = observe(contract.adapter),
-        second = observe(contract.adapter);
-      first.feed(contract.waiting);
-      second.feed(contract.busy);
-      assert.equal(second.accept(progress('progress')), 'busy');
-      assert.equal(first.accept(progress('progress')), 'needs-input');
-    }
+    assert.equal(silent.interpreter.sessionId(), undefined);
+  });
+}
+
+for (const [agent, { before, stale }] of retirements) {
+  test(`${agent}: discarding evidence keeps an ended session retired`, () => {
+    const retired = observe(contracts[agent].adapter);
+    retired.feed(before);
+    retired.interpreter.discardEvidence();
+    assert.equal(retired.accept(stale), 'discard');
+  });
+}
+
+for (const [agent, progressFact] of progress) {
+  const contract = contracts[agent];
+
+  test(`${agent}: discarding evidence ends a wait`, () => {
+    const waiting = observe(contract.adapter);
+    waiting.feed(contract.waiting);
+    assert.equal(waiting.accept(progressFact('first')), 'needs-input', 'a wait outlives progress');
+    waiting.interpreter.discardEvidence();
+    assert.equal(waiting.accept(progressFact('second')), 'busy');
+  });
+
+  test(`${agent}: interpreters of two runs keep their waits apart`, () => {
+    const first = observe(contract.adapter),
+      second = observe(contract.adapter);
+    first.feed(contract.waiting);
+    second.feed(contract.busy);
+    assert.equal(second.accept(progressFact('progress')), 'busy');
+    assert.equal(first.accept(progressFact('progress')), 'needs-input');
   });
 }
