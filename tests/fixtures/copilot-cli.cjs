@@ -30,8 +30,8 @@ for (const directory of pluginDirectories) {
   for (const [event, handlers] of Object.entries(configured)) hooks[event] = [...(hooks[event] ?? []), ...handlers];
 }
 
-const session = `session-${process.pid}`;
-let started = false;
+let session = `session-${process.pid}`;
+const startedSessions = new Set();
 let title;
 const writeTitle = () => process.stdout.write(`\x1b]0;${title ? `${title} - GitHub Copilot` : 'GitHub Copilot'}\x07`);
 
@@ -62,8 +62,8 @@ async function emit(event, payload = {}, malformed = false) {
 }
 
 async function submit(prompt) {
-  if (!started) {
-    started = true;
+  if (!startedSessions.has(session)) {
+    startedSessions.add(session);
     await emit('sessionStart', { source: 'new', initialPrompt: prompt });
   }
   await emit('userPromptSubmitted', { prompt });
@@ -84,9 +84,19 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
       const message = JSON.parse(line);
       if (message.context) console.log(`CONTEXT:${process.env.VIBEBRIDGE_STATUS_CONTEXT}`);
       if (message.arguments) console.log(`ARGUMENTS:${JSON.stringify(args)}`);
+      if (message.session) session = message.session;
       if (message.prompt !== undefined) await submit(message.prompt);
-      if (message.hook === 'sessionStart') started = true;
-      if (message.hook) await emit(message.hook, message.payload, message.malformed);
+      if (message.notification !== undefined)
+        await emit('userPromptSubmitted', {
+          prompt: `<system_notification>${message.notification}</system_notification>`,
+        });
+      if (message.hook === 'sessionStart') startedSessions.add(session);
+      if (message.hook)
+        await emit(
+          message.hook,
+          message.subAgent ? { ...message.payload, parentAgentId: message.subAgent } : message.payload,
+          message.malformed,
+        );
       if (message.output) console.log(message.output);
       console.log(`ACK:${message.id}`);
     })

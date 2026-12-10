@@ -53,6 +53,15 @@ module.exports = {
     await check(run, 'busy');
     await send(run, { hook: 'agentStop', payload: { stopReason: 'end_turn' } });
     await check(run, 'done');
+    await send(run, { hook: 'userPromptSubmitted', subAgent: 'explore', payload: { prompt: 'Explore the parser' } });
+    await send(run, { hook: 'postToolUse', subAgent: 'explore', payload: { toolCallId: 'call', toolName: 'view' } });
+    await until(
+      () => evaluate(`${runOutputExpression(run.id)}.includes(${JSON.stringify(`ACK:${sequence}`)})`),
+      'the Copilot sub-agent hooks have been reported',
+    );
+    await check(run, 'done');
+    await send(run, { notification: 'Shell completed' });
+    await check(run, 'busy');
 
     await launchWith(['--disable-all-hooks']);
     const silentDirectory = join(directory, 'without-hooks');
@@ -71,7 +80,7 @@ module.exports = {
     );
     await check(unreported, 'error');
     console.log(
-      'Copilot plugin hooks show processing states and the session title; without hooks the panel shows Error.',
+      'Copilot plugin hooks show processing states and the session title, sub-agent hooks leave the panel alone; without hooks the panel shows Error.',
     );
   },
 };

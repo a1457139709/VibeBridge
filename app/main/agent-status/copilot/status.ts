@@ -52,13 +52,23 @@ async function prepare({ command, resourceDirectory }: Launch): Promise<Prepared
 
 const inputRequests = new Set(['permission_prompt', 'elicitation_dialog']);
 
+const followsSession = (fact: Payload) =>
+  fact.event === 'sessionStart' || (fact.event === 'userPromptSubmitted' && fact.systemNotification !== true);
+
 class CopilotInterpreter implements StatusInterpreter {
   private currentSession: string | undefined;
+  private endedSessions = new Set<string>();
 
   accept(fact: Payload): Outcome {
+    if (!events.includes(String(fact.event))) return 'error';
+    if (fact.parentAgent === true) return 'discard';
     const session = fact.sessionId;
     if (typeof session !== 'string' || !session) return 'error';
-    this.currentSession ??= session;
+    if (followsSession(fact)) {
+      this.currentSession = session;
+      this.endedSessions.delete(session);
+    }
+    if (session !== this.currentSession || this.endedSessions.has(session)) return 'discard';
     switch (fact.event) {
       case 'sessionStart':
         return 'ready';
@@ -71,8 +81,8 @@ class CopilotInterpreter implements StatusInterpreter {
       case 'agentStop':
         return 'done';
       case 'sessionEnd':
+        this.endedSessions.add(session);
         return 'keep';
-      case 'errorOccurred':
       default:
         return 'error';
     }
