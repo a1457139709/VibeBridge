@@ -83,7 +83,7 @@ export class ProcessingStatus {
       return {
         command: prepared.command,
         extraEnvironment: {
-          ...prepared.environment,
+          ...prepared.extraEnvironment,
           VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify({ url, runId, agent: panelType, token: observation.token }),
         },
       };

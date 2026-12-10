@@ -25,7 +25,7 @@ interface Contract {
 
 const hook = (hook_event_name: string, fields: Payload = {}) => ({ hook_event_name, session_id: 'session', ...fields });
 const fact = (type: string, fields: Payload = {}) => ({ type, isIdle: false, hasPendingMessages: false, ...fields });
-const native = (type: string, fields: Payload = {}) => ({
+const reportedFact = (type: string, fields: Payload = {}) => ({
   type,
   sessionID: 'session',
   currentSessionID: 'session',
@@ -97,12 +97,15 @@ const contracts: Record<StatusReportingType, Contract> = {
     configured: ['--model', 'provider/model'],
     unsafe: null,
     ready: [{ type: 'session.current', currentSessionID: 'session', status: 'idle' }],
-    busy: [native('session.execution.started')],
-    waiting: [native('session.execution.started'), native('permission.asked', { waitID: 'per_wait' })],
-    done: [native('session.execution.started'), native('session.execution.succeeded')],
-    auxiliary: [native('session.execution.started'), native('permission.replied', { waitID: 'per_unknown' })],
-    unclassified: [native('unclassified')],
-    progress: () => native('session.execution.started'),
+    busy: [reportedFact('session.execution.started')],
+    waiting: [reportedFact('session.execution.started'), reportedFact('permission.asked', { waitID: 'per_wait' })],
+    done: [reportedFact('session.execution.started'), reportedFact('session.execution.succeeded')],
+    auxiliary: [
+      reportedFact('session.execution.started'),
+      reportedFact('permission.replied', { waitID: 'per_unknown' }),
+    ],
+    unclassified: [reportedFact('unclassified')],
+    progress: () => reportedFact('session.execution.started'),
     retired: null,
   },
 };
@@ -131,7 +134,7 @@ for (const [agent, contract] of Object.entries(contracts)) {
         assert.deepEqual(prepared.command.args.slice(0, before.length), before);
         assert.deepEqual(prepared.command.args.slice(-2), ['--', 'literal --settings']);
         assert.notDeepEqual(
-          [prepared.command.args, prepared.environment],
+          [prepared.command.args, prepared.extraEnvironment],
           [command.args, undefined],
           'the Status Reporter is added',
         );

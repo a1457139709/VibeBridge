@@ -54,7 +54,7 @@ test('the OpenCode Status Reporter projects a turn from Ready through Needs inpu
   }
 });
 
-async function rootSessionShown(f: Awaited<ReturnType<typeof fixture>>) {
+async function busyOnRootSession(f: Awaited<ReturnType<typeof fixture>>) {
   const {
     launches: [{ run }],
   } = await f.create();
@@ -72,7 +72,7 @@ async function rootSessionShown(f: Awaited<ReturnType<typeof fixture>>) {
 test('an OpenCode turn whose background job still runs stays Busy until a later execution ends without one', async () => {
   const f = await fixture('opencode');
   try {
-    const { run, settles, asked } = await rootSessionShown(f);
+    const { run, settles, asked } = await busyOnRootSession(f);
     await f.send(run.id, undefined, { job: { id: 'job_1', sessionID: 'ses_root', kind: 'shell', status: 'running' } });
     await asked();
     await settles('needs-input');
@@ -92,7 +92,7 @@ test('an OpenCode turn whose background job still runs stays Busy until a later 
 test('an OpenCode user interrupt while a sub-agent session runs stays Busy, and its success ends no turn', async () => {
   const f = await fixture('opencode');
   try {
-    const { run, settles, asked } = await rootSessionShown(f);
+    const { run, settles, asked } = await busyOnRootSession(f);
     await f.send(run.id, undefined, { session: { id: 'ses_child', parentID: 'ses_root' } });
     await f.send(run.id, execution('started', 'ses_child'));
     await asked();
@@ -112,7 +112,7 @@ test('an OpenCode user interrupt while a sub-agent session runs stays Busy, and 
 test("an OpenCode user interrupt of a sub-agent session clears its permission request and leaves the root's turn Busy", async () => {
   const f = await fixture('opencode');
   try {
-    const { run, settles } = await rootSessionShown(f);
+    const { run, settles } = await busyOnRootSession(f);
     await f.send(run.id, undefined, { session: { id: 'ses_child', parentID: 'ses_root' } });
     await f.send(run.id, execution('started', 'ses_child'));
     await f.send(run.id, {
@@ -149,7 +149,7 @@ for (const [failure, args] of [
   });
 }
 
-async function opened(args: string[] = []) {
+async function openCodePanel(args: string[] = []) {
   const f = await fixture('opencode', args);
   const {
     launches: [{ run }],
@@ -172,7 +172,7 @@ const asked = (id: string, sessionID: string) => ({
 });
 
 test("events of other sessions on the shared service leave the OpenCode panel's state alone", async () => {
-  const f = await opened();
+  const f = await openCodePanel();
   try {
     await f.session({ id: 'ses_root' });
     await f.session({ id: 'ses_known' });
@@ -193,7 +193,7 @@ test("events of other sessions on the shared service leave the OpenCode panel's 
 });
 
 test('switching sessions makes the OpenCode panel show the routed session, its status and its session ID', async () => {
-  const f = await opened();
+  const f = await openCodePanel();
   try {
     await f.session({ id: 'ses_idle', status: 'idle' });
     await f.session({ id: 'ses_running', status: 'running' });
@@ -209,7 +209,7 @@ test('switching sessions makes the OpenCode panel show the routed session, its s
 });
 
 test('a sub-agent session shows as its root session, and its permission requests make the panel Needs input', async () => {
-  const f = await opened();
+  const f = await openCodePanel();
   try {
     await f.session({ id: 'ses_root', status: 'running' });
     await f.session({ id: 'ses_child', parentID: 'ses_root', status: 'running' });
@@ -231,7 +231,7 @@ test('a sub-agent session shows as its root session, and its permission requests
 });
 
 test('a plugin page keeps the OpenCode panel on the last session, and continuing a session waits for its real ID', async () => {
-  const f = await opened(['--continue']);
+  const f = await openCodePanel(['--continue']);
   try {
     await f.settlesWithoutSession('ready', ['dummy']);
     await f.session({ id: 'ses_root', status: 'running' });
@@ -246,7 +246,7 @@ test('a plugin page keeps the OpenCode panel on the last session, and continuing
 });
 
 test("a status that changes without an event, as when OpenCode's status snapshot lands after a reconnect, reaches the OpenCode panel", async () => {
-  const f = await opened();
+  const f = await openCodePanel();
   try {
     await f.session({ id: 'ses_root', status: 'idle' });
     await f.route({ type: 'session', sessionID: 'ses_root' });

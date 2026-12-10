@@ -43,28 +43,24 @@ export function report(context: ReportingContext, payload: Payload): Promise<boo
   });
 }
 
-interface Delivery {
+interface DeliveryQueue {
   pending: Promise<void>;
   lost: boolean;
 }
 
-function processDeliveries(agent: string): Map<string, Delivery> {
+function deliveryQueuesByToken(agent: string): Map<string, DeliveryQueue> {
   const key = Symbol.for(`vibebridge.${agent}.status.delivery`);
-  const kept: unknown = Reflect.get(globalThis, key);
-  if (kept instanceof Map) return kept;
-  const deliveries = new Map<string, Delivery>();
-  Reflect.set(globalThis, key, deliveries);
-  return deliveries;
+  const existing: unknown = Reflect.get(globalThis, key);
+  if (existing instanceof Map) return existing;
+  const queues = new Map<string, DeliveryQueue>();
+  Reflect.set(globalThis, key, queues);
+  return queues;
 }
 
-export function orderedDelivery(context: ReportingContext) {
-  const deliveries = processDeliveries(context.agent);
-  let delivery = deliveries.get(context.token);
-  if (!delivery) {
-    delivery = { pending: Promise.resolve(), lost: false };
-    deliveries.set(context.token, delivery);
-  }
-  const queue = delivery;
+export function reportQueue(context: ReportingContext) {
+  const queues = deliveryQueuesByToken(context.agent);
+  const queue = queues.get(context.token) ?? { pending: Promise.resolve(), lost: false };
+  queues.set(context.token, queue);
   return (queued: Payload | Promise<Payload | undefined>) => {
     queue.pending = queue.pending
       .then(async () => {

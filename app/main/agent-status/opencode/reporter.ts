@@ -1,4 +1,4 @@
-import { orderedDelivery, reportingContext } from '../reporter';
+import { reportQueue, reportingContext } from '../reporter';
 
 type Payload = Record<string, unknown>;
 type SessionOnScreen = string | null;
@@ -95,9 +95,9 @@ function spawnedTaskRunning(data: Context['data'], sessionID: SessionOnScreen | 
 function setup(context: Context) {
   const reporting = reportingContext('opencode');
   if (!reporting) return;
-  const send = orderedDelivery(reporting);
+  const enqueue = reportQueue(reporting);
   let reportedSession: SessionOnScreen | undefined;
-  let reportedStatus: 'idle' | 'running' | undefined;
+  let statusPanelKnows: 'idle' | 'running' | undefined;
   const currentSession = () => {
     const routed = routedSession(context.ui.router.current(), reportedSession);
     const session = typeof routed === 'string' ? context.data.session.root(routed) : routed;
@@ -105,17 +105,17 @@ function setup(context: Context) {
   };
   const reportCurrentSession = ({ session, status }: ReturnType<typeof currentSession>) => {
     reportedSession = session;
-    reportedStatus = status;
-    send({ type: 'session.current', currentSessionID: session, status });
+    statusPanelKnows = status;
+    enqueue({ type: 'session.current', currentSessionID: session, status });
   };
   const followCurrentSession = () => {
     const current = currentSession();
     if (current.session === undefined) return;
-    if (current.session !== reportedSession || current.status !== reportedStatus) reportCurrentSession(current);
+    if (current.session !== reportedSession || current.status !== statusPanelKnows) reportCurrentSession(current);
   };
   const inFamily = (sessionID: string, root: string) =>
     sessionID === root || context.data.session.family(root).includes(sessionID);
-  const scoped = (fact: Payload): Payload | Promise<Payload | undefined> | undefined => {
+  const withinCurrentFamily = (fact: Payload): Payload | Promise<Payload | undefined> | undefined => {
     const { sessionID, currentSessionID: root } = fact;
     if (typeof sessionID !== 'string') return fact;
     if (typeof root !== 'string' || sessionID === unscopedSession) return undefined;
@@ -126,13 +126,13 @@ function setup(context: Context) {
       () => undefined,
     );
   };
-  const observe = (event: OpenCodeEvent) => {
+  const forwardEvent = (event: OpenCodeEvent) => {
     let queued: Payload | Promise<Payload | undefined> | undefined;
     try {
       const current = currentSession();
       if (current.session !== undefined && current.session !== reportedSession) reportCurrentSession(current);
-      reportedStatus = current.status;
-      queued = scoped({
+      statusPanelKnows = current.status;
+      queued = withinCurrentFamily({
         type: event.type,
         ...nativeFact(event),
         currentSessionID: reportedSession,
@@ -141,16 +141,16 @@ function setup(context: Context) {
     } catch {
       queued = { observation: 'lost' };
     }
-    if (queued) send(queued);
+    if (queued) enqueue(queued);
   };
   const poll = () => {
     try {
       followCurrentSession();
     } catch {
-      send({ observation: 'lost' });
+      enqueue({ observation: 'lost' });
     }
   };
-  const unsubscribes = forwarded.map(type => context.data.on(type, observe));
+  const unsubscribes = forwarded.map(type => context.data.on(type, forwardEvent));
   poll();
   const polling = setInterval(poll, pollInterval);
   return () => {

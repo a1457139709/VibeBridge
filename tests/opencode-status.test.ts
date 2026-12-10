@@ -13,17 +13,17 @@ const current = (currentSessionID: string | null, status?: string) => ({
   currentSessionID,
   status,
 });
-const event = (type: string, sessionID = 'root', fields: Payload = {}) => ({
+const reportedFact = (type: string, sessionID = 'root', fields: Payload = {}) => ({
   type,
   sessionID,
   currentSessionID: 'root',
   spawnedTaskRunning: false,
   ...fields,
 });
-const asked = (waitID: string, sessionID = 'root') => event('permission.asked', sessionID, { waitID });
-const replied = (waitID: string, sessionID = 'root') => event('permission.replied', sessionID, { waitID });
+const asked = (waitID: string, sessionID = 'root') => reportedFact('permission.asked', sessionID, { waitID });
+const replied = (waitID: string, sessionID = 'root') => reportedFact('permission.replied', sessionID, { waitID });
 
-function started(first: Payload = current('root', 'idle')) {
+function showingRoot(first: Payload = current('root', 'idle')) {
   const accept = observe(openCodeStatusAdapter);
   accept(first);
   const check = (payload: Payload, expected: ProcessingState) =>
@@ -36,29 +36,47 @@ test('OpenCode maps each native fact of the current session to its processing st
     [[current(null)], 'ready'],
     [[current('root', 'idle')], 'ready'],
     [[current('root', 'running')], 'busy'],
-    [[event('session.execution.started')], 'busy'],
-    [[event('session.execution.started'), asked('per_1')], 'needs-input'],
-    [[event('session.execution.started'), event('form.created', 'root', { waitID: 'frm_1' })], 'needs-input'],
-    [[event('session.execution.started'), asked('per_1'), replied('per_1')], 'busy'],
-    [[event('session.execution.started'), event('session.execution.succeeded')], 'done'],
-    [[event('session.execution.started'), event('session.execution.interrupted', 'root', { reason: 'user' })], 'ready'],
+    [[reportedFact('session.execution.started')], 'busy'],
+    [[reportedFact('session.execution.started'), asked('per_1')], 'needs-input'],
     [
-      [event('session.execution.started'), event('session.execution.interrupted', 'root', { reason: 'shutdown' })],
+      [reportedFact('session.execution.started'), reportedFact('form.created', 'root', { waitID: 'frm_1' })],
+      'needs-input',
+    ],
+    [[reportedFact('session.execution.started'), asked('per_1'), replied('per_1')], 'busy'],
+    [[reportedFact('session.execution.started'), reportedFact('session.execution.succeeded')], 'done'],
+    [
+      [
+        reportedFact('session.execution.started'),
+        reportedFact('session.execution.interrupted', 'root', { reason: 'user' }),
+      ],
+      'ready',
+    ],
+    [
+      [
+        reportedFact('session.execution.started'),
+        reportedFact('session.execution.interrupted', 'root', { reason: 'shutdown' }),
+      ],
       'error',
     ],
     [
-      [event('session.execution.started'), event('session.execution.interrupted', 'root', { reason: 'superseded' })],
+      [
+        reportedFact('session.execution.started'),
+        reportedFact('session.execution.interrupted', 'root', { reason: 'superseded' }),
+      ],
       'error',
     ],
     [
-      [event('session.execution.started'), event('session.execution.interrupted', 'root', { reason: 'inactivity' })],
+      [
+        reportedFact('session.execution.started'),
+        reportedFact('session.execution.interrupted', 'root', { reason: 'inactivity' }),
+      ],
       'error',
     ],
-    [[event('session.execution.started'), event('session.execution.interrupted', 'root', {})], 'error'],
-    [[event('session.execution.started'), event('session.execution.failed')], 'error'],
-    [[event('session.execution.started'), event('session.unrecognized')], 'error'],
-    [[event('session.execution.started'), { observation: 'lost' }], 'error'],
-    [[event('session.execution.started'), current('other', 'unknown')], 'error'],
+    [[reportedFact('session.execution.started'), reportedFact('session.execution.interrupted', 'root', {})], 'error'],
+    [[reportedFact('session.execution.started'), reportedFact('session.execution.failed')], 'error'],
+    [[reportedFact('session.execution.started'), reportedFact('session.unrecognized')], 'error'],
+    [[reportedFact('session.execution.started'), { observation: 'lost' }], 'error'],
+    [[reportedFact('session.execution.started'), current('other', 'unknown')], 'error'],
   ] as const) {
     const accept = observe(openCodeStatusAdapter);
     assert.equal(facts.map(fact => accept(fact)).at(-1), expected, JSON.stringify(facts));
@@ -67,89 +85,89 @@ test('OpenCode maps each native fact of the current session to its processing st
 
 test('a root success or user interrupt stays Busy while a Spawned Task runs', () => {
   for (const [ending, withoutSpawnedTask] of [
-    [event('session.execution.succeeded'), 'done'],
-    [event('session.execution.interrupted', 'root', { reason: 'user' }), 'ready'],
+    [reportedFact('session.execution.succeeded'), 'done'],
+    [reportedFact('session.execution.interrupted', 'root', { reason: 'user' }), 'ready'],
   ] as const) {
-    const check = started();
-    check(event('session.execution.started'), 'busy');
+    const check = showingRoot();
+    check(reportedFact('session.execution.started'), 'busy');
     check({ ...ending, spawnedTaskRunning: true }, 'busy');
-    check(event('session.execution.started'), 'busy');
+    check(reportedFact('session.execution.started'), 'busy');
     check(ending, withoutSpawnedTask);
   }
 });
 
 test('a root success or user interrupt without a readable Spawned Task fact is Error', () => {
   for (const ending of [
-    event('session.execution.succeeded', 'root', { spawnedTaskRunning: undefined }),
-    event('session.execution.interrupted', 'root', { reason: 'user', spawnedTaskRunning: 'yes' }),
+    reportedFact('session.execution.succeeded', 'root', { spawnedTaskRunning: undefined }),
+    reportedFact('session.execution.interrupted', 'root', { reason: 'user', spawnedTaskRunning: 'yes' }),
   ]) {
-    const check = started();
-    check(event('session.execution.started'), 'busy');
+    const check = showingRoot();
+    check(reportedFact('session.execution.started'), 'busy');
     check(ending, 'error');
   }
 });
 
-test('switching to a running session keeps showing Needs input while a wait is unresolved', () => {
-  const check = started();
-  check(event('session.execution.started'), 'busy');
+test('the current session turning running keeps Needs input while a wait is unresolved', () => {
+  const check = showingRoot();
+  check(reportedFact('session.execution.started'), 'busy');
   check(asked('per_1'), 'needs-input');
   check(current('root', 'running'), 'needs-input');
   check(replied('per_1'), 'busy');
 });
 
 test('OpenCode waits resolve by ID, so answering one of several does not return to Busy early', () => {
-  const check = started();
-  check(event('session.execution.started'), 'busy');
+  const check = showingRoot();
+  check(reportedFact('session.execution.started'), 'busy');
   check(asked('per_1'), 'needs-input');
-  check(event('form.created', 'root', { waitID: 'frm_1' }), 'needs-input');
+  check(reportedFact('form.created', 'root', { waitID: 'frm_1' }), 'needs-input');
   check(asked('per_2'), 'needs-input');
   check(replied('per_unknown'), 'needs-input');
   check(replied('per_1'), 'needs-input');
-  check(event('form.replied', 'root', { waitID: 'frm_1' }), 'needs-input');
-  check(event('form.created', 'root', { waitID: 'frm_2' }), 'needs-input');
-  check(event('form.cancelled', 'root', { waitID: 'frm_2' }), 'needs-input');
+  check(reportedFact('form.replied', 'root', { waitID: 'frm_1' }), 'needs-input');
+  check(reportedFact('form.created', 'root', { waitID: 'frm_2' }), 'needs-input');
+  check(reportedFact('form.cancelled', 'root', { waitID: 'frm_2' }), 'needs-input');
   check(replied('per_2'), 'busy');
 });
 
 test("an ended execution clears that session's unanswered permissions and keeps other sessions' waits", () => {
-  const check = started();
-  check(event('session.execution.started'), 'busy');
+  const check = showingRoot();
+  check(reportedFact('session.execution.started'), 'busy');
   check(asked('per_root'), 'needs-input');
   check(asked('per_child', 'child'), 'needs-input');
-  check(event('session.execution.interrupted', 'root', { reason: 'user' }), 'ready');
-  check(event('session.execution.started'), 'needs-input');
+  check(reportedFact('session.execution.interrupted', 'root', { reason: 'user' }), 'ready');
+  check(reportedFact('session.execution.started'), 'needs-input');
   check(replied('per_child', 'child'), 'busy');
   check(asked('per_child', 'child'), 'needs-input');
-  check(event('session.execution.succeeded', 'child'), 'busy');
+  check(reportedFact('session.execution.succeeded', 'child'), 'busy');
 });
 
-test("a failed execution shows Error and clears that session's unanswered permissions", () => {
-  const check = started();
-  check(event('session.execution.started'), 'busy');
+test('a failed execution shows Error and leaves no wait behind', () => {
+  const check = showingRoot();
+  check(reportedFact('session.execution.started'), 'busy');
   check(asked('per_root'), 'needs-input');
-  check(event('session.execution.failed'), 'error');
-  check(event('session.execution.started'), 'busy');
+  check(reportedFact('session.execution.failed'), 'error');
+  check(reportedFact('session.execution.started'), 'busy');
 });
 
 test("a descendant session's success does not end the turn", () => {
-  const check = started();
-  check(event('session.execution.started'), 'busy');
-  check(event('session.execution.started', 'child'), 'busy');
-  check(event('session.execution.succeeded', 'child', { spawnedTaskRunning: false }), 'busy');
-  check(event('session.execution.succeeded'), 'done');
+  const check = showingRoot();
+  check(reportedFact('session.execution.started'), 'busy');
+  check(reportedFact('session.execution.started', 'child'), 'busy');
+  check(reportedFact('session.execution.succeeded', 'child', { spawnedTaskRunning: false }), 'busy');
+  check(reportedFact('session.execution.succeeded'), 'done');
 });
 
 test("a descendant session's user interrupt does not end the turn and clears that session's permissions", () => {
-  const check = started();
-  check(event('session.execution.started'), 'busy');
-  check(event('session.execution.started', 'child'), 'busy');
+  const check = showingRoot();
+  check(reportedFact('session.execution.started'), 'busy');
+  check(reportedFact('session.execution.started', 'child'), 'busy');
   check(asked('per_child', 'child'), 'needs-input');
-  check(event('session.execution.interrupted', 'child', { reason: 'user', spawnedTaskRunning: false }), 'busy');
-  check(event('session.execution.succeeded'), 'done');
+  check(reportedFact('session.execution.interrupted', 'child', { reason: 'user', spawnedTaskRunning: false }), 'busy');
+  check(reportedFact('session.execution.succeeded'), 'done');
 });
 
 test('the session ID follows the current session and is absent on the home route', () => {
-  const check = started(current(null));
+  const check = showingRoot(current(null));
   assert.equal(check.session(), undefined);
   check(current('first', 'idle'), 'ready');
   assert.equal(check.session(), 'first');
@@ -223,12 +241,12 @@ function prepareWith<T>({ cliJson, variable }: UserConfiguration, prepare: (dire
   });
 }
 
-async function launchedConfiguration(user: UserConfiguration) {
+async function configurationBeforeReporter(user: UserConfiguration) {
   const prepared = await prepareWith(user, directory =>
     openCodeStatusAdapter.prepare({ command: launch, directory, resourceDirectory: directory }),
   );
   assert.deepEqual(prepared.command, launch);
-  const content = prepared.environment?.OPENCODE_CLI_CONFIG_CONTENT;
+  const content = prepared.extraEnvironment?.OPENCODE_CLI_CONFIG_CONTENT;
   assert.ok(content, 'the launch environment carries the plugin configuration');
   const configuration = JSON.parse(content);
   const reporter = configuration.plugins.at(-1);
@@ -251,7 +269,7 @@ async function fallbackLaunch(user: UserConfiguration) {
 const originalLaunch = { command: launch, extraEnvironment: {} };
 
 test('without a cli.json, the launch keeps its command and lists only the Status Reporter as a plugin', async () => {
-  assert.deepEqual(await launchedConfiguration({}), { plugins: [] });
+  assert.deepEqual(await configurationBeforeReporter({}), { plugins: [] });
 });
 
 test("the user's cli.json plugins stay in order, with comments, relative paths and directives, before the Status Reporter", async () => {
@@ -266,7 +284,7 @@ test("the user's cli.json plugins stay in order, with comments, relative paths a
     "acme.audit",
   ],
 }`;
-  assert.deepEqual(await launchedConfiguration({ cliJson }), {
+  assert.deepEqual(await configurationBeforeReporter({ cliJson }), {
     plugins: [
       './local-plugin',
       '../shared/plugin',
@@ -280,7 +298,7 @@ test("the user's cli.json plugins stay in order, with comments, relative paths a
 test("the user's own variable keeps its other keys and supplies the existing plugins instead of cli.json", async () => {
   const cliJson = '{ "plugins": ["/from/cli-json"] }';
   assert.deepEqual(
-    await launchedConfiguration({
+    await configurationBeforeReporter({
       cliJson,
       variable: '{ "theme": "dark", "tabs": { "limit": 3 }, "plugins": ["./from-variable", "-*"], // mine\n }',
     }),
@@ -290,7 +308,10 @@ test("the user's own variable keeps its other keys and supplies the existing plu
 
 test('a user variable without plugins keeps its keys and takes the existing plugins from cli.json', async () => {
   assert.deepEqual(
-    await launchedConfiguration({ cliJson: '{ "plugins": ["/from/cli-json"] }', variable: '{ "theme": "dark" }' }),
+    await configurationBeforeReporter({
+      cliJson: '{ "plugins": ["/from/cli-json"] }',
+      variable: '{ "theme": "dark" }',
+    }),
     { theme: 'dark', plugins: ['/from/cli-json'] },
   );
 });
@@ -310,7 +331,7 @@ test('an unreadable or invalid plugin configuration launches the original comman
 test('a plugin configuration longer than an environment variable safely holds launches the original command', async () => {
   const plugins = Array.from({ length: 2_000 }, (_, index) => `/plugins/user-plugin-${index}`);
   assert.deepEqual(await fallbackLaunch({ cliJson: JSON.stringify({ plugins }) }), originalLaunch);
-  assert.deepEqual(await launchedConfiguration({ cliJson: JSON.stringify({ plugins: plugins.slice(0, 200) }) }), {
+  assert.deepEqual(await configurationBeforeReporter({ cliJson: JSON.stringify({ plugins: plugins.slice(0, 200) }) }), {
     plugins: plugins.slice(0, 200),
   });
 });
@@ -345,7 +366,7 @@ test('without OPENCODE_CONFIG_DIR, cli.json is read from the opencode directory 
         directory,
         resourceDirectory: directory,
       });
-      const { plugins } = JSON.parse(prepared.environment?.OPENCODE_CLI_CONFIG_CONTENT ?? '{}');
+      const { plugins } = JSON.parse(prepared.extraEnvironment?.OPENCODE_CLI_CONFIG_CONTENT ?? '{}');
       assert.deepEqual(plugins.slice(0, -1), ['./xdg-plugin']);
     } finally {
       if (previous === undefined) delete process.env.XDG_CONFIG_HOME;
