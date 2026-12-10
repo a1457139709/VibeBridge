@@ -66,13 +66,13 @@ The title comes from the terminal title, formatted as the session title with a `
 
 Dispatch writes `/${skill} ${args}` in one piece, as for Claude Code ([CMD L1357-L1367](https://github.com/github/docs/blob/4f48d8d1f0fc9323ae11b88bac6a459ec057b55b/content/copilot/reference/copilot-cli-reference/cli-command-reference.md?plain=1#L1357-L1367)). The skill expands and `$ARGUMENTS` receives the arguments as written (observed). Positional arguments passed to skills are preserved since 1.0.115 ([CHANGELOG L579](https://github.com/github/copilot-cli/blob/8f47fe1216a6f02e723640e04d9ac2c4bdd8acd1/changelog.md?plain=1#L579)), the minimum version the capability description names.
 
-| Delivery | Support |
+| Dispatch method | Support |
 | --- | --- |
 | Fill or submit to an existing panel | Supported: the text is written into the terminal |
 | Submit to a new panel | Supported: launched with `-i <text>` before the first `--` of the configured arguments, or last when there is none ([CMD L732](https://github.com/github/docs/blob/4f48d8d1f0fc9323ae11b88bac6a459ec057b55b/content/copilot/reference/copilot-cli-reference/cli-command-reference.md?plain=1#L732)); Copilot rejects an instruction given as a positional argument with `Invalid command format` |
 | Fill into a new panel | Not supported |
 
-Filling a new panel waits for the panel's first Ready, but Copilot sends no event before the first submission, so the fill would never be pasted. The dispatch menu greys out "New · GitHub Copilot" while the effective delivery, after ⌥ inversion, is Fill, and the main process refuses such a dispatch without adding a panel, with the message that GitHub Copilot cannot fill into a new panel and that the user should submit instead or dispatch to an existing panel. The dispatch record takes the first session ID, which arrives with the first submitted message's `sessionStart`.
+Filling a new panel waits for the panel's first Ready, but Copilot sends no event before the first submission, so the fill would never be pasted. The dispatch menu greys out "New · GitHub Copilot" while the dispatch method, after ⌥ inversion, is Fill, and the main process refuses such a dispatch without adding a panel, with the message that GitHub Copilot cannot fill into a new panel and that the user should submit instead or dispatch to an existing panel. The dispatch record takes the first session ID, which arrives with the first submitted message's `sessionStart`.
 
 ## Known limits
 
