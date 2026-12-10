@@ -17,7 +17,7 @@ const event = (type: string, sessionID = 'root', fields: Payload = {}) => ({
   type,
   sessionID,
   currentSessionID: 'root',
-  spawnedTaskRunning: false,
+  hasRunningSpawnedTask: false,
   ...fields,
 });
 const asked = (waitID: string, sessionID = 'root') => event('permission.asked', sessionID, { waitID });
@@ -72,7 +72,7 @@ test('a root success or user interrupt stays Busy while a Spawned Task runs', ()
   ] as const) {
     const check = started();
     check(event('session.execution.started'), 'busy');
-    check({ ...ending, spawnedTaskRunning: true }, 'busy');
+    check({ ...ending, hasRunningSpawnedTask: true }, 'busy');
     check(event('session.execution.started'), 'busy');
     check(ending, withoutSpawnedTask);
   }
@@ -80,8 +80,8 @@ test('a root success or user interrupt stays Busy while a Spawned Task runs', ()
 
 test('a root success or user interrupt without a readable Spawned Task fact is Error', () => {
   for (const ending of [
-    event('session.execution.succeeded', 'root', { spawnedTaskRunning: undefined }),
-    event('session.execution.interrupted', 'root', { reason: 'user', spawnedTaskRunning: 'yes' }),
+    event('session.execution.succeeded', 'root', { hasRunningSpawnedTask: undefined }),
+    event('session.execution.interrupted', 'root', { reason: 'user', hasRunningSpawnedTask: 'yes' }),
   ]) {
     const check = started();
     check(event('session.execution.started'), 'busy');
@@ -135,7 +135,7 @@ test("a descendant session's success does not end the turn", () => {
   const check = started();
   check(event('session.execution.started'), 'busy');
   check(event('session.execution.started', 'child'), 'busy');
-  check(event('session.execution.succeeded', 'child', { spawnedTaskRunning: false }), 'busy');
+  check(event('session.execution.succeeded', 'child', { hasRunningSpawnedTask: false }), 'busy');
   check(event('session.execution.succeeded'), 'done');
 });
 
@@ -144,7 +144,7 @@ test("a descendant session's user interrupt does not end the turn and clears tha
   check(event('session.execution.started'), 'busy');
   check(event('session.execution.started', 'child'), 'busy');
   check(asked('per_child', 'child'), 'needs-input');
-  check(event('session.execution.interrupted', 'child', { reason: 'user', spawnedTaskRunning: false }), 'busy');
+  check(event('session.execution.interrupted', 'child', { reason: 'user', hasRunningSpawnedTask: false }), 'busy');
   check(event('session.execution.succeeded'), 'done');
 });
 
@@ -228,7 +228,7 @@ async function launchedConfiguration(user: UserConfiguration) {
     openCodeStatusAdapter.prepare({ command: launch, directory, resourceDirectory: directory }),
   );
   assert.deepEqual(prepared.command, launch);
-  const content = prepared.environment?.OPENCODE_CLI_CONFIG_CONTENT;
+  const content = prepared.extraEnvironment?.OPENCODE_CLI_CONFIG_CONTENT;
   assert.ok(content, 'the launch environment carries the plugin configuration');
   const configuration = JSON.parse(content);
   const reporter = configuration.plugins.at(-1);
@@ -345,7 +345,7 @@ test('without OPENCODE_CONFIG_DIR, cli.json is read from the opencode directory 
         directory,
         resourceDirectory: directory,
       });
-      const { plugins } = JSON.parse(prepared.environment?.OPENCODE_CLI_CONFIG_CONTENT ?? '{}');
+      const { plugins } = JSON.parse(prepared.extraEnvironment?.OPENCODE_CLI_CONFIG_CONTENT ?? '{}');
       assert.deepEqual(plugins.slice(0, -1), ['./xdg-plugin']);
     } finally {
       if (previous === undefined) delete process.env.XDG_CONFIG_HOME;

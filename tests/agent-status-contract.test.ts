@@ -29,7 +29,7 @@ const native = (type: string, fields: Payload = {}) => ({
   type,
   sessionID: 'session',
   currentSessionID: 'session',
-  spawnedTaskRunning: false,
+  hasRunningSpawnedTask: false,
   ...fields,
 });
 
@@ -131,7 +131,7 @@ for (const [agent, contract] of Object.entries(contracts)) {
         assert.deepEqual(prepared.command.args.slice(0, before.length), before);
         assert.deepEqual(prepared.command.args.slice(-2), ['--', 'literal --settings']);
         assert.notDeepEqual(
-          [prepared.command.args, prepared.environment],
+          [prepared.command.args, prepared.extraEnvironment],
           [command.args, undefined],
           'the Status Reporter is added',
         );

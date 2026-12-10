@@ -6,7 +6,7 @@ interface PanelTypeDefinition {
   title(raw: string): string | undefined;
   reportsStatus?: true;
   writeSkillInvocation?: (skill: string, args: string) => string;
-  startupInstructionOption?: string | undefined;
+  initialInstructionOption?: string | undefined;
 }
 
 const claudeDefinition = {
@@ -63,7 +63,7 @@ const openCodeDefinition = {
   },
   reportsStatus: true,
   writeSkillInvocation: (skill, args) => `@${skill} ${args}`,
-  startupInstructionOption: '--prompt',
+  initialInstructionOption: '--prompt',
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {
@@ -102,13 +102,13 @@ export const isDispatchableType = (type: PanelType): type is DispatchableType =>
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
 
-export const launchArguments = (type: PanelType, configured: string[], startupInstruction: string | undefined) => {
-  if (startupInstruction === undefined) return configured;
+export const launchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
+  if (initialInstruction === undefined) return configured;
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
-  const option = definition.startupInstructionOption;
-  if (option === undefined) return [...configured, startupInstruction];
+  const option = definition.initialInstructionOption;
+  if (option === undefined) return [...configured, initialInstruction];
   const boundary = configured.includes('--') ? configured.indexOf('--') : configured.length;
-  return [...configured.slice(0, boundary), option, startupInstruction, ...configured.slice(boundary)];
+  return [...configured.slice(0, boundary), option, initialInstruction, ...configured.slice(boundary)];
 };
 
 export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>

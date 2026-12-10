@@ -27,17 +27,17 @@ class OpenCodeInterpreter implements StatusInterpreter {
         this.state = 'busy';
         break;
       case 'session.execution.succeeded':
-        this.clearPermissions(sessionID);
+        this.clearPermissionWaits(sessionID);
         if (sessionID !== fact.currentSessionID) break;
-        if (typeof fact.spawnedTaskRunning !== 'boolean') return 'error';
-        this.state = fact.spawnedTaskRunning ? 'busy' : 'done';
+        if (typeof fact.hasRunningSpawnedTask !== 'boolean') return 'error';
+        this.state = fact.hasRunningSpawnedTask ? 'busy' : 'done';
         break;
       case 'session.execution.interrupted':
-        this.clearPermissions(sessionID);
+        this.clearPermissionWaits(sessionID);
         if (fact.reason !== 'user') return 'error';
         if (sessionID !== fact.currentSessionID) break;
-        if (typeof fact.spawnedTaskRunning !== 'boolean') return 'error';
-        this.state = fact.spawnedTaskRunning ? 'busy' : 'ready';
+        if (typeof fact.hasRunningSpawnedTask !== 'boolean') return 'error';
+        this.state = fact.hasRunningSpawnedTask ? 'busy' : 'ready';
         break;
       case 'session.execution.failed':
         return 'error';
@@ -87,7 +87,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
     return this.projection();
   }
 
-  private clearPermissions(sessionID: string) {
+  private clearPermissionWaits(sessionID: string) {
     for (const [id, wait] of this.waits)
       if (wait.kind === 'permission' && wait.sessionID === sessionID) this.waits.delete(id);
   }
@@ -121,16 +121,17 @@ async function readCliJson() {
 }
 
 async function prepare({ command }: Launch): Promise<PreparedLaunch> {
-  const variable = process.env.OPENCODE_CLI_CONFIG_CONTENT;
-  const userConfiguration = variable ? parseConfiguration(variable) : {};
-  const existing = 'plugins' in userConfiguration ? userConfiguration.plugins : ((await readCliJson()).plugins ?? []);
-  if (!Array.isArray(existing)) throw new Error('Invalid OpenCode plugins');
+  const userConfigurationText = process.env.OPENCODE_CLI_CONFIG_CONTENT;
+  const userConfiguration = userConfigurationText ? parseConfiguration(userConfigurationText) : {};
+  const existingPlugins =
+    'plugins' in userConfiguration ? userConfiguration.plugins : ((await readCliJson()).plugins ?? []);
+  if (!Array.isArray(existingPlugins)) throw new Error('Invalid OpenCode plugins');
   const content = JSON.stringify({
     ...userConfiguration,
-    plugins: [...existing, join(__dirname, 'opencode-reporter')],
+    plugins: [...existingPlugins, join(__dirname, 'opencode-reporter')],
   });
   if (content.length > longestEnvironmentValue) throw new Error('OpenCode CLI configuration too long');
-  return { command, environment: { OPENCODE_CLI_CONFIG_CONTENT: content } };
+  return { command, extraEnvironment: { OPENCODE_CLI_CONFIG_CONTENT: content } };
 }
 
 const longestEnvironmentValue = 32_767;
