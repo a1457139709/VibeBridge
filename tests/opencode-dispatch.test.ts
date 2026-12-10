@@ -48,7 +48,7 @@ for (const [delivery, invert, entered] of [
   ['submitting', false, `${paste(`@implement ${issueUrl}`)}\r`],
   ['filling', true, paste(`@implement ${issueUrl}`)],
 ] as const) {
-  test(`${delivery} to an existing OpenCode panel writes the skill as an @ mention and records the dispatch on its root session`, async context => {
+  test(`${delivery} to an existing OpenCode panel writes the skill as an @ mention and records the dispatch on the session it shows`, async context => {
     const f = await dispatching(context);
     try {
       await until(() => f.state(f.run.id) === 'ready');
