@@ -29,5 +29,5 @@ export interface StatusInterpreter {
 
 const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 
-export const reporterCommand = (file: string) =>
-  `ELECTRON_RUN_AS_NODE=1 ${quote(process.execPath)} ${quote(join(__dirname, file))}`;
+export const reporterCommand = (file: string, ...args: string[]) =>
+  ['ELECTRON_RUN_AS_NODE=1', ...[process.execPath, join(__dirname, file), ...args].map(quote)].join(' ');

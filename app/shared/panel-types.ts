@@ -74,6 +74,7 @@ const copilotDefinition = {
     const title = raw.trim();
     return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() || undefined : undefined;
   },
+  reportsStatus: true,
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {

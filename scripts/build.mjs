@@ -9,6 +9,7 @@ await build({
     storage: 'app/main/persistence/storage-worker.ts',
     'codex-reporter': 'app/main/agent-status/codex/reporter.ts',
     'claude-reporter': 'app/main/agent-status/claude/reporter.ts',
+    'copilot-reporter': 'app/main/agent-status/copilot/reporter.ts',
   },
   outdir: 'dist',
   outExtension: { '.js': '.cjs' },

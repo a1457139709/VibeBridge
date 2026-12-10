@@ -8,6 +8,7 @@ import { codexStatusAdapter } from '../app/main/agent-status/codex/status';
 import { claudeStatusAdapter } from '../app/main/agent-status/claude/status';
 import { piStatusAdapter } from '../app/main/agent-status/pi/status';
 import { openCodeStatusAdapter } from '../app/main/agent-status/opencode/status';
+import { copilotStatusAdapter } from '../app/main/agent-status/copilot/status';
 
 interface Contract {
   adapter: StatusAdapter;
@@ -19,11 +20,17 @@ interface Contract {
   done: Payload[];
   auxiliary: Payload[];
   unclassified: Payload[];
-  progress: (id: string) => Payload;
+  progress: ((id: string) => Payload) | null;
   retired: { before: Payload[]; stale: Payload } | null;
 }
 
 const hook = (hook_event_name: string, fields: Payload = {}) => ({ hook_event_name, session_id: 'session', ...fields });
+const copilotHook = (event: string, fields: Payload = {}) => ({
+  event,
+  sessionId: 'session',
+  parentAgent: false,
+  ...fields,
+});
 const fact = (type: string, fields: Payload = {}) => ({ type, isIdle: false, hasPendingMessages: false, ...fields });
 const reportedFact = (type: string, fields: Payload = {}) => ({
   type,
@@ -108,6 +115,25 @@ const contracts: Record<StatusReportingType, Contract> = {
     progress: () => reportedFact('session.execution.started'),
     retired: null,
   },
+  copilot: {
+    adapter: copilotStatusAdapter,
+    configured: ['--plugin-dir', './mine'],
+    unsafe: null,
+    ready: [copilotHook('sessionStart', { source: 'new' })],
+    busy: [copilotHook('userPromptSubmitted', { systemNotification: false })],
+    waiting: [
+      copilotHook('userPromptSubmitted', { systemNotification: false }),
+      copilotHook('notification', { notification_type: 'permission_prompt' }),
+    ],
+    done: [copilotHook('userPromptSubmitted', { systemNotification: false }), copilotHook('agentStop')],
+    auxiliary: [
+      copilotHook('userPromptSubmitted', { systemNotification: false }),
+      copilotHook('notification', { notification_type: 'shell_completed' }),
+    ],
+    unclassified: [copilotHook('unclassified')],
+    progress: null,
+    retired: null,
+  },
 };
 
 function observe(adapter: StatusAdapter) {
@@ -169,11 +195,14 @@ for (const [agent, contract] of Object.entries(contracts)) {
   });
 
   test(`${agent}: discarding evidence ends a wait but keeps session identity`, () => {
-    const waiting = observe(contract.adapter);
-    waiting.feed(contract.waiting);
-    assert.equal(waiting.accept(contract.progress('first')), 'needs-input', 'a wait outlives progress');
-    waiting.interpreter.discardEvidence();
-    assert.equal(waiting.accept(contract.progress('second')), 'busy');
+    const progress = contract.progress;
+    if (progress) {
+      const waiting = observe(contract.adapter);
+      waiting.feed(contract.waiting);
+      assert.equal(waiting.accept(progress('first')), 'needs-input', 'a wait outlives progress');
+      waiting.interpreter.discardEvidence();
+      assert.equal(waiting.accept(progress('second')), 'busy');
+    }
     if (contract.retired) {
       const retired = observe(contract.adapter);
       retired.feed(contract.retired.before);
@@ -192,11 +221,18 @@ for (const [agent, contract] of Object.entries(contracts)) {
   });
 
   test(`${agent}: interpreters of two runs are independent`, () => {
-    const first = observe(contract.adapter),
-      second = observe(contract.adapter);
-    first.feed(contract.waiting);
-    second.feed(contract.busy);
-    assert.equal(second.accept(contract.progress('progress')), 'busy');
-    assert.equal(first.accept(contract.progress('progress')), 'needs-input');
+    const reporting = observe(contract.adapter),
+      silent = observe(contract.adapter);
+    reporting.feed(contract.ready);
+    assert.equal(silent.interpreter.sessionId(), undefined, 'a session belongs only to the run that reported it');
+    const progress = contract.progress;
+    if (progress) {
+      const first = observe(contract.adapter),
+        second = observe(contract.adapter);
+      first.feed(contract.waiting);
+      second.feed(contract.busy);
+      assert.equal(second.accept(progress('progress')), 'busy');
+      assert.equal(first.accept(progress('progress')), 'needs-input');
+    }
   });
 }
