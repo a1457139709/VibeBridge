@@ -401,6 +401,9 @@ hr {
 .pi {
   --brand: #8356b3;
 }
+.opencode {
+  --brand: #4d6b8a;
+}
 .terminal:not(.xterm) {
   --brand: #5b6470;
 }
@@ -412,6 +415,9 @@ hr {
 }
 :root[data-theme='dark'] .pi {
   --brand: #b499db;
+}
+:root[data-theme='dark'] .opencode {
+  --brand: #9bb4cf;
 }
 :root[data-theme='dark'] .terminal:not(.xterm) {
   --brand: #a3acb8;
@@ -425,7 +431,8 @@ hr {
   font-weight: 600;
   vertical-align: middle;
 }
-.openai-mark {
+.openai-mark,
+.opencode-mark {
   display: block;
   width: 100%;
   height: auto;
@@ -434,6 +441,7 @@ hr {
 .preview-panel.codex,
 .preview-panel.claude,
 .preview-panel.pi,
+.preview-panel.opencode,
 .preview-panel.terminal {
   color: inherit;
   background: var(--surface);

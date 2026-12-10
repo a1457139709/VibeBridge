@@ -9,5 +9,11 @@ export const panelTypeIcons = {
     </svg>
   ),
   pi: 'π',
+  opencode: (
+    <svg className="opencode-mark" viewBox="-30 0 300 300" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M180 240H60V120H180V240Z" opacity="0.3" />
+      <path fillRule="evenodd" d="M180 60H60V240H180V60ZM240 300H0V0H240V300Z" />
+    </svg>
+  ),
   terminal: '❯',
 } satisfies Record<PanelType, ReactNode>;

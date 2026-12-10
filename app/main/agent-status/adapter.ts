@@ -12,6 +12,7 @@ export interface Launch {
 }
 export interface PreparedLaunch {
   command: LaunchCommand;
+  extraEnvironment?: Record<string, string> | undefined;
   cleanup?: (() => Promise<void>) | undefined;
 }
 

@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { buildOpenCodeReporter } from './opencode-reporter.mjs';
 
 await build({
   entryPoints: {
@@ -29,3 +30,5 @@ await build({
   target: 'node22',
   sourcemap: true,
 });
+
+await buildOpenCodeReporter('dist', { target: 'node22', sourcemap: true });

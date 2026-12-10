@@ -43,6 +43,39 @@ export function report(context: ReportingContext, payload: Payload): Promise<boo
   });
 }
 
+interface DeliveryQueue {
+  pending: Promise<void>;
+  lost: boolean;
+}
+
+function sharedQueues(agent: string): Map<string, DeliveryQueue> {
+  const key = Symbol.for(`vibebridge.${agent}.status.delivery`);
+  const existing: unknown = Reflect.get(globalThis, key);
+  if (existing instanceof Map) return existing;
+  const queues = new Map<string, DeliveryQueue>();
+  Reflect.set(globalThis, key, queues);
+  return queues;
+}
+
+export function orderedDelivery(context: ReportingContext) {
+  const queues = sharedQueues(context.agent);
+  const queue = queues.get(context.token) ?? { pending: Promise.resolve(), lost: false };
+  queues.set(context.token, queue);
+  return (payload: Payload | Promise<Payload | undefined>) => {
+    queue.pending = queue.pending
+      .then(async () => {
+        const resolved = await payload;
+        if (!resolved) return;
+        if (queue.lost && !(await report(context, { observation: 'lost' }))) return;
+        queue.lost = !(await report(context, resolved));
+      })
+      .catch(() => {
+        queue.lost = true;
+      });
+    return queue.pending;
+  };
+}
+
 async function readAndReport(context: ReportingContext, select: (raw: Payload) => Payload) {
   let input = '',
     size = 0;

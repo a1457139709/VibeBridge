@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import { buildOpenCodeReporter } from './opencode-reporter.mjs';
 
 const files = process.argv.slice(2);
 const entries = files.length
@@ -47,6 +48,7 @@ try {
     format: 'esm',
     outExtension: { '.js': '.mjs' },
   });
+  await buildOpenCodeReporter(directory);
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
   const result = spawnSync(
     binary,

@@ -6,6 +6,7 @@ interface PanelTypeDefinition {
   title(raw: string): string | undefined;
   reportsStatus?: true;
   writeSkillInvocation?: (skill: string, args: string) => string;
+  initialInstructionOption?: string | undefined;
 }
 
 const claudeDefinition = {
@@ -51,6 +52,20 @@ const piDefinition = {
   writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
 } as const satisfies PanelTypeDefinition;
 
+const openCodeDefinition = {
+  name: 'OpenCode',
+  defaultCommand: 'opencode',
+  title: raw => {
+    const title = raw.trim();
+    const prefixed = /^OC \|(?: |$)/u.exec(title);
+    const stripped = prefixed ? title.slice(prefixed[0].length).trim() : title;
+    return !stripped || (!prefixed && stripped === 'OpenCode') ? undefined : stripped;
+  },
+  reportsStatus: true,
+  writeSkillInvocation: (skill, args) => `@${skill} ${args}`,
+  initialInstructionOption: '--prompt',
+} as const satisfies PanelTypeDefinition;
+
 const terminalDefinition = {
   name: 'Terminal',
   defaultCommand: 'zsh',
@@ -61,6 +76,7 @@ export const panelTypeDefinitions = {
   claude: claudeDefinition,
   codex: codexDefinition,
   pi: piDefinition,
+  opencode: openCodeDefinition,
   terminal: terminalDefinition,
 };
 type Definitions = typeof panelTypeDefinitions;
@@ -85,6 +101,15 @@ export const isDispatchableType = (type: PanelType): type is DispatchableType =>
   'writeSkillInvocation' in panelTypeDefinitions[type];
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
+
+export const launchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
+  if (initialInstruction === undefined) return configured;
+  const definition: PanelTypeDefinition = panelTypeDefinitions[type];
+  const option = definition.initialInstructionOption;
+  if (option === undefined) return [...configured, initialInstruction];
+  const boundary = configured.includes('--') ? configured.indexOf('--') : configured.length;
+  return [...configured.slice(0, boundary), option, initialInstruction, ...configured.slice(boundary)];
+};
 
 export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>
   z.record(panelTypeSchema, z.custom<T>()).parse(Object.fromEntries(panelTypes.map(type => [type, value(type)])));
