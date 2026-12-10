@@ -22,7 +22,7 @@ const mattCommands = [
   'research',
   'grill-me',
 ];
-const mattDeliveries = (delivery: 'submit' | 'fill') => Object.fromEntries(mattCommands.map(id => [id, { delivery }]));
+const mattMethods = (method: 'submit' | 'fill') => Object.fromEntries(mattCommands.map(id => [id, { method }]));
 const storedSettings = async (directory: string) => JSON.parse(await readFile(`${directory}/settings.json`, 'utf8'));
 
 test('missing and invalid settings values fall back to their defaults field by field', async context => {
@@ -74,7 +74,7 @@ test('missing and invalid settings values fall back to their defaults field by f
         openDispatchMenu: 'Command+D',
         locateDispatchedPanel: 'Command+L',
       },
-      workflows: { matt: { enabled: true, commands: mattDeliveries('submit') } },
+      workflows: { matt: { enabled: true, commands: mattMethods('submit') } },
     });
   } finally {
     await workbench.quit();
@@ -160,6 +160,34 @@ test('launch commands stored under the earlier agents key are dropped on open, k
   }
 });
 
+test('dispatch methods stored under the earlier delivery key are dropped on open, keeping every other setting', async context => {
+  const directory = await testDirectory(context, 'settings-contract-dropped-delivery');
+  await writeFile(
+    `${directory}/settings.json`,
+    JSON.stringify({
+      theme: 'dark',
+      workflows: {
+        matt: { enabled: false, commands: { 'to-spec': { delivery: 'fill', pinned: true }, tdd: { method: 'fill' } } },
+      },
+    }),
+  );
+  const workbench = await Workbench.open(directory);
+  try {
+    const { settings } = workbench.snapshot();
+    assert.equal(settings.theme, 'dark');
+    assert.equal(settings.workflows.matt.enabled, false);
+    assert.deepEqual(settings.workflows.matt.commands['to-spec'], { method: 'submit', pinned: true });
+    assert.deepEqual(settings.workflows.matt.commands.tdd, { method: 'fill' });
+    assert.ok((await workbench.saveSettings({ language: 'zh-CN' })).ok);
+    const stored = await storedSettings(directory);
+    assert.equal(stored.theme, 'dark');
+    assert.deepEqual(stored.workflows.matt.commands['to-spec'], { method: 'submit', pinned: true });
+    assert.deepEqual(stored.workflows.matt.commands.tdd, { method: 'fill' });
+  } finally {
+    await workbench.quit();
+  }
+});
+
 test('a settings file that is not a JSON object fails to read and is never overwritten', async context => {
   for (const [name, contents] of [
     ['settings-contract-syntax', '{"theme": "dark",'],
@@ -220,10 +248,10 @@ test('workflows turn Matt on with every command submitted, and invalid workflow 
         matt: {
           enabled: 'yes',
           commands: {
-            'to-spec': { delivery: 'fill' },
-            tdd: { delivery: 'paste' },
+            'to-spec': { method: 'fill' },
+            tdd: { method: 'paste' },
             implement: 'fill',
-            research: { delivery: 'fill' },
+            research: { method: 'fill' },
           },
         },
       },
@@ -236,7 +264,7 @@ test('workflows turn Matt on with every command submitted, and invalid workflow 
     assert.deepEqual(settings.workflows, {
       matt: {
         enabled: true,
-        commands: { ...mattDeliveries('submit'), 'to-spec': { delivery: 'fill' }, research: { delivery: 'fill' } },
+        commands: { ...mattMethods('submit'), 'to-spec': { method: 'fill' }, research: { method: 'fill' } },
       },
     });
     await workbench.quit();
@@ -247,7 +275,7 @@ test('workflows turn Matt on with every command submitted, and invalid workflow 
         workbench.snapshot().settings.workflows.matt.enabled,
         !('matt' in workflows && typeof workflows.matt === 'object'),
       );
-      assert.deepEqual(workbench.snapshot().settings.workflows.matt.commands, mattDeliveries('submit'));
+      assert.deepEqual(workbench.snapshot().settings.workflows.matt.commands, mattMethods('submit'));
       await workbench.quit();
     }
   } finally {
@@ -261,11 +289,11 @@ test('workflow choices are saved and read back, unknown workflows and commands s
     `${directory}/settings.json`,
     JSON.stringify({
       workflows: {
-        pstack: { enabled: true, commands: { poteto: { delivery: 'fill' } } },
+        pstack: { enabled: true, commands: { poteto: { method: 'fill' } } },
         matt: {
           enabled: true,
           note: 'mine',
-          commands: { retro: { delivery: 'fill' }, tdd: { delivery: 'submit', pinned: true } },
+          commands: { retro: { method: 'fill' }, tdd: { method: 'submit', pinned: true } },
         },
       },
     }),
@@ -278,32 +306,32 @@ test('workflow choices are saved and read back, unknown workflows and commands s
       matt: {
         ...workflows.matt,
         enabled: false,
-        commands: { ...workflows.matt.commands, wayfinder: { delivery: 'fill' as const } },
+        commands: { ...workflows.matt.commands, wayfinder: { method: 'fill' as const } },
       },
     };
     assert.ok((await workbench.saveSettings({ workflows: saved })).ok);
     await workbench.quit();
     const stored = (await storedSettings(directory)).workflows;
-    assert.deepEqual(stored.pstack, { enabled: true, commands: { poteto: { delivery: 'fill' } } });
+    assert.deepEqual(stored.pstack, { enabled: true, commands: { poteto: { method: 'fill' } } });
     assert.equal(stored.matt.note, 'mine');
-    assert.deepEqual(stored.matt.commands.retro, { delivery: 'fill' });
-    assert.deepEqual(stored.matt.commands.tdd, { delivery: 'submit', pinned: true });
+    assert.deepEqual(stored.matt.commands.retro, { method: 'fill' });
+    assert.deepEqual(stored.matt.commands.tdd, { method: 'submit', pinned: true });
     workbench = await Workbench.open(directory);
     assert.equal(workbench.snapshot().settings.workflows.matt.enabled, false);
-    assert.equal(workbench.snapshot().settings.workflows.matt.commands.wayfinder.delivery, 'fill');
-    assert.equal(workbench.snapshot().settings.workflows.matt.commands['to-spec'].delivery, 'submit');
+    assert.equal(workbench.snapshot().settings.workflows.matt.commands.wayfinder.method, 'fill');
+    assert.equal(workbench.snapshot().settings.workflows.matt.commands['to-spec'].method, 'submit');
     const invalid = await workbench.saveSettings({
       workflows: {
         ...saved,
-        matt: { ...saved.matt, commands: { ...saved.matt.commands, tdd: fromAny({ delivery: 'paste' }) } },
+        matt: { ...saved.matt, commands: { ...saved.matt.commands, tdd: fromAny({ method: 'paste' }) } },
       },
     });
     assert.ok(!invalid.ok && invalid.kind === 'validation');
     assert.deepEqual(
       invalid.issues.map(issue => [issue.category, issue.field]),
-      [['workflows', 'workflows.matt.commands.tdd.delivery']],
+      [['workflows', 'workflows.matt.commands.tdd.method']],
     );
-    assert.equal(workbench.snapshot().settings.workflows.matt.commands.tdd.delivery, 'submit');
+    assert.equal(workbench.snapshot().settings.workflows.matt.commands.tdd.method, 'submit');
   } finally {
     await workbench.quit();
   }

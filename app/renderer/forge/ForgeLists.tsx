@@ -161,8 +161,8 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     const isThisMenu = (menu?: OpenMenu) => menu?.issue === issue.number && menu.place === place;
     const host: DispatchHost = {
       ...dispatchHost,
-      onDispatched(delivery) {
-        if (delivery === 'fill') changeOpened([]);
+      onDispatched(method) {
+        if (method === 'fill') changeOpened([]);
         reportChanged({ kind: 'issue', number: issue.number });
       },
     };

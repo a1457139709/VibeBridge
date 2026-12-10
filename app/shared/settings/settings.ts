@@ -3,9 +3,9 @@ import { message } from '../messages';
 import { defaultLayouts, languages, type Settings } from '../model';
 import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import {
-  defaultDelivery,
+  defaultDispatchMethod,
   defaultWorkflowSettings,
-  deliveries,
+  dispatchMethods,
   workflows,
   workflowsById,
   type Workflow,
@@ -71,9 +71,14 @@ function settingsSchema(reading: boolean) {
                   command.id,
                   field(
                     object(
-                      { delivery: field(z.enum(deliveries, { error: message('workflowsInvalid') }), defaultDelivery) },
+                      {
+                        method: field(
+                          z.enum(dispatchMethods, { error: message('workflowsInvalid') }),
+                          defaultDispatchMethod,
+                        ),
+                      },
                       message('workflowsInvalid'),
-                    ),
+                    ).transform(({ delivery: _droppedDelivery, ...command }) => command),
                     defaults.workflows[workflow.id].commands[command.id],
                   ),
                 ]),
@@ -156,7 +161,7 @@ export const settingsPatchSchema = z.looseObject({
       z.literal(workflows.map(workflow => workflow.id)),
       z.looseObject({
         enabled: z.boolean(),
-        commands: z.record(z.string(), z.looseObject({ delivery: z.enum(deliveries) })),
+        commands: z.record(z.string(), z.looseObject({ method: z.enum(dispatchMethods) })),
       }),
     )
     .exactOptional(),

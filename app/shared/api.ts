@@ -18,7 +18,7 @@ import type {
 import type { PanelType } from './panel-types';
 import type { SettingsSaveResult } from './settings/settings';
 import type { DispatchRequest } from './dispatch';
-import type { Delivery } from './settings/workflows';
+import type { DispatchMethod } from './settings/workflows';
 import type { DirectAction, DirectActionResult, RepositoryChoices, RepositoryReference } from './forge/forge';
 import type { DetailItem, ForgeListView, ForgeSidebarPresence } from './forge/sidebar-data';
 
@@ -41,7 +41,7 @@ export interface DesktopAPI {
   reportForgeRowResting(projectId: string, item: DetailItem | null): Promise<void>;
   reportForgeItemChanged(projectId: string, item: DetailItem): Promise<void>;
   performDirectAction(projectId: string, action: DirectAction): Promise<DirectActionResult>;
-  dispatch(projectId: string, request: DispatchRequest): Promise<{ delivery: Delivery; panelId: string }>;
+  dispatch(projectId: string, request: DispatchRequest): Promise<{ method: DispatchMethod; panelId: string }>;
   chooseDirectory(): Promise<string | null>;
   activateProject(id: string): Promise<void>;
   addPanel(projectId: string, panelType: PanelType): Promise<PanelCreation>;

@@ -312,7 +312,7 @@ export const english = {
   workflowEnabled: 'On',
   workflowDisabled: 'Off',
   showWorkflowCommands: 'Show the commands of {workflow}',
-  deliverySubmit: 'Submit',
-  deliveryFill: 'Fill only',
+  methodSubmit: 'Submit',
+  methodFill: 'Fill only',
   ...englishForgeSidebar,
 } as const;

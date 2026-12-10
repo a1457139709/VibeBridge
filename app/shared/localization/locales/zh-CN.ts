@@ -303,7 +303,7 @@ export const chinese: Record<keyof typeof english, string> = {
   workflowEnabled: '已开启',
   workflowDisabled: '已关闭',
   showWorkflowCommands: '展开 {workflow} 的指令',
-  deliverySubmit: '提交',
-  deliveryFill: '只填入',
+  methodSubmit: '提交',
+  methodFill: '只填入',
   ...chineseForgeSidebar,
 };

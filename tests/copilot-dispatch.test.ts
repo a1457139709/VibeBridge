@@ -37,7 +37,7 @@ async function dispatching(context: test.TestContext, args: string[] = []) {
       workflowId: 'matt',
       commandId: 'implement',
       target,
-      invertDelivery: invert,
+      invertMethod: invert,
     });
   return { ...f, run, typed, records, dispatch };
 }

@@ -68,7 +68,7 @@ test("an open issue's detail has a Dispatch beside its state and labels that ope
           workflowId: 'matt',
           commandId: implement,
           target: { kind: 'panel', panelId: 'tray' },
-          invertDelivery: false,
+          invertMethod: false,
         },
       ],
     ]),
@@ -77,7 +77,7 @@ test("an open issue's detail has a Dispatch beside its state and labels that ope
 
 test("filling a panel from the detail's Dispatch locates the panel and closes the detail", async () => {
   const f = await opened(detail(9), undefined, async (_, request) => ({
-    delivery: 'fill',
+    method: 'fill',
     panelId: panelOf(request),
   }));
   const activated: string[] = [];

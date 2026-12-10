@@ -14,7 +14,7 @@ export const dispatchRequestSchema = z.object({
   workflowId: z.string(),
   commandId: z.string(),
   target: dispatchTargetSchema,
-  invertDelivery: z.boolean(),
+  invertMethod: z.boolean(),
 });
 export type DispatchRequest = z.infer<typeof dispatchRequestSchema>;
 

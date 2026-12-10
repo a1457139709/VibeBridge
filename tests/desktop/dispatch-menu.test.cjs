@@ -151,7 +151,7 @@ module.exports = {
     const settledAs = async expected => JSON.stringify(await copilotShown()) === JSON.stringify(expected);
     window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] });
     await until(
-      () => evaluate('!!document.querySelector(".dispatch-menu .dispatch-delivery.fill")'),
+      () => evaluate('!!document.querySelector(".dispatch-menu .dispatch-method.fill")'),
       'holding ⌥ shows Fill only',
     );
     await point(`.dispatch-targets [role=menuitem]:nth-of-type(${dispatchableTypes.indexOf('copilot') + 1})`);
@@ -179,7 +179,7 @@ module.exports = {
     for (const panelType of dispatchableTypes)
       await evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'tdd',
-        target: { kind: 'new', panelType: ${JSON.stringify(panelType)} }, invertDelivery: false })`);
+        target: { kind: 'new', panelType: ${JSON.stringify(panelType)} }, invertMethod: false })`);
     const records = named('section', t('dispatchRecords', { count: dispatchableTypes.length }));
     await until(() => evaluate(`!!document.querySelector(${records})`), 'a dispatch record for each dispatchable type');
     await evaluate(`document.querySelector(${records}).querySelector('[aria-expanded=false]').click()`);

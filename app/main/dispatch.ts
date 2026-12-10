@@ -8,11 +8,11 @@ import {
   type DispatchRequest,
 } from '../shared/dispatch';
 import {
-  commandDelivery,
+  commandDispatchMethod,
   commandText,
-  invertedDelivery,
+  invertedDispatchMethod,
   workflowCommand,
-  type Delivery,
+  type DispatchMethod,
   type WorkflowId,
   type WorkflowSettings,
 } from '../shared/settings/workflows';
@@ -118,12 +118,12 @@ export class Dispatches {
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
-    const { issue, workflowId, commandId, target, invertDelivery: invert } = dispatchRequestSchema.parse(request);
+    const { issue, workflowId, commandId, target, invertMethod: invert } = dispatchRequestSchema.parse(request);
     const found = workflowCommand(workflowId, commandId);
     const settings = found && workflows[found.workflow.id];
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
-    const configured = commandDelivery(workflows, workflowId, commandId);
-    const delivery: Delivery = invert ? invertedDelivery(configured) : configured;
+    const configured = commandDispatchMethod(workflows, workflowId, commandId);
+    const method: DispatchMethod = invert ? invertedDispatchMethod(configured) : configured;
     const dispatchContent = (panelType: DispatchableType): DispatchContent => {
       const text = commandText(panelType, found.command, {
         url: forges[repository.forge].issueUrl(repository, issue.number),
@@ -140,16 +140,16 @@ export class Dispatches {
     };
     const panelId =
       target.kind === 'new'
-        ? await this.toNewPanel(dispatchContent(target.panelType), delivery, targets)
-        : await this.toPanel(targets.panel(target.panelId), dispatchContent, delivery);
-    return { delivery, panelId };
+        ? await this.toNewPanel(dispatchContent(target.panelType), method, targets)
+        : await this.toPanel(targets.panel(target.panelId), dispatchContent, method);
+    return { method, panelId };
   }
 
-  private async toNewPanel(content: DispatchContent, delivery: Delivery, targets: DispatchTargets) {
-    if (delivery === 'fill' && !canFillIntoNewPanel(content.panelType))
+  private async toNewPanel(content: DispatchContent, method: DispatchMethod, targets: DispatchTargets) {
+    if (method === 'fill' && !canFillIntoNewPanel(content.panelType))
       throw new Error(envelope(fillIntoNewPanelRefusal(content.panelType)));
     const dispatch = sentNow(content);
-    const { panel, launch } = await targets.add(dispatch.panelType, delivery === 'submit' ? dispatch.text : undefined);
+    const { panel, launch } = await targets.add(dispatch.panelType, method === 'submit' ? dispatch.text : undefined);
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
     const runId = launch.run.id;
@@ -166,7 +166,7 @@ export class Dispatches {
       )
     )
       dropPending();
-    if (delivery === 'fill')
+    if (method === 'fill')
       this.dependencies.supervision.awaitFirstReady(
         runId,
         () =>
@@ -181,7 +181,7 @@ export class Dispatches {
   private async toPanel(
     panel: PanelView | undefined,
     dispatchContent: (panelType: DispatchableType) => DispatchContent,
-    delivery: Delivery,
+    method: DispatchMethod,
   ) {
     if (!panel) throw new Error(message('panelMissing'));
     if (!canReceiveDispatch(panel)) throw new Error(message('dispatchTargetUnavailable'));
@@ -194,7 +194,7 @@ export class Dispatches {
       throw new Error(message('dispatchTargetUnavailable'));
     const content = dispatchContent(panel.type);
     await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
-    if (delivery === 'submit') await this.dependencies.supervision.input(run.id, '\r');
+    if (method === 'submit') await this.dependencies.supervision.input(run.id, '\r');
     const written = sentNow(content);
     if (session) await this.append({ ...written, sessionId: session });
     else onSessionKnown = sessionId => void this.append({ ...written, sessionId });

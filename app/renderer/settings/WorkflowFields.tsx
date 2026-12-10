@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
-import { deliveries, type workflows, type WorkflowSettings } from '../../shared/settings/workflows';
+import { dispatchMethods, type workflows, type WorkflowSettings } from '../../shared/settings/workflows';
 import './workflow-settings.css';
 
 export function WorkflowFields({
@@ -60,29 +60,29 @@ export function WorkflowFields({
                 <div className="workflow-command">
                   <code>{label}</code>
                   <span
-                    className="delivery-toggle"
+                    className="method-toggle"
                     role="radiogroup"
                     aria-label={label}
-                    data-settings-field={`workflows.${workflow.id}.commands.${command.id}.delivery`}
+                    data-settings-field={`workflows.${workflow.id}.commands.${command.id}.method`}
                   >
-                    {deliveries.map(delivery => (
-                      <label key={delivery}>
+                    {dispatchMethods.map(method => (
+                      <label key={method}>
                         <input
                           type="radio"
-                          name={`delivery-${workflow.id}-${command.id}`}
-                          value={delivery}
-                          checked={value.commands[command.id]?.delivery === delivery}
+                          name={`method-${workflow.id}-${command.id}`}
+                          value={method}
+                          checked={value.commands[command.id]?.method === method}
                           onChange={() =>
                             change({
                               ...value,
                               commands: {
                                 ...value.commands,
-                                [command.id]: { ...value.commands[command.id], delivery },
+                                [command.id]: { ...value.commands[command.id], method },
                               },
                             })
                           }
                         />
-                        <span>{t(({ submit: 'deliverySubmit', fill: 'deliveryFill' } as const)[delivery])}</span>
+                        <span>{t(({ submit: 'methodSubmit', fill: 'methodFill' } as const)[method])}</span>
                       </label>
                     ))}
                   </span>
