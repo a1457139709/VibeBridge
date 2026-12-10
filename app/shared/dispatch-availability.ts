@@ -5,7 +5,7 @@ import {
   type DispatchDeclaration,
   type DispatchTargetKind,
 } from './panel-types';
-import type { DispatchMethod } from './settings/workflows';
+import type { DispatchMethod } from './dispatch-method';
 
 export type DispatchAvailability = { kind: 'available' } | { kind: 'unavailable'; reason: MessageReference };
 

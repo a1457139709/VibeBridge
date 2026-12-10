@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
-import { dispatchMethods, type workflows, type WorkflowSettings } from '../../shared/settings/workflows';
+import type { workflows, WorkflowSettings } from '../../shared/settings/workflows';
+import { dispatchMethodLabels, dispatchMethods } from '../../shared/dispatch-method';
 import './workflow-settings.css';
 
 export function WorkflowFields({
@@ -82,7 +83,7 @@ export function WorkflowFields({
                             })
                           }
                         />
-                        <span>{t(({ submit: 'methodSubmit', fill: 'methodFill' } as const)[method])}</span>
+                        <span>{t(dispatchMethodLabels[method])}</span>
                       </label>
                     ))}
                   </span>

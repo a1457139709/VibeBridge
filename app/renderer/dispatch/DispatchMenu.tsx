@@ -7,14 +7,8 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { projectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../shared/panel-types';
-import {
-  commandDispatchMethod,
-  commandText,
-  invertedDispatchMethod,
-  workflows,
-  type DispatchMethod,
-  type WorkflowCommand,
-} from '../../shared/settings/workflows';
+import { commandDispatchMethod, commandText, workflows, type WorkflowCommand } from '../../shared/settings/workflows';
+import { dispatchMethodLabels, invertedDispatchMethod, type DispatchMethod } from '../../shared/dispatch-method';
 import { canReceiveDispatch, type DispatchRequest, type DispatchTarget } from '../../shared/dispatch';
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
@@ -43,7 +37,6 @@ export const commandKey = ({ workflowId, command }: MenuCommand) => `${workflowI
 const targetKey = (target: DispatchTarget) =>
   target.kind === 'new' ? `new ${target.panelType}` : `panel ${target.panelId}`;
 
-const methodText = { submit: 'methodSubmit', fill: 'methodFill' } as const;
 const step = (count: number, by: number) => (index: number) => Math.max(0, Math.min(count - 1, index + by));
 const gap = 4,
   margin = 8;
@@ -320,7 +313,7 @@ function DispatchMenu({
                 ‹
               </span>
               <code>{command.skill}</code>
-              <small className={`dispatch-method ${method}`}>{t(methodText[method])}</small>
+              <small className={`dispatch-method ${method}`}>{t(dispatchMethodLabels[method])}</small>
             </button>
           </Fragment>
         );
@@ -403,7 +396,7 @@ function DispatchMenu({
                 })}
               </code>
               <span>
-                {t(methodText[shownMethod(expanded)])}
+                {t(dispatchMethodLabels[shownMethod(expanded)])}
                 {inverting && ` ${t('dispatchInverted')}`}
               </span>
             </div>

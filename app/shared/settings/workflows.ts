@@ -1,5 +1,6 @@
 import type { MessageId } from '../messages';
 import { panelTypeDefinitions, type DispatchableType } from '../panel-types';
+import { defaultDispatchMethod, type DispatchMethod } from '../dispatch-method';
 
 export interface WorkflowCommand {
   id: string;
@@ -39,9 +40,6 @@ const matt = {
 export const workflows = [matt] as const satisfies readonly Workflow[];
 export type WorkflowId = (typeof workflows)[number]['id'];
 export const workflowsById = { matt } satisfies { [W in (typeof workflows)[number] as W['id']]: W };
-export const dispatchMethods = ['submit', 'fill'] as const;
-export type DispatchMethod = (typeof dispatchMethods)[number];
-export const defaultDispatchMethod: DispatchMethod = 'submit';
 export type WorkflowSettings = {
   enabled: boolean;
   commands: Record<string, { method: DispatchMethod }>;
@@ -62,8 +60,6 @@ export const workflowCommand = (workflowId: string, commandId: string) => {
   return workflow && command && { workflow, command };
 };
 
-export const invertedDispatchMethod = (method: DispatchMethod): DispatchMethod =>
-  method === 'submit' ? 'fill' : 'submit';
 export const commandDispatchMethod = (
   settings: Record<WorkflowId, WorkflowSettings>,
   workflowId: string,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { DispatchMethod } from './settings/workflows';
+import type { DispatchMethod } from './dispatch-method';
 
 export type DispatchTargetKind = 'new' | 'panel';
 

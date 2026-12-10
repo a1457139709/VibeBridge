@@ -2,15 +2,8 @@ import { z } from 'zod';
 import { message } from '../messages';
 import { defaultLayouts, languages, type Settings } from '../model';
 import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
-import {
-  defaultDispatchMethod,
-  defaultWorkflowSettings,
-  dispatchMethods,
-  workflows,
-  workflowsById,
-  type Workflow,
-  type WorkflowId,
-} from './workflows';
+import { defaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
+import { defaultDispatchMethod, dispatchMethods } from '../dispatch-method';
 import {
   defaultShortcuts,
   shortcutActions,

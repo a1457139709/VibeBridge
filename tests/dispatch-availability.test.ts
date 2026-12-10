@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dispatchAvailability } from '../app/shared/dispatch-availability';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchTargetKind } from '../app/shared/panel-types';
-import { dispatchMethods, type DispatchMethod } from '../app/shared/settings/workflows';
+import { dispatchMethods, type DispatchMethod } from '../app/shared/dispatch-method';
 
 const targetKinds: DispatchTargetKind[] = ['new', 'panel'];
 

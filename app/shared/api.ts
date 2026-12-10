@@ -18,7 +18,7 @@ import type {
 import type { PanelType } from './panel-types';
 import type { SettingsSaveResult } from './settings/settings';
 import type { DispatchRequest } from './dispatch';
-import type { DispatchMethod } from './settings/workflows';
+import type { DispatchMethod } from './dispatch-method';
 import type { DirectAction, DirectActionResult, RepositoryChoices, RepositoryReference } from './forge/forge';
 import type { DetailItem, ForgeListView, ForgeSidebarPresence } from './forge/sidebar-data';
 

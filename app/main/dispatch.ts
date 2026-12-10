@@ -10,12 +10,11 @@ import {
 import {
   commandDispatchMethod,
   commandText,
-  invertedDispatchMethod,
   workflowCommand,
-  type DispatchMethod,
   type WorkflowId,
   type WorkflowSettings,
 } from '../shared/settings/workflows';
+import { invertedDispatchMethod, type DispatchMethod } from '../shared/dispatch-method';
 import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
 import type { DispatchableType, DispatchTargetKind } from '../shared/panel-types';
 import { dispatchAvailability } from '../shared/dispatch-availability';
