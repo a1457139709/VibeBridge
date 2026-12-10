@@ -38,7 +38,7 @@ A user can type only into the foreground session, so the first message after swi
 
 `sessionStart` arrives only when a session's first message is submitted, not at startup, `/clear` or `/fork` (observed). The first launch reports `source: "new"` and a fork `source: "resume"` (observed); `startup` is documented ([HOOKS L328-L351](https://github.com/github/docs/blob/4f48d8d1f0fc9323ae11b88bac6a459ec057b55b/content/copilot/reference/hooks-reference.md?plain=1#L328-L351)) but was not seen. `/clear` sends the old session's `sessionEnd` with `reason: "user_exit"` at once ([HOOKS L367-L372](https://github.com/github/docs/blob/4f48d8d1f0fc9323ae11b88bac6a459ec057b55b/content/copilot/reference/hooks-reference.md?plain=1#L367-L372); observed); a background session's `sessionEnd` arrives only when the CLI exits (observed).
 
-The current session's `sessionEnd` retires it: the panel keeps its state and the session ID it reports, and later events of that session are discarded until a `sessionStart` or a user-typed prompt of that session follows it again. Unlike the other Agent Types, the reported session ID stays after its session ends ([processing-status.md](processing-status.md#current-session)).
+The current session's `sessionEnd` retires it: the panel keeps its state and reports no session until a `sessionStart` or a user-typed prompt follows one, so dispatch records of the ended session no longer locate this panel ([ADR 0003](adr/0003-dispatch-records-point-to-sessions.md)). Later events of the ended session are discarded until one of those follows it again.
 
 ## Interpretation
 

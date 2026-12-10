@@ -132,14 +132,16 @@ test('after a Copilot fork the panel ignores the background session until the us
   assert.equal(accept({ event: 'agentStop', sessionId: 'original' }), 'done');
 });
 
-test('a Copilot session that ended changes the state no more, until it is resumed', () => {
+test('a Copilot session that ended is no longer current and changes the state no more, until it is resumed', () => {
   const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
   accept(userPrompt);
   assert.equal(accept({ event: 'sessionEnd' }), 'busy');
+  assert.equal(accept.session(), undefined);
   for (const event of ['postToolUse', 'notification', 'errorOccurred', 'agentStop'])
     assert.equal(accept({ event, notification_type: 'permission_prompt', errorContext: 'model_call' }), 'busy');
-  assert.equal(accept.session(), 'session');
+  assert.equal(accept.session(), undefined);
   assert.equal(accept({ event: 'sessionStart', source: 'resume' }), 'ready');
+  assert.equal(accept.session(), 'session');
   assert.equal(accept({ event: 'agentStop' }), 'done');
 });
 
