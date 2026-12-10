@@ -248,3 +248,12 @@ button.dispatch-skill:hover {
 .dispatch-session-id:hover {
   color: inherit;
 }
+.dispatch-targets button.unavailable {
+  color: var(--muted);
+}
+.dispatch-targets button.unavailable .agent-mark {
+  opacity: 0.45;
+}
+.dispatch-unavailable-reason {
+  color: var(--status-needs-input);
+}

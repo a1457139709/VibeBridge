@@ -134,6 +134,46 @@ module.exports = {
     );
     assert.equal(new Set(colors).size, 3, `the three Agent types have their own colors: ${colors}`);
     assert.equal(colors[1], panelColor, "the new Codex target has the Codex panel's type color");
+
+    const copilotRow = `document.querySelectorAll('.dispatch-targets [role=menuitem]')[${dispatchableTypes.indexOf('copilot')}]`;
+    const copilotShown = () =>
+      evaluate(`(() => {
+        const row = ${copilotRow}, small = document.querySelector('.dispatch-targets [role=menuitem] small');
+        return {
+          cursor: row.classList.contains('cursor'),
+          disabled: row.getAttribute('aria-disabled'),
+          muted: getComputedStyle(row).color === getComputedStyle(small).color,
+          markOpacity: getComputedStyle(row.querySelector('.agent-mark')).opacity,
+          description: (row.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+            .map(id => document.getElementById(id).textContent),
+        };
+      })()`);
+    const settledAs = async expected => JSON.stringify(await copilotShown()) === JSON.stringify(expected);
+    window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] });
+    await until(
+      () => evaluate('!!document.querySelector(".dispatch-menu .dispatch-delivery.fill")'),
+      'holding ⌥ shows Fill only',
+    );
+    await point(`.dispatch-targets [role=menuitem]:nth-of-type(${dispatchableTypes.indexOf('copilot') + 1})`);
+    await until(
+      () =>
+        settledAs({
+          cursor: true,
+          disabled: 'true',
+          muted: true,
+          markOpacity: '0.45',
+          description: [
+            t('fillIntoNewPanelRefused', { panelType: panelTypeDefinitions.copilot.name }),
+            t('unavailableTargetHint'),
+          ],
+        }),
+      'the pointed new Copilot panel is greyed out under Fill only and the preview says why',
+    );
+    window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Alt' });
+    await until(
+      () => settledAs({ cursor: true, disabled: null, muted: false, markOpacity: '1', description: [] }),
+      'releasing ⌥ makes the new Copilot panel available with the cursor still on it',
+    );
     key('Escape');
     await until(() => evaluate('!document.querySelector(".dispatch-menu")'), 'dispatch menu closed');
     for (const panelType of dispatchableTypes)
@@ -166,7 +206,7 @@ module.exports = {
       'no SVG type mark in the dispatch records is narrower than its set size',
     );
     console.log(
-      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color; dispatch records drew each type mark at its set size.",
+      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color; dispatch records drew each type mark at its set size; a new Copilot panel greyed out under Fill only.",
     );
   },
 };

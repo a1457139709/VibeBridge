@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MessageReference } from './messages';
 
 interface PanelTypeDefinition {
   name: string;
@@ -7,6 +8,7 @@ interface PanelTypeDefinition {
   reportsStatus?: true;
   writeSkillInvocation?: (skill: string, args: string) => string;
   initialInstructionOption?: string | undefined;
+  fillIntoNewPanelUnsupported?: true;
 }
 
 const claudeDefinition = {
@@ -66,6 +68,20 @@ const openCodeDefinition = {
   initialInstructionOption: '--prompt',
 } as const satisfies PanelTypeDefinition;
 
+const copilotDefinition = {
+  name: 'GitHub Copilot',
+  defaultCommand: 'copilot',
+  title: raw => {
+    const suffix = ' - GitHub Copilot';
+    const title = raw.trim();
+    return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() || undefined : undefined;
+  },
+  reportsStatus: true,
+  writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+  initialInstructionOption: '-i',
+  fillIntoNewPanelUnsupported: true,
+} as const satisfies PanelTypeDefinition;
+
 const terminalDefinition = {
   name: 'Terminal',
   defaultCommand: 'zsh',
@@ -77,6 +93,7 @@ export const panelTypeDefinitions = {
   codex: codexDefinition,
   pi: piDefinition,
   opencode: openCodeDefinition,
+  copilot: copilotDefinition,
   terminal: terminalDefinition,
 };
 type Definitions = typeof panelTypeDefinitions;
@@ -102,13 +119,24 @@ export const isDispatchableType = (type: PanelType): type is DispatchableType =>
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
 
+export const canFillIntoNewPanel = (type: PanelType) => !('fillIntoNewPanelUnsupported' in panelTypeDefinitions[type]);
+
+export const fillIntoNewPanelRefusal = (type: PanelType): MessageReference => ({
+  id: 'fillIntoNewPanelRefused',
+  values: { panelType: panelTypeDefinitions[type].name },
+});
+
+export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
+  const end = args.includes('--') ? args.indexOf('--') : args.length;
+  return [...args.slice(0, end), ...inserted, ...args.slice(end)];
+};
+
 export const launchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
   if (initialInstruction === undefined) return configured;
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
   const option = definition.initialInstructionOption;
   if (option === undefined) return [...configured, initialInstruction];
-  const boundary = configured.includes('--') ? configured.indexOf('--') : configured.length;
-  return [...configured.slice(0, boundary), option, initialInstruction, ...configured.slice(boundary)];
+  return insertBeforeOptionsEnd(configured, [option, initialInstruction]);
 };
 
 export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>

@@ -5,7 +5,8 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { defaultShortcuts, displayShortcut } from '../../app/shared/settings/shortcuts';
 import { commandText, workflows } from '../../app/shared/settings/workflows';
-import { dispatchableTypes, type DispatchableType } from '../../app/shared/panel-types';
+import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../app/shared/panel-types';
+import type { Snapshot } from '../../app/shared/model';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -280,7 +281,7 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   await f.user.keyboard('{ArrowDown}{ArrowRight}');
   assert.equal(screen.queryByRole('menu', { name: t('dispatchTargets', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
-  await f.user.keyboard(' {ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+  await f.user.keyboard(` ${'{ArrowDown}'.repeat(dispatchableTypes.length + 1)}`);
   assert.deepEqual(cursor(), panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }));
   await f.user.keyboard('{Enter}');
   assert.ok(menu(), 'Enter neither dispatches nor closes the menu');
@@ -384,4 +385,60 @@ test('the targets mark the one a command last went to and start the cursor there
     'another command has no last target yet',
   );
   assert.deepEqual(cursor(), newTarget('claude'));
+});
+
+const newCopilotTargetItem = () =>
+  within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newTargetName('copilot')) });
+const fillRefusalDescription = [
+  t('fillIntoNewPanelRefused', { panelType: panelTypeDefinitions.copilot.name }),
+  t('unavailableTargetHint'),
+];
+const fillingImplement = (snapshot: Snapshot) => {
+  snapshot.settings.workflows.matt.commands[implement] = { delivery: 'fill' };
+};
+
+test('under Fill only a new panel of a type that cannot fill one stays in place, unavailable, and Space or a click does not dispatch to it', async () => {
+  const f = await listed(undefined, fillingImplement);
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  await f.user.hover(newCopilotTargetItem());
+  assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotTargetItem().id, 'the cursor stops on it');
+  assert.deepEqual(shownTextParts(newCopilotTargetItem()), [newTargetName('copilot'), t('fillUnsupported')]);
+  assert.equal(newCopilotTargetItem().getAttribute('aria-disabled'), 'true');
+  assert.deepEqual(descriptionParts(newCopilotTargetItem()), fillRefusalDescription, 'the preview explains why');
+  await f.user.click(newCopilotTargetItem());
+  await f.user.keyboard(' ');
+  assert.ok(menu(), 'the menu stays open');
+  assert.deepEqual(f.dispatches, []);
+  await f.user.keyboard('{Alt>}');
+  assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotTargetItem().id, 'holding ⌥ keeps the cursor');
+  assert.deepEqual(shownTextParts(newCopilotTargetItem()), newTarget('copilot'));
+  assert.equal(newCopilotTargetItem().getAttribute('aria-disabled'), null);
+  assert.deepEqual(descriptionParts(newCopilotTargetItem()), []);
+  await f.user.keyboard(' {/Alt}');
+  await waitFor(() =>
+    assert.deepEqual(
+      f.dispatches.map(([, request]) => [request.target, request.invertDelivery]),
+      [[{ kind: 'new', panelType: 'copilot' }, true]],
+    ),
+  );
+});
+
+test('the cursor returns to a last target that is unavailable under Fill only', async () => {
+  const f = await listed(undefined, fillingImplement);
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  await f.user.keyboard('{Alt>}');
+  await f.user.click(newCopilotTargetItem());
+  await f.user.keyboard('{/Alt}');
+  await waitFor(() => assert.equal(f.dispatches.length, 1));
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotTargetItem().id);
+  assert.deepEqual(shownTextParts(newCopilotTargetItem()), [
+    newTargetName('copilot'),
+    t('fillUnsupported'),
+    t('lastTarget'),
+  ]);
+  assert.deepEqual(descriptionParts(newCopilotTargetItem()), fillRefusalDescription);
 });

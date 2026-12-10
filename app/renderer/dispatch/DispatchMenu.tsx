@@ -21,6 +21,7 @@ import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { errorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
+import { presentDispatchTarget, type DispatchTargetAvailability } from './dispatch-target';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
@@ -138,7 +139,7 @@ function DispatchMenu({
   button: RefObject<HTMLButtonElement | null>;
   close(): void;
 }) {
-  const { t } = useLocalization();
+  const { t, translate } = useLocalization();
   const [level, setLevel] = useState<'commands' | 'targets'>('commands');
   const [commandIndex, setCommandIndex] = useState(0);
   const [targetIndex, setTargetIndex] = useState(0);
@@ -175,18 +176,27 @@ function DispatchMenu({
     .filter(workflow => host.workflows[workflow.id]?.enabled)
     .flatMap(workflow => workflow.commands.map(command => ({ workflowId: workflow.id, command })));
   const workflowCount = new Set(commands.map(command => command.workflowId)).size;
-  const shownDelivery = ({ workflowId, command }: MenuCommand) => {
+  const effectiveDelivery = ({ workflowId, command }: MenuCommand, inverted: boolean) => {
     const configured = commandDelivery(host.workflows, workflowId, command.id);
-    return inverting ? invertedDelivery(configured) : configured;
+    return inverted ? invertedDelivery(configured) : configured;
   };
+  const shownDelivery = (command: MenuCommand) => effectiveDelivery(command, inverting);
   const lastTargetOf = (command: MenuCommand) => host.lastTargets.get(commandKey(command));
   const panels = projectPanels(project).filter(canReceiveDispatch);
   const resident = (panel: PanelView) => project.residentPanels.includes(panel);
-  const targets: { target: DispatchTarget; panelType: DispatchableType; panel?: PanelView }[] = [
+  const expanded = level === 'targets' ? commands[commandIndex] : undefined;
+  const targets: {
+    target: DispatchTarget;
+    panelType: DispatchableType;
+    panel?: PanelView;
+    availability: DispatchTargetAvailability | undefined;
+  }[] = [
     ...dispatchableTypes.map(panelType => ({ target: { kind: 'new', panelType } as const, panelType })),
     ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, panelType: panel.type, panel })),
-  ];
-  const expanded = level === 'targets' ? commands[commandIndex] : undefined;
+  ].map(entry => ({
+    ...entry,
+    availability: expanded && presentDispatchTarget(entry.target, shownDelivery(expanded)),
+  }));
   const lastTarget = expanded && lastTargetOf(expanded);
   const lastTargetKey = lastTarget && targetKey(lastTarget);
 
@@ -209,6 +219,7 @@ function DispatchMenu({
     const menuCommand = expanded,
       target = targets[index]?.target;
     if (!menuCommand || !target) return;
+    if (presentDispatchTarget(target, effectiveDelivery(menuCommand, invert)).kind === 'unavailable') return;
     const request: DispatchRequest = {
       issue: { number: issue.number, title: issue.title },
       workflowId: menuCommand.workflowId,
@@ -252,6 +263,9 @@ function DispatchMenu({
   const commandElementId = (index: number) => `${menuId}-command-${index}`,
     targetElementId = (index: number) => `${menuId}-target-${index}`;
   const cursorTarget = expanded && targets[targetIndex];
+  const cursorAvailability = cursorTarget && cursorTarget.availability;
+  const unavailableReasonId = `${menuId}-unavailable-reason`,
+    unavailableHintId = `${menuId}-unavailable`;
   return (
     <div
       ref={attach}
@@ -315,52 +329,69 @@ function DispatchMenu({
           role="menu"
           aria-label={t('dispatchTargets', { command: expanded.command.skill })}
         >
-          {targets.map(({ target, panelType, panel }, index) => (
-            <Fragment key={targetKey(target)}>
-              {index === dispatchableTypes.length && <hr />}
-              <button
-                id={targetElementId(index)}
-                role="menuitem"
-                tabIndex={-1}
-                className={index === targetIndex ? 'cursor' : ''}
-                onMouseEnter={() => setTargetIndex(index)}
-                onClick={event => void dispatch(index, event.altKey)}
-              >
-                {panel ? (
-                  <>
-                    <span
-                      className={`agent-mark ${panelType}`}
-                      role="img"
-                      aria-label={panelTypeDefinitions[panelType].name}
-                    >
-                      {panelTypeIcons[panelType]}
-                    </span>
-                    <ProcessingStatusIcon state={panel.status} />
-                    <span className="dispatch-title">{panel.run?.title ?? t('untitled')}</span>
-                    <small>
-                      {panel.status && (
-                        <>
-                          <span>{t(panel.status)}</span>
-                          <span aria-hidden="true"> · </span>
-                        </>
-                      )}
-                      <span>{t(resident(panel) ? 'residentPanel' : 'ephemeralPanel')}</span>
-                    </small>
-                  </>
-                ) : (
-                  <>
-                    <span className={`agent-mark ${panelType}`} aria-hidden="true">
-                      {panelTypeIcons[panelType]}
-                    </span>
-                    {t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name })}
-                    <small>{t('ephemeralPanel')}</small>
-                  </>
-                )}
-                {targetKey(target) === lastTargetKey && <span className="dispatch-last">{t('lastTarget')}</span>}
-              </button>
-            </Fragment>
-          ))}
-          {cursorTarget && (
+          {targets.map(({ target, panelType, panel, availability }, index) => {
+            const unavailable = availability?.kind === 'unavailable';
+            return (
+              <Fragment key={targetKey(target)}>
+                {index === dispatchableTypes.length && <hr />}
+                <button
+                  id={targetElementId(index)}
+                  role="menuitem"
+                  tabIndex={-1}
+                  className={[index === targetIndex && 'cursor', unavailable && 'unavailable']
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-disabled={unavailable || undefined}
+                  aria-describedby={
+                    unavailable && index === targetIndex ? `${unavailableReasonId} ${unavailableHintId}` : undefined
+                  }
+                  onMouseEnter={() => setTargetIndex(index)}
+                  onClick={event => void dispatch(index, event.altKey)}
+                >
+                  {panel ? (
+                    <>
+                      <span
+                        className={`agent-mark ${panelType}`}
+                        role="img"
+                        aria-label={panelTypeDefinitions[panelType].name}
+                      >
+                        {panelTypeIcons[panelType]}
+                      </span>
+                      <ProcessingStatusIcon state={panel.status} />
+                      <span className="dispatch-title">{panel.run?.title ?? t('untitled')}</span>
+                      <small>
+                        {panel.status && (
+                          <>
+                            <span>{t(panel.status)}</span>
+                            <span aria-hidden="true"> · </span>
+                          </>
+                        )}
+                        <span>{t(resident(panel) ? 'residentPanel' : 'ephemeralPanel')}</span>
+                      </small>
+                    </>
+                  ) : (
+                    <>
+                      <span className={`agent-mark ${panelType}`} aria-hidden="true">
+                        {panelTypeIcons[panelType]}
+                      </span>
+                      {t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name })}
+                      <small>{t(unavailable ? 'fillUnsupported' : 'ephemeralPanel')}</small>
+                    </>
+                  )}
+                  {targetKey(target) === lastTargetKey && <span className="dispatch-last">{t('lastTarget')}</span>}
+                </button>
+              </Fragment>
+            );
+          })}
+          {cursorAvailability?.kind === 'unavailable' && (
+            <div className="dispatch-preview">
+              <span className="dispatch-unavailable-reason" id={unavailableReasonId}>
+                {translate(cursorAvailability.reason)}
+              </span>
+              <span id={unavailableHintId}>{t('unavailableTargetHint')}</span>
+            </div>
+          )}
+          {cursorTarget && cursorAvailability?.kind === 'available' && (
             <div className="dispatch-preview">
               <code>
                 {commandText(cursorTarget.panelType, expanded.command, {

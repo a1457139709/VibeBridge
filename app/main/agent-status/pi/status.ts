@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { insertBeforeOptionsEnd } from '../../../shared/panel-types';
 import type { ProcessingState } from '../../../shared/processing-status';
 import type { Outcome, Payload, StatusAdapter, StatusInterpreter } from '../adapter';
 
@@ -128,17 +129,10 @@ class PiInterpreter implements StatusInterpreter {
 
 export const piStatusAdapter: StatusAdapter = {
   async prepare({ command }) {
-    const boundary = command.args.indexOf('--');
-    const index = boundary < 0 ? command.args.length : boundary;
     return {
       command: {
         ...command,
-        args: [
-          ...command.args.slice(0, index),
-          '--extension',
-          join(__dirname, 'pi-reporter.mjs'),
-          ...command.args.slice(index),
-        ],
+        args: insertBeforeOptionsEnd(command.args, ['--extension', join(__dirname, 'pi-reporter.mjs')]),
       },
     };
   },
