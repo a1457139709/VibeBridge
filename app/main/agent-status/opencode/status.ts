@@ -15,7 +15,7 @@ const nonEmptyString = (value: unknown) => (typeof value === 'string' && value ?
 
 class OpenCodeInterpreter implements StatusInterpreter {
   private currentSession: string | undefined;
-  private stateBesideWaits: ProcessingState | undefined;
+  private state: ProcessingState | undefined;
   private waits = new Map<string, Wait>();
 
   accept(fact: Payload): Outcome {
@@ -24,20 +24,20 @@ class OpenCodeInterpreter implements StatusInterpreter {
     if (!sessionID) return 'error';
     switch (fact.type) {
       case 'session.execution.started':
-        this.stateBesideWaits = 'busy';
+        this.state = 'busy';
         break;
       case 'session.execution.succeeded':
-        this.clearPermissions(sessionID);
+        this.clearPermissionWaits(sessionID);
         if (sessionID !== fact.currentSessionID) break;
-        if (typeof fact.spawnedTaskRunning !== 'boolean') return 'error';
-        this.stateBesideWaits = fact.spawnedTaskRunning ? 'busy' : 'done';
+        if (typeof fact.hasRunningSpawnedTask !== 'boolean') return 'error';
+        this.state = fact.hasRunningSpawnedTask ? 'busy' : 'done';
         break;
       case 'session.execution.interrupted':
-        this.clearPermissions(sessionID);
+        this.clearPermissionWaits(sessionID);
         if (fact.reason !== 'user') return 'error';
         if (sessionID !== fact.currentSessionID) break;
-        if (typeof fact.spawnedTaskRunning !== 'boolean') return 'error';
-        this.stateBesideWaits = fact.spawnedTaskRunning ? 'busy' : 'ready';
+        if (typeof fact.hasRunningSpawnedTask !== 'boolean') return 'error';
+        this.state = fact.hasRunningSpawnedTask ? 'busy' : 'ready';
         break;
       case 'session.execution.failed':
         return 'error';
@@ -46,7 +46,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
         const waitID = nonEmptyString(fact.waitID);
         if (!waitID) return 'error';
         this.waits.set(waitID, { kind: fact.type === 'permission.asked' ? 'permission' : 'form', sessionID });
-        this.stateBesideWaits = 'busy';
+        this.state = 'busy';
         break;
       }
       case 'permission.replied':
@@ -64,7 +64,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
   }
 
   discardEvidence() {
-    this.stateBesideWaits = undefined;
+    this.state = undefined;
     this.waits.clear();
   }
 
@@ -76,25 +76,25 @@ class OpenCodeInterpreter implements StatusInterpreter {
     if (fact.currentSessionID === null) {
       this.currentSession = undefined;
       this.waits.clear();
-      this.stateBesideWaits = 'ready';
+      this.state = 'ready';
       return this.projection();
     }
     const sessionID = nonEmptyString(fact.currentSessionID);
     if (!sessionID || (fact.status !== 'idle' && fact.status !== 'running')) return 'error';
     if (sessionID !== this.currentSession) this.waits.clear();
     this.currentSession = sessionID;
-    this.stateBesideWaits = fact.status === 'running' ? 'busy' : 'ready';
+    this.state = fact.status === 'running' ? 'busy' : 'ready';
     return this.projection();
   }
 
-  private clearPermissions(sessionID: string) {
+  private clearPermissionWaits(sessionID: string) {
     for (const [id, wait] of this.waits)
       if (wait.kind === 'permission' && wait.sessionID === sessionID) this.waits.delete(id);
   }
 
   private projection(): Outcome {
-    if (this.stateBesideWaits === 'busy' && this.waits.size) return 'needs-input';
-    return this.stateBesideWaits ?? 'error';
+    if (this.state === 'busy' && this.waits.size) return 'needs-input';
+    return this.state ?? 'error';
   }
 }
 
@@ -121,13 +121,14 @@ async function readCliJson() {
 }
 
 async function prepare({ command }: Launch): Promise<PreparedLaunch> {
-  const variable = process.env.OPENCODE_CLI_CONFIG_CONTENT;
-  const userConfiguration = variable ? parseConfiguration(variable) : {};
-  const existing = 'plugins' in userConfiguration ? userConfiguration.plugins : ((await readCliJson()).plugins ?? []);
-  if (!Array.isArray(existing)) throw new Error('Invalid OpenCode plugins');
+  const userConfigurationText = process.env.OPENCODE_CLI_CONFIG_CONTENT;
+  const userConfiguration = userConfigurationText ? parseConfiguration(userConfigurationText) : {};
+  const existingPlugins =
+    'plugins' in userConfiguration ? userConfiguration.plugins : ((await readCliJson()).plugins ?? []);
+  if (!Array.isArray(existingPlugins)) throw new Error('Invalid OpenCode plugins');
   const content = JSON.stringify({
     ...userConfiguration,
-    plugins: [...existing, join(__dirname, 'opencode-reporter')],
+    plugins: [...existingPlugins, join(__dirname, 'opencode-reporter')],
   });
   if (content.length > longestEnvironmentValue) throw new Error('OpenCode CLI configuration too long');
   return { command, extraEnvironment: { OPENCODE_CLI_CONFIG_CONTENT: content } };

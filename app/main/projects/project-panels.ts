@@ -49,11 +49,11 @@ export class ProjectPanels {
   private ephemeralPanelsOf(projectId: string) {
     return this.ephemeralPanelsByProject.get(projectId) ?? [];
   }
-  private startPanel(project: Project, panel: Panel, startupInstruction?: string) {
+  private startPanel(project: Project, panel: Panel, initialInstruction?: string) {
     const command = this.dependencies.launchCommands()[panel.type];
     return this.dependencies.supervision.start(project, panel, {
       ...command,
-      args: launchArguments(panel.type, command.args, startupInstruction),
+      args: launchArguments(panel.type, command.args, initialInstruction),
     });
   }
   async startOnFirstOpen(project: Project): Promise<LaunchResult[]> {
@@ -85,7 +85,7 @@ export class ProjectPanels {
       await this.dependencies.store.save(project);
     }
   }
-  async add(project: Project, panelType: PanelType, startupInstruction?: string): Promise<PanelCreation> {
+  async add(project: Project, panelType: PanelType, initialInstruction?: string): Promise<PanelCreation> {
     if (!panelTypes.includes(panelType)) throw new Error(message('panelTypeInvalid'));
     const ephemeralPanels = this.ephemeralPanelsOf(project.id);
     if (panelLimitReached({ residentPanels: project.residentPanels, ephemeralPanels }))
@@ -93,7 +93,7 @@ export class ProjectPanels {
     const panel = { id: randomUUID(), type: panelType };
     this.ephemeralPanelsByProject.set(project.id, [...ephemeralPanels, panel]);
     this.dependencies.changed();
-    const launch = await this.startPanel(project, panel, startupInstruction);
+    const launch = await this.startPanel(project, panel, initialInstruction);
     if (launch.outcome === 'failed') this.removeEphemeralPanel(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
   }
@@ -103,7 +103,7 @@ export class ProjectPanels {
         const panel = this.all(project).find(panel => panel.id === id);
         return panel && this.dependencies.supervision.panelView(panel);
       },
-      add: (panelType, startupInstruction) => this.add(project, panelType, startupInstruction),
+      add: (panelType, initialInstruction) => this.add(project, panelType, initialInstruction),
     };
   }
   async close(project: Project, panelId: string) {

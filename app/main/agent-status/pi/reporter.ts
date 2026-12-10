@@ -1,4 +1,4 @@
-import { reportQueue, reportingContext } from '../reporter';
+import { orderedDelivery, reportingContext } from '../reporter';
 
 type Payload = Record<string, unknown>;
 interface Context {
@@ -15,7 +15,7 @@ const fieldOf = (value: unknown, name: string): unknown =>
 export default function install(pi: ExtensionAPI) {
   const reporting = reportingContext('pi');
   if (!reporting) return;
-  const enqueue = reportQueue(reporting);
+  const send = orderedDelivery(reporting);
   const events = [
     'session_start',
     'session_switch',
@@ -61,6 +61,6 @@ export default function install(pi: ExtensionAPI) {
           payload.sessionId = piContext.sessionManager.getSessionId();
         } catch {}
       }
-      return enqueue(payload);
+      return send(payload);
     });
 }

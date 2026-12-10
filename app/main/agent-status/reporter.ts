@@ -48,7 +48,7 @@ interface DeliveryQueue {
   lost: boolean;
 }
 
-function deliveryQueuesByToken(agent: string): Map<string, DeliveryQueue> {
+function sharedQueues(agent: string): Map<string, DeliveryQueue> {
   const key = Symbol.for(`vibebridge.${agent}.status.delivery`);
   const existing: unknown = Reflect.get(globalThis, key);
   if (existing instanceof Map) return existing;
@@ -57,17 +57,17 @@ function deliveryQueuesByToken(agent: string): Map<string, DeliveryQueue> {
   return queues;
 }
 
-export function reportQueue(context: ReportingContext) {
-  const queues = deliveryQueuesByToken(context.agent);
+export function orderedDelivery(context: ReportingContext) {
+  const queues = sharedQueues(context.agent);
   const queue = queues.get(context.token) ?? { pending: Promise.resolve(), lost: false };
   queues.set(context.token, queue);
-  return (queued: Payload | Promise<Payload | undefined>) => {
+  return (payload: Payload | Promise<Payload | undefined>) => {
     queue.pending = queue.pending
       .then(async () => {
-        const payload = await queued;
-        if (!payload) return;
+        const resolved = await payload;
+        if (!resolved) return;
         if (queue.lost && !(await report(context, { observation: 'lost' }))) return;
-        queue.lost = !(await report(context, payload));
+        queue.lost = !(await report(context, resolved));
       })
       .catch(() => {
         queue.lost = true;

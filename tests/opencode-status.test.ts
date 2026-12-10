@@ -17,7 +17,7 @@ const reportedFact = (type: string, sessionID = 'root', fields: Payload = {}) =>
   type,
   sessionID,
   currentSessionID: 'root',
-  spawnedTaskRunning: false,
+  hasRunningSpawnedTask: false,
   ...fields,
 });
 const asked = (waitID: string, sessionID = 'root') => reportedFact('permission.asked', sessionID, { waitID });
@@ -90,7 +90,7 @@ test('a root success or user interrupt stays Busy while a Spawned Task runs', ()
   ] as const) {
     const check = showingRoot();
     check(reportedFact('session.execution.started'), 'busy');
-    check({ ...ending, spawnedTaskRunning: true }, 'busy');
+    check({ ...ending, hasRunningSpawnedTask: true }, 'busy');
     check(reportedFact('session.execution.started'), 'busy');
     check(ending, withoutSpawnedTask);
   }
@@ -98,8 +98,8 @@ test('a root success or user interrupt stays Busy while a Spawned Task runs', ()
 
 test('a root success or user interrupt without a readable Spawned Task fact is Error', () => {
   for (const ending of [
-    reportedFact('session.execution.succeeded', 'root', { spawnedTaskRunning: undefined }),
-    reportedFact('session.execution.interrupted', 'root', { reason: 'user', spawnedTaskRunning: 'yes' }),
+    reportedFact('session.execution.succeeded', 'root', { hasRunningSpawnedTask: undefined }),
+    reportedFact('session.execution.interrupted', 'root', { reason: 'user', hasRunningSpawnedTask: 'yes' }),
   ]) {
     const check = showingRoot();
     check(reportedFact('session.execution.started'), 'busy');
@@ -153,7 +153,7 @@ test("a descendant session's success does not end the turn", () => {
   const check = showingRoot();
   check(reportedFact('session.execution.started'), 'busy');
   check(reportedFact('session.execution.started', 'child'), 'busy');
-  check(reportedFact('session.execution.succeeded', 'child', { spawnedTaskRunning: false }), 'busy');
+  check(reportedFact('session.execution.succeeded', 'child', { hasRunningSpawnedTask: false }), 'busy');
   check(reportedFact('session.execution.succeeded'), 'done');
 });
 
@@ -162,7 +162,10 @@ test("a descendant session's user interrupt does not end the turn and clears tha
   check(reportedFact('session.execution.started'), 'busy');
   check(reportedFact('session.execution.started', 'child'), 'busy');
   check(asked('per_child', 'child'), 'needs-input');
-  check(reportedFact('session.execution.interrupted', 'child', { reason: 'user', spawnedTaskRunning: false }), 'busy');
+  check(
+    reportedFact('session.execution.interrupted', 'child', { reason: 'user', hasRunningSpawnedTask: false }),
+    'busy',
+  );
   check(reportedFact('session.execution.succeeded'), 'done');
 });
 

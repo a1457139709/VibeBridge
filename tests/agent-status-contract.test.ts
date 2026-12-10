@@ -29,7 +29,7 @@ const reportedFact = (type: string, fields: Payload = {}) => ({
   type,
   sessionID: 'session',
   currentSessionID: 'session',
-  spawnedTaskRunning: false,
+  hasRunningSpawnedTask: false,
   ...fields,
 });
 

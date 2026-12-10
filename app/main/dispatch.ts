@@ -39,7 +39,7 @@ const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
 export interface DispatchTargets {
   panel(panelId: string): PanelView | undefined;
-  add(panelType: DispatchableType, startupInstruction: string | undefined): Promise<PanelCreation>;
+  add(panelType: DispatchableType, initialInstruction: string | undefined): Promise<PanelCreation>;
 }
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
