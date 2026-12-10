@@ -71,7 +71,7 @@ function settingsSchema(reading: boolean) {
                         ),
                       },
                       message('workflowsInvalid'),
-                    ).transform(({ delivery: _droppedDelivery, ...command }) => command),
+                    ),
                     defaults.workflows[workflow.id].commands[command.id],
                   ),
                 ]),
@@ -164,7 +164,17 @@ export function readSettings(value: unknown): Settings {
   const result = readSchema.safeParse(value);
   if (!result.success) throw new Error(result.error.issues[0].message);
   const { agents: _droppedAgentCommands, ...settings } = result.data;
-  return settings;
+  const { matt } = settings.workflows;
+  const mattCommands = Object.fromEntries(
+    workflowsById.matt.commands.map(({ id }) => {
+      const { delivery: _droppedDelivery, ...command } = matt.commands[id];
+      return [id, command];
+    }),
+  );
+  return {
+    ...settings,
+    workflows: { ...settings.workflows, matt: { ...matt, commands: { ...matt.commands, ...mattCommands } } },
+  };
 }
 
 export const settingsCategories = [
