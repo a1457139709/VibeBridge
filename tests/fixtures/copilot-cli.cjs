@@ -78,10 +78,23 @@ let pending = (instruction === undefined ? Promise.resolve() : submit(instructio
   if (instruction !== undefined) console.log(`INSTRUCTION:${JSON.stringify(instruction)}`);
   console.log('CLI-DOUBLE-READY');
 });
-readline.createInterface({ input: process.stdin }).on('line', line => {
+let typed = '';
+readline.createInterface({ input: process.stdin }).on('line', entered => {
+  const pastes = [];
+  const line = entered.replace(/\x1b\[200~([\s\S]*?)\x1b\[201~/gu, (pasted, text) => {
+    typed += pasted;
+    pastes.push(text);
+    return '';
+  });
+  if (!line) {
+    typed += '\r';
+    pending = pending.then(() => submit(pastes.join('')));
+    return;
+  }
   pending = pending
     .then(async () => {
       const message = JSON.parse(line);
+      if (message.typed) console.log(`TYPED:${JSON.stringify(typed)}`);
       if (message.context) console.log(`CONTEXT:${process.env.VIBEBRIDGE_STATUS_CONTEXT}`);
       if (message.arguments) console.log(`ARGUMENTS:${JSON.stringify(args)}`);
       if (message.session) session = message.session;

@@ -7,6 +7,7 @@ interface PanelTypeDefinition {
   reportsStatus?: true;
   writeSkillInvocation?: (skill: string, args: string) => string;
   initialInstructionOption?: string | undefined;
+  fillIntoNewPanelUnsupported?: true;
 }
 
 const claudeDefinition = {
@@ -75,6 +76,9 @@ const copilotDefinition = {
     return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() || undefined : undefined;
   },
   reportsStatus: true,
+  writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+  initialInstructionOption: '-i',
+  fillIntoNewPanelUnsupported: true,
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {
@@ -113,6 +117,8 @@ export const isDispatchableType = (type: PanelType): type is DispatchableType =>
   'writeSkillInvocation' in panelTypeDefinitions[type];
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
+
+export const canFillIntoNewPanel = (type: PanelType) => !('fillIntoNewPanelUnsupported' in panelTypeDefinitions[type]);
 
 export const launchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
   if (initialInstruction === undefined) return configured;

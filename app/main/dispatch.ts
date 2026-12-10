@@ -17,7 +17,7 @@ import {
   type WorkflowSettings,
 } from '../shared/settings/workflows';
 import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
-import type { DispatchableType } from '../shared/panel-types';
+import { canFillIntoNewPanel, panelTypeDefinitions, type DispatchableType } from '../shared/panel-types';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { ProjectStore } from './persistence/storage';
@@ -146,6 +146,10 @@ export class Dispatches {
   }
 
   private async toNewPanel(content: DispatchContent, delivery: Delivery, targets: DispatchTargets) {
+    if (delivery === 'fill' && !canFillIntoNewPanel(content.panelType))
+      throw new Error(
+        message('fillIntoNewPanelUnsupported', { panelType: panelTypeDefinitions[content.panelType].name }),
+      );
     const dispatch = sentNow(content);
     const { panel, launch } = await targets.add(dispatch.panelType, delivery === 'submit' ? dispatch.text : undefined);
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
