@@ -155,6 +155,33 @@ test('Copilot hook input the reporter cannot read is Error while the terminal st
   }
 });
 
+test('a Copilot panel follows the foreground session past sub-agent hooks, background wake-ups and a fork', async () => {
+  const f = await fixture('copilot');
+  try {
+    const {
+      launches: [{ run }],
+    } = await f.create();
+    await f.send(run.id, undefined, { session: 'original', prompt: 'Fix the parser' });
+    await f.send(run.id, { stopReason: 'end_turn' }, { hook: 'agentStop' });
+    assert.equal(f.state(run.id), 'done');
+    await f.send(run.id, { prompt: 'Explore the parser' }, { hook: 'userPromptSubmitted', subAgent: 'explore' });
+    await f.send(run.id, { toolCallId: 'call', toolName: 'view' }, { hook: 'postToolUse', subAgent: 'explore' });
+    assert.equal(f.state(run.id), 'done', 'sub-agent hooks leave the panel alone');
+    await f.send(run.id, undefined, { notification: 'Shell completed' });
+    assert.equal(f.state(run.id), 'busy', 'a background task wakes the main agent');
+    await f.send(run.id, { stopReason: 'end_turn' }, { hook: 'agentStop' });
+    await f.send(run.id, undefined, { session: 'fork', prompt: 'Try another parser' });
+    await f.send(run.id, { stopReason: 'end_turn' }, { hook: 'agentStop' });
+    assert.equal(f.state(run.id), 'done');
+    await f.send(run.id, { toolCallId: 'call', toolName: 'bash' }, { session: 'original', hook: 'postToolUse' });
+    assert.equal(f.state(run.id), 'done', 'the background session is ignored');
+    await f.send(run.id, undefined, { prompt: 'Back to the first parser' });
+    assert.equal(f.state(run.id), 'busy', 'a user prompt in the original session is followed');
+  } finally {
+    await f.close();
+  }
+});
+
 test('a reporter command without hook arguments runs only the reporter file, as Claude and Codex hooks use it', () => {
   assert.match(
     reporterCommand('claude-reporter.cjs'),

@@ -86,13 +86,71 @@ test('a Copilot hook without a session is Error', () => {
   assert.equal(accept({ event: 'agentStop', parentAgent: false }), 'error');
 });
 
-test('Copilot reports the session of its first main-agent hook', () => {
-  const accept = observe(copilotStatusAdapter);
+test('Copilot sub-agent prompts and turn ends neither switch the session nor change the state', () => {
+  const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
+  accept({ event: 'sessionStart', source: 'new' });
+  assert.equal(accept(userPrompt), 'busy');
+  for (const [event, sessionId] of [
+    ['userPromptSubmitted', 'sub-agent'],
+    ['agentStop', 'sub-agent'],
+    ['userPromptSubmitted', 'session'],
+    ['agentStop', 'session'],
+  ] as const) {
+    assert.equal(accept({ event, sessionId, systemNotification: false, parentAgent: true }), 'busy');
+    assert.equal(accept.session(), 'session');
+  }
+  assert.equal(accept({ event: 'agentStop' }), 'done');
+});
+
+test('a Copilot system notification prompt makes the panel busy without switching the session', () => {
+  const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
+  accept(userPrompt);
+  assert.equal(accept({ event: 'agentStop' }), 'done');
+  assert.equal(accept({ ...userPrompt, systemNotification: true }), 'busy');
+  assert.equal(accept({ ...userPrompt, sessionId: 'background', systemNotification: true }), 'busy');
+  assert.equal(accept({ event: 'agentStop', sessionId: 'background' }), 'busy');
+  assert.equal(accept.session(), 'session');
+  assert.equal(accept({ event: 'agentStop' }), 'done');
+});
+
+test('after a Copilot fork the panel ignores the background session until the user prompts in it again', () => {
+  const accept = observe(copilotStatusAdapter, { parentAgent: false });
+  accept({ ...userPrompt, sessionId: 'original' });
+  assert.equal(accept({ event: 'sessionStart', source: 'new', sessionId: 'fork' }), 'ready');
+  assert.equal(accept.session(), 'fork');
+  assert.equal(accept({ ...userPrompt, sessionId: 'fork' }), 'busy');
+  assert.equal(accept({ event: 'agentStop', sessionId: 'fork' }), 'done');
+  for (const event of ['postToolUse', 'notification', 'errorOccurred', 'agentStop'])
+    assert.equal(
+      accept({ event, sessionId: 'original', notification_type: 'permission_prompt', errorContext: 'model_call' }),
+      'done',
+    );
+  assert.equal(accept.session(), 'fork');
+  assert.equal(accept({ ...userPrompt, sessionId: 'original' }), 'busy');
+  assert.equal(accept.session(), 'original');
+  assert.equal(accept({ event: 'agentStop', sessionId: 'fork' }), 'busy');
+  assert.equal(accept({ event: 'agentStop', sessionId: 'original' }), 'done');
+});
+
+test('a Copilot session that ended changes the state no more, until it is resumed', () => {
+  const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
+  accept(userPrompt);
+  assert.equal(accept({ event: 'sessionEnd' }), 'busy');
+  for (const event of ['postToolUse', 'notification', 'errorOccurred', 'agentStop'])
+    assert.equal(accept({ event, notification_type: 'permission_prompt', errorContext: 'model_call' }), 'busy');
+  assert.equal(accept.session(), 'session');
+  assert.equal(accept({ event: 'sessionStart', source: 'resume' }), 'ready');
+  assert.equal(accept({ event: 'agentStop' }), 'done');
+});
+
+test('a Copilot session is followed from its session start or user prompt, not from other hooks', () => {
+  const accept = observe(copilotStatusAdapter, { parentAgent: false });
+  assert.equal(accept({ event: 'agentStop', sessionId: 'unfollowed' }), undefined);
   assert.equal(accept.session(), undefined);
   accept({ ...userPrompt, sessionId: 'first' });
   assert.equal(accept.session(), 'first');
-  accept({ event: 'sessionStart', source: 'new', sessionId: 'first', parentAgent: false });
-  assert.equal(accept.session(), 'first');
+  accept({ event: 'sessionStart', source: 'new', sessionId: 'second' });
+  assert.equal(accept.session(), 'second');
 });
 
 test('Copilot launches with a private two-file plugin before the user arguments end, and cleanup removes it', async () => {

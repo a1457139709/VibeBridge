@@ -132,7 +132,10 @@ const contracts: Record<StatusReportingType, Contract> = {
     ],
     unclassified: [copilotHook('unclassified')],
     progress: null,
-    retired: null,
+    retired: {
+      before: [copilotHook('userPromptSubmitted', { systemNotification: false }), copilotHook('sessionEnd')],
+      stale: copilotHook('agentStop'),
+    },
   },
 };
 
