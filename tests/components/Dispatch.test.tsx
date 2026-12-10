@@ -397,7 +397,7 @@ const fillingImplement = (snapshot: Snapshot) => {
   snapshot.settings.workflows.matt.commands[implement] = { method: 'fill' };
 };
 
-test('under Fill a new panel of a type that cannot fill one stays in place, unavailable, and Space or a click does not dispatch to it', async () => {
+test('under Fill a new panel of a type that does not declare Fill for a new panel stays in place, greyed out as unavailable, and Space or a click does not dispatch to it', async () => {
   const f = await listed(undefined, fillingImplement);
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));

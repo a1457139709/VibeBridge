@@ -21,7 +21,7 @@ import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { errorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
-import { presentDispatchTarget, type DispatchTargetAvailability } from './dispatch-target';
+import { dispatchAvailability, type DispatchAvailability } from '../../shared/dispatch-availability';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
@@ -189,13 +189,13 @@ function DispatchMenu({
     target: DispatchTarget;
     panelType: DispatchableType;
     panel?: PanelView;
-    availability: DispatchTargetAvailability | undefined;
+    availability: DispatchAvailability | undefined;
   }[] = [
     ...dispatchableTypes.map(panelType => ({ target: { kind: 'new', panelType } as const, panelType })),
     ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, panelType: panel.type, panel })),
   ].map(entry => ({
     ...entry,
-    availability: expanded && presentDispatchTarget(entry.target, shownMethod(expanded)),
+    availability: expanded && dispatchAvailability(entry.panelType, entry.target.kind, shownMethod(expanded)),
   }));
   const lastTarget = expanded && lastTargetOf(expanded);
   const lastTargetKey = lastTarget && targetKey(lastTarget);
@@ -217,9 +217,11 @@ function DispatchMenu({
   }
   async function dispatch(index: number, invert: boolean) {
     const menuCommand = expanded,
-      target = targets[index]?.target;
-    if (!menuCommand || !target) return;
-    if (presentDispatchTarget(target, effectiveMethod(menuCommand, invert)).kind === 'unavailable') return;
+      entry = targets[index];
+    if (!menuCommand || !entry) return;
+    const { target, panelType } = entry;
+    if (dispatchAvailability(panelType, target.kind, effectiveMethod(menuCommand, invert)).kind === 'unavailable')
+      return;
     const request: DispatchRequest = {
       issue: { number: issue.number, title: issue.title },
       workflowId: menuCommand.workflowId,

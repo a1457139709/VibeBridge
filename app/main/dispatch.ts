@@ -17,7 +17,8 @@ import {
   type WorkflowSettings,
 } from '../shared/settings/workflows';
 import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
-import { canFillIntoNewPanel, fillIntoNewPanelRefusal, type DispatchableType } from '../shared/panel-types';
+import type { DispatchableType, DispatchTargetKind } from '../shared/panel-types';
+import { dispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { ProjectStore } from './persistence/storage';
@@ -33,6 +34,11 @@ export interface DispatchRecord {
   skill: string;
   text: string;
   sessionId: string;
+}
+
+function refuseUndeclared(panelType: DispatchableType, targetKind: DispatchTargetKind, method: DispatchMethod) {
+  const availability = dispatchAvailability(panelType, targetKind, method);
+  if (availability.kind === 'unavailable') throw new Error(envelope(availability.reason));
 }
 
 const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
@@ -146,8 +152,7 @@ export class Dispatches {
   }
 
   private async toNewPanel(content: DispatchContent, method: DispatchMethod, targets: DispatchTargets) {
-    if (method === 'fill' && !canFillIntoNewPanel(content.panelType))
-      throw new Error(envelope(fillIntoNewPanelRefusal(content.panelType)));
+    refuseUndeclared(content.panelType, 'new', method);
     const dispatch = sentNow(content);
     const { panel, launch } = await targets.add(dispatch.panelType, method === 'submit' ? dispatch.text : undefined);
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
@@ -185,6 +190,7 @@ export class Dispatches {
   ) {
     if (!panel) throw new Error(message('panelMissing'));
     if (!canReceiveDispatch(panel)) throw new Error(message('dispatchTargetUnavailable'));
+    refuseUndeclared(panel.type, 'panel', method);
     const run = panel.run;
     let session: string | undefined;
     let onSessionKnown: SessionReceiver = sessionId => {

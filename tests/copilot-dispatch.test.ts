@@ -70,7 +70,7 @@ test('filling an existing Copilot panel pastes the skill as a slash command with
   }
 });
 
-test('filling a new Copilot panel is refused with the reason and adds no panel and no record', async context => {
+test('filling a new Copilot panel, a dispatch method Copilot does not declare for a new panel, is refused with the reason and adds no panel and no record', async context => {
   const f = await dispatching(context);
   try {
     await assert.rejects(f.dispatch({ kind: 'new', panelType: 'copilot' }, true), {
