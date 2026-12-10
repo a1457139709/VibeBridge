@@ -280,7 +280,7 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   await f.user.keyboard('{ArrowDown}{ArrowRight}');
   assert.equal(screen.queryByRole('menu', { name: t('dispatchTargets', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
-  await f.user.keyboard(' {ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+  await f.user.keyboard(` ${'{ArrowDown}'.repeat(dispatchableTypes.length + 1)}`);
   assert.deepEqual(cursor(), panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }));
   await f.user.keyboard('{Enter}');
   assert.ok(menu(), 'Enter neither dispatches nor closes the menu');
