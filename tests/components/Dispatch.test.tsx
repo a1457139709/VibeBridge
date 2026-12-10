@@ -5,7 +5,8 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { defaultShortcuts, displayShortcut } from '../../app/shared/settings/shortcuts';
 import { commandText, workflows } from '../../app/shared/settings/workflows';
-import { dispatchableTypes, type DispatchableType } from '../../app/shared/panel-types';
+import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../app/shared/panel-types';
+import type { Snapshot } from '../../app/shared/model';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -384,4 +385,56 @@ test('the targets mark the one a command last went to and start the cursor there
     'another command has no last target yet',
   );
   assert.deepEqual(cursor(), newTarget('claude'));
+});
+
+const copilotNew = () =>
+  within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newTargetName('copilot')) });
+const fillUnsupported = [
+  t('fillIntoNewPanelUnsupported', { panelType: panelTypeDefinitions.copilot.name }),
+  t('dispatchUnavailable'),
+];
+const fillingImplement = (snapshot: Snapshot) => {
+  snapshot.settings.workflows.matt.commands[implement] = { delivery: 'fill' };
+};
+
+test('under Fill only a new panel of a type that cannot fill one stays in place, unavailable, and Space or a click does not dispatch to it', async () => {
+  const f = await listed(undefined, fillingImplement);
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  await f.user.hover(copilotNew());
+  assert.equal(menu().getAttribute('aria-activedescendant'), copilotNew().id, 'the cursor stops on it');
+  assert.deepEqual(shownTextParts(copilotNew()), [newTargetName('copilot'), t('fillUnsupported')]);
+  assert.equal(copilotNew().getAttribute('aria-disabled'), 'true');
+  assert.deepEqual(descriptionParts(copilotNew()), fillUnsupported, 'the preview explains why');
+  await f.user.click(copilotNew());
+  await f.user.keyboard(' ');
+  assert.ok(menu(), 'the menu stays open');
+  assert.deepEqual(f.dispatches, []);
+  await f.user.keyboard('{Alt>}');
+  assert.equal(menu().getAttribute('aria-activedescendant'), copilotNew().id, 'holding ⌥ keeps the cursor');
+  assert.deepEqual(shownTextParts(copilotNew()), newTarget('copilot'));
+  assert.equal(copilotNew().getAttribute('aria-disabled'), null);
+  assert.deepEqual(descriptionParts(copilotNew()), []);
+  await f.user.keyboard(' {/Alt}');
+  await waitFor(() =>
+    assert.deepEqual(
+      f.dispatches.map(([, request]) => [request.target, request.invertDelivery]),
+      [[{ kind: 'new', panelType: 'copilot' }, true]],
+    ),
+  );
+});
+
+test('the cursor returns to a last target that is unavailable under Fill only', async () => {
+  const f = await listed(undefined, fillingImplement);
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  await f.user.keyboard('{Alt>}');
+  await f.user.click(copilotNew());
+  await f.user.keyboard('{/Alt}');
+  await waitFor(() => assert.equal(f.dispatches.length, 1));
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  assert.equal(menu().getAttribute('aria-activedescendant'), copilotNew().id);
+  assert.deepEqual(shownTextParts(copilotNew()), [newTargetName('copilot'), t('fillUnsupported'), t('lastTarget')]);
+  assert.deepEqual(descriptionParts(copilotNew()), fillUnsupported);
 });
