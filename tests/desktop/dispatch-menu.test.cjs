@@ -152,7 +152,7 @@ module.exports = {
     window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] });
     await until(
       () => evaluate('!!document.querySelector(".dispatch-menu .dispatch-method.fill")'),
-      'holding ⌥ shows Fill only',
+      'holding ⌥ shows Fill',
     );
     await point(`.dispatch-targets [role=menuitem]:nth-of-type(${dispatchableTypes.indexOf('copilot') + 1})`);
     await until(
@@ -167,7 +167,7 @@ module.exports = {
             t('unavailableTargetHint'),
           ],
         }),
-      'the pointed new Copilot panel is greyed out under Fill only and the preview says why',
+      'the pointed new Copilot panel is greyed out under Fill and the preview says why',
     );
     window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Alt' });
     await until(
@@ -206,7 +206,7 @@ module.exports = {
       'no SVG type mark in the dispatch records is narrower than its set size',
     );
     console.log(
-      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color; dispatch records drew each type mark at its set size; a new Copilot panel greyed out under Fill only.",
+      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color; dispatch records drew each type mark at its set size; a new Copilot panel greyed out under Fill.",
     );
   },
 };

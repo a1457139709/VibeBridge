@@ -49,7 +49,7 @@ const previewOf = (panelType: DispatchableType) =>
 const anyImplement = commandNamed(implement);
 const submitImplement = commandNamed(implement, ['submit']);
 
-test('Dispatch opens the commands of the enabled workflow, each marked Submit or Fill only, without a workflow name', async () => {
+test('Dispatch opens the commands of the enabled workflow, each marked Submit or Fill, without a workflow name', async () => {
   const f = await listed(undefined, snapshot => {
     snapshot.settings.workflows.matt.commands[toSpec] = { method: 'fill' };
   });
@@ -397,7 +397,7 @@ const fillingImplement = (snapshot: Snapshot) => {
   snapshot.settings.workflows.matt.commands[implement] = { method: 'fill' };
 };
 
-test('under Fill only a new panel of a type that cannot fill one stays in place, unavailable, and Space or a click does not dispatch to it', async () => {
+test('under Fill a new panel of a type that cannot fill one stays in place, unavailable, and Space or a click does not dispatch to it', async () => {
   const f = await listed(undefined, fillingImplement);
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
@@ -424,7 +424,7 @@ test('under Fill only a new panel of a type that cannot fill one stays in place,
   );
 });
 
-test('the cursor returns to a last target that is unavailable under Fill only', async () => {
+test('the cursor returns to a last target that is unavailable under Fill', async () => {
   const f = await listed(undefined, fillingImplement);
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));

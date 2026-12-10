@@ -306,13 +306,13 @@ export const english = {
   workflows: 'Workflows',
   workflowsInvalid: 'Invalid workflow settings',
   workflowsHelp:
-    'Workflows are built into the workbench. The dispatch menu lists only commands of enabled workflows; hold ⌥ while dispatching to invert Submit / Fill only for that one time.',
+    'Workflows are built into the workbench. The dispatch menu lists only commands of enabled workflows; hold ⌥ while dispatching to invert Submit / Fill for that one time.',
   workflowMatt: "Matt's workflow",
   workflowSummary: "{count} commands · each takes the issue's {placeholder} as its argument",
   workflowEnabled: 'On',
   workflowDisabled: 'Off',
   showWorkflowCommands: 'Show the commands of {workflow}',
   methodSubmit: 'Submit',
-  methodFill: 'Fill only',
+  methodFill: 'Fill',
   ...englishForgeSidebar,
 } as const;
