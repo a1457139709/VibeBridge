@@ -163,8 +163,8 @@ module.exports = {
           muted: true,
           markOpacity: '0.45',
           description: [
-            t('fillIntoNewPanelUnsupported', { panelType: panelTypeDefinitions.copilot.name }),
-            t('dispatchUnavailable'),
+            t('fillIntoNewPanelRefused', { panelType: panelTypeDefinitions.copilot.name }),
+            t('unavailableTargetHint'),
           ],
         }),
       'the pointed new Copilot panel is greyed out under Fill only and the preview says why',

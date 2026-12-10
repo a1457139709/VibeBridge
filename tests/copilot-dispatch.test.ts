@@ -74,7 +74,7 @@ test('filling a new Copilot panel is refused with the reason and adds no panel a
   const f = await dispatching(context);
   try {
     await assert.rejects(f.dispatch({ kind: 'new', panelType: 'copilot' }, true), {
-      message: message('fillIntoNewPanelUnsupported', { panelType: 'GitHub Copilot' }),
+      message: message('fillIntoNewPanelRefused', { panelType: 'GitHub Copilot' }),
     });
     assert.deepEqual(f.workbench.snapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(f.records(), []);

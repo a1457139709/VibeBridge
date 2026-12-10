@@ -10,11 +10,11 @@ import type { Run } from '../app/shared/model';
 import type { ProcessingState } from '../app/shared/processing-status';
 import { observe } from './support/interpreter';
 
-const userPrompt = { event: 'userPromptSubmitted', systemNotification: false, parentAgent: false };
-const permissionPrompt = { event: 'notification', notification_type: 'permission_prompt', parentAgent: false };
+const userPrompt = { event: 'userPromptSubmitted', systemNotification: false, fromSubAgent: false };
+const permissionPrompt = { event: 'notification', notification_type: 'permission_prompt', fromSubAgent: false };
 
 function started() {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
+  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
   return (payload: Payload, expected: ProcessingState | undefined) =>
     assert.equal(accept(payload), expected, JSON.stringify(payload));
 }
@@ -83,11 +83,11 @@ test('a Copilot wait for input ends with the end of the turn or an error', () =>
 
 test('a Copilot hook without a session is Error', () => {
   const accept = observe(copilotStatusAdapter);
-  assert.equal(accept({ event: 'agentStop', parentAgent: false }), 'error');
+  assert.equal(accept({ event: 'agentStop', fromSubAgent: false }), 'error');
 });
 
 test('Copilot sub-agent prompts and turn ends neither switch the session nor change the state', () => {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
+  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
   accept({ event: 'sessionStart', source: 'new' });
   assert.equal(accept(userPrompt), 'busy');
   for (const [event, sessionId] of [
@@ -96,14 +96,14 @@ test('Copilot sub-agent prompts and turn ends neither switch the session nor cha
     ['userPromptSubmitted', 'session'],
     ['agentStop', 'session'],
   ] as const) {
-    assert.equal(accept({ event, sessionId, systemNotification: false, parentAgent: true }), 'busy');
+    assert.equal(accept({ event, sessionId, systemNotification: false, fromSubAgent: true }), 'busy');
     assert.equal(accept.session(), 'session');
   }
   assert.equal(accept({ event: 'agentStop' }), 'done');
 });
 
 test('a Copilot system notification prompt makes the panel busy without switching the session', () => {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
+  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
   accept(userPrompt);
   assert.equal(accept({ event: 'agentStop' }), 'done');
   assert.equal(accept({ ...userPrompt, systemNotification: true }), 'busy');
@@ -114,7 +114,7 @@ test('a Copilot system notification prompt makes the panel busy without switchin
 });
 
 test('after a Copilot fork the panel ignores the background session until the user prompts in it again', () => {
-  const accept = observe(copilotStatusAdapter, { parentAgent: false });
+  const accept = observe(copilotStatusAdapter, { fromSubAgent: false });
   accept({ ...userPrompt, sessionId: 'original' });
   assert.equal(accept({ event: 'sessionStart', source: 'new', sessionId: 'fork' }), 'ready');
   assert.equal(accept.session(), 'fork');
@@ -133,7 +133,7 @@ test('after a Copilot fork the panel ignores the background session until the us
 });
 
 test('a Copilot session that ended is no longer current and changes the state no more, until it is resumed', () => {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', parentAgent: false });
+  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
   accept(userPrompt);
   assert.equal(accept({ event: 'sessionEnd' }), 'busy');
   assert.equal(accept.session(), undefined);
@@ -146,7 +146,7 @@ test('a Copilot session that ended is no longer current and changes the state no
 });
 
 test('a Copilot session is followed from its session start or user prompt, not from other hooks', () => {
-  const accept = observe(copilotStatusAdapter, { parentAgent: false });
+  const accept = observe(copilotStatusAdapter, { fromSubAgent: false });
   assert.equal(accept({ event: 'agentStop', sessionId: 'unfollowed' }), undefined);
   assert.equal(accept.session(), undefined);
   accept({ ...userPrompt, sessionId: 'first' });

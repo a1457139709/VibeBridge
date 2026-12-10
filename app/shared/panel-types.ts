@@ -122,7 +122,7 @@ export const dispatchableTypeSchema = z.enum(dispatchableTypes);
 export const canFillIntoNewPanel = (type: PanelType) => !('fillIntoNewPanelUnsupported' in panelTypeDefinitions[type]);
 
 export const fillIntoNewPanelRefusal = (type: PanelType): MessageReference => ({
-  id: 'fillIntoNewPanelUnsupported',
+  id: 'fillIntoNewPanelRefused',
   values: { panelType: panelTypeDefinitions[type].name },
 });
 

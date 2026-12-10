@@ -53,37 +53,37 @@ test('the Copilot reporter forwards the hook event and selected fields, never th
     [
       'sessionStart',
       { source: 'new', initialPrompt: 'private first prompt' },
-      { event: 'sessionStart', sessionId: 'session', source: 'new', parentAgent: false },
+      { event: 'sessionStart', sessionId: 'session', source: 'new', fromSubAgent: false },
     ],
     [
       'userPromptSubmitted',
       { prompt: 'private prompt' },
-      { event: 'userPromptSubmitted', sessionId: 'session', parentAgent: false, systemNotification: false },
+      { event: 'userPromptSubmitted', sessionId: 'session', fromSubAgent: false, systemNotification: false },
     ],
     [
       'userPromptSubmitted',
       { prompt: '<system_notification>\nShell command finished.\n</system_notification>' },
-      { event: 'userPromptSubmitted', sessionId: 'session', parentAgent: false, systemNotification: true },
+      { event: 'userPromptSubmitted', sessionId: 'session', fromSubAgent: false, systemNotification: true },
     ],
     [
       'userPromptSubmitted',
       { prompt: 'child task', agentId: 'child', agentType: 'general-purpose', parentAgentId: 'main' },
-      { event: 'userPromptSubmitted', sessionId: 'session', parentAgent: true, systemNotification: false },
+      { event: 'userPromptSubmitted', sessionId: 'session', fromSubAgent: true, systemNotification: false },
     ],
     [
       'postToolUse',
       { toolCallId: 'call', toolName: 'bash', toolArgs: { command: 'ls' }, toolResult: { textResultForLlm: 'x' } },
-      { event: 'postToolUse', sessionId: 'session', parentAgent: false },
+      { event: 'postToolUse', sessionId: 'session', fromSubAgent: false },
     ],
     [
       'notification',
       { message: 'Run command: touch a.txt', title: 'Permission needed', notification_type: 'permission_prompt' },
-      { event: 'notification', sessionId: 'session', parentAgent: false, notification_type: 'permission_prompt' },
+      { event: 'notification', sessionId: 'session', fromSubAgent: false, notification_type: 'permission_prompt' },
     ],
     [
       'errorOccurred',
       { errorContext: 'model_call', recoverable: true, error: { message: 'private', stack: 'private' } },
-      { event: 'errorOccurred', sessionId: 'session', parentAgent: false, errorContext: 'model_call' },
+      { event: 'errorOccurred', sessionId: 'session', fromSubAgent: false, errorContext: 'model_call' },
     ],
   ] as const;
   for (const [event, fields, forwarded] of cases) {

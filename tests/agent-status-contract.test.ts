@@ -23,10 +23,10 @@ interface Contract {
 }
 
 const hook = (hook_event_name: string, fields: Payload = {}) => ({ hook_event_name, session_id: 'session', ...fields });
-const copilotHook = (event: string, fields: Payload = {}) => ({
+const copilotReport = (event: string, fields: Payload = {}) => ({
   event,
   sessionId: 'session',
-  parentAgent: false,
+  fromSubAgent: false,
   ...fields,
 });
 const fact = (type: string, fields: Payload = {}) => ({ type, isIdle: false, hasPendingMessages: false, ...fields });
@@ -97,47 +97,47 @@ const contracts: Record<StatusReportingType, Contract> = {
     adapter: copilotStatusAdapter,
     configured: ['--plugin-dir', './mine'],
     unsafe: null,
-    ready: [copilotHook('sessionStart', { source: 'new' })],
-    busy: [copilotHook('userPromptSubmitted', { systemNotification: false })],
+    ready: [copilotReport('sessionStart', { source: 'new' })],
+    busy: [copilotReport('userPromptSubmitted', { systemNotification: false })],
     waiting: [
-      copilotHook('userPromptSubmitted', { systemNotification: false }),
-      copilotHook('notification', { notification_type: 'permission_prompt' }),
+      copilotReport('userPromptSubmitted', { systemNotification: false }),
+      copilotReport('notification', { notification_type: 'permission_prompt' }),
     ],
-    done: [copilotHook('userPromptSubmitted', { systemNotification: false }), copilotHook('agentStop')],
+    done: [copilotReport('userPromptSubmitted', { systemNotification: false }), copilotReport('agentStop')],
     auxiliary: [
-      copilotHook('userPromptSubmitted', { systemNotification: false }),
-      copilotHook('notification', { notification_type: 'shell_completed' }),
+      copilotReport('userPromptSubmitted', { systemNotification: false }),
+      copilotReport('notification', { notification_type: 'shell_completed' }),
     ],
-    unclassified: [copilotHook('unclassified')],
+    unclassified: [copilotReport('unclassified')],
   },
 };
 
-const retirements = new Map<StatusReportingType, { before: Payload[]; stale: Payload }>([
+const retirements = new Map<StatusReportingType, { endSession: Payload[]; fromEndedSession: Payload }>([
   [
     'codex',
     {
-      before: [
+      endSession: [
         hook('SessionStart', { source: 'startup', session_id: 'old' }),
         hook('SessionStart', { source: 'clear' }),
       ],
-      stale: hook('Stop', { session_id: 'old' }),
+      fromEndedSession: hook('Stop', { session_id: 'old' }),
     },
   ],
   [
     'claude',
     {
-      before: [
+      endSession: [
         hook('SessionStart', { source: 'startup', session_id: 'old' }),
         hook('SessionStart', { source: 'clear' }),
       ],
-      stale: hook('Stop', { session_id: 'old' }),
+      fromEndedSession: hook('Stop', { session_id: 'old' }),
     },
   ],
   [
     'copilot',
     {
-      before: [copilotHook('userPromptSubmitted', { systemNotification: false }), copilotHook('sessionEnd')],
-      stale: copilotHook('agentStop'),
+      endSession: [copilotReport('userPromptSubmitted', { systemNotification: false }), copilotReport('sessionEnd')],
+      fromEndedSession: copilotReport('agentStop'),
     },
   ],
 ]);
@@ -224,12 +224,12 @@ for (const [agent, contract] of Object.entries(contracts)) {
   });
 }
 
-for (const [agent, { before, stale }] of retirements) {
+for (const [agent, { endSession, fromEndedSession }] of retirements) {
   test(`${agent}: discarding evidence keeps an ended session retired`, () => {
     const retired = observe(contracts[agent].adapter);
-    retired.feed(before);
+    retired.feed(endSession);
     retired.interpreter.discardEvidence();
-    assert.equal(retired.accept(stale), 'discard');
+    assert.equal(retired.accept(fromEndedSession), 'discard');
   });
 }
 

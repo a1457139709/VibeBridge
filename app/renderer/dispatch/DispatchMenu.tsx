@@ -265,7 +265,7 @@ function DispatchMenu({
   const cursorTarget = expanded && targets[targetIndex];
   const cursorAvailability = cursorTarget && cursorTarget.availability;
   const unavailableReasonId = `${menuId}-unavailable-reason`,
-    unavailableId = `${menuId}-unavailable`;
+    unavailableHintId = `${menuId}-unavailable`;
   return (
     <div
       ref={attach}
@@ -343,7 +343,7 @@ function DispatchMenu({
                     .join(' ')}
                   aria-disabled={unavailable || undefined}
                   aria-describedby={
-                    unavailable && index === targetIndex ? `${unavailableReasonId} ${unavailableId}` : undefined
+                    unavailable && index === targetIndex ? `${unavailableReasonId} ${unavailableHintId}` : undefined
                   }
                   onMouseEnter={() => setTargetIndex(index)}
                   onClick={event => void dispatch(index, event.altKey)}
@@ -388,7 +388,7 @@ function DispatchMenu({
               <span className="dispatch-unavailable-reason" id={unavailableReasonId}>
                 {translate(cursorAvailability.reason)}
               </span>
-              <span id={unavailableId}>{t('dispatchUnavailable')}</span>
+              <span id={unavailableHintId}>{t('unavailableTargetHint')}</span>
             </div>
           )}
           {cursorTarget && cursorAvailability?.kind === 'available' && (

@@ -19,7 +19,7 @@ test('a new panel is unavailable only where its Agent type cannot fill into a ne
       delivery: 'fill',
       availability: {
         kind: 'unavailable',
-        reason: { id: 'fillIntoNewPanelUnsupported', values: { panelType: panelTypeDefinitions.copilot.name } },
+        reason: { id: 'fillIntoNewPanelRefused', values: { panelType: panelTypeDefinitions.copilot.name } },
       },
     },
   ]);
