@@ -16,7 +16,8 @@ import {
 } from '../shared/settings/workflows';
 import { invertedDispatchMethod, type DispatchMethod } from '../shared/dispatch-method';
 import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
-import type { DispatchableType, DispatchTargetKind } from '../shared/panel-types';
+import type { DispatchableType } from '../shared/panel-types';
+import type { DispatchTargetKind } from '../shared/dispatch-target-kind';
 import { dispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';

@@ -390,7 +390,11 @@ test('the targets mark the one a command last went to and start the cursor there
 const newCopilotTargetItem = () =>
   within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newTargetName('copilot')) });
 const fillRefusalDescription = [
-  t('fillIntoNewPanelRefused', { panelType: panelTypeDefinitions.copilot.name }),
+  t('dispatchMethodUnsupported', {
+    panelType: panelTypeDefinitions.copilot.name,
+    method: t('methodFill'),
+    target: t('dispatchToNewPanel'),
+  }),
   t('unavailableTargetHint'),
 ];
 const fillingImplement = (snapshot: Snapshot) => {

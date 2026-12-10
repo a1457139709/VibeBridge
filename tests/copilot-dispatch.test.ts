@@ -6,7 +6,7 @@ import { ghDouble } from './support/gh-double';
 import { bindListed, day, forgeAccount } from './support/bound-workbench';
 import { fixture, until } from './support/cli-double';
 import { firstCapture } from './support/expected';
-import { message } from '../app/shared/messages';
+import { message, nestedMessage } from '../app/shared/messages';
 
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 const invocation = '/implement https://github.com/octo/tools/issues/7';
@@ -74,7 +74,11 @@ test('filling a new Copilot panel, a dispatch method Copilot does not declare fo
   const f = await dispatching(context);
   try {
     await assert.rejects(f.dispatch({ kind: 'new', panelType: 'copilot' }, true), {
-      message: message('fillIntoNewPanelRefused', { panelType: 'GitHub Copilot' }),
+      message: message('dispatchMethodUnsupported', {
+        panelType: 'GitHub Copilot',
+        method: nestedMessage(message('methodFill')),
+        target: nestedMessage(message('dispatchToNewPanel')),
+      }),
     });
     assert.deepEqual(f.workbench.snapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(f.records(), []);

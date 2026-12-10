@@ -163,7 +163,11 @@ module.exports = {
           muted: true,
           markOpacity: '0.45',
           description: [
-            t('fillIntoNewPanelRefused', { panelType: panelTypeDefinitions.copilot.name }),
+            t('dispatchMethodUnsupported', {
+              panelType: panelTypeDefinitions.copilot.name,
+              method: t('methodFill'),
+              target: t('dispatchToNewPanel'),
+            }),
             t('unavailableTargetHint'),
           ],
         }),

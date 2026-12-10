@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { DispatchMethod } from './dispatch-method';
-
-export type DispatchTargetKind = 'new' | 'panel';
+import type { DispatchTargetKind } from './dispatch-target-kind';
 
 export interface DispatchDeclaration {
   writeSkillInvocation(skill: string, args: string): string;
