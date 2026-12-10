@@ -66,6 +66,16 @@ const openCodeDefinition = {
   initialInstructionOption: '--prompt',
 } as const satisfies PanelTypeDefinition;
 
+const copilotDefinition = {
+  name: 'GitHub Copilot',
+  defaultCommand: 'copilot',
+  title: raw => {
+    const suffix = ' - GitHub Copilot';
+    const title = raw.trim();
+    return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() || undefined : undefined;
+  },
+} as const satisfies PanelTypeDefinition;
+
 const terminalDefinition = {
   name: 'Terminal',
   defaultCommand: 'zsh',
@@ -77,6 +87,7 @@ export const panelTypeDefinitions = {
   codex: codexDefinition,
   pi: piDefinition,
   opencode: openCodeDefinition,
+  copilot: copilotDefinition,
   terminal: terminalDefinition,
 };
 type Definitions = typeof panelTypeDefinitions;

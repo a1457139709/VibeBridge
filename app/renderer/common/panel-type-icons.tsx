@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CopilotIcon } from '@primer/octicons-react';
 import type { PanelType } from '../../shared/panel-types';
 
 export const panelTypeIcons = {
@@ -15,5 +16,6 @@ export const panelTypeIcons = {
       <path fillRule="evenodd" d="M180 60H60V240H180V60ZM240 300H0V0H240V300Z" />
     </svg>
   ),
+  copilot: <CopilotIcon className="copilot-mark" aria-hidden="true" />,
   terminal: '❯',
 } satisfies Record<PanelType, ReactNode>;
