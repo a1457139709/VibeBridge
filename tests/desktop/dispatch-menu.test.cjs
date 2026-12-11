@@ -102,15 +102,21 @@ module.exports = {
       }
     }
 
-    window.setContentSize(1280, 860);
-    await until(
-      () => evaluate('document.documentElement.clientHeight === 860'),
-      'window content tall enough for the targets to hang from their command',
-    );
-    await evaluate('document.querySelector(".forge-detail .dispatch-button").click()');
-    await until(() => evaluate('document.activeElement?.classList.contains("dispatch-menu")'), 'dispatch menu open');
-    await point('.dispatch-menu > [role=menuitem]:last-of-type');
-    await until(() => evaluate('!!document.querySelector(".dispatch-targets")'), 'targets shown');
+    const resize = async height => {
+      window.setContentSize(1280, height);
+      await until(
+        () => evaluate(`document.documentElement.clientHeight ${height > 480 ? '> 480' : `=== ${height}`}`),
+        `window content is ${height > 480 ? 'taller than 480px' : `${height}px high`}`,
+      );
+    };
+    const openTargets = async () => {
+      await evaluate('document.querySelector(".forge-detail .dispatch-button").click()');
+      await until(() => evaluate('document.activeElement?.classList.contains("dispatch-menu")'), 'dispatch menu open');
+      await point('.dispatch-menu > [role=menuitem]:last-of-type');
+      await until(() => evaluate('!!document.querySelector(".dispatch-targets")'), 'targets shown');
+    };
+    await resize(700);
+    await openTargets();
     await point('.dispatch-targets [role=menuitem]:nth-of-type(2)');
     await until(
       () =>
@@ -154,37 +160,45 @@ module.exports = {
         };
       })()`);
     const settledAs = async expected => JSON.stringify(await copilotShown()) === JSON.stringify(expected);
-    window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] });
-    await until(
-      () => evaluate('!!document.querySelector(".dispatch-menu .dispatch-method.fill")'),
-      'holding ⌥ shows Fill',
+    const greyedUnderFill = async windowShape => {
+      window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] });
+      await until(
+        () => evaluate('!!document.querySelector(".dispatch-menu .dispatch-method.fill")'),
+        'holding ⌥ shows Fill',
+      );
+      await point(`.dispatch-targets [role=menuitem]:nth-of-type(${dispatchableTypes.indexOf('copilot') + 1})`);
+      await until(
+        () =>
+          settledAs({
+            cursor: true,
+            disabled: 'true',
+            muted: true,
+            markOpacity: '0.45',
+            description: [
+              t('dispatchMethodUnsupported', {
+                panelType: panelTypeDefinitions.copilot.name,
+                method: t('methodFill'),
+                target: t('dispatchToNewPanel'),
+              }),
+              t('unavailableTargetHint'),
+            ],
+          }),
+        `in ${windowShape}, the pointed new Copilot panel is greyed out under Fill, keeps the cursor, and the preview says why`,
+      );
+      window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Alt' });
+      await until(
+        () => settledAs({ cursor: true, disabled: null, muted: false, markOpacity: '1', description: [] }),
+        `in ${windowShape}, releasing ⌥ makes the new Copilot panel available with the cursor still on it`,
+      );
+      key('Escape');
+      await until(() => evaluate('!document.querySelector(".dispatch-menu")'), 'dispatch menu closed');
+    };
+    await greyedUnderFill('a tall window');
+    await resize(480);
+    await openTargets();
+    await greyedUnderFill(
+      'a 480px window, where the targets hang from the bottom edge and slide under the still pointer',
     );
-    await point(`.dispatch-targets [role=menuitem]:nth-of-type(${dispatchableTypes.indexOf('copilot') + 1})`);
-    await until(
-      () =>
-        settledAs({
-          cursor: true,
-          disabled: 'true',
-          muted: true,
-          markOpacity: '0.45',
-          description: [
-            t('dispatchMethodUnsupported', {
-              panelType: panelTypeDefinitions.copilot.name,
-              method: t('methodFill'),
-              target: t('dispatchToNewPanel'),
-            }),
-            t('unavailableTargetHint'),
-          ],
-        }),
-      'the pointed new Copilot panel is greyed out under Fill and the preview says why',
-    );
-    window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Alt' });
-    await until(
-      () => settledAs({ cursor: true, disabled: null, muted: false, markOpacity: '1', description: [] }),
-      'releasing ⌥ makes the new Copilot panel available with the cursor still on it',
-    );
-    key('Escape');
-    await until(() => evaluate('!document.querySelector(".dispatch-menu")'), 'dispatch menu closed');
     for (const panelType of dispatchableTypes)
       await evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'tdd',
@@ -215,7 +229,7 @@ module.exports = {
       'no SVG type mark in the dispatch records is narrower than its set size',
     );
     console.log(
-      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color; dispatch records drew each type mark at its set size; a new Copilot panel greyed out under Fill.",
+      "The dispatch menu drew whole from the row and the detail, highlighted only its cursor, and kept each Agent type's color; dispatch records drew each type mark at its set size; a new Copilot panel greyed out under Fill and kept the cursor while the targets slid under a still pointer.",
     );
   },
 };

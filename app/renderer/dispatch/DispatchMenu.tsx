@@ -340,7 +340,7 @@ function DispatchMenu({
                   aria-describedby={
                     unavailable && index === targetIndex ? `${unavailableReasonId} ${unavailableHintId}` : undefined
                   }
-                  onMouseEnter={() => setTargetIndex(index)}
+                  onMouseMove={() => setTargetIndex(index)}
                   onClick={event => void dispatch(index, event.altKey)}
                 >
                   {panel ? (
