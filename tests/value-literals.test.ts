@@ -247,3 +247,64 @@ test('the value literal check counts violations by rule and directory under app 
     assert.match(result.stderr, new RegExp(`^${count.replaceAll('.', '\\.')}$`, 'm'));
   }
 });
+
+const appearanceModule = [
+  "import { z } from 'zod';",
+  "export const themeSchema = z.enum(['system', 'dark', 'light']);",
+  'export type Theme = z.infer<typeof themeSchema>;',
+  'export const Theme = themeSchema.enum;',
+  "export const coexistenceSchema = z.enum(['squeeze', 'overlay']);",
+  'export type Coexistence = z.infer<typeof coexistenceSchema>;',
+  'export const Coexistence = coexistenceSchema.enum;',
+].join('\n');
+
+test('the value literal check rejects a const array listing a z.enum set, naming its options or constants in the array order', async context => {
+  const f = await fixture(context);
+  await f.write('app/shared/appearance.ts', appearanceModule);
+  await f.write(
+    'app/renderer/settings.ts',
+    [
+      "export const themes = (['system', 'dark', 'light'] as const).map(theme => theme);",
+      "export const sides = (['overlay', 'squeeze'] as const).map(side => side);",
+      "export const someThemes = (['dark', 'system'] as const).map(theme => theme);",
+      "export const words = (['overlay', 'squeeze', 'other'] as const).map(word => word);",
+    ].join('\n'),
+  );
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /^app\/renderer\/settings\.ts:1:\d+: \['system', 'dark', 'light'\] → themeSchema\.options$/m,
+  );
+  assert.match(
+    result.stderr,
+    /^app\/renderer\/settings\.ts:2:\d+: \['overlay', 'squeeze'\] → \[Coexistence\.overlay, Coexistence\.squeeze\]$/m,
+  );
+  for (const line of [3, 4])
+    assert.doesNotMatch(result.stderr, new RegExp(`^app/renderer/settings\\.ts:${line}:`, 'm'));
+});
+
+test('the value literal check rejects a const literal and a const array element whose expected type is a z.enum set', async context => {
+  const f = await fixture(context);
+  await f.write('app/shared/appearance.ts', appearanceModule);
+  await f.write(
+    'app/renderer/settings.ts',
+    [
+      "import type { Coexistence, Theme } from '../shared/appearance';",
+      "export const initial = { theme: 'dark' as const } satisfies { theme: Theme };",
+      "export const sides = (['overlay'] as const satisfies readonly Coexistence[]).map(side => side);",
+      "export const loose = 'dark' as const;",
+      "export const wider = (['dark', 'none'] as const satisfies readonly (Theme | 'none')[]).map(theme => theme);",
+    ].join('\n'),
+  );
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^app\/renderer\/settings\.ts:2:\d+: 'dark' → Theme\.dark$/m);
+  assert.match(result.stderr, /^app\/renderer\/settings\.ts:3:\d+: 'overlay' → Coexistence\.overlay$/m);
+  for (const line of [4, 5])
+    assert.doesNotMatch(result.stderr, new RegExp(`^app/renderer/settings\\.ts:${line}:`, 'm'));
+});

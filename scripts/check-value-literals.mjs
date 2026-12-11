@@ -39,13 +39,13 @@ const unwrapped = node =>
 
 const isStringConstArray = node =>
   ts.isAsExpression(node) &&
-  ts.isTypeReferenceNode(node.type) &&
-  node.type.typeName.getText() === 'const' &&
+  ts.isConstTypeReference(node.type) &&
   ts.isArrayLiteralExpression(unwrapped(node.expression)) &&
   unwrapped(node.expression).elements.length > 0 &&
   unwrapped(node.expression).elements.every(ts.isStringLiteralLike);
 
 const isOptionsOfSchema = node =>
+  node !== undefined &&
   ts.isPropertyAccessExpression(node) &&
   node.name.text === 'options' &&
   ts.isIdentifier(node.expression) &&
@@ -97,7 +97,7 @@ function restatedValues(checker, argument) {
 
 function definitionProblem(checker, call) {
   const declaration = schemaDeclaration(call);
-  if (isOptionsOfSchema(call.arguments[0] ?? call)) {
+  if (isOptionsOfSchema(call.arguments[0])) {
     return call.arguments.length > 1
       ? undefined
       : `pass ${call.arguments[0].expression.text} itself; z.enum of its options is for a field with its own error`;
@@ -124,11 +124,12 @@ function checkDefinitions(checker, sources) {
             ...position(source, node),
             text: `${node.getText(source)} → ${problem}`,
           });
-        if (!isOptionsOfSchema(node.arguments[0] ?? node)) {
+        if (!isOptionsOfSchema(node.arguments[0])) {
           const at = position(source, node);
           valueSets.push({
             file: source.fileName,
             named: Boolean(declaration),
+            schema: declaration?.name.text,
             constant: declaration
               ? value => `${constantName(declaration.name.text)}.${value}`
               : () => `the named constant of the z.enum at ${at.file}:${at.line}`,
@@ -231,6 +232,38 @@ function checkLiterals(checker, sources, valueSets) {
   }
 }
 
+function listedValueSet(valueSets, array) {
+  const values = unwrapped(array.expression).elements.map(element => element.text);
+  const set = valueSets.find(
+    set =>
+      set.schema &&
+      set.file !== array.getSourceFile().fileName &&
+      set.values.size === values.length &&
+      values.every(value => set.values.has(value)),
+  );
+  if (!set) return undefined;
+  return values.every((value, index) => [...set.values][index] === value)
+    ? `${set.schema}.options`
+    : `[${values.map(set.constant).join(', ')}]`;
+}
+
+function checkListedSets(sources, valueSets) {
+  for (const source of sources) {
+    const visit = node => {
+      const listed = isStringConstArray(node) && listedValueSet(valueSets, node);
+      if (listed) {
+        failures.push({
+          rule: 'value literals',
+          ...position(source, node),
+          text: `${unwrapped(node.expression).getText(source)} → ${listed}`,
+        });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+}
+
 function checkExportedArrays(checker, sources) {
   for (const source of sources) {
     const module = checker.getSymbolAtLocation(source);
@@ -304,6 +337,7 @@ try {
   const sources = sourceFiles(program);
   const valueSets = checkDefinitions(checker, sources);
   checkLiterals(checker, sources, valueSets);
+  checkListedSets(sources, valueSets);
   checkExportedArrays(checker, sources);
   if (failures.length) {
     report();

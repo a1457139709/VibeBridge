@@ -2,7 +2,7 @@ import { useLocalization } from '../common/Localization';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { type PanelView } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
-import type { ProcessingState } from '../../shared/processing-status';
+import { attentionStateSchema, type ProcessingState } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useWindowEvent } from '../common/window-events';
@@ -10,7 +10,7 @@ import { useDismissal } from '../common/popover';
 import { focusAfterUpdate } from '../common/focus';
 import { panelTitle, sessionTitle } from '../panels/panel-title';
 
-const summaryStates = ['ready', 'busy', 'needs-input', 'done', 'error'] as const satisfies readonly ProcessingState[];
+const summaryStates = ['ready', 'busy', ...attentionStateSchema.options] as const satisfies readonly ProcessingState[];
 type SummaryState = (typeof summaryStates)[number];
 
 export interface ProjectSummaryActions {

@@ -24,10 +24,10 @@ import {
   type SubIssueProgress,
   ListState,
 } from '../../shared/forge/forge';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind, detailItemKindSchema } from '../../shared/forge/sidebar-data';
 
 export function linkedItem(url: string, links: ForgeLinks): DetailItem | null {
-  for (const kind of ['issue', 'pullRequest'] as const) {
+  for (const kind of detailItemKindSchema.options) {
     const prefix = kind === DetailItemKind.issue ? links.issuePrefix : links.pullRequestPrefix;
     if (!url.toLowerCase().startsWith(prefix.toLowerCase())) continue;
     const match = /^(\d+)(?:[?#].*)?$/.exec(url.slice(prefix.length));
@@ -121,7 +121,7 @@ export function Post({
 }
 
 export const issueDisplayState = (issue: Pick<IssueSummary, 'state' | 'closedAs'>) =>
-  issue.state === ListState.open ? ('open' as const) : (issue.closedAs ?? 'completed');
+  issue.state === ListState.open ? ListState.open : (issue.closedAs ?? 'completed');
 export const issueStates = {
   open: { Icon: IssueOpenedIcon, tone: 'open', name: 'issueOpen', short: 'stateOpen' },
   completed: { Icon: IssueClosedIcon, tone: 'done', name: 'issueCompleted', short: 'stateCompleted' },
