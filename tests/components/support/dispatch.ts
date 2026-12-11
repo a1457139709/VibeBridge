@@ -4,6 +4,7 @@ import type { DispatchRecordView, DispatchRequest } from '../../../app/shared/di
 import type { IssueDetail } from '../../../app/shared/forge/forge';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
+import { shownTextParts } from './elements';
 import { requireValue } from '../../../app/renderer/common/required';
 import { type Snapshot } from '../../../app/shared/model';
 import { type PanelType, panelTypeDefinitions } from '../../../app/shared/panel-types';
@@ -81,6 +82,10 @@ export const record = (
   ...extra,
 });
 export const menu = (number = 9) => screen.getByRole('menu', { name: t('dispatchMenu', { number }) });
+export const cursor = () => {
+  const id = menu().getAttribute('aria-activedescendant');
+  return shownTextParts(requireValue(document.getElementById(id ?? ''), 'the menu cursor'));
+};
 export const targetsMenu = (command: string) => screen.getByRole('menu', { name: t('dispatchTargets', { command }) });
 export const commandNamed = (skill: string, methods: DispatchMethod[] = ['submit', 'fill']) => ({
   name: (name: string) =>

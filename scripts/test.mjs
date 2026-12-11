@@ -28,6 +28,7 @@ try {
       'codex-reporter': 'app/main/agent-status/codex/reporter.ts',
       'claude-reporter': 'app/main/agent-status/claude/reporter.ts',
       'copilot-reporter': 'app/main/agent-status/copilot/reporter.ts',
+      'antigravity-reporter': 'app/main/agent-status/antigravity/reporter.ts',
       'workbench-process': 'tests/fixtures/workbench-process.ts',
     },
     outdir: directory,

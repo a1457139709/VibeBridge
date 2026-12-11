@@ -1,6 +1,6 @@
 # VibeBridge
 
-macOS 本地多项目 Agent CLI 工作台。在一个窗口中管理多个项目，每个项目通过真实 PTY + xterm.js 终端并行运行 `codex`、`claude`、`pi`、`opencode`、`copilot`，项目、面板布局与设置由 SQLite 持久化，重开即恢复。
+macOS 本地多项目 Agent CLI 工作台。在一个窗口中管理多个项目，每个项目通过真实 PTY + xterm.js 终端并行运行 `codex`、`claude`、`pi`、`opencode`、`copilot`、`agy`，项目、面板布局与设置由 SQLite 持久化，重开即恢复。
 
 ## 功能特性
 
@@ -21,12 +21,13 @@ macOS 本地多项目 Agent CLI 工作台。在一个窗口中管理多个项目
 | pi | 部分支持：等待输入只覆盖扩展的阻塞式 UI；本轮结束不计扩展留下的后台工作 | 支持 | 支持 | 支持 | 支持 | 依据 v1.4.0 | [pi 状态说明](docs/pi-status.md) |
 | OpenCode | 部分支持：只反映当前显示的会话，其他标签页（包括等待批准的）不显示；附属任务里的后台命令依赖 Experimental 的 Job 接口 | 部分支持：超过 40 个字会被截断，关掉 `terminal.title` 后没有标题 | 支持 | 支持 | 支持：skill 由模型加载 | v2（依据 v2.4.6） | [OpenCode 状态说明](docs/opencode-status.md) |
 | GitHub Copilot | 部分支持：本轮结束不计后台任务；等待输入覆盖权限请求和提问 | 支持 | 支持 | 不支持：Copilot 在第一次提交前不发任何事件 | 支持 | 1.0.115（skill 参数；依据 1.0.123） | [GitHub Copilot 状态说明](docs/copilot-status.md) |
+| Antigravity | 部分支持：本轮结束计入后台任务；等待输入只覆盖 `ask_question`，不包括权限确认和产物审查（如 `/plan`）；要先运行 `npm run install:antigravity-plugin`，把插件放进全局插件目录 `~/.gemini/config/plugins/` | 不支持 | 支持 | 不支持：Antigravity 在第一次提交前不发任何事件 | 支持 | 按最新版支持（依据 1.5.27） | [Antigravity 状态说明](docs/antigravity-status.md) |
 
 ## 环境要求
 
 - macOS
 - Node.js 22.22.2+（22.x）、24.15+（24.x）或 26+，与组件测试依赖要求一致
-- 操作真实 Agent 时需安装并登录对应的 `codex`、`claude`、`pi`、`opencode` 或 `copilot`；自动测试只使用可控 CLI
+- 操作真实 Agent 时需安装并登录对应的 `codex`、`claude`、`pi`、`opencode`、`copilot` 或 `agy`；自动测试只使用可控 CLI
 
 ## 安装与运行
 

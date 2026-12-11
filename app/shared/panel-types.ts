@@ -103,6 +103,18 @@ const copilotDefinition = {
   },
 } as const satisfies PanelTypeDefinition;
 
+const antigravityDefinition = {
+  name: 'Antigravity',
+  defaultCommand: 'agy',
+  title: () => undefined,
+  reportsStatus: true,
+  dispatch: {
+    writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+    initialInstructionOption: '-i',
+    methods: { new: ['submit'], existing: ['submit', 'fill'] },
+  },
+} as const satisfies PanelTypeDefinition;
+
 const terminalDefinition = {
   name: 'Terminal',
   defaultCommand: 'zsh',
@@ -115,6 +127,7 @@ export const panelTypeDefinitions = {
   pi: piDefinition,
   opencode: openCodeDefinition,
   copilot: copilotDefinition,
+  antigravity: antigravityDefinition,
   terminal: terminalDefinition,
 };
 type Definitions = typeof panelTypeDefinitions;

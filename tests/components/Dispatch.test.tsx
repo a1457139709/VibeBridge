@@ -1,7 +1,7 @@
 import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { defaultShortcuts, displayShortcut } from '../../app/shared/settings/shortcuts';
 import { commandText, workflows } from '../../app/shared/settings/workflows';
@@ -11,6 +11,7 @@ import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
   command,
+  cursor,
   dispatchButton,
   hoursAgo,
   issueButton,
@@ -262,10 +263,6 @@ test('an issue row shows a latest dispatch whose session no panel is on as grey 
   );
 });
 
-const cursor = () => {
-  const id = menu().getAttribute('aria-activedescendant');
-  return shownTextParts(requireValue(document.getElementById(id ?? ''), 'the menu cursor'));
-};
 const last = (target: string[]) => [...target, t('lastTarget')];
 
 test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets, → goes back, Space dispatches, and Enter does nothing', async () => {
@@ -294,6 +291,18 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
     ),
   );
   assert.equal(screen.queryByRole('menu'), null);
+});
+
+test('a target that slides under a still pointer leaves the cursor where it is; moving the pointer onto it moves the cursor', async () => {
+  const f = await listed();
+  await f.user.click(dispatchButton(9));
+  await f.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowLeft}');
+  assert.deepEqual(cursor(), newTarget('claude'));
+  const neighbour = within(targetsMenu(implement)).getAllByRole('menuitem')[1];
+  fireEvent.mouseOver(neighbour);
+  assert.deepEqual(cursor(), newTarget('claude'));
+  await f.user.hover(neighbour);
+  assert.deepEqual(cursor(), newTarget(dispatchableTypes[1]));
 });
 
 test('Esc closes the whole menu from its targets and returns focus to Dispatch', async () => {
