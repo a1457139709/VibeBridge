@@ -111,7 +111,7 @@ const antigravityDefinition = {
   dispatch: {
     writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
     initialInstructionOption: '-i',
-    methods: { new: ['submit'], panel: ['submit', 'fill'] },
+    methods: { new: ['submit'], existing: ['submit', 'fill'] },
   },
 } as const satisfies PanelTypeDefinition;
 
