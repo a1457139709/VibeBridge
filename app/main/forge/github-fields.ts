@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import type { BlockerReference, ChecksConclusion, IssueState, PullRequestState } from '../../shared/forge/forge';
+import {
+  ListState,
+  type BlockerReference,
+  type ChecksConclusion,
+  type IssueState,
+  type PullRequestState,
+} from '../../shared/forge/forge';
 
 export const labelSchema = z.object({ name: z.string(), color: z.string() });
 const closedAs = { COMPLETED: 'completed', NOT_PLANNED: 'notPlanned', DUPLICATE: 'duplicate', REOPENED: null } as const;
@@ -13,7 +19,8 @@ export const issueStateFields = {
   state: githubIssueStateSchema,
   stateReason: githubIssueStateReasonSchema.nullable(),
 };
-export const openOrClosed = (state: GithubIssueState): IssueState => (state === 'OPEN' ? 'open' : 'closed');
+export const openOrClosed = (state: GithubIssueState): IssueState =>
+  state === 'OPEN' ? ListState.open : ListState.closed;
 export const issueState = (issue: z.infer<z.ZodObject<typeof issueStateFields>>) => ({
   state: openOrClosed(issue.state),
   closedAs: issue.state === 'OPEN' || !issue.stateReason ? null : closedAs[issue.stateReason],
