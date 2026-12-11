@@ -116,7 +116,7 @@ test("submitting to a panel dispatches the issue, returns focus to Dispatch and 
           issue: { number: 9, title: summary(9).title },
           workflowId: 'matt',
           commandId: implement,
-          target: { kind: 'panel', panelId: 'tray' },
+          receivingPanel: { kind: 'existing', panelId: 'tray' },
           invertMethod: false,
         },
       ],
@@ -175,7 +175,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
           issue: { number: 9, title: summary(9).title },
           workflowId: 'matt',
           commandId: implement,
-          target: { kind: 'new', panelType: 'codex' },
+          receivingPanel: { kind: 'new', panelType: 'codex' },
           invertMethod: false,
         },
       ],
@@ -195,7 +195,7 @@ test('filling a new panel expands it once it joins the tray, closes the detail a
   );
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => request.target),
+      f.dispatches.map(([, request]) => request.receivingPanel),
       [{ kind: 'new', panelType: 'pi' }],
     ),
   );
@@ -289,8 +289,8 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   await f.user.keyboard(' ');
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => [request.commandId, request.target, request.invertMethod]),
-      [[implement, { kind: 'panel', panelId: 'tray' }, false]],
+      f.dispatches.map(([, request]) => [request.commandId, request.receivingPanel, request.invertMethod]),
+      [[implement, { kind: 'existing', panelId: 'tray' }, false]],
     ),
   );
   assert.equal(screen.queryByRole('menu'), null);
@@ -329,7 +329,7 @@ test('holding ⌥ shows the inverted dispatch methods, and ⌥+Space or ⌥+clic
   await f.user.keyboard(' {/Alt}');
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => [request.target, request.invertMethod]),
+      f.dispatches.map(([, request]) => [request.receivingPanel, request.invertMethod]),
       [[{ kind: 'new', panelType: 'claude' }, true]],
     ),
   );
@@ -422,7 +422,7 @@ test('under Fill a new panel of a type that does not declare Fill for a new pane
   await f.user.keyboard(' {/Alt}');
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => [request.target, request.invertMethod]),
+      f.dispatches.map(([, request]) => [request.receivingPanel, request.invertMethod]),
       [[{ kind: 'new', panelType: 'copilot' }, true]],
     ),
   );

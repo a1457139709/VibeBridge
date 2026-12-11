@@ -1,22 +1,22 @@
 import { message, nestedMessage, type MessageId, type MessageReference } from './messages';
 import { panelTypeDefinitions, type DispatchableType, type DispatchDeclaration } from './panel-types';
 import { dispatchMethodLabels, type DispatchMethod } from './dispatch-method';
-import type { DispatchTargetKind } from './dispatch-target-kind';
+import type { DispatchPanelKind } from './dispatch-panel-kind';
 
 export type DispatchAvailability = { kind: 'available' } | { kind: 'unavailable'; reason: MessageReference };
 
-const targetKindLabels = {
+const panelKindLabels = {
   new: 'dispatchToNewPanel',
-  panel: 'dispatchToExistingPanel',
-} as const satisfies Record<DispatchTargetKind, MessageId>;
+  existing: 'dispatchToExistingPanel',
+} as const satisfies Record<DispatchPanelKind, MessageId>;
 
 export function dispatchAvailability(
   panelType: DispatchableType,
-  targetKind: DispatchTargetKind,
+  panelKind: DispatchPanelKind,
   method: DispatchMethod,
 ): DispatchAvailability {
   const declaration: DispatchDeclaration = panelTypeDefinitions[panelType].dispatch;
-  if (declaration.methods[targetKind].includes(method)) return { kind: 'available' };
+  if (declaration.methods[panelKind].includes(method)) return { kind: 'available' };
   return {
     kind: 'unavailable',
     reason: {
@@ -24,7 +24,7 @@ export function dispatchAvailability(
       values: {
         panelType: panelTypeDefinitions[panelType].name,
         method: nestedMessage(message(dispatchMethodLabels[method])),
-        target: nestedMessage(message(targetKindLabels[targetKind])),
+        target: nestedMessage(message(panelKindLabels[panelKind])),
       },
     },
   };
