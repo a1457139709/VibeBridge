@@ -26,7 +26,10 @@ export interface Panel {
   id: string;
   type: PanelType;
 }
-export type Layout = { panel: string } | { axis: 'row' | 'column'; ratio: number; first: Layout; second: Layout };
+export const axisSchema = z.enum(['row', 'column']);
+export type Axis = z.infer<typeof axisSchema>;
+export const Axis = axisSchema.enum;
+export type Layout = { panel: string } | { axis: Axis; ratio: number; first: Layout; second: Layout };
 export interface Project {
   id: string;
   name: string;
@@ -38,28 +41,37 @@ export type LaunchCommand = {
   command: string;
   args: string[];
 };
-export const defaultLayouts = ['auto', 'row', 'column'] as const;
-export type DefaultLayout = (typeof defaultLayouts)[number];
-export const languages = ['en', 'zh-CN'] as const;
-export type Language = (typeof languages)[number];
-export type SidebarCoexistence = 'squeeze' | 'overlay';
-export type DetailCoexistence = 'overlay' | 'squeeze';
+export const defaultLayoutSchema = z.enum(['auto', ...axisSchema.options]);
+export type DefaultLayout = z.infer<typeof defaultLayoutSchema>;
+export const DefaultLayout = defaultLayoutSchema.enum;
+export const languageSchema = z.enum(['en', 'zh-CN']);
+export type Language = z.infer<typeof languageSchema>;
+export const Language = languageSchema.enum;
+export const themeSchema = z.enum(['system', 'dark', 'light']);
+export type Theme = z.infer<typeof themeSchema>;
+export const Theme = themeSchema.enum;
+export const coexistenceSchema = z.enum(['squeeze', 'overlay']);
+export type Coexistence = z.infer<typeof coexistenceSchema>;
+export const Coexistence = coexistenceSchema.enum;
 export interface Settings {
   language: Language;
-  theme: 'system' | 'dark' | 'light';
+  theme: Theme;
   defaultLayout: DefaultLayout;
-  sidebarCoexistence: SidebarCoexistence;
-  detailCoexistence: DetailCoexistence;
+  sidebarCoexistence: Coexistence;
+  detailCoexistence: Coexistence;
   launchCommands: Record<PanelType, LaunchCommand>;
   shortcuts: Shortcuts;
   workflows: Record<WorkflowId, WorkflowSettings>;
 }
 export type CommandCheck = { available: true; path: string } | { available: false; message: string };
+export const runStateSchema = z.enum(['running', 'starting', 'failed', 'stopped']);
+export type RunState = z.infer<typeof runStateSchema>;
+export const RunState = runStateSchema.enum;
 export interface Run {
   id: string;
   projectId: string;
   panelId: string;
-  state: 'running' | 'starting' | 'failed' | 'stopped';
+  state: RunState;
   pid?: number | undefined;
   title?: string;
 }
@@ -104,9 +116,9 @@ export const sidebars = {
   navigation: { defaults: { visible: true, width: 212 }, minWidth: 168, invalidMessage: 'navigationInvalid' },
   forgeSidebar: { defaults: { visible: false, width: 380 }, minWidth: 300, invalidMessage: 'forgeSidebarInvalid' },
 } as const satisfies Record<Sidebar, { defaults: SidebarPreferences; minWidth: number; invalidMessage: MessageId }>;
-const sidebarIds = ['navigation', 'forgeSidebar'] as const;
-export type Sidebar = (typeof sidebarIds)[number];
-export const sidebarSchema = z.enum(sidebarIds);
+export const sidebarSchema = z.enum(['navigation', 'forgeSidebar']);
+export type Sidebar = z.infer<typeof sidebarSchema>;
+export const Sidebar = sidebarSchema.enum;
 export type PanelView = Panel & { run?: Run; status?: ProcessingState | undefined };
 export type ProjectView = Omit<Project, 'residentPanels'> & {
   residentPanels: PanelView[];
@@ -202,7 +214,7 @@ const layoutNodeSchema: z.ZodType<Layout> = z.lazy(() =>
   z.union([
     z.strictObject({ panel: z.string() }),
     z.strictObject({
-      axis: z.enum(['row', 'column']),
+      axis: axisSchema,
       ratio: z.number().gt(0).lt(1),
       first: layoutNodeSchema,
       second: layoutNodeSchema,

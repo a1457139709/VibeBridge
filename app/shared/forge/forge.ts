@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-export const forgeIds = ['github'] as const;
-export type ForgeId = (typeof forgeIds)[number];
-export const forgeIdSchema = z.enum(forgeIds);
+export const forgeIdSchema = z.enum(['github']);
+export type ForgeId = z.infer<typeof forgeIdSchema>;
+export const ForgeId = forgeIdSchema.enum;
 
 export interface RepositoryReference {
   forge: ForgeId;
@@ -30,8 +30,9 @@ export interface ForgeCapabilities {
   mergeMethods: readonly MergeMethod[];
 }
 
-export const mergeMethods = ['merge', 'squash', 'rebase'] as const;
-export type MergeMethod = (typeof mergeMethods)[number];
+export const mergeMethodSchema = z.enum(['merge', 'squash', 'rebase']);
+export type MergeMethod = z.infer<typeof mergeMethodSchema>;
+export const MergeMethod = mergeMethodSchema.enum;
 
 export interface ForgePresentation {
   name: string;
@@ -62,8 +63,9 @@ export interface ForgeLabel {
   color: string;
 }
 
-export const listStates = ['open', 'closed'] as const;
-export type ListState = (typeof listStates)[number];
+export const listStateSchema = z.enum(['open', 'closed']);
+export type ListState = z.infer<typeof listStateSchema>;
+export const ListState = listStateSchema.enum;
 export type ListCounts = Record<ListState, number>;
 export type IssueState = 'open' | 'closed';
 
@@ -71,7 +73,7 @@ export interface IssueSummary {
   number: number;
   title: string;
   state: IssueState;
-  closedAs: 'completed' | 'notPlanned' | 'duplicate' | null;
+  closedAs: CloseReason | 'duplicate' | null;
   createdAt: string;
   labels: ForgeLabel[];
   blockedBy: BlockerReference[];
@@ -103,7 +105,7 @@ export interface PullRequestSummary {
 }
 
 export const listQuerySchema = z.object({
-  filter: z.object({ search: z.string(), state: z.enum(listStates), labels: z.array(z.string()) }),
+  filter: z.object({ search: z.string(), state: listStateSchema, labels: z.array(z.string()) }),
   cursor: z.string().nullable(),
 });
 export type ListQuery = z.infer<typeof listQuerySchema>;
@@ -251,10 +253,13 @@ export type PullRequestDetailResult =
   | { ok: true; pullRequest: PullRequestDetail }
   | { ok: false; failure: ForgeFailure };
 
+export const closeReasonSchema = z.enum(['completed', 'notPlanned']);
+export type CloseReason = z.infer<typeof closeReasonSchema>;
+export const CloseReason = closeReasonSchema.enum;
 export const directActionSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('closeIssue'), number: itemNumberSchema, reason: z.enum(['completed', 'notPlanned']) }),
+  z.object({ kind: z.literal('closeIssue'), number: itemNumberSchema, reason: closeReasonSchema }),
   z.object({ kind: z.literal('reopenIssue'), number: itemNumberSchema }),
-  z.object({ kind: z.literal('merge'), number: itemNumberSchema, method: z.enum(mergeMethods) }),
+  z.object({ kind: z.literal('merge'), number: itemNumberSchema, method: mergeMethodSchema }),
   z.object({ kind: z.literal('closePullRequest'), number: itemNumberSchema }),
   z.object({ kind: z.literal('reopenPullRequest'), number: itemNumberSchema }),
 ]);

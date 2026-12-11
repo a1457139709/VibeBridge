@@ -13,7 +13,7 @@ import { usePanelLocation } from './panels/panel-location';
 import { Notices, useNotices } from './common/Notices';
 import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
 import { SettingsConflictDialog } from './settings/SettingsConflict';
-import { shortcutActions, shortcutFromEvent } from '../shared/settings/shortcuts';
+import { shortcutActionSchema, shortcutFromEvent } from '../shared/settings/shortcuts';
 import type { SettingsCategory } from '../shared/settings/settings';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { errorMessage } from '../shared/caught-error';
@@ -173,7 +173,7 @@ function WorkbenchView({
       )
         return;
       const binding = shortcutFromEvent(event);
-      const action = shortcutActions.find(action => snapshot.settings.shortcuts[action] === binding);
+      const action = shortcutActionSchema.options.find(action => snapshot.settings.shortcuts[action] === binding);
       if (!action) return;
       let handled = false;
       if (action === 'settings') {

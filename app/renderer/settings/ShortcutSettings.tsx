@@ -2,7 +2,7 @@ import { useLocalization } from '../common/Localization';
 import {
   defaultShortcuts,
   displayShortcut,
-  shortcutActions,
+  shortcutActionSchema,
   shortcutFromEvent,
   shortcutConflicts,
   shortcutNames,
@@ -33,7 +33,7 @@ export function ShortcutSettings({
   const conflicts = shortcutConflicts(shortcuts);
   const conflictColors = ['#bb493b', '#8960b4', '#33778f', '#927127', '#b14178', '#467944', '#5559b4', '#b56722'];
   const query = search.trim().toLowerCase();
-  const actions = shortcutActions.filter(action =>
+  const actions = shortcutActionSchema.options.filter(action =>
     `${text(shortcutNames[action])} ${shortcuts[action]} ${displayShortcut(shortcuts[action])}`
       .toLowerCase()
       .includes(query),

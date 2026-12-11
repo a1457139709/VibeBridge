@@ -1,3 +1,6 @@
-export type ProcessingState = 'ready' | 'busy' | 'needs-input' | 'done' | 'error';
+import { z } from 'zod';
 
-export const attentionStates = ['needs-input', 'done', 'error'] as const satisfies readonly ProcessingState[];
+export const attentionStateSchema = z.enum(['needs-input', 'done', 'error']);
+export type AttentionState = z.infer<typeof attentionStateSchema>;
+export const AttentionState = attentionStateSchema.enum;
+export type ProcessingState = 'ready' | 'busy' | AttentionState;

@@ -2,7 +2,7 @@ import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
 import type { DesktopAPI } from '../../shared/api';
 import { projectPanels, type PanelView, type ProjectView, type Snapshot } from '../../shared/model';
-import { attentionStates } from '../../shared/processing-status';
+import { attentionStateSchema } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { inputTarget, type PanelLocation } from '../panels/panel-location';
 import { sessionTitle } from '../panels/panel-title';
@@ -193,7 +193,9 @@ function EphemeralGroup({
   locate(panelId: string): void;
 }) {
   const { t } = useLocalization();
-  const attention = attentionStates.filter(state => project.ephemeralPanels.some(panel => panel.status === state));
+  const attention = attentionStateSchema.options.filter(state =>
+    project.ephemeralPanels.some(panel => panel.status === state),
+  );
   const heading = t('ephemeralGroup', { count: project.ephemeralPanels.length });
   const label =
     !expanded && attention.length

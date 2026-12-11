@@ -12,7 +12,8 @@ import type {
 import { ForgeError, type Forge } from './forge';
 import { gh, ghOutput, graphql, graphqlAllowingMissing } from './github-cli';
 import {
-  checksState,
+  githubPullRequestStateSchema,
+  githubStatusStateSchema,
   latestChecks,
   issueReference,
   issueReferenceFields,
@@ -73,13 +74,15 @@ const listedIssueSchema = issueSchema.extend({
 const listedPullRequestSchema = z.object({
   number: z.number(),
   title: z.string(),
-  state: z.enum(['OPEN', 'MERGED', 'CLOSED']),
+  state: githubPullRequestStateSchema,
   isDraft: z.boolean(),
   createdAt: z.string(),
   author: z.object({ login: z.string() }).nullable(),
   labels: z.object({ nodes: z.array(labelSchema) }),
   commits: z.object({
-    nodes: z.array(z.object({ commit: z.object({ statusCheckRollup: z.object({ state: checksState }).nullable() }) })),
+    nodes: z.array(
+      z.object({ commit: z.object({ statusCheckRollup: z.object({ state: githubStatusStateSchema }).nullable() }) }),
+    ),
   }),
 });
 const issuePageSchema = listPageSchema(listedIssueSchema);

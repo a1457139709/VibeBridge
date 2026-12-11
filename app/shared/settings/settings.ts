@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { message } from '../messages';
-import { defaultLayouts, languages, type Settings } from '../model';
+import { coexistenceSchema, defaultLayoutSchema, languageSchema, themeSchema, type Settings } from '../model';
 import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { defaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
   defaultShortcuts,
-  shortcutActions,
+  shortcutActionSchema,
   shortcutConflicts,
   shortcutConflictMessage,
   shortcutFormatError,
@@ -87,18 +87,18 @@ function settingsSchema(reading: boolean) {
     );
   return z.looseObject(
     {
-      language: field(z.enum(languages, { error: message('languageInvalid') }), defaults.language),
-      theme: field(z.enum(['system', 'dark', 'light'], { error: message('themeInvalid') }), defaults.theme),
+      language: field(z.enum(languageSchema.options, { error: message('languageInvalid') }), defaults.language),
+      theme: field(z.enum(themeSchema.options, { error: message('themeInvalid') }), defaults.theme),
       defaultLayout: field(
-        z.enum(defaultLayouts, { error: message('layoutPreferenceInvalid') }),
+        z.enum(defaultLayoutSchema.options, { error: message('layoutPreferenceInvalid') }),
         defaults.defaultLayout,
       ),
       sidebarCoexistence: field(
-        z.enum(['squeeze', 'overlay'], { error: message('sidebarCoexistenceInvalid') }),
+        z.enum(coexistenceSchema.options, { error: message('sidebarCoexistenceInvalid') }),
         defaults.sidebarCoexistence,
       ),
       detailCoexistence: field(
-        z.enum(['overlay', 'squeeze'], { error: message('detailCoexistenceInvalid') }),
+        z.enum(coexistenceSchema.options, { error: message('detailCoexistenceInvalid') }),
         defaults.detailCoexistence,
       ),
       launchCommands: field(
@@ -140,15 +140,15 @@ const readSchema = settingsSchema(true);
 const saveSchema = settingsSchema(false);
 
 export const settingsPatchSchema = z.looseObject({
-  language: z.enum(languages).exactOptional(),
-  theme: z.enum(['system', 'dark', 'light']).exactOptional(),
-  defaultLayout: z.enum(defaultLayouts).exactOptional(),
-  sidebarCoexistence: z.enum(['squeeze', 'overlay']).exactOptional(),
-  detailCoexistence: z.enum(['overlay', 'squeeze']).exactOptional(),
+  language: languageSchema.exactOptional(),
+  theme: themeSchema.exactOptional(),
+  defaultLayout: defaultLayoutSchema.exactOptional(),
+  sidebarCoexistence: coexistenceSchema.exactOptional(),
+  detailCoexistence: coexistenceSchema.exactOptional(),
   launchCommands: z
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
-  shortcuts: z.looseRecord(z.enum(shortcutActions), z.string()).exactOptional(),
+  shortcuts: z.looseRecord(shortcutActionSchema, z.string()).exactOptional(),
   workflows: z
     .looseRecord(
       z.literal(workflows.map(workflow => workflow.id)),

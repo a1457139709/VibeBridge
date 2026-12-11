@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { localize } from '../app/shared/localization/localization';
-import { languages } from '../app/shared/model';
+import { languageSchema } from '../app/shared/model';
 
 test('new and legacy settings default to English, while saved Chinese survives reopening with existing settings', async context => {
   const directory = await testDirectory(context, 'language-persistence');
@@ -40,7 +40,7 @@ test('a rejected whole settings submission retains the saved language and report
     });
     assert.ok(!result.ok && result.kind === 'validation');
     assert.deepEqual(workbench.snapshot().settings, before);
-    for (const language of languages) {
+    for (const language of languageSchema.options) {
       assert.equal(localize(language).text(result.issues[0].message), localize(language).t('commandRequired'));
     }
   } finally {

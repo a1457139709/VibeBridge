@@ -14,7 +14,7 @@ import type {
   RepositoryReference,
 } from '../../shared/forge/forge';
 import {
-  forgeListTabs,
+  forgeListTabSchema,
   sameItem,
   type DetailItem,
   type FailedPage,
@@ -347,7 +347,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       {head}
       {failed && <StaleNotice detail={text(failed.failure.detail)} retry={refresh} disabled={loading} />}
       <nav className="forge-tabs" role="tablist" aria-label={t('sidebarTabs')}>
-        {forgeListTabs.map(item => (
+        {forgeListTabSchema.options.map(item => (
           <button
             key={item}
             role="tab"
