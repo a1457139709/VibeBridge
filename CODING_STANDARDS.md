@@ -60,6 +60,10 @@ How a failure is shaped and carried across processes is under **Assertions** in 
 - A token used only to compare identity has a type of its own, not `{}` or `object`.
 - A property whose value may be unknown is written plainly, `{ cleanup }`, and declared `T | undefined`: required when every object passes it, `name?: T | undefined` when some leave it out. `npm run check:conditional-spreads` rejects spreading it in conditionally.
 
+## Checks
+
+A change to a `check:*` rule sweeps the files it scans for code the rule misses, and fixes each one or names it in the PR.
+
 ## Tests
 
 ### Data
