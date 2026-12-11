@@ -98,6 +98,53 @@ test('a background command ending after Antigravity stopped wakes the panel back
   check({ event: 'PreInvocation' }, 'busy');
 });
 
+test('Antigravity sub-agent hooks leave the panel state as the main agent left it', () => {
+  const check = started();
+  const subAgent = { conversationId: 'sub-agent', rootConversationId: 'conversation' };
+  check({ event: 'SessionStart', rootConversationId: 'conversation' }, undefined);
+  check({ event: 'PreInvocation', ...subAgent }, undefined);
+  check({ event: 'PreInvocation', rootConversationId: 'conversation' }, 'busy');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL', ...subAgent }, 'busy');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL' }, 'done');
+  check({ event: 'PreInvocation', ...subAgent }, 'done');
+  check({ event: 'PreToolUse', toolCallId: 'question', toolName: 'ask_question', ...subAgent }, 'done');
+  check({ event: 'SessionStart', ...subAgent }, 'done');
+  assert.equal(check.session(), 'conversation');
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PostToolUse', toolCallId: 'call', toolName: 'run_command' }, 'busy');
+});
+
+test('an Antigravity wait from the session a new session start replaced no longer holds the panel waiting', () => {
+  const check = started();
+  check({ event: 'SessionStart' }, undefined);
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PreToolUse', ...askQuestion('question') }, 'needs-input');
+  check({ event: 'SessionStart', conversationId: 'next' }, 'needs-input');
+  check({ event: 'PostToolUse', toolCallId: 'call', toolName: 'run_command', conversationId: 'next' }, 'busy');
+});
+
+test('Antigravity drops hooks from other conversations and follows the latest session start', () => {
+  const check = started();
+  check({ event: 'SessionStart' }, undefined);
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL' }, 'done');
+  check({ event: 'PreInvocation', conversationId: 'other' }, 'done');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'ERROR', conversationId: 'other' }, 'done');
+  assert.equal(check.session(), 'conversation');
+  check({ event: 'SessionStart', conversationId: 'next' }, 'done');
+  assert.equal(check.session(), 'next');
+  check({ event: 'PreInvocation', conversationId: 'next' }, 'busy');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL' }, 'busy');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL', conversationId: 'next' }, 'done');
+});
+
+test('Antigravity follows hooks that arrive before any session start, since -i can drop the first one', () => {
+  const check = started();
+  check({ event: 'PreInvocation', conversationId: 'unannounced' }, 'busy');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL', conversationId: 'unannounced' }, 'done');
+  assert.equal(check.session(), undefined);
+});
+
 test('an Antigravity session start without a conversation is Error', () => {
   const accept = observe(antigravityStatusAdapter);
   assert.equal(accept({ event: 'SessionStart' }), 'error');

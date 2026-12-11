@@ -2,14 +2,20 @@ import type { Launch, Outcome, Payload, PreparedLaunch, StatusAdapter, StatusInt
 
 const prepare = async ({ command }: Launch): Promise<PreparedLaunch> => ({ command });
 
+const fromSubAgent = (fact: Payload) =>
+  fact.rootConversationId !== undefined && fact.rootConversationId !== fact.conversationId;
+
 class AntigravityInterpreter implements StatusInterpreter {
   private currentSession: string | undefined;
   private questions = new Set<string>();
 
   accept(fact: Payload): Outcome {
+    if (fromSubAgent(fact)) return 'discard';
+    if (this.outsideCurrentSession(fact)) return 'discard';
     switch (fact.event) {
       case 'SessionStart':
         if (typeof fact.conversationId !== 'string' || !fact.conversationId) return 'error';
+        if (fact.conversationId !== this.currentSession) this.questions.clear();
         this.currentSession = fact.conversationId;
         return 'keep';
       case 'PreInvocation':
@@ -29,6 +35,11 @@ class AntigravityInterpreter implements StatusInterpreter {
       default:
         return 'error';
     }
+  }
+
+  private outsideCurrentSession(fact: Payload) {
+    if (fact.event === 'SessionStart' || this.currentSession === undefined) return false;
+    return fact.conversationId !== this.currentSession;
   }
 
   discardEvidence() {
