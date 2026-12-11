@@ -407,6 +407,9 @@ hr {
 .copilot {
   --brand: #b0457f;
 }
+.antigravity {
+  --brand: #2f69c9;
+}
 .terminal:not(.xterm) {
   --brand: #5b6470;
 }
@@ -425,6 +428,9 @@ hr {
 :root[data-theme='dark'] .copilot {
   --brand: #e48cc0;
 }
+:root[data-theme='dark'] .antigravity {
+  --brand: #86acf0;
+}
 :root[data-theme='dark'] .terminal:not(.xterm) {
   --brand: #a3acb8;
 }
@@ -439,7 +445,8 @@ hr {
 }
 .openai-mark,
 .opencode-mark,
-.copilot-mark {
+.copilot-mark,
+.antigravity-mark {
   display: block;
   width: 100%;
   height: auto;
@@ -450,6 +457,7 @@ hr {
 .preview-panel.pi,
 .preview-panel.opencode,
 .preview-panel.copilot,
+.preview-panel.antigravity,
 .preview-panel.terminal {
   color: inherit;
   background: var(--surface);
