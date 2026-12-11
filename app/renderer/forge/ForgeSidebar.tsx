@@ -9,7 +9,7 @@ import { focusAfterUpdate } from '../common/focus';
 import { ChangeBinding, UnboundRepository } from './SidebarBinding';
 import { ForgeLists, openListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
-import type { ReceivingPanel } from '../../shared/dispatch';
+import type { DispatchPanel } from '../../shared/dispatch';
 import { capturePointer } from '../common/pointer-capture';
 import { requireValue } from '../common/required';
 import type { ReportNotice } from '../common/Notices';
@@ -45,7 +45,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   const [changingBindingOf, setChangingBindingOf] = useState<string>();
   const [detailOpenIn, setDetailOpenIn] = useState<string>();
   const [width, setWidth] = useState(detailWidth.initial);
-  const [lastReceivingPanels, setLastReceivingPanels] = useState<ReadonlyMap<string, ReceivingPanel>>(new Map());
+  const [lastDispatchPanels, setLastDispatchPanels] = useState<ReadonlyMap<string, DispatchPanel>>(new Map());
   const listsActions = useRef<ForgeListsActions>(null);
   const [listsViews, setListsViews] = useState<ReadonlyMap<string, ListsView>>(new Map());
   const detail: DetailHost = {
@@ -158,12 +158,12 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
             dispatchHost={{
               workflows: snapshot.settings.workflows,
               openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
-              lastReceivingPanels,
+              lastDispatchPanels,
               locate: host.locatePanel,
               locateBinding: snapshot.settings.shortcuts.locateDispatchedPanel,
               report: host.report,
-              rememberLastReceivingPanel: (command, receivingPanel) =>
-                setLastReceivingPanels(panels => new Map(panels).set(command, receivingPanel)),
+              rememberLastDispatchPanel: (command, dispatchPanel) =>
+                setLastDispatchPanels(panels => new Map(panels).set(command, dispatchPanel)),
             }}
           />
         ) : (

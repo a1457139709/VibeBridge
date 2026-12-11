@@ -29,7 +29,7 @@ export function withPanels(snapshot: Snapshot) {
 }
 
 export const panelOf = (request: DispatchRequest) =>
-  request.receivingPanel.kind === 'existing' ? request.receivingPanel.panelId : 'new-panel';
+  request.dispatchPanel.kind === 'existing' ? request.dispatchPanel.panelId : 'new-panel';
 
 export async function listed(
   dispatch: (
