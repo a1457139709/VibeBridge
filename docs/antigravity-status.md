@@ -19,13 +19,13 @@ npm run install:antigravity-plugin -- --app outputs/VibeBridge.app  # reporter f
 npm run install:antigravity-plugin -- --plugins <directory>         # another plugins directory
 ```
 
-The installer checks that the Electron executable and `antigravity-reporter.cjs` exist, removes any existing `~/.gemini/config/plugins/vibebridge-status-reporter/` and writes three files into it:
+With `--app`, the Electron executable is `Contents/MacOS/Electron` and the reporter is in `Contents/Resources/app/dist/`: packaging copies `Electron.app` without renaming its executable. The installer checks that the Electron executable and `antigravity-reporter.cjs` exist, removes any existing `~/.gemini/config/plugins/vibebridge-status-reporter/` and writes three files into it:
 
 - `plugin.json` with only `name: "vibebridge-status-reporter"`, a lowercase kebab-case name (BUILD L137).
 - `hooks.json` with one hook group, `vibebridge-status-reporter` (BUILD L476).
-- `report`, an executable shell script. Without `VIBEBRIDGE_STATUS_CONTEXT` in its environment it prints `{}` and exits 0; with it, it runs the absolute Electron path and reporter path written at install time, in Node mode, passing the event name.
+- `report`, an executable shell script. Without `VIBEBRIDGE_STATUS_CONTEXT` in its environment, or when the absolute Electron path or reporter path written at install time no longer exists, it prints `{}` and exits 0; otherwise it runs that Electron in Node mode on that reporter, passing the event name.
 
-The script holds absolute paths, so run the installer again after moving the app or the checkout. Nothing else is touched: other plugins, `~/.gemini/config/hooks.json`, `~/.gemini/config/config.json` and settings stay as they are. Workbench itself never reads, writes or checks the plugins directory: Antigravity's `prepare` returns the configured command unchanged, and the launch only carries `VIBEBRIDGE_STATUS_CONTEXT` like every other Agent Type. A plugin that is missing, disabled or points to a moved app sends no event, so the panel stays at Error with a usable terminal.
+The script holds absolute paths, so run the installer again after moving the app or the checkout. Nothing else is touched: other plugins, `~/.gemini/config/hooks.json`, `~/.gemini/config/config.json` and settings stay as they are. Workbench itself never reads, writes or checks the plugins directory: Antigravity's `prepare` returns the configured command unchanged, and the launch only carries `VIBEBRIDGE_STATUS_CONTEXT` like every other Agent Type. A plugin that is missing, disabled or points to a moved app sends no event, so the panel stays at Error with a usable terminal; a plugin pointing to a moved app still answers `{}`.
 
 The plugin also runs in the Antigravity App, the Antigravity IDE and `agy` sessions started outside Workbench, which share the global plugins directory (HOOKS L3, L29; PLUGINS L106). Plugin hooks inherit the environment of `agy` (observed), and those sessions have no `VIBEBRIDGE_STATUS_CONTEXT`, so the script answers `{}` without starting Electron. The plugin appears in `/plugin`'s Installed tab and in the App's Customizations › Installed (PLUGINS L86-L92, L112).
 
@@ -44,7 +44,7 @@ agy plugin enable vibebridge-status-reporter
 `hooks.json` registers five events of the six Antigravity has (HOOKS L116-L127), each with a `./report <Event>` command and `timeout: 3`, because hooks run synchronously with a 30-second default (HOOKS L212; BUILD L240). Plugin hook commands run with the plugin folder as working directory (BUILD L478), and receive camelCase JSON on stdin (HOOKS L216):
 
 - `SessionStart`, `PreInvocation` and `Stop` as flat handler arrays.
-- `PreToolUse` with `matcher: "ask_question"`. It is the only hook that can hold up a tool call, so it matches only the tool Workbench reports; a matcher is a regular expression and `"run_command"` is documented as matching exactly that tool (HOOKS L129-L141).
+- `PreToolUse` with `matcher: "^ask_question$"`. It is the only hook that can hold up a tool call, so it matches only the tool Workbench reports. A matcher is a regular expression (HOOKS L129-L141), so it is anchored to match exactly that name.
 - `PostToolUse` with `matcher: ""`, matching every tool (HOOKS L133).
 
 `PostInvocation` is not registered: `PreInvocation` and `Stop` already mark the start and end of each model loop.

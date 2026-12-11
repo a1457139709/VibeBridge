@@ -2,7 +2,7 @@ import { access, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { installAntigravityPlugin } from './antigravity-plugin.mjs';
+import { installAntigravityPlugin, reporterFile } from './antigravity-plugin.mjs';
 
 const { values } = parseArgs({ options: { plugins: { type: 'string' }, app: { type: 'string' } } });
 const plugins = resolve(values.plugins ?? join(homedir(), '.gemini/config/plugins'));
@@ -19,5 +19,5 @@ const location = values.app
       reporters: resolve('dist'),
     };
 await access(location.electron);
-await access(join(location.reporters, 'antigravity-reporter.cjs'));
+await access(join(location.reporters, reporterFile));
 console.log(`Installed ${await installAntigravityPlugin({ plugins, ...location })}`);
