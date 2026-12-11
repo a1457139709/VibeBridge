@@ -9,7 +9,8 @@ import {
   blockerReference,
   blockerSchema,
   canWrite,
-  checksState,
+  githubPullRequestStateSchema,
+  githubStatusStateSchema,
   issueReference,
   issueReferenceFields,
   issueReferenceSchema,
@@ -74,11 +75,13 @@ const issueDetailSchema = z.object({
             number: z.number(),
             title: z.string(),
             url: z.string(),
-            state: z.enum(['OPEN', 'CLOSED', 'MERGED']),
+            state: githubPullRequestStateSchema,
             isDraft: z.boolean(),
             commits: z.object({
               nodes: z.array(
-                z.object({ commit: z.object({ statusCheckRollup: z.object({ state: checksState }).nullable() }) }),
+                z.object({
+                  commit: z.object({ statusCheckRollup: z.object({ state: githubStatusStateSchema }).nullable() }),
+                }),
               ),
             }),
           }),

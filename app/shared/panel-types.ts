@@ -145,11 +145,13 @@ export type DispatchableType = {
 const isPanelType = (key: string): key is PanelType => Object.hasOwn(panelTypeDefinitions, key);
 export const panelTypes = Object.keys(panelTypeDefinitions).filter(isPanelType);
 export const panelTypeSchema = z.enum(panelTypes);
+export const PanelType = panelTypeSchema.enum;
 
 export const isDispatchableType = (type: PanelType): type is DispatchableType =>
   'dispatch' in panelTypeDefinitions[type];
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
+export const DispatchableType = dispatchableTypeSchema.enum;
 
 export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
   const end = args.includes('--') ? args.indexOf('--') : args.length;

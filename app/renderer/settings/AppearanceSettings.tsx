@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { defaultLayouts, type Settings } from '../../shared/model';
+import { defaultLayoutSchema, type Settings } from '../../shared/model';
 
 export function AppearanceSettings({
   draft,
@@ -68,7 +68,7 @@ export function AppearanceSettings({
         aria-describedby={fieldError('defaultLayout') ? 'layout-error' : undefined}
         value={defaultLayout}
         onChange={event => {
-          const chosen = defaultLayouts.find(layout => layout === event.target.value);
+          const chosen = defaultLayoutSchema.options.find(layout => layout === event.target.value);
           if (chosen) changeDraft({ defaultLayout: chosen });
         }}
       >

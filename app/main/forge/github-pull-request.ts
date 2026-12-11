@@ -13,6 +13,7 @@ import {
   issueReferenceSchema,
   labelSchema,
   loginSchema,
+  githubPullRequestStateSchema,
   pullRequestState,
   relatedLimit,
   repositoryLinks,
@@ -47,6 +48,27 @@ const checkContextSchema = z.discriminatedUnion('__typename', [
   }),
 ]);
 const stateCountsSchema = z.array(z.object({ state: z.string(), count: z.number() })).nullable();
+export const githubMergeMethodSchema = z.enum(['MERGE', 'SQUASH', 'REBASE']);
+export type GithubMergeMethod = z.infer<typeof githubMergeMethodSchema>;
+export const GithubMergeMethod = githubMergeMethodSchema.enum;
+export const githubReviewStateSchema = z.enum(['PENDING', 'COMMENTED', 'APPROVED', 'CHANGES_REQUESTED', 'DISMISSED']);
+export type GithubReviewState = z.infer<typeof githubReviewStateSchema>;
+export const GithubReviewState = githubReviewStateSchema.enum;
+export const githubReviewDecisionSchema = z.enum(['APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED']);
+export type GithubReviewDecision = z.infer<typeof githubReviewDecisionSchema>;
+export const GithubReviewDecision = githubReviewDecisionSchema.enum;
+export const githubMergeStateStatusSchema = z.enum([
+  'CLEAN',
+  'HAS_HOOKS',
+  'UNSTABLE',
+  'DIRTY',
+  'BEHIND',
+  'BLOCKED',
+  'DRAFT',
+  'UNKNOWN',
+]);
+export type GithubMergeStateStatus = z.infer<typeof githubMergeStateStatusSchema>;
+export const GithubMergeStateStatus = githubMergeStateStatusSchema.enum;
 const pullRequestDetailSchema = z.object({
   repository: z.object({
     ...answeringSchema,
@@ -55,11 +77,11 @@ const pullRequestDetailSchema = z.object({
     mergeCommitAllowed: z.boolean(),
     squashMergeAllowed: z.boolean(),
     rebaseMergeAllowed: z.boolean(),
-    viewerDefaultMergeMethod: z.enum(['MERGE', 'SQUASH', 'REBASE']),
+    viewerDefaultMergeMethod: githubMergeMethodSchema,
     pullRequest: z.object({
       number: z.number(),
       title: z.string(),
-      state: z.enum(['OPEN', 'MERGED', 'CLOSED']),
+      state: githubPullRequestStateSchema,
       isDraft: z.boolean(),
       createdAt: z.string(),
       url: z.string(),
@@ -78,15 +100,15 @@ const pullRequestDetailSchema = z.object({
         nodes: z.array(
           z.object({
             author: loginSchema,
-            state: z.enum(['PENDING', 'COMMENTED', 'APPROVED', 'CHANGES_REQUESTED', 'DISMISSED']),
+            state: githubReviewStateSchema,
             createdAt: z.string(),
             submittedAt: z.string().nullable(),
             bodyHTML: z.string(),
           }),
         ),
       }),
-      reviewDecision: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED']).nullable(),
-      mergeStateStatus: z.enum(['CLEAN', 'HAS_HOOKS', 'UNSTABLE', 'DIRTY', 'BEHIND', 'BLOCKED', 'DRAFT', 'UNKNOWN']),
+      reviewDecision: githubReviewDecisionSchema.nullable(),
+      mergeStateStatus: githubMergeStateStatusSchema,
       isMergeQueueEnabled: z.boolean(),
       checksUrl: z.string(),
       commits: z.object({

@@ -17,11 +17,12 @@ export interface ForgeListItems {
   issues: ListedIssue;
   pullRequests: PullRequestSummary;
 }
-export const forgeListTabs = ['issues', 'pullRequests'] as const;
-export type ForgeListTab = (typeof forgeListTabs)[number];
+export const forgeListTabSchema = z.enum(['issues', 'pullRequests']);
+export type ForgeListTab = z.infer<typeof forgeListTabSchema>;
+export const ForgeListTab = forgeListTabSchema.enum;
 
 export const forgeListViewSchema = z.object({
-  tab: z.enum(forgeListTabs),
+  tab: forgeListTabSchema,
   filter: listQuerySchema.shape.filter,
 });
 export type ForgeListView = z.infer<typeof forgeListViewSchema>;
@@ -36,7 +37,10 @@ export type ForgeLists = { [T in ForgeListTab]: TabList<ForgeListItems[T]> } & {
 
 export type ShownRepositoryChoices = RepositoryChoices | null;
 
-export const detailItemSchema = z.object({ kind: z.enum(['issue', 'pullRequest']), number: itemNumberSchema });
+export const detailItemKindSchema = z.enum(['issue', 'pullRequest']);
+export type DetailItemKind = z.infer<typeof detailItemKindSchema>;
+export const DetailItemKind = detailItemKindSchema.enum;
+export const detailItemSchema = z.object({ kind: detailItemKindSchema, number: itemNumberSchema });
 export type DetailItem = z.infer<typeof detailItemSchema>;
 export const sameItem = (a: DetailItem | null, b: DetailItem | null) => a?.kind === b?.kind && a?.number === b?.number;
 export type DetailResult = IssueDetailResult | PullRequestDetailResult;

@@ -4,6 +4,7 @@ import { usePopover } from '../common/popover';
 import './direct-actions.css';
 import { mergeBlockedReasons, mergeMethodChoice } from './merge-requirements';
 import type {
+  CloseReason,
   DirectAction,
   ForgeCapabilities,
   IssueDetail,
@@ -67,7 +68,7 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
   const { open: menuOpen, setOpen: setMenuOpen, root: menuRoot } = usePopover<HTMLSpanElement>();
   if (!issue.canWrite) return null;
   const busy = actions.performing !== null;
-  const close = (reason: 'completed' | 'notPlanned') => {
+  const close = (reason: CloseReason) => {
     setMenuOpen(false);
     actions.perform({ kind: 'closeIssue', number: issue.number, reason });
   };
