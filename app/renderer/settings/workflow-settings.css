@@ -23,7 +23,7 @@
   font-size: 12px;
 }
 .workflow-switch,
-.delivery-toggle label {
+.method-toggle label {
   position: relative;
   display: flex;
   align-items: center;
@@ -51,20 +51,20 @@
 .workflow-command code {
   font-size: 12px;
 }
-.delivery-toggle {
+.method-toggle {
   display: inline-flex;
   border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
 }
-.delivery-toggle input {
+.method-toggle input {
   position: absolute;
   opacity: 0;
   width: 1px;
   height: 1px;
   margin: 0;
 }
-.delivery-toggle span {
+.method-toggle span {
   display: inline-flex;
   align-items: center;
   height: 22px;
@@ -72,11 +72,11 @@
   font-size: 11px;
   cursor: pointer;
 }
-.delivery-toggle input:checked + span {
+.method-toggle input:checked + span {
   background: var(--hover);
   font-weight: 600;
 }
-.delivery-toggle input:focus-visible + span {
+.method-toggle input:focus-visible + span {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }

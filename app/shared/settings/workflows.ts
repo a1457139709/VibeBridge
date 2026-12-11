@@ -1,5 +1,6 @@
 import type { MessageId } from '../messages';
 import { panelTypeDefinitions, type DispatchableType } from '../panel-types';
+import { defaultDispatchMethod, type DispatchMethod } from '../dispatch-method';
 
 export interface WorkflowCommand {
   id: string;
@@ -39,17 +40,14 @@ const matt = {
 export const workflows = [matt] as const satisfies readonly Workflow[];
 export type WorkflowId = (typeof workflows)[number]['id'];
 export const workflowsById = { matt } satisfies { [W in (typeof workflows)[number] as W['id']]: W };
-export const deliveries = ['submit', 'fill'] as const;
-export type Delivery = (typeof deliveries)[number];
-export const defaultDelivery: Delivery = 'submit';
 export type WorkflowSettings = {
   enabled: boolean;
-  commands: Record<string, { delivery: Delivery }>;
+  commands: Record<string, { method: DispatchMethod }>;
 };
 
 const workflowDefaults = (workflow: Workflow): WorkflowSettings => ({
   enabled: workflow.enabledByDefault,
-  commands: Object.fromEntries(workflow.commands.map(command => [command.id, { delivery: defaultDelivery }])),
+  commands: Object.fromEntries(workflow.commands.map(command => [command.id, { method: defaultDispatchMethod }])),
 });
 export const defaultWorkflowSettings = (): Record<WorkflowId, WorkflowSettings> => ({
   matt: workflowDefaults(workflowsById.matt),
@@ -62,13 +60,12 @@ export const workflowCommand = (workflowId: string, commandId: string) => {
   return workflow && command && { workflow, command };
 };
 
-export const invertedDelivery = (delivery: Delivery): Delivery => (delivery === 'submit' ? 'fill' : 'submit');
-export const commandDelivery = (
+export const commandDispatchMethod = (
   settings: Record<WorkflowId, WorkflowSettings>,
   workflowId: string,
   commandId: string,
-): Delivery =>
-  (isWorkflowId(workflowId) ? settings[workflowId]?.commands[commandId]?.delivery : undefined) ?? defaultDelivery;
+): DispatchMethod =>
+  (isWorkflowId(workflowId) ? settings[workflowId]?.commands[commandId]?.method : undefined) ?? defaultDispatchMethod;
 
 export interface CommandValues {
   url: string;
@@ -78,5 +75,5 @@ export interface CommandValues {
 
 export function commandText(panelType: DispatchableType, command: WorkflowCommand, values: CommandValues): string {
   const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof CommandValues) => String(values[key]));
-  return panelTypeDefinitions[panelType].writeSkillInvocation(command.skill, args);
+  return panelTypeDefinitions[panelType].dispatch.writeSkillInvocation(command.skill, args);
 }

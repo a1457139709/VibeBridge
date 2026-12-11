@@ -2,19 +2,24 @@ import { z } from 'zod';
 import { itemNumberSchema } from './forge/forge';
 import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } from './panel-types';
 import { isLiveRun, type PanelView, type Run } from './model';
+import type { DispatchPanelKind } from './dispatch-panel-kind';
 
-export const dispatchTargetSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('panel'), panelId: z.string() }),
-  z.object({ kind: z.literal('new'), panelType: dispatchableTypeSchema }),
+const receivingPanelSchemas = {
+  existing: z.object({ kind: z.literal('existing'), panelId: z.string() }),
+  new: z.object({ kind: z.literal('new'), panelType: dispatchableTypeSchema }),
+} satisfies { [Kind in DispatchPanelKind]: z.ZodType<{ kind: Kind }> };
+export const receivingPanelSchema = z.discriminatedUnion('kind', [
+  receivingPanelSchemas.existing,
+  receivingPanelSchemas.new,
 ]);
-export type DispatchTarget = z.infer<typeof dispatchTargetSchema>;
+export type ReceivingPanel = z.infer<typeof receivingPanelSchema>;
 
 export const dispatchRequestSchema = z.object({
   issue: z.object({ number: itemNumberSchema, title: z.string() }),
   workflowId: z.string(),
   commandId: z.string(),
-  target: dispatchTargetSchema,
-  invertDelivery: z.boolean(),
+  receivingPanel: receivingPanelSchema,
+  invertMethod: z.boolean(),
 });
 export type DispatchRequest = z.infer<typeof dispatchRequestSchema>;
 

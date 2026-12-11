@@ -9,7 +9,7 @@ import { focusAfterUpdate } from '../common/focus';
 import { ChangeBinding, UnboundRepository } from './SidebarBinding';
 import { ForgeLists, openListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
-import type { DispatchTarget } from '../../shared/dispatch';
+import type { ReceivingPanel } from '../../shared/dispatch';
 import { capturePointer } from '../common/pointer-capture';
 import { requireValue } from '../common/required';
 import type { ReportNotice } from '../common/Notices';
@@ -45,7 +45,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   const [changingBindingOf, setChangingBindingOf] = useState<string>();
   const [detailOpenIn, setDetailOpenIn] = useState<string>();
   const [width, setWidth] = useState(detailWidth.initial);
-  const [lastTargets, setLastTargets] = useState<ReadonlyMap<string, DispatchTarget>>(new Map());
+  const [lastReceivingPanels, setLastReceivingPanels] = useState<ReadonlyMap<string, ReceivingPanel>>(new Map());
   const listsActions = useRef<ForgeListsActions>(null);
   const [listsViews, setListsViews] = useState<ReadonlyMap<string, ListsView>>(new Map());
   const detail: DetailHost = {
@@ -158,11 +158,12 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
             dispatchHost={{
               workflows: snapshot.settings.workflows,
               openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
-              lastTargets,
+              lastReceivingPanels,
               locate: host.locatePanel,
               locateBinding: snapshot.settings.shortcuts.locateDispatchedPanel,
               report: host.report,
-              rememberLastTarget: (command, target) => setLastTargets(targets => new Map(targets).set(command, target)),
+              rememberLastReceivingPanel: (command, receivingPanel) =>
+                setLastReceivingPanels(panels => new Map(panels).set(command, receivingPanel)),
             }}
           />
         ) : (

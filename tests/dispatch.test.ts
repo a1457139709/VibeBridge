@@ -41,16 +41,16 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
       issue: { number, title: `Issue ${number}` },
       workflowId: 'matt',
       commandId: 'implement',
-      target: { kind: 'panel', panelId: run.panelId },
-      invertDelivery: false,
+      receivingPanel: { kind: 'existing', panelId: run.panelId },
+      invertMethod: false,
     });
   const dispatchNew = async (number: number, invert = false) => {
     const { panelId } = await f.workbench.dispatch(project.id, {
       issue: { number, title: `Issue ${number}` },
       workflowId: 'matt',
       commandId: 'implement',
-      target: { kind: 'new', panelType: 'claude' },
-      invertDelivery: invert,
+      receivingPanel: { kind: 'new', panelType: 'claude' },
+      invertMethod: invert,
     });
     const panel = f.workbench.snapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
     assert.ok(panel?.run, 'the new panel is in the tray with a run');
@@ -93,21 +93,21 @@ test('a fill-only command is pasted after what the input holds without pressing 
   const f = await dispatching(context);
   try {
     const { workflows } = f.workbench.snapshot().settings;
-    workflows.matt.commands['to-spec'] = { delivery: 'fill' };
+    workflows.matt.commands['to-spec'] = { method: 'fill' };
     await f.workbench.saveSettings({ workflows });
     await f.workbench.dispatch(f.projectId, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'to-spec',
-      target: { kind: 'panel', panelId: f.run.panelId },
-      invertDelivery: false,
+      receivingPanel: { kind: 'existing', panelId: f.run.panelId },
+      invertMethod: false,
     });
     await f.workbench.dispatch(f.projectId, {
       issue: { number: 8, title: 'Issue 8' },
       workflowId: 'matt',
       commandId: 'triage',
-      target: { kind: 'panel', panelId: f.run.panelId },
-      invertDelivery: false,
+      receivingPanel: { kind: 'existing', panelId: f.run.panelId },
+      invertMethod: false,
     });
     assert.equal(
       await f.typed(),
@@ -126,23 +126,23 @@ test('a fill-only command is pasted after what the input holds without pressing 
   }
 });
 
-test("inverting a dispatch inverts the command's delivery for that dispatch only", async context => {
+test("inverting a dispatch inverts the command's dispatch method for that dispatch only", async context => {
   const f = await dispatching(context);
   try {
     const { workflows } = f.workbench.snapshot().settings;
-    workflows.matt.commands['to-spec'] = { delivery: 'fill' };
+    workflows.matt.commands['to-spec'] = { method: 'fill' };
     await f.workbench.saveSettings({ workflows });
     const toPanel = (commandId: string, number: number, invert: boolean) =>
       f.workbench.dispatch(f.projectId, {
         issue: { number, title: `Issue ${number}` },
         workflowId: 'matt',
         commandId,
-        target: { kind: 'panel', panelId: f.run.panelId },
-        invertDelivery: invert,
+        receivingPanel: { kind: 'existing', panelId: f.run.panelId },
+        invertMethod: invert,
       });
-    assert.equal((await toPanel('implement', 7, true)).delivery, 'fill');
-    assert.equal((await toPanel('to-spec', 8, true)).delivery, 'submit');
-    assert.equal((await toPanel('to-spec', 7, false)).delivery, 'fill');
+    assert.equal((await toPanel('implement', 7, true)).method, 'fill');
+    assert.equal((await toPanel('to-spec', 8, true)).method, 'submit');
+    assert.equal((await toPanel('to-spec', 7, false)).method, 'fill');
     assert.equal(
       await f.typed(),
       `${paste('/implement https://github.com/octo/tools/issues/7')}${paste('/to-spec https://github.com/octo/tools/issues/8')}\r` +
@@ -317,8 +317,8 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
         issue: { number: 7, title: 'Issue 7' },
         workflowId: 'matt',
         commandId: 'implement',
-        target: { kind: 'new', panelType: 'codex' },
-        invertDelivery: false,
+        receivingPanel: { kind: 'new', panelType: 'codex' },
+        invertMethod: false,
       }),
       { message: message('launchFailed') },
     );

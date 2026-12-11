@@ -8,7 +8,7 @@ import { requireValue } from '../../../app/renderer/common/required';
 import { type Snapshot } from '../../../app/shared/model';
 import { type PanelType, panelTypeDefinitions } from '../../../app/shared/panel-types';
 import type { ProcessingState } from '../../../app/shared/processing-status';
-import type { Delivery } from '../../../app/shared/settings/workflows';
+import { dispatchMethodLabels, type DispatchMethod } from '../../../app/shared/dispatch-method';
 import { t } from './localization';
 import { forgeSidebar } from './sidebar-queries';
 
@@ -28,14 +28,14 @@ export function withPanels(snapshot: Snapshot) {
 }
 
 export const panelOf = (request: DispatchRequest) =>
-  request.target.kind === 'panel' ? request.target.panelId : 'new-panel';
+  request.receivingPanel.kind === 'existing' ? request.receivingPanel.panelId : 'new-panel';
 
 export async function listed(
   dispatch: (
     projectId: string,
     request: DispatchRequest,
-  ) => Promise<{ delivery: 'submit' | 'fill'; panelId: string }> = async (_, request) => ({
-    delivery: 'submit',
+  ) => Promise<{ method: 'submit' | 'fill'; panelId: string }> = async (_, request) => ({
+    method: 'submit',
     panelId: panelOf(request),
   }),
   change: (snapshot: Snapshot) => void = () => {},
@@ -82,15 +82,14 @@ export const record = (
 });
 export const menu = (number = 9) => screen.getByRole('menu', { name: t('dispatchMenu', { number }) });
 export const targetsMenu = (command: string) => screen.getByRole('menu', { name: t('dispatchTargets', { command }) });
-const deliveryMessage = { submit: 'deliverySubmit', fill: 'deliveryFill' } as const;
-export const commandNamed = (skill: string, deliveries: Delivery[] = ['submit', 'fill']) => ({
+export const commandNamed = (skill: string, methods: DispatchMethod[] = ['submit', 'fill']) => ({
   name: (name: string) =>
     name.startsWith(skill) &&
-    deliveries.some(delivery => name.slice(skill.length).trim() === t(deliveryMessage[delivery])),
+    methods.some(method => name.slice(skill.length).trim() === t(dispatchMethodLabels[method])),
 });
 export const newTargetName = (panelType: PanelType) =>
   t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name });
-export const command = (skill: string, delivery: Delivery) => [skill, t(deliveryMessage[delivery])];
+export const command = (skill: string, method: DispatchMethod) => [skill, t(dispatchMethodLabels[method])];
 export const newTarget = (panelType: PanelType) => [newTargetName(panelType), t('ephemeralPanel')];
 export const panelTarget = ({
   panelType,

@@ -1,15 +1,22 @@
 import { z } from 'zod';
-import type { MessageReference } from './messages';
+import type { DispatchMethod } from './dispatch-method';
+import type { DispatchPanelKind } from './dispatch-panel-kind';
+
+export interface DispatchDeclaration {
+  writeSkillInvocation(skill: string, args: string): string;
+  initialInstructionOption?: string | undefined;
+  methods: Record<DispatchPanelKind, readonly DispatchMethod[]>;
+}
 
 interface PanelTypeDefinition {
   name: string;
   defaultCommand: string;
   title(raw: string): string | undefined;
   reportsStatus?: true;
-  writeSkillInvocation?: (skill: string, args: string) => string;
-  initialInstructionOption?: string | undefined;
-  fillIntoNewPanelUnsupported?: true;
+  dispatch?: DispatchDeclaration;
 }
+
+const submitOrFillAnywhere = { new: ['submit', 'fill'], existing: ['submit', 'fill'] } as const;
 
 const claudeDefinition = {
   name: 'Claude Code',
@@ -19,7 +26,10 @@ const claudeDefinition = {
     return !title || title === 'Claude Code' ? undefined : title;
   },
   reportsStatus: true,
-  writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+  dispatch: {
+    writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+    methods: submitOrFillAnywhere,
+  },
 } as const satisfies PanelTypeDefinition;
 
 const codexDefinition = {
@@ -33,7 +43,10 @@ const codexDefinition = {
     return title;
   },
   reportsStatus: true,
-  writeSkillInvocation: (skill, args) => `$${skill} ${args}`,
+  dispatch: {
+    writeSkillInvocation: (skill, args) => `$${skill} ${args}`,
+    methods: submitOrFillAnywhere,
+  },
 } as const satisfies PanelTypeDefinition;
 
 const piDefinition = {
@@ -51,7 +64,10 @@ const piDefinition = {
     return title || undefined;
   },
   reportsStatus: true,
-  writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
+  dispatch: {
+    writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
+    methods: submitOrFillAnywhere,
+  },
 } as const satisfies PanelTypeDefinition;
 
 const openCodeDefinition = {
@@ -64,8 +80,11 @@ const openCodeDefinition = {
     return !stripped || (!prefixed && stripped === 'OpenCode') ? undefined : stripped;
   },
   reportsStatus: true,
-  writeSkillInvocation: (skill, args) => `@${skill} ${args}`,
-  initialInstructionOption: '--prompt',
+  dispatch: {
+    writeSkillInvocation: (skill, args) => `@${skill} ${args}`,
+    initialInstructionOption: '--prompt',
+    methods: submitOrFillAnywhere,
+  },
 } as const satisfies PanelTypeDefinition;
 
 const copilotDefinition = {
@@ -77,9 +96,11 @@ const copilotDefinition = {
     return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() || undefined : undefined;
   },
   reportsStatus: true,
-  writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
-  initialInstructionOption: '-i',
-  fillIntoNewPanelUnsupported: true,
+  dispatch: {
+    writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+    initialInstructionOption: '-i',
+    methods: { new: ['submit'], existing: ['submit', 'fill'] },
+  },
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {
@@ -103,11 +124,7 @@ export type StatusReportingType = {
   [Type in PanelType]: Definitions[Type] extends { reportsStatus: true } ? Type : never;
 }[PanelType];
 export type DispatchableType = {
-  [Type in PanelType]: Definitions[Type] extends {
-    writeSkillInvocation: NonNullable<PanelTypeDefinition['writeSkillInvocation']>;
-  }
-    ? Type
-    : never;
+  [Type in PanelType]: Definitions[Type] extends { dispatch: DispatchDeclaration } ? Type : never;
 }[PanelType];
 
 const isPanelType = (key: string): key is PanelType => Object.hasOwn(panelTypeDefinitions, key);
@@ -115,16 +132,9 @@ export const panelTypes = Object.keys(panelTypeDefinitions).filter(isPanelType);
 export const panelTypeSchema = z.enum(panelTypes);
 
 export const isDispatchableType = (type: PanelType): type is DispatchableType =>
-  'writeSkillInvocation' in panelTypeDefinitions[type];
+  'dispatch' in panelTypeDefinitions[type];
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
-
-export const canFillIntoNewPanel = (type: PanelType) => !('fillIntoNewPanelUnsupported' in panelTypeDefinitions[type]);
-
-export const fillIntoNewPanelRefusal = (type: PanelType): MessageReference => ({
-  id: 'fillIntoNewPanelRefused',
-  values: { panelType: panelTypeDefinitions[type].name },
-});
 
 export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
   const end = args.includes('--') ? args.indexOf('--') : args.length;
@@ -134,7 +144,7 @@ export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
 export const launchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
   if (initialInstruction === undefined) return configured;
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
-  const option = definition.initialInstructionOption;
+  const option = definition.dispatch?.initialInstructionOption;
   if (option === undefined) return [...configured, initialInstruction];
   return insertBeforeOptionsEnd(configured, [option, initialInstruction]);
 };

@@ -7,29 +7,23 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { projectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../shared/panel-types';
-import {
-  commandDelivery,
-  commandText,
-  invertedDelivery,
-  workflows,
-  type Delivery,
-  type WorkflowCommand,
-} from '../../shared/settings/workflows';
-import { canReceiveDispatch, type DispatchRequest, type DispatchTarget } from '../../shared/dispatch';
+import { commandDispatchMethod, commandText, workflows, type WorkflowCommand } from '../../shared/settings/workflows';
+import { dispatchMethodLabels, invertedDispatchMethod, type DispatchMethod } from '../../shared/dispatch-method';
+import { canReceiveDispatch, type DispatchRequest, type ReceivingPanel } from '../../shared/dispatch';
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { errorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
-import { presentDispatchTarget, type DispatchTargetAvailability } from './dispatch-target';
+import { dispatchAvailability, type DispatchAvailability } from '../../shared/dispatch-availability';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
   workflows: Settings['workflows'];
   openMenuShortcut: string;
-  lastTargets: ReadonlyMap<string, DispatchTarget>;
-  rememberLastTarget(commandKey: string, target: DispatchTarget): void;
-  onDispatched(delivery: Delivery): void;
+  lastReceivingPanels: ReadonlyMap<string, ReceivingPanel>;
+  rememberLastReceivingPanel(commandKey: string, receivingPanel: ReceivingPanel): void;
+  onDispatched(method: DispatchMethod): void;
 }
 
 const dispatchClass = 'dispatch';
@@ -40,10 +34,9 @@ interface MenuCommand {
   command: WorkflowCommand;
 }
 export const commandKey = ({ workflowId, command }: MenuCommand) => `${workflowId}/${command.id}`;
-const targetKey = (target: DispatchTarget) =>
-  target.kind === 'new' ? `new ${target.panelType}` : `panel ${target.panelId}`;
+const receivingPanelKey = (receivingPanel: ReceivingPanel) =>
+  receivingPanel.kind === 'new' ? `new ${receivingPanel.panelType}` : `existing ${receivingPanel.panelId}`;
 
-const deliveryText = { submit: 'deliverySubmit', fill: 'deliveryFill' } as const;
 const step = (count: number, by: number) => (index: number) => Math.max(0, Math.min(count - 1, index + by));
 const gap = 4,
   margin = 8;
@@ -176,68 +169,76 @@ function DispatchMenu({
     .filter(workflow => host.workflows[workflow.id]?.enabled)
     .flatMap(workflow => workflow.commands.map(command => ({ workflowId: workflow.id, command })));
   const workflowCount = new Set(commands.map(command => command.workflowId)).size;
-  const effectiveDelivery = ({ workflowId, command }: MenuCommand, inverted: boolean) => {
-    const configured = commandDelivery(host.workflows, workflowId, command.id);
-    return inverted ? invertedDelivery(configured) : configured;
+  const effectiveMethod = ({ workflowId, command }: MenuCommand, inverted: boolean) => {
+    const configured = commandDispatchMethod(host.workflows, workflowId, command.id);
+    return inverted ? invertedDispatchMethod(configured) : configured;
   };
-  const shownDelivery = (command: MenuCommand) => effectiveDelivery(command, inverting);
-  const lastTargetOf = (command: MenuCommand) => host.lastTargets.get(commandKey(command));
+  const shownMethod = (command: MenuCommand) => effectiveMethod(command, inverting);
+  const lastTargetOf = (command: MenuCommand) => host.lastReceivingPanels.get(commandKey(command));
   const panels = projectPanels(project).filter(canReceiveDispatch);
   const resident = (panel: PanelView) => project.residentPanels.includes(panel);
   const expanded = level === 'targets' ? commands[commandIndex] : undefined;
   const targets: {
-    target: DispatchTarget;
+    receivingPanel: ReceivingPanel;
     panelType: DispatchableType;
     panel?: PanelView;
-    availability: DispatchTargetAvailability | undefined;
+    availability: DispatchAvailability | undefined;
   }[] = [
-    ...dispatchableTypes.map(panelType => ({ target: { kind: 'new', panelType } as const, panelType })),
-    ...panels.map(panel => ({ target: { kind: 'panel', panelId: panel.id } as const, panelType: panel.type, panel })),
+    ...dispatchableTypes.map(panelType => ({ receivingPanel: { kind: 'new', panelType } as const, panelType })),
+    ...panels.map(panel => ({
+      receivingPanel: { kind: 'existing', panelId: panel.id } as const,
+      panelType: panel.type,
+      panel,
+    })),
   ].map(entry => ({
     ...entry,
-    availability: expanded && presentDispatchTarget(entry.target, shownDelivery(expanded)),
+    availability: expanded && dispatchAvailability(entry.panelType, entry.receivingPanel.kind, shownMethod(expanded)),
   }));
   const lastTarget = expanded && lastTargetOf(expanded);
-  const lastTargetKey = lastTarget && targetKey(lastTarget);
+  const lastTargetKey = lastTarget && receivingPanelKey(lastTarget);
 
   function showTargets(index: number) {
     const menuCommand = commands[index];
     if (!menuCommand) return;
     if (level === 'targets' && index === commandIndex) return;
     const last = lastTargetOf(menuCommand),
-      key = last && targetKey(last);
+      key = last && receivingPanelKey(last);
     setCommandIndex(index);
     setTargetIndex(
       Math.max(
         0,
-        targets.findIndex(({ target }) => targetKey(target) === key),
+        targets.findIndex(({ receivingPanel }) => receivingPanelKey(receivingPanel) === key),
       ),
     );
     setLevel('targets');
   }
   async function dispatch(index: number, invert: boolean) {
     const menuCommand = expanded,
-      target = targets[index]?.target;
-    if (!menuCommand || !target) return;
-    if (presentDispatchTarget(target, effectiveDelivery(menuCommand, invert)).kind === 'unavailable') return;
+      entry = targets[index];
+    if (!menuCommand || !entry) return;
+    const { receivingPanel, panelType } = entry;
+    if (
+      dispatchAvailability(panelType, receivingPanel.kind, effectiveMethod(menuCommand, invert)).kind === 'unavailable'
+    )
+      return;
     const request: DispatchRequest = {
       issue: { number: issue.number, title: issue.title },
       workflowId: menuCommand.workflowId,
       commandId: menuCommand.command.id,
-      target,
-      invertDelivery: invert,
+      receivingPanel,
+      invertMethod: invert,
     };
     close();
     const shownPanels = watchShownPanels(project);
     try {
-      const { delivery, panelId } = await window.workbench.dispatch(project.id, request);
-      host.rememberLastTarget(commandKey(menuCommand), target);
-      if (delivery === 'fill') shownPanels.locateOnceShown(panelId, () => host.locate(project.id, panelId));
+      const { method, panelId } = await window.workbench.dispatch(project.id, request);
+      host.rememberLastReceivingPanel(commandKey(menuCommand), receivingPanel);
+      if (method === 'fill') shownPanels.locateOnceShown(panelId, () => host.locate(project.id, panelId));
       else {
         shownPanels.stop();
         button.current?.focus();
       }
-      host.onDispatched(delivery);
+      host.onDispatched(method);
     } catch (error) {
       shownPanels.stop();
       host.report(errorMessage(error));
@@ -287,7 +288,7 @@ function DispatchMenu({
       )}
       {commands.map((item, index) => {
         const { workflowId, command } = item;
-        const mode = shownDelivery(item);
+        const method = shownMethod(item);
         const startsWorkflow = commands.findIndex(other => other.workflowId === workflowId) === index;
         return (
           <Fragment key={commandKey(item)}>
@@ -318,7 +319,7 @@ function DispatchMenu({
                 ‹
               </span>
               <code>{command.skill}</code>
-              <small className={`dispatch-delivery ${mode}`}>{t(deliveryText[mode])}</small>
+              <small className={`dispatch-method ${method}`}>{t(dispatchMethodLabels[method])}</small>
             </button>
           </Fragment>
         );
@@ -329,10 +330,10 @@ function DispatchMenu({
           role="menu"
           aria-label={t('dispatchTargets', { command: expanded.command.skill })}
         >
-          {targets.map(({ target, panelType, panel, availability }, index) => {
+          {targets.map(({ receivingPanel, panelType, panel, availability }, index) => {
             const unavailable = availability?.kind === 'unavailable';
             return (
-              <Fragment key={targetKey(target)}>
+              <Fragment key={receivingPanelKey(receivingPanel)}>
                 {index === dispatchableTypes.length && <hr />}
                 <button
                   id={targetElementId(index)}
@@ -378,7 +379,9 @@ function DispatchMenu({
                       <small>{t(unavailable ? 'fillUnsupported' : 'ephemeralPanel')}</small>
                     </>
                   )}
-                  {targetKey(target) === lastTargetKey && <span className="dispatch-last">{t('lastTarget')}</span>}
+                  {receivingPanelKey(receivingPanel) === lastTargetKey && (
+                    <span className="dispatch-last">{t('lastTarget')}</span>
+                  )}
                 </button>
               </Fragment>
             );
@@ -401,7 +404,7 @@ function DispatchMenu({
                 })}
               </code>
               <span>
-                {t(deliveryText[shownDelivery(expanded)])}
+                {t(dispatchMethodLabels[shownMethod(expanded)])}
                 {inverting && ` ${t('dispatchInverted')}`}
               </span>
             </div>

@@ -203,8 +203,10 @@ export const englishForgeSidebar = {
   ephemeralPanel: 'Ephemeral',
   dispatchCommandUnavailable: 'This command is not in an enabled workflow',
   dispatchTargetUnavailable: 'The target panel has no running Agent',
-  fillIntoNewPanelRefused:
-    '{panelType} cannot fill into a new panel. Submit instead, or dispatch to an existing panel.',
+  dispatchMethodUnsupported:
+    '{panelType} does not support {method} to {target}. Choose another dispatch method or another target.',
+  dispatchToNewPanel: 'a new panel',
+  dispatchToExistingPanel: 'an existing panel',
   fillUnsupported: 'Cannot fill',
   unavailableTargetHint: 'Unavailable: Space / click will not dispatch',
   dispatchSkillLocatable: '{skill} · {age} · click to locate the panel ({shortcut})',

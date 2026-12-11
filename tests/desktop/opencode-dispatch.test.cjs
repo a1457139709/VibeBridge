@@ -47,10 +47,10 @@ module.exports = {
       evaluate(
         `window.workbench.sendInput(${JSON.stringify(run.id)}, ${JSON.stringify(JSON.stringify({ id: ++sequence, ...message }) + '\n')})`,
       );
-    const dispatch = (target, invertDelivery) =>
+    const dispatch = (receivingPanel, invertMethod) =>
       evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'implement',
-        target: ${JSON.stringify(target)}, invertDelivery: ${invertDelivery} })`);
+        receivingPanel: ${JSON.stringify(receivingPanel)}, invertMethod: ${invertMethod} })`);
     const typedInto = async (run, text) => {
       await send(run, { typed: true });
       await until(
@@ -79,7 +79,7 @@ module.exports = {
 
     const [{ run: existing }] = created.launches;
     await check(existing, 'ready');
-    await dispatch({ kind: 'panel', panelId: existing.panelId }, false);
+    await dispatch({ kind: 'existing', panelId: existing.panelId }, false);
     await typedInto(existing, `${paste(invocation)}\r`);
     await enterSession(existing, 'ses_root');
     await check(existing, 'busy');

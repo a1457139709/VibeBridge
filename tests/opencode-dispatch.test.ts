@@ -31,28 +31,28 @@ async function dispatching(context: test.TestContext, args: string[] = []) {
     await f.send(runId, { type: 'session.execution.started', data: { sessionID } });
   };
   const dispatch = (
-    target: { kind: 'panel'; panelId: string } | { kind: 'new'; panelType: 'opencode' },
+    receivingPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'opencode' },
     invert = false,
   ) =>
     f.workbench.dispatch(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',
-      target,
-      invertDelivery: invert,
+      receivingPanel,
+      invertMethod: invert,
     });
   return { ...f, run, typed, records, enterSession, dispatch };
 }
 
-for (const [delivery, invert, entered] of [
+for (const [method, invert, entered] of [
   ['submitting', false, `${paste(`@implement ${issueUrl}`)}\r`],
   ['filling', true, paste(`@implement ${issueUrl}`)],
 ] as const) {
-  test(`${delivery} to an existing OpenCode panel writes the skill as an @ mention and records the dispatch on the session it shows`, async context => {
+  test(`${method} to an existing OpenCode panel writes the skill as an @ mention and records the dispatch on the session it shows`, async context => {
     const f = await dispatching(context);
     try {
       await until(() => f.state(f.run.id) === 'ready');
-      await f.dispatch({ kind: 'panel', panelId: f.run.panelId }, invert);
+      await f.dispatch({ kind: 'existing', panelId: f.run.panelId }, invert);
       assert.equal(await f.typed(f.run.id), entered);
       await f.enterSession(f.run.id, 'ses_root');
       await until(() => f.records()[0]?.sessionId === 'ses_root');

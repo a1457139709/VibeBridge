@@ -75,7 +75,7 @@ test('Keyboard shortcuts lists expanding the ephemeral panel at Command+J, with 
   assert.equal(saveSettings.mock.calls[0].arguments[0].shortcuts?.expandPanel, 'Command+Shift+E');
 });
 
-test('Workflows sits between Agent and Appearance, and saves the workflow switch and each command delivery', async () => {
+test("Workflows sits between Agent and Appearance, and saves the workflow switch and each command's dispatch method", async () => {
   const saved = defaultSettings();
   const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({
     ok: true as const,
@@ -109,14 +109,14 @@ test('Workflows sits between Agent and Appearance, and saves the workflow switch
   ]);
   assert.ok(
     screen
-      .getAllByRole('radio', { name: t('deliverySubmit') })
+      .getAllByRole('radio', { name: t('methodSubmit') })
       .every(radio => requireInstance(radio, HTMLInputElement).checked),
     'every command submits by default',
   );
   assert.equal(screen.queryByRole('textbox'), null, 'commands cannot be added or edited');
   await user.click(
     within(screen.getByRole('radiogroup', { name: startsWith('tdd ') })).getByRole('radio', {
-      name: t('deliveryFill'),
+      name: t('methodFill'),
     }),
   );
   await user.click(enabled);
@@ -130,7 +130,7 @@ test('Workflows sits between Agent and Appearance, and saves the workflow switch
       [
         {
           workflows: {
-            matt: { enabled: false, commands: { ...saved.workflows.matt.commands, tdd: { delivery: 'fill' } } },
+            matt: { enabled: false, commands: { ...saved.workflows.matt.commands, tdd: { method: 'fill' } } },
           },
         },
       ],

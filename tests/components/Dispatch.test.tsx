@@ -49,9 +49,9 @@ const previewOf = (panelType: DispatchableType) =>
 const anyImplement = commandNamed(implement);
 const submitImplement = commandNamed(implement, ['submit']);
 
-test('Dispatch opens the commands of the enabled workflow, each marked Submit or Fill only, without a workflow name', async () => {
+test('Dispatch opens the commands of the enabled workflow, each marked Submit or Fill, without a workflow name', async () => {
   const f = await listed(undefined, snapshot => {
-    snapshot.settings.workflows.matt.commands[toSpec] = { delivery: 'fill' };
+    snapshot.settings.workflows.matt.commands[toSpec] = { method: 'fill' };
   });
   assert.equal(within(row(8)).queryByRole('button', { name: t('dispatch') }), null, 'a closed issue is not dispatched');
   await f.user.click(dispatchButton(9));
@@ -116,8 +116,8 @@ test("submitting to a panel dispatches the issue, returns focus to Dispatch and 
           issue: { number: 9, title: summary(9).title },
           workflowId: 'matt',
           commandId: implement,
-          target: { kind: 'panel', panelId: 'tray' },
-          invertDelivery: false,
+          receivingPanel: { kind: 'existing', panelId: 'tray' },
+          invertMethod: false,
         },
       ],
     ]),
@@ -128,7 +128,7 @@ test("submitting to a panel dispatches the issue, returns focus to Dispatch and 
 });
 
 test('filling a panel locates it, closes the detail, keeps the sidebar open and reloads the dispatched issue', async () => {
-  const f = await listed(async (_, request) => ({ delivery: 'fill', panelId: panelOf(request) }));
+  const f = await listed(async (_, request) => ({ method: 'fill', panelId: panelOf(request) }));
   const activated: string[] = [];
   window.workbench.activateProject = async id => {
     activated.push(id);
@@ -175,8 +175,8 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
           issue: { number: 9, title: summary(9).title },
           workflowId: 'matt',
           commandId: implement,
-          target: { kind: 'new', panelType: 'codex' },
-          invertDelivery: false,
+          receivingPanel: { kind: 'new', panelType: 'codex' },
+          invertMethod: false,
         },
       ],
     ]),
@@ -185,7 +185,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
 });
 
 test('filling a new panel expands it once it joins the tray, closes the detail and keeps the sidebar open', async () => {
-  const f = await listed(async () => ({ delivery: 'fill', panelId: 'new-panel' }));
+  const f = await listed(async () => ({ method: 'fill', panelId: 'new-panel' }));
   await f.user.click(issueButton(9));
   await waitFor(() => assert.ok(queryIssueDetail()));
   await f.user.click(dispatchButton(9));
@@ -195,7 +195,7 @@ test('filling a new panel expands it once it joins the tray, closes the detail a
   );
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => request.target),
+      f.dispatches.map(([, request]) => request.receivingPanel),
       [{ kind: 'new', panelType: 'pi' }],
     ),
   );
@@ -289,8 +289,8 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   await f.user.keyboard(' ');
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => [request.commandId, request.target, request.invertDelivery]),
-      [[implement, { kind: 'panel', panelId: 'tray' }, false]],
+      f.dispatches.map(([, request]) => [request.commandId, request.receivingPanel, request.invertMethod]),
+      [[implement, { kind: 'existing', panelId: 'tray' }, false]],
     ),
   );
   assert.equal(screen.queryByRole('menu'), null);
@@ -315,7 +315,7 @@ test('pressing outside the menu closes it, while pressing inside keeps it open',
   assert.equal(screen.queryByRole('menu'), null);
 });
 
-test('holding ⌥ shows the inverted deliveries, and ⌥+Space or ⌥+click inverts this dispatch only', async () => {
+test('holding ⌥ shows the inverted dispatch methods, and ⌥+Space or ⌥+click inverts this dispatch only', async () => {
   const f = await listed();
   await f.user.click(dispatchButton(9));
   await f.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowLeft}{Alt>}');
@@ -323,13 +323,13 @@ test('holding ⌥ shows the inverted deliveries, and ⌥+Space or ⌥+click inve
   assert.deepEqual(shownTextParts(within(menu()).getByRole('menuitem', anyImplement)), command(implement, 'fill'));
   assert.equal(
     selectElement('span', preview()).textContent,
-    `${t('deliveryFill')} ${t('dispatchInverted')}`,
-    'the preview says the delivery is inverted',
+    `${t('methodFill')} ${t('dispatchInverted')}`,
+    'the preview says the dispatch method is inverted',
   );
   await f.user.keyboard(' {/Alt}');
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => [request.target, request.invertDelivery]),
+      f.dispatches.map(([, request]) => [request.receivingPanel, request.invertMethod]),
       [[{ kind: 'new', panelType: 'claude' }, true]],
     ),
   );
@@ -338,14 +338,14 @@ test('holding ⌥ shows the inverted deliveries, and ⌥+Space or ⌥+click inve
   assert.deepEqual(
     shownTextParts(within(menu()).getByRole('menuitem', anyImplement)),
     command(implement, 'submit'),
-    'releasing ⌥ shows the deliveries as set',
+    'releasing ⌥ shows the dispatch methods as set',
   );
   await f.user.keyboard('{Alt>}');
   await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await f.user.keyboard('{/Alt}');
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => request.invertDelivery),
+      f.dispatches.map(([, request]) => request.invertMethod),
       [true, true],
     ),
   );
@@ -354,7 +354,7 @@ test('holding ⌥ shows the inverted deliveries, and ⌥+Space or ⌥+click inve
   await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => request.invertDelivery),
+      f.dispatches.map(([, request]) => request.invertMethod),
       [true, true, false],
     ),
   );
@@ -390,14 +390,18 @@ test('the targets mark the one a command last went to and start the cursor there
 const newCopilotTargetItem = () =>
   within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newTargetName('copilot')) });
 const fillRefusalDescription = [
-  t('fillIntoNewPanelRefused', { panelType: panelTypeDefinitions.copilot.name }),
+  t('dispatchMethodUnsupported', {
+    panelType: panelTypeDefinitions.copilot.name,
+    method: t('methodFill'),
+    target: t('dispatchToNewPanel'),
+  }),
   t('unavailableTargetHint'),
 ];
 const fillingImplement = (snapshot: Snapshot) => {
-  snapshot.settings.workflows.matt.commands[implement] = { delivery: 'fill' };
+  snapshot.settings.workflows.matt.commands[implement] = { method: 'fill' };
 };
 
-test('under Fill only a new panel of a type that cannot fill one stays in place, unavailable, and Space or a click does not dispatch to it', async () => {
+test('under Fill a new panel of a type that does not declare Fill for a new panel stays in place, greyed out as unavailable, and Space or a click does not dispatch to it', async () => {
   const f = await listed(undefined, fillingImplement);
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
@@ -418,13 +422,13 @@ test('under Fill only a new panel of a type that cannot fill one stays in place,
   await f.user.keyboard(' {/Alt}');
   await waitFor(() =>
     assert.deepEqual(
-      f.dispatches.map(([, request]) => [request.target, request.invertDelivery]),
+      f.dispatches.map(([, request]) => [request.receivingPanel, request.invertMethod]),
       [[{ kind: 'new', panelType: 'copilot' }, true]],
     ),
   );
 });
 
-test('the cursor returns to a last target that is unavailable under Fill only', async () => {
+test('the cursor returns to a last target that is unavailable under Fill', async () => {
   const f = await listed(undefined, fillingImplement);
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));

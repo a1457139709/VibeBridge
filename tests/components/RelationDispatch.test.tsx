@@ -80,7 +80,7 @@ async function menuOpensOnThenCloses(
   await waitFor(() => assert.equal(screen.queryByRole('menu'), null));
 }
 
-test("an open sub-issue row dispatches from its own Dispatch, with the sidebar row's menu, targets and delivery", async () => {
+test("an open sub-issue row dispatches from its own Dispatch, with the sidebar row's menu, targets and dispatch method", async () => {
   const f = await opened(withSubIssues);
   const subIssues = list('subIssues');
   const [dispatch, ...others] = within(subIssues).getAllByRole('button', { name: t('dispatch') });
@@ -99,8 +99,8 @@ test("an open sub-issue row dispatches from its own Dispatch, with the sidebar r
           issue: { number: 10, title: 'Issue 10' },
           workflowId: 'matt',
           commandId: 'implement',
-          target: { kind: 'panel', panelId: 'tray' },
-          invertDelivery: false,
+          receivingPanel: { kind: 'existing', panelId: 'tray' },
+          invertMethod: false,
         },
       ],
     ]),

@@ -47,10 +47,10 @@ module.exports = {
       evaluate(
         `window.workbench.sendInput(${JSON.stringify(run.id)}, ${JSON.stringify(JSON.stringify({ id: ++sequence, ...message }) + '\n')})`,
       );
-    const dispatch = (target, invertDelivery) =>
+    const dispatch = (receivingPanel, invertMethod) =>
       evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'implement',
-        target: ${JSON.stringify(target)}, invertDelivery: ${invertDelivery} })`);
+        receivingPanel: ${JSON.stringify(receivingPanel)}, invertMethod: ${invertMethod} })`);
     const outputHas = (run, text, description) =>
       until(() => evaluate(`${runOutputExpression(run.id)}.includes(${JSON.stringify(text)})`), description);
     const settles = (run, state) =>
@@ -68,7 +68,7 @@ module.exports = {
 
     const [{ run: existing }] = created.launches;
     await check(existing, 'error');
-    await dispatch({ kind: 'panel', panelId: existing.panelId }, false);
+    await dispatch({ kind: 'existing', panelId: existing.panelId }, false);
     await send(existing, { typed: true });
     await outputHas(
       existing,

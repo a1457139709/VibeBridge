@@ -2,15 +2,8 @@ import { z } from 'zod';
 import { message } from '../messages';
 import { defaultLayouts, languages, type Settings } from '../model';
 import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
-import {
-  defaultDelivery,
-  defaultWorkflowSettings,
-  deliveries,
-  workflows,
-  workflowsById,
-  type Workflow,
-  type WorkflowId,
-} from './workflows';
+import { defaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
+import { defaultDispatchMethod, dispatchMethods } from '../dispatch-method';
 import {
   defaultShortcuts,
   shortcutActions,
@@ -71,7 +64,12 @@ function settingsSchema(reading: boolean) {
                   command.id,
                   field(
                     object(
-                      { delivery: field(z.enum(deliveries, { error: message('workflowsInvalid') }), defaultDelivery) },
+                      {
+                        method: field(
+                          z.enum(dispatchMethods, { error: message('workflowsInvalid') }),
+                          defaultDispatchMethod,
+                        ),
+                      },
                       message('workflowsInvalid'),
                     ),
                     defaults.workflows[workflow.id].commands[command.id],
@@ -156,7 +154,7 @@ export const settingsPatchSchema = z.looseObject({
       z.literal(workflows.map(workflow => workflow.id)),
       z.looseObject({
         enabled: z.boolean(),
-        commands: z.record(z.string(), z.looseObject({ delivery: z.enum(deliveries) })),
+        commands: z.record(z.string(), z.looseObject({ method: z.enum(dispatchMethods) })),
       }),
     )
     .exactOptional(),
@@ -166,7 +164,17 @@ export function readSettings(value: unknown): Settings {
   const result = readSchema.safeParse(value);
   if (!result.success) throw new Error(result.error.issues[0].message);
   const { agents: _droppedAgentCommands, ...settings } = result.data;
-  return settings;
+  const { matt } = settings.workflows;
+  const mattCommands = Object.fromEntries(
+    workflowsById.matt.commands.map(({ id }) => {
+      const { delivery: _droppedDelivery, ...command } = matt.commands[id];
+      return [id, command];
+    }),
+  );
+  return {
+    ...settings,
+    workflows: { ...settings.workflows, matt: { ...matt, commands: { ...matt.commands, ...mattCommands } } },
+  };
 }
 
 export const settingsCategories = [

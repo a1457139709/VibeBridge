@@ -8,16 +8,17 @@ import {
   type DispatchRequest,
 } from '../shared/dispatch';
 import {
-  commandDelivery,
+  commandDispatchMethod,
   commandText,
-  invertedDelivery,
   workflowCommand,
-  type Delivery,
   type WorkflowId,
   type WorkflowSettings,
 } from '../shared/settings/workflows';
+import { invertedDispatchMethod, type DispatchMethod } from '../shared/dispatch-method';
 import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
-import { canFillIntoNewPanel, fillIntoNewPanelRefusal, type DispatchableType } from '../shared/panel-types';
+import type { DispatchableType } from '../shared/panel-types';
+import type { DispatchPanelKind } from '../shared/dispatch-panel-kind';
+import { dispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { ProjectStore } from './persistence/storage';
@@ -33,6 +34,11 @@ export interface DispatchRecord {
   skill: string;
   text: string;
   sessionId: string;
+}
+
+function refuseUndeclared(panelType: DispatchableType, panelKind: DispatchPanelKind, method: DispatchMethod) {
+  const availability = dispatchAvailability(panelType, panelKind, method);
+  if (availability.kind === 'unavailable') throw new Error(envelope(availability.reason));
 }
 
 const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
@@ -118,12 +124,12 @@ export class Dispatches {
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
-    const { issue, workflowId, commandId, target, invertDelivery: invert } = dispatchRequestSchema.parse(request);
+    const { issue, workflowId, commandId, receivingPanel, invertMethod: invert } = dispatchRequestSchema.parse(request);
     const found = workflowCommand(workflowId, commandId);
     const settings = found && workflows[found.workflow.id];
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
-    const configured = commandDelivery(workflows, workflowId, commandId);
-    const delivery: Delivery = invert ? invertedDelivery(configured) : configured;
+    const configured = commandDispatchMethod(workflows, workflowId, commandId);
+    const method: DispatchMethod = invert ? invertedDispatchMethod(configured) : configured;
     const dispatchContent = (panelType: DispatchableType): DispatchContent => {
       const text = commandText(panelType, found.command, {
         url: forges[repository.forge].issueUrl(repository, issue.number),
@@ -139,17 +145,16 @@ export class Dispatches {
       };
     };
     const panelId =
-      target.kind === 'new'
-        ? await this.toNewPanel(dispatchContent(target.panelType), delivery, targets)
-        : await this.toPanel(targets.panel(target.panelId), dispatchContent, delivery);
-    return { delivery, panelId };
+      receivingPanel.kind === 'new'
+        ? await this.toNewPanel(dispatchContent(receivingPanel.panelType), method, targets)
+        : await this.toPanel(targets.panel(receivingPanel.panelId), dispatchContent, method);
+    return { method, panelId };
   }
 
-  private async toNewPanel(content: DispatchContent, delivery: Delivery, targets: DispatchTargets) {
-    if (delivery === 'fill' && !canFillIntoNewPanel(content.panelType))
-      throw new Error(envelope(fillIntoNewPanelRefusal(content.panelType)));
+  private async toNewPanel(content: DispatchContent, method: DispatchMethod, targets: DispatchTargets) {
+    refuseUndeclared(content.panelType, 'new', method);
     const dispatch = sentNow(content);
-    const { panel, launch } = await targets.add(dispatch.panelType, delivery === 'submit' ? dispatch.text : undefined);
+    const { panel, launch } = await targets.add(dispatch.panelType, method === 'submit' ? dispatch.text : undefined);
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
     const runId = launch.run.id;
@@ -166,7 +171,7 @@ export class Dispatches {
       )
     )
       dropPending();
-    if (delivery === 'fill')
+    if (method === 'fill')
       this.dependencies.supervision.awaitFirstReady(
         runId,
         () =>
@@ -181,10 +186,11 @@ export class Dispatches {
   private async toPanel(
     panel: PanelView | undefined,
     dispatchContent: (panelType: DispatchableType) => DispatchContent,
-    delivery: Delivery,
+    method: DispatchMethod,
   ) {
     if (!panel) throw new Error(message('panelMissing'));
     if (!canReceiveDispatch(panel)) throw new Error(message('dispatchTargetUnavailable'));
+    refuseUndeclared(panel.type, 'existing', method);
     const run = panel.run;
     let session: string | undefined;
     let onSessionKnown: SessionReceiver = sessionId => {
@@ -194,7 +200,7 @@ export class Dispatches {
       throw new Error(message('dispatchTargetUnavailable'));
     const content = dispatchContent(panel.type);
     await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
-    if (delivery === 'submit') await this.dependencies.supervision.input(run.id, '\r');
+    if (method === 'submit') await this.dependencies.supervision.input(run.id, '\r');
     const written = sentNow(content);
     if (session) await this.append({ ...written, sessionId: session });
     else onSessionKnown = sessionId => void this.append({ ...written, sessionId });
