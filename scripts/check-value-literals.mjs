@@ -1,0 +1,315 @@
+import { dirname, relative } from 'node:path';
+import ts from '@typescript/typescript6';
+
+const failures = [];
+
+function loadProgram() {
+  const configFile = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
+  if (configFile.error) throw new Error(ts.flattenDiagnosticMessageText(configFile.error.messageText, '\n'));
+  const config = ts.parseJsonConfigFileContent(configFile.config, ts.sys, process.cwd());
+  return ts.createProgram(config.fileNames, config.options);
+}
+
+const sourceFiles = program =>
+  program
+    .getSourceFiles()
+    .filter(source => !source.isDeclarationFile && relative(process.cwd(), source.fileName).startsWith('app/'));
+
+const isZodEnumCall = node =>
+  ts.isCallExpression(node) &&
+  ts.isPropertyAccessExpression(node.expression) &&
+  node.expression.name.text === 'enum' &&
+  ts.isIdentifier(node.expression.expression) &&
+  node.expression.expression.text === 'z';
+
+const constantName = schemaName => schemaName[0].toUpperCase() + schemaName.slice(1, -'Schema'.length);
+
+function enumValues(checker, call) {
+  const enumObject = checker.getTypeAtLocation(call).getProperty('enum');
+  if (!enumObject) return [];
+  return checker
+    .getPropertiesOfType(checker.getTypeOfSymbol(enumObject))
+    .map(property => checker.getTypeOfSymbol(property))
+    .filter(type => type.isStringLiteral())
+    .map(type => type.value);
+}
+
+const unwrapped = node =>
+  ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node) ? unwrapped(node.expression) : node;
+
+const isStringConstArray = node =>
+  ts.isAsExpression(node) &&
+  ts.isTypeReferenceNode(node.type) &&
+  node.type.typeName.getText() === 'const' &&
+  ts.isArrayLiteralExpression(unwrapped(node.expression)) &&
+  unwrapped(node.expression).elements.length > 0 &&
+  unwrapped(node.expression).elements.every(ts.isStringLiteralLike);
+
+const isOptionsOfSchema = node =>
+  ts.isPropertyAccessExpression(node) &&
+  node.name.text === 'options' &&
+  ts.isIdentifier(node.expression) &&
+  node.expression.text.endsWith('Schema');
+
+function schemaDeclaration(call) {
+  const declaration = call.parent;
+  return ts.isVariableDeclaration(declaration) &&
+    declaration.initializer === call &&
+    ts.isIdentifier(declaration.name) &&
+    declaration.name.text.endsWith('Schema') &&
+    declaration.parent.flags & ts.NodeFlags.Const &&
+    ts.isSourceFile(declaration.parent.parent.parent)
+    ? declaration
+    : undefined;
+}
+
+const isExported = statement =>
+  statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
+
+function exportsTypeAndValues(source, schemaName) {
+  const name = constantName(schemaName);
+  const exported = source.statements.filter(isExported);
+  const type = exported.some(statement => ts.isTypeAliasDeclaration(statement) && statement.name.text === name);
+  const values = exported.some(
+    statement =>
+      ts.isVariableStatement(statement) &&
+      statement.declarationList.flags & ts.NodeFlags.Const &&
+      statement.declarationList.declarations.some(
+        declaration =>
+          ts.isIdentifier(declaration.name) &&
+          declaration.name.text === name &&
+          declaration.initializer?.getText(source) === `${schemaName}.enum`,
+      ),
+  );
+  return type && values;
+}
+
+function restatedValues(checker, argument) {
+  if (!argument || !ts.isIdentifier(argument)) return false;
+  const declaration = checker.getSymbolAtLocation(argument)?.valueDeclaration;
+  return Boolean(
+    declaration &&
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer &&
+    isStringConstArray(unwrapped(declaration.initializer)),
+  );
+}
+
+function definitionProblem(checker, call) {
+  const declaration = schemaDeclaration(call);
+  if (isOptionsOfSchema(call.arguments[0] ?? call)) {
+    return call.arguments.length > 1
+      ? undefined
+      : `pass ${call.arguments[0].expression.text} itself; z.enum of its options is for a field with its own error`;
+  }
+  if (!declaration) return 'bind it to a top-level const named <name>Schema';
+  const name = constantName(declaration.name.text);
+  if (!exportsTypeAndValues(call.getSourceFile(), declaration.name.text)) {
+    return `export type ${name} = z.infer<typeof ${declaration.name.text}> and export const ${name} = ${declaration.name.text}.enum`;
+  }
+  if (restatedValues(checker, call.arguments[0])) return `write the values in z.enum, not in ${call.arguments[0].text}`;
+  return undefined;
+}
+
+function checkDefinitions(checker, sources) {
+  const valueSets = [];
+  for (const source of sources) {
+    const visit = node => {
+      if (isZodEnumCall(node)) {
+        const declaration = schemaDeclaration(node);
+        const problem = definitionProblem(checker, node);
+        if (problem)
+          failures.push({
+            rule: 'z.enum definitions',
+            ...position(source, node),
+            text: `${node.getText(source)} → ${problem}`,
+          });
+        if (!isOptionsOfSchema(node.arguments[0] ?? node)) {
+          const at = position(source, node);
+          valueSets.push({
+            file: source.fileName,
+            named: Boolean(declaration),
+            constant: declaration
+              ? value => `${constantName(declaration.name.text)}.${value}`
+              : () => `the named constant of the z.enum at ${at.file}:${at.line}`,
+            values: new Set(enumValues(checker, node)),
+          });
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  return valueSets.sort((a, b) => Number(b.named) - Number(a.named));
+}
+
+const isEquality = kind =>
+  [
+    ts.SyntaxKind.EqualsEqualsEqualsToken,
+    ts.SyntaxKind.ExclamationEqualsEqualsToken,
+    ts.SyntaxKind.EqualsEqualsToken,
+    ts.SyntaxKind.ExclamationEqualsToken,
+  ].includes(kind);
+
+function isDiscriminant(checker, objectType, name) {
+  const union = objectType && checker.getNonNullableType(objectType);
+  return Boolean(
+    union?.isUnion() &&
+    union.types.every(member => {
+      const property = member.getProperty(name);
+      return property && checker.getTypeOfSymbol(property).isStringLiteral();
+    }),
+  );
+}
+
+const comparedType = (checker, expression) =>
+  ts.isPropertyAccessExpression(expression) &&
+  isDiscriminant(checker, checker.getTypeAtLocation(expression.expression), expression.name.text)
+    ? undefined
+    : declaredType(checker, expression);
+
+function declaredType(checker, expression) {
+  const symbol = checker.getSymbolAtLocation(expression);
+  return symbol && !(symbol.flags & ts.SymbolFlags.Alias)
+    ? checker.getTypeOfSymbol(symbol)
+    : checker.getTypeAtLocation(expression);
+}
+
+function referenceType(checker, literal) {
+  const parent = literal.parent;
+  if (ts.isBinaryExpression(parent) && isEquality(parent.operatorToken.kind)) {
+    return comparedType(checker, parent.left === literal ? parent.right : parent.left);
+  }
+  if (ts.isCaseClause(parent)) return comparedType(checker, parent.parent.parent.expression);
+  if (ts.isLiteralTypeNode(parent) || isKey(literal)) return undefined;
+  return checker.getContextualType(literal);
+}
+
+const isKey = literal =>
+  (ts.isPropertyAssignment(literal.parent) && literal.parent.name === literal) ||
+  ts.isComputedPropertyName(literal.parent) ||
+  (ts.isElementAccessExpression(literal.parent) && literal.parent.argumentExpression === literal);
+
+function stringMembers(type) {
+  const members = type.isUnion() ? type.types : [type];
+  return new Set(members.filter(member => member.isStringLiteral()).map(member => member.value));
+}
+
+function matchingValueSet(valueSets, literal, type) {
+  const members = stringMembers(type);
+  return valueSets.find(
+    set =>
+      set.file !== literal.getSourceFile().fileName &&
+      set.values.has(literal.text) &&
+      set.values.size === members.size &&
+      [...set.values].every(value => members.has(value)),
+  );
+}
+
+function position(source, node) {
+  const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
+  return { file: relative(process.cwd(), source.fileName), line: line + 1, column: character + 1 };
+}
+
+function checkLiterals(checker, sources, valueSets) {
+  for (const source of sources) {
+    const visit = node => {
+      if (ts.isStringLiteralLike(node)) {
+        const type = referenceType(checker, node);
+        const set = type && matchingValueSet(valueSets, node, type);
+        if (set) {
+          failures.push({
+            rule: 'value literals',
+            ...position(source, node),
+            text: `${node.getText(source)} → ${set.constant(node.text)}`,
+          });
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+}
+
+function checkExportedArrays(checker, sources) {
+  for (const source of sources) {
+    const module = checker.getSymbolAtLocation(source);
+    for (const exported of module ? checker.getExportsOfModule(module) : []) {
+      const declaration = exported.valueDeclaration;
+      if (
+        declaration?.getSourceFile() === source &&
+        ts.isVariableDeclaration(declaration) &&
+        declaration.initializer &&
+        isStringConstArray(unwrapped(declaration.initializer))
+      ) {
+        failures.push({
+          rule: 'string arrays',
+          ...position(source, declaration),
+          text: `${declaration.name.getText(source)} → a z.enum <name>Schema listed with .options`,
+        });
+      }
+    }
+  }
+}
+
+const rules = [
+  {
+    rule: 'z.enum definitions',
+    reason:
+      'A fixed set of values is a z.enum bound to a top-level const named <name>Schema, whose module exports its type and values under one name:',
+    fix: `Write export const dispatchMethodSchema = z.enum(['submit', 'fill']), export type DispatchMethod = z.infer<typeof dispatchMethodSchema> and export const DispatchMethod = dispatchMethodSchema.enum.
+A field that needs its own error writes z.enum(dispatchMethodSchema.options, { error }).`,
+  },
+  {
+    rule: 'value literals',
+    reason: 'A value of a fixed set is written through its named constant outside the module that defines it:',
+    fix: `Import the constant and write DispatchMethod.fill. Keys of a Record<DispatchMethod, …> mapping and kind tags of a discriminated union keep their literals.`,
+  },
+  {
+    rule: 'string arrays',
+    reason: 'A module does not export a string array as const; a fixed set is a z.enum:',
+    fix: 'Define dispatchMethodSchema = z.enum([…]) and list its values with dispatchMethodSchema.options.',
+  },
+];
+
+function report() {
+  const sections = rules
+    .map(({ rule, reason, fix }) => ({ reason, fix, lines: failures.filter(failure => failure.rule === rule) }))
+    .filter(section => section.lines.length)
+    .map(
+      ({ reason, fix, lines }) =>
+        `${reason}\n${lines.map(failure => `${failure.file}:${failure.line}:${failure.column}: ${failure.text}`).join('\n')}\n${fix}`,
+    );
+  const counts = new Map();
+  for (const failure of failures) {
+    const key = `${failure.rule} in ${dirname(failure.file)}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const summary = rules.flatMap(({ rule }) =>
+    [...counts]
+      .filter(([key]) => key.startsWith(`${rule} in `))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, count]) => `${key}: ${count}`),
+  );
+  console.error(`${sections.join('\n\n')}
+
+Violations by rule and directory:
+${summary.join('\n')}
+total: ${failures.length}`);
+}
+
+try {
+  const program = loadProgram();
+  const checker = program.getTypeChecker();
+  const sources = sourceFiles(program);
+  const valueSets = checkDefinitions(checker, sources);
+  checkLiterals(checker, sources, valueSets);
+  checkExportedArrays(checker, sources);
+  if (failures.length) {
+    report();
+    process.exitCode = 1;
+  }
+} catch (error) {
+  console.error(`Value literal check failed: ${error.message}`);
+  process.exitCode = 1;
+}
