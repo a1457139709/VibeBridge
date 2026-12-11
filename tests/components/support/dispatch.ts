@@ -35,7 +35,7 @@ export async function listed(
   dispatch: (
     projectId: string,
     request: DispatchRequest,
-  ) => Promise<{ method: 'submit' | 'fill'; panelId: string }> = async (_, request) => ({
+  ) => Promise<{ method: DispatchMethod; panelId: string }> = async (_, request) => ({
     method: 'submit',
     panelId: panelOf(request),
   }),

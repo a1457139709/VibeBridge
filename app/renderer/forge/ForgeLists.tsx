@@ -5,6 +5,7 @@ import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresence } from './sidebar-reports';
 import { Timeout } from '../common/timer';
 import { nestedMessage } from '../../shared/messages';
+import { DispatchMethod } from '../../shared/dispatch-method';
 import type {
   ForgeFailure,
   IssueDetail,
@@ -162,7 +163,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     const host: DispatchHost = {
       ...dispatchHost,
       onDispatched(method) {
-        if (method === 'fill') changeOpened([]);
+        if (method === DispatchMethod.fill) changeOpened([]);
         reportChanged({ kind: 'issue', number: issue.number });
       },
     };

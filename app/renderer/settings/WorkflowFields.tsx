@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { workflows, WorkflowSettings } from '../../shared/settings/workflows';
-import { dispatchMethodLabels, dispatchMethods } from '../../shared/dispatch-method';
+import { dispatchMethodLabels, dispatchMethodSchema } from '../../shared/dispatch-method';
 import './workflow-settings.css';
 
 export function WorkflowFields({
@@ -66,7 +66,7 @@ export function WorkflowFields({
                     aria-label={label}
                     data-settings-field={`workflows.${workflow.id}.commands.${command.id}.method`}
                   >
-                    {dispatchMethods.map(method => (
+                    {dispatchMethodSchema.options.map(method => (
                       <label key={method}>
                         <input
                           type="radio"

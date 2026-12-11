@@ -4,6 +4,7 @@ import {
   canReceiveDispatch,
   dispatchRequestSchema,
   type DispatchLocation,
+  type DispatchPanelKind,
   type DispatchRecordView,
   type DispatchRequest,
 } from '../shared/dispatch';
@@ -14,10 +15,9 @@ import {
   type WorkflowId,
   type WorkflowSettings,
 } from '../shared/settings/workflows';
-import { invertedDispatchMethod, type DispatchMethod } from '../shared/dispatch-method';
+import { DispatchMethod, invertedDispatchMethod } from '../shared/dispatch-method';
 import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
 import type { DispatchableType } from '../shared/panel-types';
-import type { DispatchPanelKind } from '../shared/dispatch-panel-kind';
 import { dispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
@@ -154,7 +154,10 @@ export class Dispatches {
   private async toNewPanel(content: DispatchContent, method: DispatchMethod, targets: DispatchTargets) {
     refuseUndeclared(content.panelType, 'new', method);
     const dispatch = sentNow(content);
-    const { panel, launch } = await targets.add(dispatch.panelType, method === 'submit' ? dispatch.text : undefined);
+    const { panel, launch } = await targets.add(
+      dispatch.panelType,
+      method === DispatchMethod.submit ? dispatch.text : undefined,
+    );
     if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
     const runId = launch.run.id;
@@ -171,7 +174,7 @@ export class Dispatches {
       )
     )
       dropPending();
-    if (method === 'fill')
+    if (method === DispatchMethod.fill)
       this.dependencies.supervision.awaitFirstReady(
         runId,
         () =>
@@ -200,7 +203,7 @@ export class Dispatches {
       throw new Error(message('dispatchTargetUnavailable'));
     const content = dispatchContent(panel.type);
     await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
-    if (method === 'submit') await this.dependencies.supervision.input(run.id, '\r');
+    if (method === DispatchMethod.submit) await this.dependencies.supervision.input(run.id, '\r');
     const written = sentNow(content);
     if (session) await this.append({ ...written, sessionId: session });
     else onSessionKnown = sessionId => void this.append({ ...written, sessionId });
