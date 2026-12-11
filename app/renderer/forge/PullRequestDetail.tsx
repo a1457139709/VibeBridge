@@ -22,7 +22,7 @@ import {
   RelativeTime,
   withElements,
 } from './ForgeDisplay';
-import type { DetailItem } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { checkDuration, checkTones, mergeStates, unlistedChecks } from './merge-requirements';
 import type { Translate } from '../../shared/localization/localization';
 import './pull-request-detail.css';
@@ -79,7 +79,7 @@ export function PullRequestDocument({ project, pullRequest, open, followLink, ac
           {pullRequest.closingIssues.map(issue => (
             <ItemReference
               key={issue.url}
-              kind="issue"
+              kind={DetailItemKind.issue}
               url={issue.url}
               links={pullRequest.links}
               open={open}

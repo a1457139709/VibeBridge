@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { IssueDetail, RelatedIssue, SubIssue } from '../../shared/forge/forge';
-import type { DetailItem } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { IssueIcon, ItemReference, MoreOnForge, OpenPullRequestChecks, PullRequestIcon } from './ForgeDisplay';
 import { presentOtherRelations } from './other-relations';
 import './other-relations.css';
@@ -50,7 +50,7 @@ export function OtherRelations({
         {issue.closingPullRequests.map(pullRequest => (
           <ItemReference
             key={pullRequest.url}
-            kind="pullRequest"
+            kind={DetailItemKind.pullRequest}
             url={pullRequest.url}
             links={issue.links}
             open={open}
@@ -80,7 +80,7 @@ function IssueChip({
   const reference = `${related.path ?? ''}#${related.number} ${related.title}`;
   return (
     <ItemReference
-      kind="issue"
+      kind={DetailItemKind.issue}
       url={related.url}
       links={issue.links}
       open={open}

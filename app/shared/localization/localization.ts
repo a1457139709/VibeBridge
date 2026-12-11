@@ -1,4 +1,4 @@
-import type { Language } from '../model';
+import { Language } from '../model';
 import {
   readEnvelope,
   referenceValues,
@@ -14,7 +14,7 @@ import { chinese } from './locales/zh-CN';
 export const catalogs: Record<Language, Record<MessageId, string>> = { en: english, 'zh-CN': chinese };
 
 export function localize(language: Language) {
-  const separator = language === 'zh-CN' ? '、' : ', ';
+  const separator = language === Language['zh-CN'] ? '、' : ', ';
   const valueText = (value: MessageValue): string => {
     if (typeof value === 'string' || typeof value === 'number') return String(value);
     if ('message' in value) return localizeText(value.message);

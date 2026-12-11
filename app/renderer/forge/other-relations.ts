@@ -1,4 +1,4 @@
-import type { IssueDetail, IssueReference, RelatedIssue } from '../../shared/forge/forge';
+import { type IssueDetail, type IssueReference, type RelatedIssue, ListState } from '../../shared/forge/forge';
 
 interface RelatedIssues {
   issues: RelatedIssue[];
@@ -23,7 +23,7 @@ export function presentOtherRelations(
     return related.issues.length || related.unlisted ? related : null;
   };
   const prerequisites = shown(issue.blockedBy, issue.blockedByTotal);
-  const unresolved = prerequisites?.issues.filter(prerequisite => prerequisite.state === 'open').length ?? 0;
+  const unresolved = prerequisites?.issues.filter(prerequisite => prerequisite.state === ListState.open).length ?? 0;
   return {
     prerequisites: prerequisites && {
       ...prerequisites,

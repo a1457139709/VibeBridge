@@ -3,7 +3,7 @@ import { Localization, useLocalization } from './common/Localization';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type {} from '../shared/api';
-import { newDraft, type Language, type Snapshot } from '../shared/model';
+import { newDraft, Language, type Snapshot } from '../shared/model';
 import { useProjectNavigation } from './projects/ProjectNavigation';
 import { useForgeSidebar } from './forge/ForgeSidebar';
 import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from './common/region-widths';
@@ -13,7 +13,7 @@ import { usePanelLocation } from './panels/panel-location';
 import { Notices, useNotices } from './common/Notices';
 import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
 import { SettingsConflictDialog } from './settings/SettingsConflict';
-import { shortcutActionSchema, shortcutFromEvent } from '../shared/settings/shortcuts';
+import { shortcutActionSchema, shortcutFromEvent, ShortcutAction } from '../shared/settings/shortcuts';
 import type { SettingsCategory } from '../shared/settings/settings';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { errorMessage } from '../shared/caught-error';
@@ -28,7 +28,7 @@ function applyLanguage(language: Language) {
 export function App() {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   return (
-    <Localization language={snapshot?.settings.language ?? 'en'}>
+    <Localization language={snapshot?.settings.language ?? Language.en}>
       <WorkbenchView snapshot={snapshot} setSnapshot={setSnapshot} />
     </Localization>
   );
@@ -176,20 +176,21 @@ function WorkbenchView({
       const action = shortcutActionSchema.options.find(action => snapshot.settings.shortcuts[action] === binding);
       if (!action) return;
       let handled = false;
-      if (action === 'settings') {
+      if (action === ShortcutAction.settings) {
         toggleSettings();
         handled = true;
-      } else if (action === 'toggleForgeSidebar') handled = forgeSidebar.toggle();
-      else if (action === 'openDispatchMenu' || action === 'locateDispatchedPanel')
+      } else if (action === ShortcutAction.toggleForgeSidebar) handled = forgeSidebar.toggle();
+      else if (action === ShortcutAction.openDispatchMenu || action === ShortcutAction.locateDispatchedPanel)
         handled = forgeSidebar.runIssueShortcut(action);
       else if (
         !settingsOpen &&
-        (action === 'nextProject' || action === 'previousProject') &&
+        (action === ShortcutAction.nextProject || action === ShortcutAction.previousProject) &&
         snapshot.projects.length
       ) {
         const index = snapshot.projects.findIndex(project => project.id === snapshot.activeProjectId);
         const next =
-          (index + (action === 'nextProject' ? 1 : -1) + snapshot.projects.length) % snapshot.projects.length;
+          (index + (action === ShortcutAction.nextProject ? 1 : -1) + snapshot.projects.length) %
+          snapshot.projects.length;
         openProject(snapshot.projects[next].id);
         handled = true;
       } else if (!settingsOpen && !setupOpen) handled = workspace.current?.runShortcut(action) ?? false;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { ProjectView, Snapshot } from '../../shared/model';
+import { type ProjectView, type Snapshot, Language, RunState } from '../../shared/model';
 import { localize } from '../../shared/localization/localization';
 import type { ReportNotice } from '../common/Notices';
 import { focusTerminal, terminalHasFocus } from './terminals';
@@ -152,7 +152,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
   };
   const runningId = (projectId: string, panelId?: string) => {
     const run = panel(projectId, panelId)?.run;
-    return run?.state === 'running' ? run.id : undefined;
+    return run?.state === RunState.running ? run.id : undefined;
   };
   const focusKey = (projectId: string, panelId?: string) =>
     JSON.stringify([projectId, panelId, runningId(projectId, panelId)]);
@@ -252,7 +252,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     if (operation.departure !== 'stay' && !operation.animated) {
       const target = panel(operation.projectId, operation.panelId);
       if (target) {
-        const { t } = localize(snapshot?.settings.language ?? 'en');
+        const { t } = localize(snapshot?.settings.language ?? Language.en);
         operation.report(t('locatedPanel', { title: sessionTitle(t, target) }), 'success');
       }
     }

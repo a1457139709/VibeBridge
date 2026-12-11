@@ -1,7 +1,7 @@
 import { message, nestedMessage } from '../shared/messages';
 import { observeTitles } from './titles';
 import * as pty from 'node-pty';
-import type { Run, TerminalEvent } from '../shared/model';
+import { type Run, type TerminalEvent, RunState } from '../shared/model';
 import { readLoginEnvironment, resolveExecutable } from './environment';
 import { ownedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
 import { recordFailure } from './failure';
@@ -120,7 +120,7 @@ async function performOperation(request: HostOperation) {
         cols: 80,
         rows: 24,
       });
-      const run: Run = { id, panelId, projectId, pid: terminal.pid, state: 'running' };
+      const run: Run = { id, panelId, projectId, pid: terminal.pid, state: RunState.running };
       const entry: ManagedRun = {
         run,
         terminal,
@@ -152,7 +152,7 @@ async function performOperation(request: HostOperation) {
       return run;
     } catch (error) {
       console.error('Agent launch failed:', error);
-      const run: Run = { id, panelId, projectId, state: 'failed' };
+      const run: Run = { id, panelId, projectId, state: RunState.failed };
       emitEvent({ kind: 'started', run });
       return run;
     }

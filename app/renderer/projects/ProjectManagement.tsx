@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { type Project, type ProjectEditResult, type ProjectView } from '../../shared/model';
+import { type Project, type ProjectEditResult, type ProjectView, RunState } from '../../shared/model';
 import { originElsewhereThanBinding, type RepositoryChoices } from '../../shared/forge/forge';
 import { projectNameMessage, projectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
@@ -118,7 +118,7 @@ export function ProjectEditor({
 }) {
   const { t, text, translate } = useLocalization();
   const [original] = useState(project);
-  const running = project.residentPanels.filter(panel => panel.run?.state === 'running').length;
+  const running = project.residentPanels.filter(panel => panel.run?.state === RunState.running).length;
   const [name, setName] = useState(project.name),
     [directoryInput, setDirectoryInput] = useState(project.directory);
   const pastedName = usePastedNameProblem();

@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
-import type { IssueReference, SubIssue, SubIssueProgress } from '../../shared/forge/forge';
+import { type IssueReference, type SubIssue, type SubIssueProgress, ListState } from '../../shared/forge/forge';
 import { BlockedMark, IssueIcon, MoreOnForge, Progress } from './ForgeDisplay';
 import { presentSubIssueRows, subIssueKey, type SubIssueRelation } from './sub-issue-rows';
 import './sub-issue-list.css';
@@ -44,7 +44,7 @@ export function SubIssueList({
   open(reference: IssueReference): void;
 }) {
   const { t } = useLocalization();
-  const [unfolded, setUnfolded] = useState(list.kind === 'siblings' || owner.state === 'open');
+  const [unfolded, setUnfolded] = useState(list.kind === 'siblings' || owner.state === ListState.open);
   const [pointed, setPointed] = useState<string | null>(null);
   const descriptionId = useId();
   const currentKey = list.kind === 'siblings' ? subIssueKey({ path: null, number: list.current }) : null;

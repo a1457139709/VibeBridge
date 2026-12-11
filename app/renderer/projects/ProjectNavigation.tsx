@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
 import type { DesktopAPI } from '../../shared/api';
-import { projectPanels, type PanelView, type ProjectView, type Snapshot } from '../../shared/model';
+import { projectPanels, type PanelView, type ProjectView, type Snapshot, Sidebar } from '../../shared/model';
 import { attentionStateSchema } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { inputTarget, type PanelLocation } from '../panels/panel-location';
@@ -35,7 +35,7 @@ export function useProjectNavigation(
   const { t } = useLocalization();
   const { snapshot, page } = host;
   const { preferences, toggle, startResize } = useSidebarPreferences({
-    sidebar: 'navigation',
+    sidebar: Sidebar.navigation,
     snapshot,
     api,
     edge: 1,
