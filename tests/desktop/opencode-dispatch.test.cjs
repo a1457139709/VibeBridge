@@ -47,10 +47,10 @@ module.exports = {
       evaluate(
         `window.workbench.sendInput(${JSON.stringify(run.id)}, ${JSON.stringify(JSON.stringify({ id: ++sequence, ...message }) + '\n')})`,
       );
-    const dispatch = (receivingPanel, invertMethod) =>
+    const dispatch = (dispatchPanel, invertMethod) =>
       evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'implement',
-        receivingPanel: ${JSON.stringify(receivingPanel)}, invertMethod: ${invertMethod} })`);
+        dispatchPanel: ${JSON.stringify(dispatchPanel)}, invertMethod: ${invertMethod} })`);
     const typedInto = async (run, text) => {
       await send(run, { typed: true });
       await until(

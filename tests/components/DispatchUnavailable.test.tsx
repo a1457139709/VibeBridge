@@ -1,0 +1,77 @@
+import './support/dom';
+import assert from 'node:assert/strict';
+import test, { afterEach, before } from 'node:test';
+import { cleanup, waitFor, within } from '@testing-library/react';
+import { t } from './support/localization';
+import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import type { Snapshot } from '../../app/shared/model';
+import { stubSidebarApis } from './support/forge-lists';
+import { commandNamed, dispatchButton, listed, menu, newTarget, newTargetName, targetsMenu } from './support/dispatch';
+import { descriptionParts, shownTextParts } from './support/elements';
+import { nameIncluding } from './support/accessible-names';
+
+afterEach(cleanup);
+before(stubSidebarApis);
+
+const implement = 'implement';
+const anyImplement = commandNamed(implement);
+
+const newCopilotTargetItem = () =>
+  within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newTargetName('copilot')) });
+const fillRefusalDescription = [
+  t('dispatchMethodUnsupported', {
+    panelType: panelTypeDefinitions.copilot.name,
+    method: t('methodFill'),
+    target: t('dispatchToNewPanel'),
+  }),
+  t('unavailableTargetHint'),
+];
+const fillingImplement = (snapshot: Snapshot) => {
+  snapshot.settings.workflows.matt.commands[implement] = { method: 'fill' };
+};
+
+test('under Fill a new panel of a type that does not declare Fill for a new panel stays in place, greyed out as unavailable, and Space or a click does not dispatch to it', async () => {
+  const f = await listed(undefined, fillingImplement);
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  await f.user.hover(newCopilotTargetItem());
+  assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotTargetItem().id, 'the cursor stops on it');
+  assert.deepEqual(shownTextParts(newCopilotTargetItem()), [newTargetName('copilot'), t('fillUnsupported')]);
+  assert.equal(newCopilotTargetItem().getAttribute('aria-disabled'), 'true');
+  assert.deepEqual(descriptionParts(newCopilotTargetItem()), fillRefusalDescription, 'the preview explains why');
+  await f.user.click(newCopilotTargetItem());
+  await f.user.keyboard(' ');
+  assert.ok(menu(), 'the menu stays open');
+  assert.deepEqual(f.dispatches, []);
+  await f.user.keyboard('{Alt>}');
+  assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotTargetItem().id, 'holding ⌥ keeps the cursor');
+  assert.deepEqual(shownTextParts(newCopilotTargetItem()), newTarget('copilot'));
+  assert.equal(newCopilotTargetItem().getAttribute('aria-disabled'), null);
+  assert.deepEqual(descriptionParts(newCopilotTargetItem()), []);
+  await f.user.keyboard(' {/Alt}');
+  await waitFor(() =>
+    assert.deepEqual(
+      f.dispatches.map(([, request]) => [request.dispatchPanel, request.invertMethod]),
+      [[{ kind: 'new', panelType: 'copilot' }, true]],
+    ),
+  );
+});
+
+test('the cursor returns to a last target that is unavailable under Fill', async () => {
+  const f = await listed(undefined, fillingImplement);
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  await f.user.keyboard('{Alt>}');
+  await f.user.click(newCopilotTargetItem());
+  await f.user.keyboard('{/Alt}');
+  await waitFor(() => assert.equal(f.dispatches.length, 1));
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotTargetItem().id);
+  assert.deepEqual(shownTextParts(newCopilotTargetItem()), [
+    newTargetName('copilot'),
+    t('fillUnsupported'),
+    t('lastTarget'),
+  ]);
+  assert.deepEqual(descriptionParts(newCopilotTargetItem()), fillRefusalDescription);
+});

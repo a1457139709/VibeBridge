@@ -31,14 +31,14 @@ async function dispatching(context: test.TestContext, args: string[] = []) {
     await f.send(runId, { type: 'session.execution.started', data: { sessionID } });
   };
   const dispatch = (
-    receivingPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'opencode' },
+    dispatchPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'opencode' },
     invert = false,
   ) =>
     f.workbench.dispatch(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',
-      receivingPanel,
+      dispatchPanel,
       invertMethod: invert,
     });
   return { ...f, run, typed, records, enterSession, dispatch };

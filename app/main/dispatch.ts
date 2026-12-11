@@ -124,7 +124,7 @@ export class Dispatches {
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
-    const { issue, workflowId, commandId, receivingPanel, invertMethod: invert } = dispatchRequestSchema.parse(request);
+    const { issue, workflowId, commandId, dispatchPanel, invertMethod: invert } = dispatchRequestSchema.parse(request);
     const found = workflowCommand(workflowId, commandId);
     const settings = found && workflows[found.workflow.id];
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
@@ -145,9 +145,9 @@ export class Dispatches {
       };
     };
     const panelId =
-      receivingPanel.kind === 'new'
-        ? await this.toNewPanel(dispatchContent(receivingPanel.panelType), method, targets)
-        : await this.toPanel(targets.panel(receivingPanel.panelId), dispatchContent, method);
+      dispatchPanel.kind === 'new'
+        ? await this.toNewPanel(dispatchContent(dispatchPanel.panelType), method, targets)
+        : await this.toPanel(targets.panel(dispatchPanel.panelId), dispatchContent, method);
     return { method, panelId };
   }
 

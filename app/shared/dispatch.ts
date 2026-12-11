@@ -4,21 +4,21 @@ import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } fro
 import { isLiveRun, type PanelView, type Run } from './model';
 import type { DispatchPanelKind } from './dispatch-panel-kind';
 
-const receivingPanelSchemas = {
+const dispatchPanelSchemas = {
   existing: z.object({ kind: z.literal('existing'), panelId: z.string() }),
   new: z.object({ kind: z.literal('new'), panelType: dispatchableTypeSchema }),
 } satisfies { [Kind in DispatchPanelKind]: z.ZodType<{ kind: Kind }> };
-export const receivingPanelSchema = z.discriminatedUnion('kind', [
-  receivingPanelSchemas.existing,
-  receivingPanelSchemas.new,
+export const dispatchPanelSchema = z.discriminatedUnion('kind', [
+  dispatchPanelSchemas.existing,
+  dispatchPanelSchemas.new,
 ]);
-export type ReceivingPanel = z.infer<typeof receivingPanelSchema>;
+export type DispatchPanel = z.infer<typeof dispatchPanelSchema>;
 
 export const dispatchRequestSchema = z.object({
   issue: z.object({ number: itemNumberSchema, title: z.string() }),
   workflowId: z.string(),
   commandId: z.string(),
-  receivingPanel: receivingPanelSchema,
+  dispatchPanel: dispatchPanelSchema,
   invertMethod: z.boolean(),
 });
 export type DispatchRequest = z.infer<typeof dispatchRequestSchema>;

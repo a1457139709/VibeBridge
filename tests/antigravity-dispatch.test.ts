@@ -34,14 +34,14 @@ async function dispatching(context: test.TestContext, configured: string[] = [])
   };
   const records = () => f.workbench.snapshot().projects[0].dispatches;
   const dispatch = (
-    receivingPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'antigravity' },
+    dispatchPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'antigravity' },
     invert = false,
   ) =>
     f.workbench.dispatch(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',
-      receivingPanel,
+      dispatchPanel,
       invertMethod: invert,
     });
   return { ...f, plugins, run, typed, records, dispatch };

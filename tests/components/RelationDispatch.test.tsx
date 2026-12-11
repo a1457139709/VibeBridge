@@ -99,7 +99,7 @@ test("an open sub-issue row dispatches from its own Dispatch, with the sidebar r
           issue: { number: 10, title: 'Issue 10' },
           workflowId: 'matt',
           commandId: 'implement',
-          receivingPanel: { kind: 'existing', panelId: 'tray' },
+          dispatchPanel: { kind: 'existing', panelId: 'tray' },
           invertMethod: false,
         },
       ],
