@@ -21,12 +21,10 @@ const reportScript = ({ electron, reporters }) => {
   const reporter = quote(join(reporters, reporterFile));
   return [
     '#!/bin/sh',
-    `if [ -z "$VIBEBRIDGE_STATUS_CONTEXT" ] || [ ! -x ${executable} ] || [ ! -f ${reporter} ]; then`,
-    "  printf '{}'",
-    '  exit 0',
+    `if [ -n "$VIBEBRIDGE_STATUS_CONTEXT" ] && [ -x ${executable} ] && [ -f ${reporter} ]; then`,
+    `  ELECTRON_RUN_AS_NODE=1 ${executable} ${reporter} "$1" >/dev/null`,
     'fi',
-    'export ELECTRON_RUN_AS_NODE=1',
-    `exec ${executable} ${reporter} "$1"`,
+    "printf '{}'",
     '',
   ].join('\n');
 };

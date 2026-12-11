@@ -23,7 +23,7 @@ With `--app`, the Electron executable is `Contents/MacOS/Electron` and the repor
 
 - `plugin.json` with only `name: "vibebridge-status-reporter"`, a lowercase kebab-case name (BUILD L137).
 - `hooks.json` with one hook group, `vibebridge-status-reporter` (BUILD L476).
-- `report`, an executable shell script. Without `VIBEBRIDGE_STATUS_CONTEXT` in its environment, or when the absolute Electron path or reporter path written at install time no longer exists, it prints `{}` and exits 0; otherwise it runs that Electron in Node mode on that reporter, passing the event name.
+- `report`, an executable shell script. When `VIBEBRIDGE_STATUS_CONTEXT` is in its environment and the absolute Electron path and reporter path written at install time both still exist, it runs that Electron in Node mode on that reporter, passing the event name. Either way it then prints `{}` and exits 0, so the script alone gives Antigravity its answer.
 
 The script holds absolute paths, so run the installer again after moving the app or the checkout. Nothing else is touched: other plugins, `~/.gemini/config/hooks.json`, `~/.gemini/config/config.json` and settings stay as they are. Workbench itself never reads, writes or checks the plugins directory: Antigravity's `prepare` returns the configured command unchanged, and the launch only carries `VIBEBRIDGE_STATUS_CONTEXT` like every other Agent Type. A plugin that is missing, disabled or points to a moved app sends no event, so the panel stays at Error with a usable terminal; a plugin pointing to a moved app still answers `{}`.
 
@@ -53,7 +53,7 @@ Every hook answers exactly `{}`, so it never injects steps, decides a tool call 
 
 ## Status Reporter
 
-The bundled Status Reporter `antigravity-reporter.cjs` runs briefly for each hook using Electron in Node mode and shares the command-hook transport with Claude Code and GitHub Copilot. It forwards the event name from its argument, `conversationId`, `rootConversationId`, `fullyIdle` and `terminationReason` when present, and `toolCall.id` and `toolCall.name`. Tool arguments, `lastUserInput`, `error`, transcript and artifact paths stay in Antigravity. It writes `{}` to standard output and exits successfully even when reporting fails. Oversized or malformed hook input becomes observation loss.
+The bundled Status Reporter `antigravity-reporter.cjs` runs briefly for each hook using Electron in Node mode and shares the command-hook transport with Claude Code and GitHub Copilot. It forwards the event name from its argument, `conversationId`, `rootConversationId`, `fullyIdle` and `terminationReason` when present, and `toolCall.id` and `toolCall.name`. Tool arguments, `lastUserInput`, `error`, transcript and artifact paths stay in Antigravity. It writes nothing to standard output and exits successfully even when reporting fails; the `report` script gives the `{}` answer. Oversized or malformed hook input becomes observation loss.
 
 ## Current session
 

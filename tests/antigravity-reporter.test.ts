@@ -105,7 +105,7 @@ test('the Antigravity reporter forwards the hook event and selected fields, neve
       input: hookInput(fields),
       context: endpoint.context,
     });
-    assert.deepEqual(result, { code: 0, output: '{}' }, event);
+    assert.deepEqual(result, { code: 0, output: '' }, event);
     assert.deepEqual(
       endpoint.bodies.pop(),
       {
@@ -119,13 +119,13 @@ test('the Antigravity reporter forwards the hook event and selected fields, neve
   }
 });
 
-test('the Antigravity reporter reports lost observation for invalid or oversized input and still answers {}', async t => {
+test('the Antigravity reporter reports lost observation for invalid or oversized input and still exits 0', async t => {
   const endpoint = await capturingEndpoint();
   t.after(endpoint.close);
   const command = reporterCommand('antigravity-reporter.cjs', 'Stop');
   for (const input of ['{', '[]', Buffer.alloc(9 * 1024 * 1024, ' ')]) {
     const result = await runHook({ command, input, context: endpoint.context });
-    assert.deepEqual(result, { code: 0, output: '{}' });
+    assert.deepEqual(result, { code: 0, output: '' });
     assert.deepEqual(endpoint.bodies.pop(), {
       runId: 'run',
       agent: 'antigravity',
@@ -138,7 +138,7 @@ test('the Antigravity reporter reports lost observation for invalid or oversized
     input: hookInput({}),
     context: { ...endpoint.context, url: 'http://127.0.0.1:9/events' },
   });
-  assert.deepEqual(unreachable, { code: 0, output: '{}' });
+  assert.deepEqual(unreachable, { code: 0, output: '' });
 });
 
 test('the installed Antigravity plugin registers its hooks under its own name, each running the report script', async t => {
