@@ -1,4 +1,4 @@
-import { type Panel, type Layout, type Language } from '../../shared/model';
+import { type Panel, type Layout, Language } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { dropIntoLayout, layoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { localize } from '../../shared/localization/localization';
@@ -78,7 +78,7 @@ export function createDragPreview({
   layout,
   tray,
   onDragStart,
-  language = 'en',
+  language = Language.en,
 }: {
   event: PointerEvent;
   canvas: HTMLElement;

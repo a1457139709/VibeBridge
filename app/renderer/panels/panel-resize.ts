@@ -1,4 +1,4 @@
-import type { Layout } from '../../shared/model';
+import { type Layout, Axis } from '../../shared/model';
 import { layoutBoxes, type Divider } from '../../shared/layout';
 import { panelMinimumSize } from './panel-measurement';
 import { requireElement, requireValue } from '../common/required';
@@ -27,8 +27,8 @@ export function createResizePreview({
   }
   if ('panel' in node) return;
   const originalRatio = node.ratio;
-  const dimension = divider.axis === 'row' ? bounds.width : bounds.height;
-  const start = divider.axis === 'row' ? event.clientX : event.clientY;
+  const dimension = divider.axis === Axis.row ? bounds.width : bounds.height;
+  const start = divider.axis === Axis.row ? event.clientX : event.clientY;
   const leaves = (branch: Layout): string[] =>
     'panel' in branch ? [branch.panel] : [...leaves(branch.first), ...leaves(branch.second)];
   const required = (id: string, share: number) => {
@@ -37,7 +37,7 @@ export function createResizePreview({
     const panel = requireElement(slot, '.agent-panel');
     const slotStyle = getComputedStyle(slot);
     const minimum = panelMinimumSize(panel);
-    const row = divider.axis === 'row';
+    const row = divider.axis === Axis.row;
     const chrome = row
       ? parseFloat(slotStyle.paddingLeft) + parseFloat(slotStyle.paddingRight)
       : parseFloat(slotStyle.paddingTop) + parseFloat(slotStyle.paddingBottom);
@@ -58,8 +58,8 @@ export function createResizePreview({
     }
     if ('panel' in node) return;
     const box = divider.box;
-    const delta = (divider.axis === 'row' ? pointer.clientX : pointer.clientY) - start;
-    const ratio = originalRatio + delta / (dimension * (divider.axis === 'row' ? box.width : box.height));
+    const delta = (divider.axis === Axis.row ? pointer.clientX : pointer.clientY) - start;
+    const ratio = originalRatio + delta / (dimension * (divider.axis === Axis.row ? box.width : box.height));
     node.ratio = lower <= upper ? Math.max(lower, Math.min(upper, ratio)) : originalRatio;
     lower = Math.max(lower, Math.min(node.ratio, firstMinimum));
     upper = Math.min(upper, Math.max(node.ratio, secondMaximum));

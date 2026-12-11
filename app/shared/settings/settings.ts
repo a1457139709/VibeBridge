@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { message } from '../messages';
-import { coexistenceSchema, defaultLayoutSchema, languageSchema, themeSchema, type Settings } from '../model';
+import {
+  coexistenceSchema,
+  defaultLayoutSchema,
+  languageSchema,
+  themeSchema,
+  type Settings,
+  Coexistence,
+  DefaultLayout,
+  Theme,
+  Language,
+} from '../model';
 import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { defaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
@@ -10,15 +20,15 @@ import {
   shortcutConflicts,
   shortcutConflictMessage,
   shortcutFormatError,
-  type ShortcutAction,
+  ShortcutAction,
 } from './shortcuts';
 
 export const defaultSettings = (): Settings => ({
-  language: 'en',
-  theme: 'system',
-  defaultLayout: 'auto',
-  sidebarCoexistence: 'squeeze',
-  detailCoexistence: 'overlay',
+  language: Language.en,
+  theme: Theme.system,
+  defaultLayout: DefaultLayout.auto,
+  sidebarCoexistence: Coexistence.squeeze,
+  detailCoexistence: Coexistence.overlay,
   shortcuts: defaultShortcuts(),
   launchCommands: panelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: defaultWorkflowSettings(),
@@ -108,18 +118,18 @@ function settingsSchema(reading: boolean) {
       shortcuts: field(
         object(
           {
-            previousProject: shortcutSetting('previousProject'),
-            nextProject: shortcutSetting('nextProject'),
-            previousPanel: shortcutSetting('previousPanel'),
-            nextPanel: shortcutSetting('nextPanel'),
-            maximizePanel: shortcutSetting('maximizePanel'),
-            expandPanel: shortcutSetting('expandPanel'),
-            addPanel: shortcutSetting('addPanel'),
-            closePanel: shortcutSetting('closePanel'),
-            settings: shortcutSetting('settings'),
-            toggleForgeSidebar: shortcutSetting('toggleForgeSidebar'),
-            openDispatchMenu: shortcutSetting('openDispatchMenu'),
-            locateDispatchedPanel: shortcutSetting('locateDispatchedPanel'),
+            previousProject: shortcutSetting(ShortcutAction.previousProject),
+            nextProject: shortcutSetting(ShortcutAction.nextProject),
+            previousPanel: shortcutSetting(ShortcutAction.previousPanel),
+            nextPanel: shortcutSetting(ShortcutAction.nextPanel),
+            maximizePanel: shortcutSetting(ShortcutAction.maximizePanel),
+            expandPanel: shortcutSetting(ShortcutAction.expandPanel),
+            addPanel: shortcutSetting(ShortcutAction.addPanel),
+            closePanel: shortcutSetting(ShortcutAction.closePanel),
+            settings: shortcutSetting(ShortcutAction.settings),
+            toggleForgeSidebar: shortcutSetting(ShortcutAction.toggleForgeSidebar),
+            openDispatchMenu: shortcutSetting(ShortcutAction.openDispatchMenu),
+            locateDispatchedPanel: shortcutSetting(ShortcutAction.locateDispatchedPanel),
           } satisfies Record<ShortcutAction, z.ZodType>,
           message('shortcutInvalid'),
         ),

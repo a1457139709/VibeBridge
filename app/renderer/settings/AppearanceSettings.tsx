@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { defaultLayoutSchema, type Settings } from '../../shared/model';
+import { defaultLayoutSchema, type Settings, Coexistence } from '../../shared/model';
 
 export function AppearanceSettings({
   draft,
@@ -103,8 +103,8 @@ export function AppearanceSettings({
               onChange={() => changeDraft({ sidebarCoexistence: option })}
             />
             <span>
-              <b>{t(option === 'squeeze' ? 'sidebarSqueeze' : 'sidebarOverlay')}</b>
-              {t(option === 'squeeze' ? 'sidebarSqueezeHelp' : 'sidebarOverlayHelp')}
+              <b>{t(option === Coexistence.squeeze ? 'sidebarSqueeze' : 'sidebarOverlay')}</b>
+              {t(option === Coexistence.squeeze ? 'sidebarSqueezeHelp' : 'sidebarOverlayHelp')}
             </span>
           </label>
         ))}
@@ -135,8 +135,8 @@ export function AppearanceSettings({
               onChange={() => changeDraft({ detailCoexistence: option })}
             />
             <span>
-              <b>{t(option === 'overlay' ? 'detailOverlay' : 'detailSqueeze')}</b>
-              {t(option === 'overlay' ? 'detailOverlayHelp' : 'detailSqueezeHelp')}
+              <b>{t(option === Coexistence.overlay ? 'detailOverlay' : 'detailSqueeze')}</b>
+              {t(option === Coexistence.overlay ? 'detailOverlayHelp' : 'detailSqueezeHelp')}
             </span>
           </label>
         ))}
