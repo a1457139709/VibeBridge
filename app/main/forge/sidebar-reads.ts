@@ -12,12 +12,13 @@ import type {
   PullRequestsByNumber,
   RepositoryChoices,
 } from '../../shared/forge/forge';
-import type {
-  DetailItem,
-  DetailResult,
-  ForgeListItems,
+import {
+  DetailItemKind,
   ForgeListTab,
-  ForgeSidebarEvent,
+  type DetailItem,
+  type DetailResult,
+  type ForgeListItems,
+  type ForgeSidebarEvent,
 } from '../../shared/forge/sidebar-data';
 import { errorMessage } from '../../shared/caught-error';
 
@@ -77,7 +78,7 @@ export function readByNumber(
   projectId: string,
   { tab, numbers }: ListedItemNumbers,
 ): Promise<ItemsByNumber<ForgeListItems[ForgeListTab]>> {
-  const readNumbers = tab === 'issues' ? sources.issuesByNumber : sources.pullRequestsByNumber;
+  const readNumbers = tab === ForgeListTab.issues ? sources.issuesByNumber : sources.pullRequestsByNumber;
   return fromSources<ItemsByNumber<ForgeListItems[ForgeListTab]>>(sources, projectId, {
     read: () => readNumbers(projectId, numbers),
     onFailure: failure => ({ ok: false, failure, account: null }),
@@ -85,7 +86,7 @@ export function readByNumber(
 }
 
 export function readItem(sources: ForgeSidebarSources, projectId: string, item: DetailItem): Promise<DetailResult> {
-  const readDetail = item.kind === 'issue' ? sources.issueDetail : sources.pullRequestDetail;
+  const readDetail = item.kind === DetailItemKind.issue ? sources.issueDetail : sources.pullRequestDetail;
   return fromSources<DetailResult>(sources, projectId, {
     read: () => readDetail(projectId, item.number),
     onFailure: failure => ({ ok: false, failure }),

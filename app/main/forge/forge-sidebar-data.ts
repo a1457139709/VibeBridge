@@ -7,6 +7,8 @@ import {
   type ListFilter,
 } from '../../shared/forge/forge';
 import {
+  DetailItemKind,
+  ForgeListTab,
   detailItemSchema,
   forgeListViewSchema,
   forgeSidebarPresenceSchema,
@@ -17,7 +19,6 @@ import {
   type DetailResult,
   type FailedPage,
   type ForgeListItems,
-  type ForgeListTab,
   type ForgeListView,
   type ForgeLists,
   type LoadedList,
@@ -67,7 +68,8 @@ const listedItemNumbersAmong = (loaded: LoadedList<{ number: number }> | null, n
   const held = new Set(loaded?.items.map(row => row.number));
   return numbers.filter(number => held.has(number)).slice(0, itemsPerRead);
 };
-const tabOf = (item: DetailItem): ForgeListTab => (item.kind === 'issue' ? 'issues' : 'pullRequests');
+const tabOf = (item: DetailItem): ForgeListTab =>
+  item.kind === DetailItemKind.issue ? ForgeListTab.issues : ForgeListTab.pullRequests;
 function tabList<T extends ForgeListTab>(lists: ForgeLists, tab: T): TabList<ForgeListItems[T]> {
   const tabs: { [K in ForgeListTab]: TabList<ForgeListItems[K]> } = lists;
   return tabs[tab];

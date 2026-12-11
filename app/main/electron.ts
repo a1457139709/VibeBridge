@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, type Mes
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Workbench, WorkbenchOpenError } from './workbench';
-import type { Language } from '../shared/model';
+import { Language } from '../shared/model';
 import { localize } from '../shared/localization/localization';
 import { message } from '../shared/messages';
 import { readLoginEnvironment } from '../terminal/environment';
@@ -17,7 +17,7 @@ let window: BrowserWindow | undefined;
 let opening: Promise<Workbench>;
 let exiting = false;
 let confirming = false;
-let language: Language = 'en';
+let language: Language = Language.en;
 const loginPathMerged = readLoginEnvironment()
   .then(environment => {
     const entries = [...(process.env.PATH ?? '').split(':'), ...(environment.PATH ?? '').split(':')].filter(Boolean);

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { message, nestedMessage } from '../../shared/messages';
 import {
   isLiveRun,
+  RunState,
   type LaunchCommand,
   type LaunchResult,
   type Panel,
@@ -68,7 +69,7 @@ export class RunSupervision {
           this.terminalFailure = message;
           for (const run of this.runs)
             if (isLiveRun(run)) {
-              run.state = 'stopped';
+              run.state = RunState.stopped;
               this.processing.release(run.id);
             }
           callbacks.onRunsChanged();
@@ -109,7 +110,7 @@ export class RunSupervision {
       this.callbacks.onRunsChanged();
     } else {
       const run = this.runs.find(run => run.id === event.runId);
-      if (!run || run.state !== 'running' || !this.isExpected(run)) return;
+      if (!run || run.state !== RunState.running || !this.isExpected(run)) return;
       if (event.kind === 'stopping') {
         this.processing.stopAccepting(run.id);
         return;
@@ -127,7 +128,7 @@ export class RunSupervision {
       if (event.kind === 'exit') {
         this.processing.release(run.id);
         const controlled = this.controlledStops.delete(run.id);
-        if (controlled) run.state = 'stopped';
+        if (controlled) run.state = RunState.stopped;
         else this.runs = this.runs.filter(r => r.id !== run.id);
         if (!controlled) this.callbacks.onRunExited(run);
         this.callbacks.onRunsChanged();
@@ -151,14 +152,14 @@ export class RunSupervision {
         directory: project.directory,
         ...launch,
       });
-      return { outcome: run.state === 'failed' ? 'failed' : 'started', run, panelType: panel.type };
+      return { outcome: run.state === RunState.failed ? 'failed' : 'started', run, panelType: panel.type };
     } catch (error) {
       const observed = this.runs.find(run => run.id === id);
       const run = observed ?? {
         id,
         panelId: panel.id,
         projectId: project.id,
-        state: this.terminalFailure ? ('stopped' as const) : ('starting' as const),
+        state: this.terminalFailure ? RunState.stopped : RunState.starting,
       };
       if (!observed) this.acceptTerminalEvent({ kind: 'started', run });
       return {

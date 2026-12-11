@@ -8,6 +8,7 @@ import {
   sidebarPreferencesSchema,
   type Sidebar,
   type SidebarPreferences,
+  Theme,
   assignedPanelTypes,
   arrange,
   validateDraft,
@@ -69,7 +70,7 @@ export class Workbench {
     activeProjectId: null,
     settings: defaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'system',
+    startupTheme: Theme.system,
     resolvedTheme: 'light',
     errors: [],
   };
@@ -141,7 +142,7 @@ export class Workbench {
       Object.assign(workbench.state, projects, { settings, settingsConflicts: settingsConflicts(settings), errors });
       workbench.state.startupTheme = settings.theme;
       workbench.state.resolvedTheme =
-        workbench.state.startupTheme === 'system' ? (systemDark ? 'dark' : 'light') : workbench.state.startupTheme;
+        workbench.state.startupTheme === Theme.system ? (systemDark ? 'dark' : 'light') : workbench.state.startupTheme;
       return workbench;
     } catch (error) {
       if (store) await cleanUpAfterFailure(store.close());
