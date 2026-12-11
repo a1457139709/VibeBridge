@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dispatchAvailability } from '../app/shared/dispatch-availability';
-import { dispatchableTypes, panelTypeDefinitions } from '../app/shared/panel-types';
+import { dispatchableTypes, panelTypeDefinitions, type DispatchDeclaration } from '../app/shared/panel-types';
 import { dispatchMethodLabels, dispatchMethodSchema, type DispatchMethod } from '../app/shared/dispatch-method';
 import { dispatchPanelSchema, type DispatchPanelKind } from '../app/shared/dispatch';
 import { message, nestedMessage } from '../app/shared/messages';
@@ -20,6 +20,13 @@ const combinations = (methodsOf: (declared: readonly DispatchMethod[]) => readon
       },
     ),
   );
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const methodsDeclarePanelKinds: Same<keyof DispatchDeclaration['methods'], DispatchPanelKind> = true;
+
+test('a dispatch declaration lists methods for exactly the dispatch panel kinds', () => {
+  assert.equal(methodsDeclarePanelKinds, true);
+});
 
 const panelKindMessages = { new: 'dispatchToNewPanel', existing: 'dispatchToExistingPanel' } as const;
 
