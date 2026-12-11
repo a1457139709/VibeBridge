@@ -141,7 +141,7 @@ test('the Antigravity reporter reports lost observation for invalid or oversized
   assert.deepEqual(unreachable, { code: 0, output: '{}' });
 });
 
-test('the installed Antigravity plugin registers its hooks under its own name, each running the short script', async t => {
+test('the installed Antigravity plugin registers its hooks under its own name, each running the report script', async t => {
   const { directory, plugin } = await installed();
   t.after(() => rm(directory, { recursive: true, force: true }));
   assert.deepEqual((await readdir(plugin)).sort(), ['hooks.json', 'plugin.json', 'report']);
@@ -155,13 +155,15 @@ test('the installed Antigravity plugin registers its hooks under its own name, e
   assert.deepEqual(hooks, {
     SessionStart: [{ type: 'command', command: './report SessionStart', timeout: 3 }],
     PreInvocation: [{ type: 'command', command: './report PreInvocation', timeout: 3 }],
-    PreToolUse: [{ matcher: 'ask_question', hooks: [{ type: 'command', command: './report PreToolUse', timeout: 3 }] }],
+    PreToolUse: [
+      { matcher: '^ask_question$', hooks: [{ type: 'command', command: './report PreToolUse', timeout: 3 }] },
+    ],
     PostToolUse: [{ matcher: '', hooks: [{ type: 'command', command: './report PostToolUse', timeout: 3 }] }],
     Stop: [{ type: 'command', command: './report Stop', timeout: 3 }],
   });
 });
 
-test("the installed plugin's short script runs the current app's reporter only inside a workbench launch", async t => {
+test("the installed plugin's report script runs the current app's reporter only inside a workbench launch", async t => {
   const { directory, plugin } = await installed();
   t.after(() => rm(directory, { recursive: true, force: true }));
   const endpoint = await capturingEndpoint();
@@ -180,6 +182,29 @@ test("the installed plugin's short script runs the current app's reporter only i
       payload: { event: 'PreInvocation', conversationId: 'conversation', rootConversationId: 'conversation' },
     },
   ]);
+});
+
+test("the installed plugin's report script answers {} when the app it was installed from has moved", async t => {
+  const directory = await mkdtemp(resolve("work/antigravity-plugin-'$-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const endpoint = await capturingEndpoint();
+  t.after(endpoint.close);
+  const moved = join(directory, 'moved');
+  const locations = [
+    { electron: join(moved, 'Electron'), reporters: moved },
+    { electron: process.execPath, reporters: moved },
+  ];
+  for (const location of locations) {
+    const plugin = await installAntigravityPlugin({ plugins: join(directory, 'plugins'), ...location });
+    const result = await runHook({
+      command: './report PreInvocation',
+      input: hookInput({ hookEventName: 'PreInvocation' }),
+      context: endpoint.context,
+      cwd: plugin,
+    });
+    assert.deepEqual(result, { code: 0, output: '{}' }, location.electron);
+  }
+  assert.deepEqual(endpoint.bodies, []);
 });
 
 test('installing the Antigravity plugin replaces its earlier folder and leaves other plugins and config alone', async t => {
