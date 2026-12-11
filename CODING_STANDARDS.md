@@ -80,12 +80,6 @@ A set that exists only in types is a string-literal union, `type Side = 'top' | 
 
 `npm run check:value-literals` enforces both under `app/`. It reports a `z.enum` whose schema is used only as a type and through its constants; a literal whose expected type is exactly one set's values; and an `as const` array, or the values of an `as const` mapping, that list exactly one set's values.
 
-## Checks
-
-### Sweeping a changed rule
-
-A change to a `check:*` rule sweeps the files it scans for code the rule misses.
-
 ## Tests
 
 ### Own data

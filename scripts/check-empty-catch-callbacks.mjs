@@ -51,7 +51,9 @@ async function checkDirectory(directory) {
 try {
   for (const directory of ['app', 'tests', 'scripts']) await checkDirectory(directory);
   if (failures.length) {
-    console.error(`A .catch callback must not be empty:\n${failures.join('\n')}
+    console.error(`A .catch callback is never empty:\n${failures.join('\n')}
+
+An empty callback drops the error without a word, so the failure surfaces later, far from its cause.
 Rethrow the error, report it to the user, or fall back as a spec, ADR or issue resolution designs it.
 Best-effort cleanup after a failure uses cleanUpAfterFailure.`);
     process.exitCode = 1;

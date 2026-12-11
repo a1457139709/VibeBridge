@@ -32,7 +32,9 @@ async function checkDirectory(directory) {
 try {
   for (const directory of ['app', 'tests', 'scripts']) await checkDirectory(directory);
   if (failures.length) {
-    console.error(`A variable initialized to {} must declare its type:\n${failures.join('\n')}
+    console.error(`A variable initialized to {} declares its type:\n${failures.join('\n')}
+
+Without one, its type is {}, which accepts almost any value, so a wrong value goes in unchecked.
 Annotate the type the object will hold. A token that only compares identity uses LatestRequest's RequestTicket or a type of its own.`);
     process.exitCode = 1;
   }

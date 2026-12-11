@@ -78,9 +78,12 @@ try {
     found: await findBranches(),
     counted: 'string-literal branches',
     updateCommand: 'check:test-branches',
-    explanation: added => `A test body has no branches (CODING_STANDARDS.md, Tests):\n${added}
+    explanation: added => `A test body has no branches:\n${added}
 
-Each case of a table-driven test carries the data and setup it needs, or becomes its own test.`,
+A branch makes one test check different things for different cases, and a case that takes the wrong branch passes
+unnoticed. Each case of a table-driven test carries the data and setup it needs, or becomes its own test.
+This check finds an if or a conditional expression that compares with a string literal, inside a test(...) callback
+or a desktop test's exported run.`,
   });
 } catch (error) {
   console.error(`Test branch check failed: ${error.message}`);

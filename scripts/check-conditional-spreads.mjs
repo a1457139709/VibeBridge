@@ -36,6 +36,8 @@ try {
   for (const directory of ['app', 'tests', 'scripts']) await checkDirectory(directory);
   if (failures.length) {
     console.error(`A property is written as a plain property, not spread from \`a && { … }\` or \`c ? { … } : {}\`:\n${failures.join('\n')}
+
+A conditional spread hides from the type whether the property is there, so a reader cannot see the object's shape.
 Declare the property \`T | undefined\` (\`name?: T | undefined\` when some objects leave it out) and write \`{ name }\`.
 Where a receiver needs the key left out, the code that serializes for it drops \`undefined\` values.`);
     process.exitCode = 1;

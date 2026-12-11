@@ -1,13 +1,10 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import ts from '@typescript/typescript6';
-import { holdToBaseline } from './ratchet.mjs';
-import { lineOf, linesByFile, listSources, parseSource } from './source-files.mjs';
+import { lineOf, linesByFile, listSources, parseSource, reportLines } from './source-files.mjs';
 
 const roots = ['app', 'scripts', 'tests'];
 const source = /\.(?:[cm]?[jt]s|[jt]sx|css)$/;
 const directive = /^\/[/*]\s*(?:@ts-expect-error|prettier-ignore)\b/;
-const baselineFile = join('scripts', 'comment-baseline.json');
 
 function scriptCommentLines(file, text) {
   const tree = parseSource(file, text);
@@ -63,15 +60,18 @@ async function findComments() {
 }
 
 try {
-  await holdToBaseline({
-    baselineFile,
+  reportLines({
     found: await findComments(),
     counted: 'comments',
-    updateCommand: 'check:comments',
-    explanation: added => `Source code carries no comments (docs/adr/0010-code-carries-no-comments.md):\n${added}
+    explanation: listed => `Source code carries no comments:\n${listed}
 
-Delete a comment that repeats the code or describes code that is gone. For one that excuses a shortcut, file an issue
-to fix the shortcut. Move a decision the code cannot show into docs/adr/ or docs/. Run /delete-comment for the process.`,
+Names and structure say what code does; a comment drifts from the code it describes and no check notices.
+- A comment that repeats the code, or describes code that is gone: delete it.
+- A comment that explains what a block does: extract or rename until the code says it.
+- A comment that excuses a shortcut: file an issue to fix the shortcut, and delete the comment.
+- A decision the code cannot show: record it as an ADR in docs/adr/.
+- A lint exception: list the file in an override of .oxlintrc.json, never as a disable directive.
+Allowed: #! lines, @ts-expect-error and prettier-ignore directives.`,
   });
 } catch (error) {
   console.error(`Comment check failed: ${error.message}`);

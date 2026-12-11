@@ -40,6 +40,13 @@ export const programOf = files =>
 
 export const lineOf = (tree, position) => tree.getLineAndCharacterOfPosition(position).line + 1;
 
+export function reportLines({ found, counted, explanation }) {
+  if (!found.size) return;
+  const listed = [...found].map(([file, lines]) => `${file}: ${lines.length} ${counted} (lines ${lines.join(', ')})`);
+  console.error(explanation(listed.join('\n')));
+  process.exitCode = 1;
+}
+
 export function linesByFile(found) {
   const lines = new Map();
   for (const [file, line] of found) {

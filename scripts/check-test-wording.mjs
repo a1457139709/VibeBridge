@@ -1,9 +1,6 @@
-import { join } from 'node:path';
 import ts from '@typescript/typescript6';
-import { holdToBaseline } from './ratchet.mjs';
-import { lineOf, linesByFile, listTests, programOf } from './source-files.mjs';
+import { lineOf, linesByFile, listTests, programOf, reportLines } from './source-files.mjs';
 
-const baselineFile = join('scripts', 'test-wording-baseline.json');
 const textQuery = /^(?:get|query|find)(?:All)?ByText$/;
 const labelQuery = /^(?:get|query|find)(?:All)?By(?:LabelText|PlaceholderText|AltText|Title|DisplayValue)$/;
 const roleQuery = /^(?:get|query|find)(?:All)?ByRole$/;
@@ -113,16 +110,20 @@ async function findWordingQueries() {
 }
 
 try {
-  await holdToBaseline({
-    baselineFile,
+  reportLines({
     found: await findWordingQueries(),
     counted: 'wording queries',
-    updateCommand: 'check:test-wording',
-    explanation:
-      added => `Tests confirm behaviour, not wording (docs/adr/0009-tests-confirm-behaviour-not-wording.md):\n${added}
+    explanation: listed => `Tests confirm behaviour, not wording:\n${listed}
 
-Replace a *ByText query with a role query, and give an accessible name from the locale, { name: t(id) },
-instead of a literal string or regular expression. Assert structured values where the behaviour allows it.`,
+A test that copies rendered text breaks when the wording changes and still passes when the wrong message shows.
+- Locate an element by role, with its accessible name from the locale: getByRole('button', { name: t('save') }),
+  where t is imported from tests/components/support/localization.ts.
+- Find a message shown next to a control through the control's description:
+  getByRole('textbox', { name: t('projectName'), description: t('nameRequired') }).
+- Assert which message is shown, and with which values, as t(id, values), one message at a time.
+- A name that combines values comes from a locale message, or is matched by a predicate on the fixture value.
+- An element with no honest role is read structurally with selectElement, scoped narrowly.
+Where the behaviour allows it, assert structured values instead: return values, Workbench state, call arguments.`,
   });
 } catch (error) {
   console.error(`Test wording check failed: ${error.message}`);

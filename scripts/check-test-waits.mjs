@@ -39,8 +39,11 @@ async function checkTestWaits(directory) {
 try {
   await checkTestWaits('tests');
   if (failures.length) {
-    console.error(`Tests must not wait a fixed time or a fixed number of frames:\n${failures.join('\n')}
-Wait with until() for the state the behaviour settles in, or prove that something does not happen in a unit test.`);
+    console.error(`Tests wait on state, not on a fixed time or a fixed number of frames:\n${failures.join('\n')}
+
+A fixed wait passes or fails with the speed of the machine. Wait level-triggered: poll with until() for the state the
+behaviour settles in, so a state reached before the wait began still passes. To show that something does not happen,
+write a unit test that controls input and time.`);
     process.exitCode = 1;
   }
 } catch (error) {

@@ -33,8 +33,10 @@ async function checkForgeNeutralComponents(directory) {
 try {
   await checkForgeNeutralComponents(join('tests', 'components'));
   if (failures.length) {
-    console.error(`Component tests must not use GitHub values:\n${failures.join('\n')}
-Use the test Forge from tests/components/support/forge.ts.`);
+    console.error(`Component tests use no GitHub values:\n${failures.join('\n')}
+
+Components reach a forge only through the Forge interface, so their tests use a forge that is not GitHub; a GitHub
+value would let a component that assumes GitHub pass. Use the test Forge from tests/components/support/forge.ts.`);
     process.exitCode = 1;
   }
 } catch (error) {
