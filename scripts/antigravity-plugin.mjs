@@ -9,6 +9,7 @@ const hooks = {
   [name]: {
     SessionStart: [handler('SessionStart')],
     PreInvocation: [handler('PreInvocation')],
+    PreToolUse: [{ matcher: 'ask_question', hooks: [handler('PreToolUse')] }],
     PostToolUse: [{ matcher: '', hooks: [handler('PostToolUse')] }],
     Stop: [handler('Stop')],
   },
