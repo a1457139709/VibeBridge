@@ -1,7 +1,7 @@
 import { message, nestedMessage, type MessageId, type MessageReference } from './messages';
 import { panelTypeDefinitions, type DispatchableType, type DispatchDeclaration } from './panel-types';
 import { dispatchMethodLabels, type DispatchMethod } from './dispatch-method';
-import type { DispatchPanelKind } from './dispatch-panel-kind';
+import type { DispatchPanelKind } from './dispatch';
 
 export type DispatchAvailability = { kind: 'available' } | { kind: 'unavailable'; reason: MessageReference };
 

@@ -8,7 +8,7 @@ import { useWindowEvent } from '../common/window-events';
 import { projectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../shared/panel-types';
 import { commandDispatchMethod, commandText, workflows, type WorkflowCommand } from '../../shared/settings/workflows';
-import { dispatchMethodLabels, invertedDispatchMethod, type DispatchMethod } from '../../shared/dispatch-method';
+import { DispatchMethod, dispatchMethodLabels, invertedDispatchMethod } from '../../shared/dispatch-method';
 import { canReceiveDispatch, type DispatchRequest, type DispatchPanel } from '../../shared/dispatch';
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
@@ -233,7 +233,7 @@ function DispatchMenu({
     try {
       const { method, panelId } = await window.workbench.dispatch(project.id, request);
       host.rememberLastDispatchPanel(commandKey(menuCommand), dispatchPanel);
-      if (method === 'fill') shownPanels.locateOnceShown(panelId, () => host.locate(project.id, panelId));
+      if (method === DispatchMethod.fill) shownPanels.locateOnceShown(panelId, () => host.locate(project.id, panelId));
       else {
         shownPanels.stop();
         button.current?.focus();

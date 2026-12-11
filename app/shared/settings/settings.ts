@@ -3,7 +3,7 @@ import { message } from '../messages';
 import { defaultLayouts, languages, type Settings } from '../model';
 import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { defaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
-import { defaultDispatchMethod, dispatchMethods } from '../dispatch-method';
+import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
   defaultShortcuts,
   shortcutActions,
@@ -66,7 +66,7 @@ function settingsSchema(reading: boolean) {
                     object(
                       {
                         method: field(
-                          z.enum(dispatchMethods, { error: message('workflowsInvalid') }),
+                          z.enum(dispatchMethodSchema.options, { error: message('workflowsInvalid') }),
                           defaultDispatchMethod,
                         ),
                       },
@@ -154,7 +154,7 @@ export const settingsPatchSchema = z.looseObject({
       z.literal(workflows.map(workflow => workflow.id)),
       z.looseObject({
         enabled: z.boolean(),
-        commands: z.record(z.string(), z.looseObject({ method: z.enum(dispatchMethods) })),
+        commands: z.record(z.string(), z.looseObject({ method: dispatchMethodSchema })),
       }),
     )
     .exactOptional(),
