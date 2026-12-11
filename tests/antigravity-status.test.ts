@@ -31,6 +31,48 @@ test('Antigravity maps each main-agent hook of a session to its processing state
   check({ event: 'Unclassified' }, 'error');
 });
 
+const askQuestion = (id: string) => ({ toolCallId: id, toolName: 'ask_question' });
+
+test('an Antigravity ask_question waits for input until the tool call with its id ends', () => {
+  const check = started();
+  check({ event: 'SessionStart' }, undefined);
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PreToolUse', ...askQuestion('first') }, 'needs-input');
+  check({ event: 'PreToolUse', ...askQuestion('second') }, 'needs-input');
+  check({ event: 'PostToolUse', toolCallId: 'unrelated', toolName: 'run_command' }, 'needs-input');
+  check({ event: 'PostToolUse', ...askQuestion('first') }, 'needs-input');
+  check({ event: 'PostToolUse', ...askQuestion('second') }, 'busy');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL' }, 'done');
+});
+
+test('an Antigravity wait left open by a turn that moved on no longer holds the panel waiting', () => {
+  const check = started();
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PreToolUse', ...askQuestion('abandoned') }, 'needs-input');
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PostToolUse', toolCallId: 'call', toolName: 'run_command' }, 'busy');
+  check({ event: 'PreToolUse', ...askQuestion('cancelled') }, 'needs-input');
+  check({ event: 'Stop', fullyIdle: true, terminationReason: 'NO_TOOL_CALL' }, 'done');
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PostToolUse', toolCallId: 'call', toolName: 'run_command' }, 'busy');
+});
+
+test('an Antigravity tool start other than an identified ask_question is Error', () => {
+  const check = started();
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PreToolUse', toolCallId: 'call', toolName: 'run_command' }, 'error');
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PreToolUse', toolName: 'ask_question' }, 'error');
+});
+
+test('an Antigravity wait is forgotten with the evidence an Error discards', () => {
+  const check = started();
+  check({ event: 'PreInvocation' }, 'busy');
+  check({ event: 'PreToolUse', ...askQuestion('question') }, 'needs-input');
+  check({ event: 'Unclassified' }, 'error');
+  check({ event: 'PostToolUse', toolCallId: 'call', toolName: 'run_command' }, 'busy');
+});
+
 test('an Antigravity session start records the session without showing Ready', () => {
   const check = started();
   assert.equal(check.session(), undefined);

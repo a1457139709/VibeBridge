@@ -38,6 +38,11 @@ module.exports = {
     await check(run, 'error');
     await send(run, { prompt: 'Fix the parser' });
     await check(run, 'busy');
+    const question = { id: 'question', name: 'ask_question', args: { question: 'Which parser?' } };
+    await send(run, { hook: 'PreToolUse', payload: { stepIdx: 2, toolCall: question } });
+    await check(run, 'needs-input');
+    await send(run, { hook: 'PostToolUse', payload: { stepIdx: 2, toolCall: question } });
+    await check(run, 'busy');
     await send(run, { hook: 'PostToolUse', payload: { toolCall: { id: 'call', name: 'run_command', args: {} } } });
     await send(run, { hook: 'Stop', payload: { fullyIdle: false, terminationReason: 'NO_TOOL_CALL' } });
     await answered(run, `ACK:${sequence}`, 'the Antigravity stop with a background command has been reported');
@@ -61,7 +66,7 @@ module.exports = {
     await answered(unreported, 'terminal remains usable', 'the Antigravity terminal stays usable without the plugin');
     await check(unreported, 'error');
     console.log(
-      'The installed Antigravity plugin shows processing states, a stop with background work stays busy; a failed report or a missing plugin shows Error.',
+      'The installed Antigravity plugin shows processing states, a question to the user waits for input, a stop with background work stays busy; a failed report or a missing plugin shows Error.',
     );
   },
 };

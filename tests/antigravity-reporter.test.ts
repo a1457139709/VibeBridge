@@ -155,6 +155,7 @@ test('the installed Antigravity plugin registers its hooks under its own name, e
   assert.deepEqual(hooks, {
     SessionStart: [{ type: 'command', command: './report SessionStart', timeout: 3 }],
     PreInvocation: [{ type: 'command', command: './report PreInvocation', timeout: 3 }],
+    PreToolUse: [{ matcher: 'ask_question', hooks: [{ type: 'command', command: './report PreToolUse', timeout: 3 }] }],
     PostToolUse: [{ matcher: '', hooks: [{ type: 'command', command: './report PostToolUse', timeout: 3 }] }],
     Stop: [{ type: 'command', command: './report Stop', timeout: 3 }],
   });
@@ -226,6 +227,31 @@ test('Antigravity runs the installed plugin and its hooks drive the panel throug
   await f.send(run.id, { fullyIdle: false, terminationReason: 'NO_TOOL_CALL' }, { hook: 'Stop' });
   assert.equal(f.state(run.id), 'busy');
   await f.send(run.id, { invocationNum: 1, initialNumSteps: 4 }, { hook: 'PreInvocation' });
+  await f.send(run.id, { fullyIdle: true, terminationReason: 'NO_TOOL_CALL' }, { hook: 'Stop' });
+  assert.equal(f.state(run.id), 'done');
+});
+
+test('an installed Antigravity plugin shows a question to the user as waiting for input until it is answered', async t => {
+  const { directory, plugins } = await installed();
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const f = await fixture('antigravity', ['--plugins', plugins]);
+  t.after(f.close);
+  const {
+    launches: [{ run }],
+  } = await f.create();
+  await f.send(run.id, undefined, { prompt: 'Fix the parser' });
+  assert.equal(f.state(run.id), 'busy');
+  await f.send(
+    run.id,
+    { stepIdx: 3, toolCall: { id: 'command', name: 'run_command', args: {} } },
+    { hook: 'PreToolUse' },
+  );
+  assert.equal(f.state(run.id), 'busy', 'the plugin registers no tool start other than ask_question');
+  const question = { id: 'question', name: 'ask_question', args: { question: 'Which parser?' } };
+  await f.send(run.id, { stepIdx: 4, toolCall: question }, { hook: 'PreToolUse' });
+  assert.equal(f.state(run.id), 'needs-input');
+  await f.send(run.id, { stepIdx: 4, toolCall: question }, { hook: 'PostToolUse' });
+  assert.equal(f.state(run.id), 'busy');
   await f.send(run.id, { fullyIdle: true, terminationReason: 'NO_TOOL_CALL' }, { hook: 'Stop' });
   assert.equal(f.state(run.id), 'done');
 });
