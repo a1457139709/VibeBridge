@@ -2,17 +2,13 @@ import { z } from 'zod';
 import { itemNumberSchema } from './forge/forge';
 import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } from './panel-types';
 import { isLiveRun, type PanelView, type Run } from './model';
-import type { DispatchPanelKind } from './dispatch-panel-kind';
 
-const dispatchPanelSchemas = {
-  existing: z.object({ kind: z.literal('existing'), panelId: z.string() }),
-  new: z.object({ kind: z.literal('new'), panelType: dispatchableTypeSchema }),
-} satisfies { [Kind in DispatchPanelKind]: z.ZodType<{ kind: Kind }> };
 export const dispatchPanelSchema = z.discriminatedUnion('kind', [
-  dispatchPanelSchemas.existing,
-  dispatchPanelSchemas.new,
+  z.object({ kind: z.literal('existing'), panelId: z.string() }),
+  z.object({ kind: z.literal('new'), panelType: dispatchableTypeSchema }),
 ]);
 export type DispatchPanel = z.infer<typeof dispatchPanelSchema>;
+export type DispatchPanelKind = DispatchPanel['kind'];
 
 export const dispatchRequestSchema = z.object({
   issue: z.object({ number: itemNumberSchema, title: z.string() }),
