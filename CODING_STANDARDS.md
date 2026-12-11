@@ -62,7 +62,7 @@ How a failure is shaped and carried across processes is under **Assertions** in 
 
 ## Checks
 
-A change to a `check:*` rule sweeps the files it scans for code the rule misses, and fixes each one or names it in the PR.
+A change to a `check:*` rule sweeps the files it scans for code the rule misses.
 
 ## Tests
 
