@@ -107,6 +107,7 @@ const antigravityDefinition = {
   name: 'Antigravity',
   defaultCommand: 'agy',
   title: () => undefined,
+  reportsStatus: true,
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {

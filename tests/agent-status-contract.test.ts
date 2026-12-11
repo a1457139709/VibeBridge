@@ -38,7 +38,9 @@ const reportedFact = (type: string, fields: Payload = {}) => ({
   ...fields,
 });
 
-const contracts: Record<StatusReportingType, Contract> = {
+type LaunchConfiguredType = Exclude<StatusReportingType, 'antigravity'>;
+
+const contracts: Record<LaunchConfiguredType, Contract> = {
   codex: {
     adapter: codexStatusAdapter,
     configured: ['-c', 'hooks.Stop=[]'],
@@ -112,7 +114,7 @@ const contracts: Record<StatusReportingType, Contract> = {
   },
 };
 
-const retirements = new Map<StatusReportingType, { endSession: Payload[]; fromEndedSession: Payload }>([
+const retirements = new Map<LaunchConfiguredType, { endSession: Payload[]; fromEndedSession: Payload }>([
   [
     'codex',
     {
@@ -142,7 +144,7 @@ const retirements = new Map<StatusReportingType, { endSession: Payload[]; fromEn
   ],
 ]);
 
-const progress = new Map<StatusReportingType, (id: string) => Payload>([
+const progress = new Map<LaunchConfiguredType, (id: string) => Payload>([
   ['codex', id => hook('PreToolUse', { turn_id: 'turn', tool_use_id: id, tool_name: 'Bash' })],
   ['claude', id => hook('PreToolUse', { tool_name: 'Read', tool_use_id: id })],
   ['pi', () => fact('tool_execution_start')],

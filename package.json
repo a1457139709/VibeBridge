@@ -33,6 +33,7 @@
     "build": "npm run typecheck && node scripts/build.mjs && vite build",
     "start": "node scripts/start.mjs",
     "dev": "npm run build && npm start",
+    "install:antigravity-plugin": "node scripts/install-antigravity-plugin.mjs",
     "package": "npm run prepare:runtime && npm run build && node scripts/package.mjs",
     "rebuild:terminal": "electron-rebuild -f -w node-pty"
   },

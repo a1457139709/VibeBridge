@@ -100,7 +100,9 @@ async function readAndReport(context: ReportingContext, select: (raw: Payload) =
   await report(context, payload);
 }
 
-export function runCommandHookReporter(agent: string, select: (raw: Payload) => Payload) {
+export function runCommandHookReporter(agent: string, select: (raw: Payload) => Payload, answer = '') {
   const context = reportingContext(agent);
-  void (context ? readAndReport(context, select) : Promise.resolve()).catch(() => {}).finally(() => process.exit(0));
+  void (context ? readAndReport(context, select) : Promise.resolve())
+    .catch(() => {})
+    .finally(() => process.stdout.write(answer, () => process.exit(0)));
 }
