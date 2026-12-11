@@ -102,6 +102,11 @@ module.exports = {
       }
     }
 
+    window.setContentSize(1280, 860);
+    await until(
+      () => evaluate('document.documentElement.clientHeight === 860'),
+      'window content tall enough for the targets to hang from their command',
+    );
     await evaluate('document.querySelector(".forge-detail .dispatch-button").click()');
     await until(() => evaluate('document.activeElement?.classList.contains("dispatch-menu")'), 'dispatch menu open');
     await point('.dispatch-menu > [role=menuitem]:last-of-type');
