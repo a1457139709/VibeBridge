@@ -3,7 +3,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { SidebarCollapseIcon, SidebarExpandIcon } from '@primer/octicons-react';
 import { displayShortcut, type IssueShortcutAction } from '../../shared/settings/shortcuts';
 import type { DesktopAPI } from '../../shared/api';
-import type { ProjectView, Snapshot } from '../../shared/model';
+import { type ProjectView, type Snapshot, Coexistence, Sidebar } from '../../shared/model';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import { focusAfterUpdate } from '../common/focus';
 import { ChangeBinding, UnboundRepository } from './SidebarBinding';
@@ -34,7 +34,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     toggle: togglePreferences,
     startResize,
   } = useSidebarPreferences({
-    sidebar: 'forgeSidebar',
+    sidebar: Sidebar.forgeSidebar,
     snapshot,
     api,
     edge: -1,
@@ -95,7 +95,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     ? t(preferences.visible ? 'closeForgeSidebar' : 'openForgeSidebar', { forge: project.forge.name })
     : t('toggleForgeSidebar');
   const toggleShortcut = snapshot?.settings.shortcuts.toggleForgeSidebar;
-  const overlay = snapshot?.settings.sidebarCoexistence === 'overlay';
+  const overlay = snapshot?.settings.sidebarCoexistence === Coexistence.overlay;
   return {
     toggle,
     openBinding,
@@ -105,7 +105,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     width: preferences.width,
     detail: {
       shown: sidebarOpen && detailOpen,
-      squeeze: sidebarOpen && detailOpen && snapshot?.settings.detailCoexistence === 'squeeze',
+      squeeze: sidebarOpen && detailOpen && snapshot?.settings.detailCoexistence === Coexistence.squeeze,
       width,
     },
     button: (

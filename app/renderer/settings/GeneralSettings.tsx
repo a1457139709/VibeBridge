@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { languages, type Settings } from '../../shared/model';
+import { languageSchema, type Settings } from '../../shared/model';
 
 export function GeneralSettings({
   language,
@@ -19,7 +19,7 @@ export function GeneralSettings({
         data-settings-field="language"
         value={language}
         onChange={event => {
-          const chosen = languages.find(language => language === event.target.value);
+          const chosen = languageSchema.options.find(language => language === event.target.value);
           if (chosen) changeDraft({ language: chosen });
         }}
       >

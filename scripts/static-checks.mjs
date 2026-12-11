@@ -13,6 +13,7 @@ export const staticChecks = [
   'check:empty-catch-callbacks',
   'check:empty-object-literals',
   'check:conditional-spreads',
+  'check:value-literals',
   'check:comments',
   'check:lint',
   'typecheck',

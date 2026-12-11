@@ -1,11 +1,13 @@
+import { z } from 'zod';
 import type { MessageId } from './messages';
 
-export const dispatchMethods = ['submit', 'fill'] as const;
-export type DispatchMethod = (typeof dispatchMethods)[number];
-export const defaultDispatchMethod: DispatchMethod = 'submit';
+export const dispatchMethodSchema = z.enum(['submit', 'fill']);
+export type DispatchMethod = z.infer<typeof dispatchMethodSchema>;
+export const DispatchMethod = dispatchMethodSchema.enum;
+export const defaultDispatchMethod: DispatchMethod = DispatchMethod.submit;
 
 export const invertedDispatchMethod = (method: DispatchMethod): DispatchMethod =>
-  method === 'submit' ? 'fill' : 'submit';
+  method === DispatchMethod.submit ? DispatchMethod.fill : DispatchMethod.submit;
 
 export const dispatchMethodLabels = {
   submit: 'methodSubmit',

@@ -15,19 +15,21 @@ import './forge-code.css';
 import './forge-alert.css';
 import './forge-math.css';
 import './forge-diagram.css';
-import type {
-  ChecksConclusion,
-  ForgeLabel,
-  ForgeLinks,
-  IssueSummary,
-  PullRequestState,
-  SubIssueProgress,
+import {
+  type ChecksConclusion,
+  type ForgeLabel,
+  type ForgeLinks,
+  type IssueSummary,
+  type PullRequestState,
+  type SubIssueProgress,
+  CloseReason,
+  ListState,
 } from '../../shared/forge/forge';
-import type { DetailItem } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind, detailItemKindSchema } from '../../shared/forge/sidebar-data';
 
 export function linkedItem(url: string, links: ForgeLinks): DetailItem | null {
-  for (const kind of ['issue', 'pullRequest'] as const) {
-    const prefix = kind === 'issue' ? links.issuePrefix : links.pullRequestPrefix;
+  for (const kind of detailItemKindSchema.options) {
+    const prefix = kind === DetailItemKind.issue ? links.issuePrefix : links.pullRequestPrefix;
     if (!url.toLowerCase().startsWith(prefix.toLowerCase())) continue;
     const match = /^(\d+)(?:[?#].*)?$/.exec(url.slice(prefix.length));
     if (match) return { kind, number: Number(match[1]) };
@@ -120,7 +122,7 @@ export function Post({
 }
 
 export const issueDisplayState = (issue: Pick<IssueSummary, 'state' | 'closedAs'>) =>
-  issue.state === 'open' ? ('open' as const) : (issue.closedAs ?? 'completed');
+  issue.state === ListState.open ? ListState.open : (issue.closedAs ?? CloseReason.completed);
 export const issueStates = {
   open: { Icon: IssueOpenedIcon, tone: 'open', name: 'issueOpen', short: 'stateOpen' },
   completed: { Icon: IssueClosedIcon, tone: 'done', name: 'issueCompleted', short: 'stateCompleted' },

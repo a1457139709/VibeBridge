@@ -1,18 +1,25 @@
 import { z } from 'zod';
-import type {
-  ChecksConclusion,
-  DirectAction,
-  ListFilter,
-  ListQuery,
-  IssueSummary,
-  ListedIssue,
-  PullRequestSummary,
-  RepositoryReference,
+import {
+  CloseReason,
+  ForgeId,
+  ListState,
+  MergeMethod,
+  type ChecksConclusion,
+  type DirectAction,
+  type ListFilter,
+  type ListQuery,
+  type IssueSummary,
+  type ListedIssue,
+  type PullRequestSummary,
+  type RepositoryReference,
 } from '../../shared/forge/forge';
+import { DetailItemKind } from '../../shared/forge/sidebar-data';
 import { ForgeError, type Forge } from './forge';
 import { gh, ghOutput, graphql, graphqlAllowingMissing } from './github-cli';
 import {
-  checksState,
+  GithubIssueState,
+  githubPullRequestStateSchema,
+  githubStatusStateSchema,
   latestChecks,
   issueReference,
   issueReferenceFields,
@@ -73,13 +80,15 @@ const listedIssueSchema = issueSchema.extend({
 const listedPullRequestSchema = z.object({
   number: z.number(),
   title: z.string(),
-  state: z.enum(['OPEN', 'MERGED', 'CLOSED']),
+  state: githubPullRequestStateSchema,
   isDraft: z.boolean(),
   createdAt: z.string(),
   author: z.object({ login: z.string() }).nullable(),
   labels: z.object({ nodes: z.array(labelSchema) }),
   commits: z.object({
-    nodes: z.array(z.object({ commit: z.object({ statusCheckRollup: z.object({ state: checksState }).nullable() }) })),
+    nodes: z.array(
+      z.object({ commit: z.object({ statusCheckRollup: z.object({ state: githubStatusStateSchema }).nullable() }) }),
+    ),
   }),
 });
 const issuePageSchema = listPageSchema(listedIssueSchema);
@@ -127,7 +136,7 @@ function issueSummary(issue: z.infer<typeof issueSchema>, path: string): IssueSu
     createdAt: issue.createdAt,
     labels: issue.labels.nodes,
     blockedBy: issue.blockedBy.nodes
-      .filter(blocker => blocker.state === 'OPEN')
+      .filter(blocker => blocker.state === GithubIssueState.OPEN)
       .map(blocker => blockerReference(blocker, path)),
     unlistedBlockers: unlistedOpenBlockers(issue.blockedBy.nodes, issue.issueDependenciesSummary.blockedBy),
   };
@@ -232,8 +241,8 @@ async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
       owner,
       name,
       search: listSearch(path, searchType, filter),
-      openSearch: listSearch(path, searchType, { ...filter, state: 'open' }),
-      closedSearch: listSearch(path, searchType, { ...filter, state: 'closed' }),
+      openSearch: listSearch(path, searchType, { ...filter, state: ListState.open }),
+      closedSearch: listSearch(path, searchType, { ...filter, state: ListState.closed }),
       after: cursor ?? undefined,
     },
     schema,
@@ -253,7 +262,13 @@ const actionArgs = (action: DirectAction): string[] => {
   const number = String(action.number);
   switch (action.kind) {
     case 'closeIssue':
-      return ['issue', 'close', number, '--reason', action.reason === 'completed' ? 'completed' : 'not planned'];
+      return [
+        'issue',
+        'close',
+        number,
+        '--reason',
+        action.reason === CloseReason.completed ? 'completed' : 'not planned',
+      ];
     case 'reopenIssue':
       return ['issue', 'reopen', number];
     case 'merge':
@@ -280,7 +295,7 @@ const locateQuery = `query($owner: String!, $name: String!) { repository(owner: 
 const locatedSchema = z.object({ repository: z.object(answeringSchema) });
 
 export const github: Forge = {
-  id: 'github',
+  id: ForgeId.github,
   defaultHost: 'github.com',
   presentation: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
   capabilities: {
@@ -288,7 +303,7 @@ export const github: Forge = {
     blocking: true,
     requiredChecks: true,
     mergeQueue: true,
-    mergeMethods: ['merge', 'squash', 'rebase'],
+    mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
   },
   async account(host) {
     return (await gh(host, ['api', 'user', '--jq', '.login'])).trim();
@@ -368,7 +383,7 @@ export const github: Forge = {
   async issuesByNumber(repository, numbers) {
     const read = await byNumber(
       repository,
-      { item: 'issue', fields: listedIssueFields, node: listedIssueSchema },
+      { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
       numbers,
     );
     return answered(
@@ -379,7 +394,7 @@ export const github: Forge = {
   async pullRequestsByNumber(repository, numbers) {
     const read = await byNumber(
       repository,
-      { item: 'pullRequest', fields: listedPullRequestFields, node: listedPullRequestSchema },
+      { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
       numbers,
     );
     return answered(read.repository, read.items.map(listedPullRequest));

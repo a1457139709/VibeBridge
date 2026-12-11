@@ -1,11 +1,11 @@
 import { useState, type RefCallback } from 'react';
 import { useLocalization } from '../common/Localization';
-import type {
-  ForgeCapabilities,
-  IssueSummary,
+import {
+  type ForgeCapabilities,
+  type IssueSummary,
   ListState,
-  ListedIssue,
-  PullRequestSummary,
+  type ListedIssue,
+  type PullRequestSummary,
 } from '../../shared/forge/forge';
 import {
   BlockedMark,
@@ -17,7 +17,7 @@ import {
   PullRequestIcon,
   RelativeTime,
 } from './ForgeDisplay';
-import type { DetailItem } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { withoutShortcutModifier } from '../../shared/settings/shortcuts';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
 import { requireClosest, requireValue } from '../common/required';
@@ -38,8 +38,8 @@ export function listRowOf(element: Element) {
   if (!row) return null;
   const issue = row.getAttribute(rowAttribute.issue);
   const item: DetailItem = issue
-    ? { kind: 'issue', number: Number(issue) }
-    : { kind: 'pullRequest', number: Number(row.getAttribute(rowAttribute.pullRequest)) };
+    ? { kind: DetailItemKind.issue, number: Number(issue) }
+    : { kind: DetailItemKind.pullRequest, number: Number(row.getAttribute(rowAttribute.pullRequest)) };
   return { row, item };
 }
 
@@ -109,7 +109,7 @@ export function IssueTree({
     const loadedIssue = capabilities.subIssues ? loaded.get(issue.number) : undefined;
     const children = loadedIssue ? childrenOf(loadedIssue) : [];
     const listed = children.filter(child => child.state === listState);
-    const folded = listState === 'open' ? children.filter(child => child.state === 'closed') : [];
+    const folded = listState === ListState.open ? children.filter(child => child.state === ListState.closed) : [];
     const withSubIssues = loadedIssue && (listed.length || folded.length) ? loadedIssue : null;
     const isExpanded = !!withSubIssues && expanded.has(issue.number);
     const showClosed = showingClosed.has(issue.number);
@@ -250,7 +250,7 @@ function IssueRow({
           ))}
         </div>
       </div>
-      {issue.state === 'open' && <div className="forge-row-action">{renderAction(issue)}</div>}
+      {issue.state === ListState.open && <div className="forge-row-action">{renderAction(issue)}</div>}
     </div>
   );
 }

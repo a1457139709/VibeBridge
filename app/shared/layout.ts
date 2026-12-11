@@ -1,4 +1,4 @@
-import { removeFromLayout, type Layout } from './model';
+import { removeFromLayout, type Layout, Axis } from './model';
 export interface Box {
   x: number;
   y: number;
@@ -21,7 +21,7 @@ export function layoutBoxes(layout: Layout | null) {
     }
     dividers.push({ path, axis: node.axis, ratio: node.ratio, box });
     const { x, y, width, height } = box;
-    const row = node.axis === 'row';
+    const row = node.axis === Axis.row;
     visit(node.first, { x, y, width: row ? width * node.ratio : width, height: row ? height : height * node.ratio }, [
       ...path,
       'first',
@@ -50,7 +50,7 @@ export type Drop =
 const fillRatio = 0.5;
 const splitRatio = 0.5;
 const splitBeside = ({ side, ratio }: { side: Side; ratio: number }, dropped: Layout, other: Layout): Layout => {
-  const axis = side === 'left' || side === 'right' ? 'row' : 'column';
+  const axis = side === 'left' || side === 'right' ? Axis.row : Axis.column;
   return side === 'left' || side === 'top'
     ? { axis, ratio, first: dropped, second: other }
     : { axis, ratio: 1 - ratio, first: other, second: dropped };

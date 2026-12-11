@@ -3,12 +3,14 @@ import { useLocalization } from '../common/Localization';
 import { usePopover } from '../common/popover';
 import './direct-actions.css';
 import { mergeBlockedReasons, mergeMethodChoice } from './merge-requirements';
-import type {
-  DirectAction,
-  ForgeCapabilities,
-  IssueDetail,
-  MergeMethod,
-  PullRequestDetail,
+import {
+  CloseReason,
+  type DirectAction,
+  type ForgeCapabilities,
+  type IssueDetail,
+  type MergeMethod,
+  type PullRequestDetail,
+  ListState,
 } from '../../shared/forge/forge';
 
 export interface ActionState {
@@ -30,7 +32,9 @@ const actionName = (action: DirectAction) =>
   (
     {
       closeIssue:
-        action.kind === 'closeIssue' && action.reason === 'notPlanned' ? 'closeAsNotPlanned' : 'closeAsCompleted',
+        action.kind === 'closeIssue' && action.reason === CloseReason.notPlanned
+          ? 'closeAsNotPlanned'
+          : 'closeAsCompleted',
       reopenIssue: 'reopenIssue',
       merge: action.kind === 'merge' ? methodNames[action.method].name : 'mergeButton',
       closePullRequest: 'closePullRequest',
@@ -67,13 +71,13 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
   const { open: menuOpen, setOpen: setMenuOpen, root: menuRoot } = usePopover<HTMLSpanElement>();
   if (!issue.canWrite) return null;
   const busy = actions.performing !== null;
-  const close = (reason: 'completed' | 'notPlanned') => {
+  const close = (reason: CloseReason) => {
     setMenuOpen(false);
     actions.perform({ kind: 'closeIssue', number: issue.number, reason });
   };
   return (
     <div className="forge-issue-actions">
-      {issue.state === 'closed' ? (
+      {issue.state === ListState.closed ? (
         <button
           className="forge-btn"
           disabled={busy}
@@ -83,7 +87,7 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
         </button>
       ) : (
         <span className="forge-split" ref={menuRoot}>
-          <button className="forge-split-main" disabled={busy} onClick={() => close('completed')}>
+          <button className="forge-split-main" disabled={busy} onClick={() => close(CloseReason.completed)}>
             {busy ? t('actionWorking') : t('closeIssue')}
           </button>
           <button
@@ -98,10 +102,10 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
           </button>
           {menuOpen && (
             <div className="forge-popover forge-close-menu" role="menu" aria-label={t('moreCloseOptions')}>
-              <button role="menuitem" onClick={() => close('completed')}>
+              <button role="menuitem" onClick={() => close(CloseReason.completed)}>
                 {t('closeAsCompleted')}
               </button>
-              <button role="menuitem" onClick={() => close('notPlanned')}>
+              <button role="menuitem" onClick={() => close(CloseReason.notPlanned)}>
                 {t('closeAsNotPlanned')}
               </button>
             </div>

@@ -21,6 +21,7 @@
     "check:empty-catch-callbacks": "node scripts/check-empty-catch-callbacks.mjs",
     "check:empty-object-literals": "node scripts/check-empty-object-literals.mjs",
     "check:conditional-spreads": "node scripts/check-conditional-spreads.mjs",
+    "check:value-literals": "node scripts/check-value-literals.mjs",
     "check:lint": "node scripts/check-lint.mjs",
     "prepare:runtime": "node scripts/prepare.mjs",
     "check:static": "node scripts/check-static.mjs",

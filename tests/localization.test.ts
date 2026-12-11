@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalogs, localize } from '../app/shared/localization/localization';
 import { envelope, type MessageId, type MessageReference, type MessageValues } from '../app/shared/messages';
-import { languages } from '../app/shared/model';
+import { languageSchema } from '../app/shared/model';
 
 const placeholders = (text: string) => [...new Set(Array.from(text.matchAll(/\{(\w+)\}/g), match => match[1]))].sort();
 
 test('every translation uses exactly the placeholders of its English message', () => {
-  const mismatches = languages.flatMap(language =>
+  const mismatches = languageSchema.options.flatMap(language =>
     Object.entries(catalogs.en).flatMap(([id, english]) => {
       const expected = placeholders(english);
       const actual = placeholders(new Map(Object.entries(catalogs[language])).get(id) ?? '');
@@ -22,7 +22,7 @@ const referenceTo = (id: MessageId, values: MessageValues): MessageReference =>
   JSON.parse(JSON.stringify({ id, values }));
 
 test("every enveloped message reads back as that language's translation with its values filled in", () => {
-  const mismatches = languages.flatMap(language => {
+  const mismatches = languageSchema.options.flatMap(language => {
     const { text } = localize(language);
     return messageIds.flatMap(id => {
       const values = Object.fromEntries(placeholders(catalogs.en[id]).map(key => [key, `«${key}»`]));

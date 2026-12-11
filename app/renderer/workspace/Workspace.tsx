@@ -18,6 +18,8 @@ import {
   type ProjectView,
   type Run,
   type Snapshot,
+  Axis,
+  RunState,
 } from '../../shared/model';
 import { layoutBoxes } from '../../shared/layout';
 import { mountTerminal } from '../panels/terminals';
@@ -28,7 +30,7 @@ import { useResizeObserver } from '../common/resize-observer';
 import { useWindowEvent } from '../common/window-events';
 import { useDocumentEvent } from '../common/document-events';
 import { requireValue } from '../common/required';
-import type { ShortcutAction } from '../../shared/settings/shortcuts';
+import { ShortcutAction } from '../../shared/settings/shortcuts';
 import { errorMessage } from '../../shared/caught-error';
 import { inputTarget, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { panelTitle, sessionTitle } from '../panels/panel-title';
@@ -46,18 +48,18 @@ export interface WorkspaceActions {
 
 function TerminalView({ run }: { run: Run | undefined }) {
   const { t } = useLocalization();
-  const runningId = run?.state === 'running' ? run.id : undefined;
+  const runningId = run?.state === RunState.running ? run.id : undefined;
   const showTerminal = useCallback(
     (container: HTMLDivElement) => (runningId ? mountTerminal(runningId, container) : undefined),
     [runningId],
   );
   return (
     <div className="terminal-container" ref={showTerminal}>
-      {run?.state === 'starting' ? (
+      {run?.state === RunState.starting ? (
         <div className="terminal-message">{t('launchPending')}</div>
-      ) : run?.state === 'failed' ? (
+      ) : run?.state === RunState.failed ? (
         <div className="terminal-message">{t('launchFailed')}</div>
-      ) : run?.state === 'stopped' ? (
+      ) : run?.state === RunState.stopped ? (
         <div className="terminal-message">{t('runStopped')}</div>
       ) : !run ? (
         <div className="terminal-message muted">{t('starting')}</div>
@@ -300,21 +302,21 @@ export function Workspace({
   useImperativeHandle(ref, () => ({
     runShortcut(action) {
       if (adding) return false;
-      if (action === 'addPanel' && !atPanelLimit) {
+      if (action === ShortcutAction.addPanel && !atPanelLimit) {
         setAdding(true);
         return true;
       }
       const closing = inputPanelId;
-      if (action === 'closePanel' && closing) {
+      if (action === ShortcutAction.closePanel && closing) {
         close(closing);
         return true;
       }
-      if (action === 'maximizePanel') {
+      if (action === ShortcutAction.maximizePanel) {
         if (expandedPanel) return true;
         if (focused) panelLocation.toggleMaximize(focused);
         return !!focused;
       }
-      if (action === 'expandPanel') {
+      if (action === ShortcutAction.expandPanel) {
         if (expandedPanel) {
           flight.collapseIntoCard();
           return true;
@@ -323,8 +325,8 @@ export function Workspace({
         if (expanding) panelLocation.expand(expanding);
         return true;
       }
-      if (action === 'nextPanel' || action === 'previousPanel') {
-        return panelLocation.move(action === 'nextPanel' ? 1 : -1);
+      if (action === ShortcutAction.nextPanel || action === ShortcutAction.previousPanel) {
+        return panelLocation.move(action === ShortcutAction.nextPanel ? 1 : -1);
       }
       return false;
     },
@@ -417,7 +419,7 @@ export function Workspace({
           positions.dividers.map(divider => {
             const { box, axis, ratio } = divider;
             const style: CSSProperties =
-              axis === 'row'
+              axis === Axis.row
                 ? {
                     left: `calc(${(box.x + box.width * ratio) * 100}% - 4px)`,
                     top: `${box.y * 100}%`,
@@ -436,7 +438,7 @@ export function Workspace({
               <div
                 key={divider.path.join('.')}
                 role="separator"
-                aria-orientation={axis === 'row' ? 'vertical' : 'horizontal'}
+                aria-orientation={axis === Axis.row ? 'vertical' : 'horizontal'}
                 className="divider"
                 style={style}
                 onPointerDown={event =>

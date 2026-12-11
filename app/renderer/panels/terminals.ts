@@ -1,6 +1,6 @@
 import { Terminal, type ITheme } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import { projectPanels, type Language, type ProjectView, type WorkbenchEvent } from '../../shared/model';
+import { projectPanels, type Language, type ProjectView, type WorkbenchEvent, RunState } from '../../shared/model';
 import { localize } from '../../shared/localization/localization';
 import { errorMessage } from '../../shared/caught-error';
 
@@ -95,7 +95,7 @@ function ensure(runId: string): Screen {
   return screen;
 }
 export function applyTerminalEvent(event: WorkbenchEvent) {
-  if (event.kind === 'started' && event.run.state === 'running') ensure(event.run.id);
+  if (event.kind === 'started' && event.run.state === RunState.running) ensure(event.run.id);
   if (event.kind === 'output') {
     const screen = screens.get(event.runId);
     screen?.terminal.write(event.data, () => {
@@ -112,7 +112,7 @@ export function applyTerminalEvent(event: WorkbenchEvent) {
 export function reconcileTerminals(projects: ProjectView[]) {
   const running = new Set(
     projects.flatMap(project =>
-      projectPanels(project).flatMap(({ run }) => (run?.state === 'running' ? [run.id] : [])),
+      projectPanels(project).flatMap(({ run }) => (run?.state === RunState.running ? [run.id] : [])),
     ),
   );
   for (const id of running) ensure(id);

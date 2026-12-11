@@ -1,11 +1,10 @@
 import { z } from 'zod';
-import type { DispatchMethod } from './dispatch-method';
-import type { DispatchPanelKind } from './dispatch-panel-kind';
+import { DispatchMethod } from './dispatch-method';
 
 export interface DispatchDeclaration {
   writeSkillInvocation(skill: string, args: string): string;
   initialInstructionOption?: string | undefined;
-  methods: Record<DispatchPanelKind, readonly DispatchMethod[]>;
+  methods: { new: readonly DispatchMethod[]; existing: readonly DispatchMethod[] };
 }
 
 interface PanelTypeDefinition {
@@ -16,7 +15,10 @@ interface PanelTypeDefinition {
   dispatch?: DispatchDeclaration;
 }
 
-const submitOrFillAnywhere = { new: ['submit', 'fill'], existing: ['submit', 'fill'] } as const;
+const submitOrFillAnywhere = {
+  new: [DispatchMethod.submit, DispatchMethod.fill],
+  existing: [DispatchMethod.submit, DispatchMethod.fill],
+} as const;
 
 const claudeDefinition = {
   name: 'Claude Code',
@@ -99,7 +101,7 @@ const copilotDefinition = {
   dispatch: {
     writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
     initialInstructionOption: '-i',
-    methods: { new: ['submit'], existing: ['submit', 'fill'] },
+    methods: { new: [DispatchMethod.submit], existing: [DispatchMethod.submit, DispatchMethod.fill] },
   },
 } as const satisfies PanelTypeDefinition;
 
@@ -111,7 +113,7 @@ const antigravityDefinition = {
   dispatch: {
     writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
     initialInstructionOption: '-i',
-    methods: { new: ['submit'], existing: ['submit', 'fill'] },
+    methods: { new: [DispatchMethod.submit], existing: [DispatchMethod.submit, DispatchMethod.fill] },
   },
 } as const satisfies PanelTypeDefinition;
 
@@ -143,11 +145,13 @@ export type DispatchableType = {
 const isPanelType = (key: string): key is PanelType => Object.hasOwn(panelTypeDefinitions, key);
 export const panelTypes = Object.keys(panelTypeDefinitions).filter(isPanelType);
 export const panelTypeSchema = z.enum(panelTypes);
+export const PanelType = panelTypeSchema.enum;
 
 export const isDispatchableType = (type: PanelType): type is DispatchableType =>
   'dispatch' in panelTypeDefinitions[type];
 export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
+export const DispatchableType = dispatchableTypeSchema.enum;
 
 export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
   const end = args.includes('--') ? args.indexOf('--') : args.length;

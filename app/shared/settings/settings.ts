@@ -1,24 +1,34 @@
 import { z } from 'zod';
 import { message } from '../messages';
-import { defaultLayouts, languages, type Settings } from '../model';
+import {
+  coexistenceSchema,
+  defaultLayoutSchema,
+  languageSchema,
+  themeSchema,
+  type Settings,
+  Coexistence,
+  DefaultLayout,
+  Theme,
+  Language,
+} from '../model';
 import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { defaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
-import { defaultDispatchMethod, dispatchMethods } from '../dispatch-method';
+import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
   defaultShortcuts,
-  shortcutActions,
+  shortcutActionSchema,
   shortcutConflicts,
   shortcutConflictMessage,
   shortcutFormatError,
-  type ShortcutAction,
+  ShortcutAction,
 } from './shortcuts';
 
 export const defaultSettings = (): Settings => ({
-  language: 'en',
-  theme: 'system',
-  defaultLayout: 'auto',
-  sidebarCoexistence: 'squeeze',
-  detailCoexistence: 'overlay',
+  language: Language.en,
+  theme: Theme.system,
+  defaultLayout: DefaultLayout.auto,
+  sidebarCoexistence: Coexistence.squeeze,
+  detailCoexistence: Coexistence.overlay,
   shortcuts: defaultShortcuts(),
   launchCommands: panelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: defaultWorkflowSettings(),
@@ -66,7 +76,7 @@ function settingsSchema(reading: boolean) {
                     object(
                       {
                         method: field(
-                          z.enum(dispatchMethods, { error: message('workflowsInvalid') }),
+                          z.enum(dispatchMethodSchema.options, { error: message('workflowsInvalid') }),
                           defaultDispatchMethod,
                         ),
                       },
@@ -87,18 +97,18 @@ function settingsSchema(reading: boolean) {
     );
   return z.looseObject(
     {
-      language: field(z.enum(languages, { error: message('languageInvalid') }), defaults.language),
-      theme: field(z.enum(['system', 'dark', 'light'], { error: message('themeInvalid') }), defaults.theme),
+      language: field(z.enum(languageSchema.options, { error: message('languageInvalid') }), defaults.language),
+      theme: field(z.enum(themeSchema.options, { error: message('themeInvalid') }), defaults.theme),
       defaultLayout: field(
-        z.enum(defaultLayouts, { error: message('layoutPreferenceInvalid') }),
+        z.enum(defaultLayoutSchema.options, { error: message('layoutPreferenceInvalid') }),
         defaults.defaultLayout,
       ),
       sidebarCoexistence: field(
-        z.enum(['squeeze', 'overlay'], { error: message('sidebarCoexistenceInvalid') }),
+        z.enum(coexistenceSchema.options, { error: message('sidebarCoexistenceInvalid') }),
         defaults.sidebarCoexistence,
       ),
       detailCoexistence: field(
-        z.enum(['overlay', 'squeeze'], { error: message('detailCoexistenceInvalid') }),
+        z.enum(coexistenceSchema.options, { error: message('detailCoexistenceInvalid') }),
         defaults.detailCoexistence,
       ),
       launchCommands: field(
@@ -108,18 +118,18 @@ function settingsSchema(reading: boolean) {
       shortcuts: field(
         object(
           {
-            previousProject: shortcutSetting('previousProject'),
-            nextProject: shortcutSetting('nextProject'),
-            previousPanel: shortcutSetting('previousPanel'),
-            nextPanel: shortcutSetting('nextPanel'),
-            maximizePanel: shortcutSetting('maximizePanel'),
-            expandPanel: shortcutSetting('expandPanel'),
-            addPanel: shortcutSetting('addPanel'),
-            closePanel: shortcutSetting('closePanel'),
-            settings: shortcutSetting('settings'),
-            toggleForgeSidebar: shortcutSetting('toggleForgeSidebar'),
-            openDispatchMenu: shortcutSetting('openDispatchMenu'),
-            locateDispatchedPanel: shortcutSetting('locateDispatchedPanel'),
+            previousProject: shortcutSetting(ShortcutAction.previousProject),
+            nextProject: shortcutSetting(ShortcutAction.nextProject),
+            previousPanel: shortcutSetting(ShortcutAction.previousPanel),
+            nextPanel: shortcutSetting(ShortcutAction.nextPanel),
+            maximizePanel: shortcutSetting(ShortcutAction.maximizePanel),
+            expandPanel: shortcutSetting(ShortcutAction.expandPanel),
+            addPanel: shortcutSetting(ShortcutAction.addPanel),
+            closePanel: shortcutSetting(ShortcutAction.closePanel),
+            settings: shortcutSetting(ShortcutAction.settings),
+            toggleForgeSidebar: shortcutSetting(ShortcutAction.toggleForgeSidebar),
+            openDispatchMenu: shortcutSetting(ShortcutAction.openDispatchMenu),
+            locateDispatchedPanel: shortcutSetting(ShortcutAction.locateDispatchedPanel),
           } satisfies Record<ShortcutAction, z.ZodType>,
           message('shortcutInvalid'),
         ),
@@ -140,21 +150,21 @@ const readSchema = settingsSchema(true);
 const saveSchema = settingsSchema(false);
 
 export const settingsPatchSchema = z.looseObject({
-  language: z.enum(languages).exactOptional(),
-  theme: z.enum(['system', 'dark', 'light']).exactOptional(),
-  defaultLayout: z.enum(defaultLayouts).exactOptional(),
-  sidebarCoexistence: z.enum(['squeeze', 'overlay']).exactOptional(),
-  detailCoexistence: z.enum(['overlay', 'squeeze']).exactOptional(),
+  language: languageSchema.exactOptional(),
+  theme: themeSchema.exactOptional(),
+  defaultLayout: defaultLayoutSchema.exactOptional(),
+  sidebarCoexistence: coexistenceSchema.exactOptional(),
+  detailCoexistence: coexistenceSchema.exactOptional(),
   launchCommands: z
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
-  shortcuts: z.looseRecord(z.enum(shortcutActions), z.string()).exactOptional(),
+  shortcuts: z.looseRecord(shortcutActionSchema, z.string()).exactOptional(),
   workflows: z
     .looseRecord(
       z.literal(workflows.map(workflow => workflow.id)),
       z.looseObject({
         enabled: z.boolean(),
-        commands: z.record(z.string(), z.looseObject({ method: z.enum(dispatchMethods) })),
+        commands: z.record(z.string(), z.looseObject({ method: dispatchMethodSchema })),
       }),
     )
     .exactOptional(),

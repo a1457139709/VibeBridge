@@ -5,20 +5,23 @@ import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresence } from './sidebar-reports';
 import { Timeout } from '../common/timer';
 import { nestedMessage } from '../../shared/messages';
-import type {
-  ForgeFailure,
-  IssueDetail,
-  IssueSummary,
-  ListFilter,
-  RepositoryReference,
+import { DispatchMethod } from '../../shared/dispatch-method';
+import {
+  type ForgeFailure,
+  type IssueDetail,
+  type IssueSummary,
+  type ListFilter,
+  type RepositoryReference,
+  ListState,
 } from '../../shared/forge/forge';
 import {
-  forgeListTabs,
+  forgeListTabSchema,
   sameItem,
   type DetailItem,
   type FailedPage,
-  type ForgeListTab,
+  ForgeListTab,
   type ForgeLists as ListsData,
+  DetailItemKind,
 } from '../../shared/forge/sidebar-data';
 import type { ProjectView } from '../../shared/model';
 import { latestLocatableRecord } from '../../shared/dispatch';
@@ -54,7 +57,7 @@ const tabText = {
     loading: 'loadingPullRequests',
   },
 } as const;
-const openNoFilter: ListFilter = { search: '', state: 'open', labels: [] };
+const openNoFilter: ListFilter = { search: '', state: ListState.open, labels: [] };
 const noRows = { loaded: null, failed: null };
 const nothingLoaded: ListsData = { issues: noRows, pullRequests: noRows, loading: false };
 interface OpenMenu {
@@ -78,7 +81,7 @@ export interface ListsView {
   filters: Record<ForgeListTab, ListFilter>;
 }
 export const openListsView: ListsView = {
-  tab: 'issues',
+  tab: ForgeListTab.issues,
   filters: { issues: openNoFilter, pullRequests: openNoFilter },
 };
 
@@ -162,8 +165,8 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     const host: DispatchHost = {
       ...dispatchHost,
       onDispatched(method) {
-        if (method === 'fill') changeOpened([]);
-        reportChanged({ kind: 'issue', number: issue.number });
+        if (method === DispatchMethod.fill) changeOpened([]);
+        reportChanged({ kind: DetailItemKind.issue, number: issue.number });
       },
     };
     return (
@@ -202,7 +205,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     const row = issueRowOf(focus);
     if (row) return { number: row.number, scope: row.row, place: 'row' };
     const detailPane = focus?.closest<HTMLElement>('.forge-detail');
-    if (detailPane && detailItem?.kind === 'issue')
+    if (detailPane && detailItem?.kind === DetailItemKind.issue)
       return { number: detailItem.number, scope: detailPane, place: 'detail' };
     return undefined;
   };
@@ -346,7 +349,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       {head}
       {failed && <StaleNotice detail={text(failed.failure.detail)} retry={refresh} disabled={loading} />}
       <nav className="forge-tabs" role="tablist" aria-label={t('sidebarTabs')}>
-        {forgeListTabs.map(item => (
+        {forgeListTabSchema.options.map(item => (
           <button
             key={item}
             role="tab"
@@ -373,20 +376,20 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         onKeyDown={moveOrOpenRow}
         onScroll={readScrollArea}
       >
-        {lists.issues.loaded && tab === 'issues' && (
+        {lists.issues.loaded && tab === ForgeListTab.issues && (
           <IssueTree
             rowsHost={rowsHost}
             issues={lists.issues.loaded.items}
             listState={lists.issues.loaded.filter.state}
             capabilities={project.capabilities}
             forge={project.forge.name}
-            selected={selected('issue')}
-            open={number => openFromList({ kind: 'issue', number })}
+            selected={selected(DetailItemKind.issue)}
+            open={number => openFromList({ kind: DetailItemKind.issue, number })}
             addLabel={addLabel}
             renderAction={issueAction}
           />
         )}
-        {pullRequests && tab === 'pullRequests' && (
+        {pullRequests && tab === ForgeListTab.pullRequests && (
           <VirtualRows
             host={rowsHost}
             keys={pullRequests.items.map(item => item.number)}
@@ -396,8 +399,8 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
                 <li key={item.number} ref={measure}>
                   <PullRequestRow
                     pullRequest={item}
-                    selected={item.number === selected('pullRequest')}
-                    open={() => openFromList({ kind: 'pullRequest', number: item.number })}
+                    selected={item.number === selected(DetailItemKind.pullRequest)}
+                    open={() => openFromList({ kind: DetailItemKind.pullRequest, number: item.number })}
                     addLabel={addLabel}
                   />
                 </li>

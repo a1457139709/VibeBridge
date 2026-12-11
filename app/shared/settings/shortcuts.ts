@@ -1,5 +1,6 @@
+import { z } from 'zod';
 import { message, nestedMessage } from '../messages';
-export const shortcutActions = [
+export const shortcutActionSchema = z.enum([
   'previousProject',
   'nextProject',
   'previousPanel',
@@ -12,8 +13,9 @@ export const shortcutActions = [
   'toggleForgeSidebar',
   'openDispatchMenu',
   'locateDispatchedPanel',
-] as const;
-export type ShortcutAction = (typeof shortcutActions)[number];
+]);
+export type ShortcutAction = z.infer<typeof shortcutActionSchema>;
+export const ShortcutAction = shortcutActionSchema.enum;
 export type IssueShortcutAction = Extract<ShortcutAction, 'openDispatchMenu' | 'locateDispatchedPanel'>;
 export type Shortcuts = Record<ShortcutAction, string>;
 export const shortcutNames: Record<ShortcutAction, string> = {
@@ -121,7 +123,7 @@ export function shortcutConflictMessage(conflict: ShortcutConflict, excludedActi
 }
 export function shortcutConflicts(shortcuts: Shortcuts): ShortcutConflict[] {
   const groups = new Map<string, ShortcutAction[]>();
-  for (const action of shortcutActions) {
+  for (const action of shortcutActionSchema.options) {
     const binding = shortcuts?.[action];
     if (shortcutFormatError(binding)) continue;
     groups.set(binding, [...(groups.get(binding) ?? []), action]);

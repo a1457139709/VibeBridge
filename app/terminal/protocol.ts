@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { terminalSizeSchema, type CommandCheck, type Run, type TerminalEvent } from '../shared/model';
+import { runStateSchema, terminalSizeSchema, type CommandCheck, type Run, type TerminalEvent } from '../shared/model';
 import type { ProcessIdentity } from './processes';
 
 export const runSchema: z.ZodType<Run> = z.object({
   id: z.string(),
   projectId: z.string(),
   panelId: z.string(),
-  state: z.enum(['running', 'starting', 'failed', 'stopped']),
+  state: runStateSchema,
   pid: z.number().exactOptional(),
   title: z.string().exactOptional(),
 });

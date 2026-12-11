@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { defaultLayouts, type Settings } from '../../shared/model';
+import { defaultLayoutSchema, type Settings, Coexistence, coexistenceSchema, themeSchema } from '../../shared/model';
 
 export function AppearanceSettings({
   draft,
@@ -36,7 +36,7 @@ export function AppearanceSettings({
         aria-invalid={!!fieldError('theme') || undefined}
         aria-describedby={fieldError('theme') ? 'theme-error' : undefined}
       >
-        {(['system', 'dark', 'light'] as const).map(option => (
+        {themeSchema.options.map(option => (
           <label key={option}>
             <input
               type="radio"
@@ -68,7 +68,7 @@ export function AppearanceSettings({
         aria-describedby={fieldError('defaultLayout') ? 'layout-error' : undefined}
         value={defaultLayout}
         onChange={event => {
-          const chosen = defaultLayouts.find(layout => layout === event.target.value);
+          const chosen = defaultLayoutSchema.options.find(layout => layout === event.target.value);
           if (chosen) changeDraft({ defaultLayout: chosen });
         }}
       >
@@ -93,7 +93,7 @@ export function AppearanceSettings({
         aria-invalid={!!fieldError('sidebarCoexistence') || undefined}
         aria-describedby={fieldError('sidebarCoexistence') ? 'sidebar-coexistence-error' : undefined}
       >
-        {(['squeeze', 'overlay'] as const).map(option => (
+        {coexistenceSchema.options.map(option => (
           <label key={option}>
             <input
               type="radio"
@@ -103,8 +103,8 @@ export function AppearanceSettings({
               onChange={() => changeDraft({ sidebarCoexistence: option })}
             />
             <span>
-              <b>{t(option === 'squeeze' ? 'sidebarSqueeze' : 'sidebarOverlay')}</b>
-              {t(option === 'squeeze' ? 'sidebarSqueezeHelp' : 'sidebarOverlayHelp')}
+              <b>{t(option === Coexistence.squeeze ? 'sidebarSqueeze' : 'sidebarOverlay')}</b>
+              {t(option === Coexistence.squeeze ? 'sidebarSqueezeHelp' : 'sidebarOverlayHelp')}
             </span>
           </label>
         ))}
@@ -125,7 +125,7 @@ export function AppearanceSettings({
         aria-invalid={!!fieldError('detailCoexistence') || undefined}
         aria-describedby={fieldError('detailCoexistence') ? 'detail-coexistence-error' : undefined}
       >
-        {(['overlay', 'squeeze'] as const).map(option => (
+        {[Coexistence.overlay, Coexistence.squeeze].map(option => (
           <label key={option}>
             <input
               type="radio"
@@ -135,8 +135,8 @@ export function AppearanceSettings({
               onChange={() => changeDraft({ detailCoexistence: option })}
             />
             <span>
-              <b>{t(option === 'overlay' ? 'detailOverlay' : 'detailSqueeze')}</b>
-              {t(option === 'overlay' ? 'detailOverlayHelp' : 'detailSqueezeHelp')}
+              <b>{t(option === Coexistence.overlay ? 'detailOverlay' : 'detailSqueeze')}</b>
+              {t(option === Coexistence.overlay ? 'detailOverlayHelp' : 'detailSqueezeHelp')}
             </span>
           </label>
         ))}

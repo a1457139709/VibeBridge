@@ -1,19 +1,39 @@
 import { z } from 'zod';
-import type { BlockerReference, ChecksConclusion, IssueState, PullRequestState } from '../../shared/forge/forge';
+import {
+  CloseReason,
+  ListState,
+  type BlockerReference,
+  type ChecksConclusion,
+  type IssueState,
+  type PullRequestState,
+} from '../../shared/forge/forge';
 
 export const labelSchema = z.object({ name: z.string(), color: z.string() });
-const closedAs = { COMPLETED: 'completed', NOT_PLANNED: 'notPlanned', DUPLICATE: 'duplicate', REOPENED: null } as const;
+const closedAs = {
+  COMPLETED: CloseReason.completed,
+  NOT_PLANNED: CloseReason.notPlanned,
+  DUPLICATE: 'duplicate',
+  REOPENED: null,
+} as const;
+export const githubIssueStateSchema = z.enum(['OPEN', 'CLOSED']);
+export type GithubIssueState = z.infer<typeof githubIssueStateSchema>;
+export const GithubIssueState = githubIssueStateSchema.enum;
+export const githubIssueStateReasonSchema = z.enum(['COMPLETED', 'NOT_PLANNED', 'DUPLICATE', 'REOPENED']);
+export type GithubIssueStateReason = z.infer<typeof githubIssueStateReasonSchema>;
+export const GithubIssueStateReason = githubIssueStateReasonSchema.enum;
 export const issueStateFields = {
-  state: z.enum(['OPEN', 'CLOSED']),
-  stateReason: z.enum(['COMPLETED', 'NOT_PLANNED', 'DUPLICATE', 'REOPENED']).nullable(),
+  state: githubIssueStateSchema,
+  stateReason: githubIssueStateReasonSchema.nullable(),
 };
-export const openOrClosed = (state: z.infer<typeof issueStateFields.state>): IssueState =>
-  state === 'OPEN' ? 'open' : 'closed';
+export const openOrClosed = (state: GithubIssueState): IssueState =>
+  state === 'OPEN' ? ListState.open : ListState.closed;
 export const issueState = (issue: z.infer<z.ZodObject<typeof issueStateFields>>) => ({
   state: openOrClosed(issue.state),
   closedAs: issue.state === 'OPEN' || !issue.stateReason ? null : closedAs[issue.stateReason],
 });
-export const checksState = z.enum(['SUCCESS', 'FAILURE', 'ERROR', 'PENDING', 'EXPECTED']);
+export const githubStatusStateSchema = z.enum(['SUCCESS', 'FAILURE', 'ERROR', 'PENDING', 'EXPECTED']);
+export type GithubStatusState = z.infer<typeof githubStatusStateSchema>;
+export const GithubStatusState = githubStatusStateSchema.enum;
 export const relatedLimit = 50;
 export const issueReferenceSchema = z.object({
   number: z.number(),
@@ -47,9 +67,15 @@ export const issueReference = (issue: z.infer<typeof issueReferenceSchema>) => (
   ...issueState(issue),
   url: issue.url,
 });
-export const pullRequestState = (state: 'OPEN' | 'MERGED' | 'CLOSED', draft: boolean): PullRequestState =>
+export const githubPullRequestStateSchema = z.enum(['OPEN', 'MERGED', 'CLOSED']);
+export type GithubPullRequestState = z.infer<typeof githubPullRequestStateSchema>;
+export const GithubPullRequestState = githubPullRequestStateSchema.enum;
+export const pullRequestState = (state: GithubPullRequestState, draft: boolean): PullRequestState =>
   state === 'MERGED' ? 'merged' : state === 'CLOSED' ? 'closed' : draft ? 'draft' : 'open';
-export const viewerPermission = z.enum(['ADMIN', 'MAINTAIN', 'WRITE', 'TRIAGE', 'READ']).nullable();
+export const githubRepositoryPermissionSchema = z.enum(['ADMIN', 'MAINTAIN', 'WRITE', 'TRIAGE', 'READ']);
+export type GithubRepositoryPermission = z.infer<typeof githubRepositoryPermissionSchema>;
+export const GithubRepositoryPermission = githubRepositoryPermissionSchema.enum;
+export const viewerPermission = githubRepositoryPermissionSchema.nullable();
 export const canWrite = (permission: z.infer<typeof viewerPermission>) =>
   permission === 'ADMIN' || permission === 'MAINTAIN' || permission === 'WRITE';
 export const repositoryLinks = (url: string) => ({ issuePrefix: `${url}/issues/`, pullRequestPrefix: `${url}/pull/` });
@@ -66,9 +92,9 @@ export const statusStateResult = {
   ERROR: 'failed',
   PENDING: 'pending',
   EXPECTED: 'pending',
-} as const satisfies Record<z.infer<typeof checksState>, ChecksConclusion>;
+} as const satisfies Record<GithubStatusState, ChecksConclusion>;
 export const latestChecks = (commits: {
-  nodes: { commit: { statusCheckRollup: { state: z.infer<typeof checksState> } | null } }[];
+  nodes: { commit: { statusCheckRollup: { state: GithubStatusState } | null } }[];
 }): ChecksConclusion => {
   const rollup = commits.nodes[0]?.commit.statusCheckRollup;
   return rollup ? statusStateResult[rollup.state] : 'none';

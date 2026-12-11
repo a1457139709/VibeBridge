@@ -4,7 +4,7 @@ import { useResizeObserver } from '../common/resize-observer';
 import { requireValue } from '../common/required';
 import type { Layout, PanelView } from '../../shared/model';
 import { layoutBoxes } from '../../shared/layout';
-import { attentionStates } from '../../shared/processing-status';
+import { attentionStateSchema } from '../../shared/processing-status';
 import { panelTitle, sessionTitle } from '../panels/panel-title';
 
 const thumbnailHeight = 30;
@@ -47,7 +47,7 @@ export function LayoutThumbnail({
           'the resident panel a layout tile stands for',
         );
         const title = sessionTitle(t, panel);
-        const attention = attentionStates.find(state => state === panel.status);
+        const attention = attentionStateSchema.options.find(state => state === panel.status);
         return (
           <button
             key={panelId}

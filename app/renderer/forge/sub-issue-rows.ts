@@ -1,4 +1,4 @@
-import type { BlockerReference, RelatedBlocker, SubIssue } from '../../shared/forge/forge';
+import { type BlockerReference, type RelatedBlocker, type SubIssue, ListState } from '../../shared/forge/forge';
 
 export type SubIssueRelation = 'highlighted' | 'blocksHighlighted' | 'blockedByHighlighted' | 'unrelated';
 
@@ -29,14 +29,16 @@ export function presentSubIssueRows(
   return subIssues.map(issue => {
     const key = subIssueKey(issue);
     const openBlockers =
-      blocking && issue.state === 'open' ? issue.blockedBy.filter(blocker => blocker.state === 'open') : [];
+      blocking && issue.state === ListState.open
+        ? issue.blockedBy.filter(blocker => blocker.state === ListState.open)
+        : [];
     return {
       key,
       issue,
       relation: relationOf(issue, key),
       openBlockers,
       unlistedBlockers: openBlockers.length ? issue.unlistedBlockers : 0,
-      dispatchable: issue.state === 'open' && issue.path === null,
+      dispatchable: issue.state === ListState.open && issue.path === null,
     };
   });
 }

@@ -6,7 +6,7 @@ import {
   sidebars,
   sidebarPreferencesSchema,
   parseLayout,
-  type Sidebar,
+  Sidebar,
   type SidebarPreferences,
   type Panel,
   type Project,
@@ -245,8 +245,8 @@ function load(): StoredContent {
     projects,
     bindings: readBindings(projects),
     dispatches: readDispatchRecords(),
-    navigation: readSidebar('navigation'),
-    forgeSidebar: readSidebar('forgeSidebar'),
+    navigation: readSidebar(Sidebar.navigation),
+    forgeSidebar: readSidebar(Sidebar.forgeSidebar),
     activeProjectId: activeProject.data,
   };
 }

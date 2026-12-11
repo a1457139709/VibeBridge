@@ -1,5 +1,11 @@
 import { useLocalization } from '../common/Localization';
-import type { ForgeLabel, ListCounts, ListFilter } from '../../shared/forge/forge';
+import {
+  type ForgeLabel,
+  type ListCounts,
+  type ListFilter,
+  ListState,
+  listStateSchema,
+} from '../../shared/forge/forge';
 import { Label } from './ForgeDisplay';
 import { usePopover } from '../common/popover';
 
@@ -39,14 +45,14 @@ export function FilterBar({
         }}
       />
       <div className="forge-filter-row">
-        {(['open', 'closed'] as const).map(state => (
+        {listStateSchema.options.map(state => (
           <button
             key={state}
             className={`forge-state ${filter.state === state ? 'on' : ''}`}
             aria-pressed={filter.state === state}
             onClick={() => setFilter(f => ({ ...f, state }))}
           >
-            {t(state === 'open' ? 'filterOpen' : 'filterClosed')}
+            {t(state === ListState.open ? 'filterOpen' : 'filterClosed')}
             {counts && (
               <>
                 {' '}

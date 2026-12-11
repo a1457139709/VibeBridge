@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import type { DetailItem, ForgeListTab } from '../../shared/forge/sidebar-data';
+import { type DetailItem, ForgeListTab, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { useResizeObserver } from '../common/resize-observer';
 import { rowTitleOf } from './ForgeRows';
 import type { ScrollAreaView, VirtualRowsHandle, VirtualRowsHost } from './VirtualRows';
@@ -57,7 +57,7 @@ export function useScrolledRows(projectId: string, failed: (error: unknown) => v
     },
     rowTitle(item: DetailItem, tab: ForgeListTab) {
       const title = rowTitleOf(scrollArea, item);
-      if (title || (item.kind === 'issue') !== (tab === 'issues')) return title;
+      if (title || (item.kind === DetailItemKind.issue) !== (tab === ForgeListTab.issues)) return title;
       return virtualRows.current?.reveal(item.number) ? rowTitleOf(scrollArea, item) : undefined;
     },
   };
