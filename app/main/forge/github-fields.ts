@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  CloseReason,
   ListState,
   type BlockerReference,
   type ChecksConclusion,
@@ -8,7 +9,12 @@ import {
 } from '../../shared/forge/forge';
 
 export const labelSchema = z.object({ name: z.string(), color: z.string() });
-const closedAs = { COMPLETED: 'completed', NOT_PLANNED: 'notPlanned', DUPLICATE: 'duplicate', REOPENED: null } as const;
+const closedAs = {
+  COMPLETED: CloseReason.completed,
+  NOT_PLANNED: CloseReason.notPlanned,
+  DUPLICATE: 'duplicate',
+  REOPENED: null,
+} as const;
 export const githubIssueStateSchema = z.enum(['OPEN', 'CLOSED']);
 export type GithubIssueState = z.infer<typeof githubIssueStateSchema>;
 export const GithubIssueState = githubIssueStateSchema.enum;

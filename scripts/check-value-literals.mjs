@@ -44,6 +44,14 @@ const isStringConstArray = node =>
   unwrapped(node.expression).elements.length > 0 &&
   unwrapped(node.expression).elements.every(ts.isStringLiteralLike);
 
+const isStringConstObject = node =>
+  ts.isAsExpression(node) &&
+  ts.isConstTypeReference(node.type) &&
+  ts.isObjectLiteralExpression(unwrapped(node.expression)) &&
+  unwrapped(node.expression).properties.some(
+    property => ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer),
+  );
+
 const isOptionsOfSchema = node =>
   node !== undefined &&
   ts.isPropertyAccessExpression(node) &&
@@ -129,6 +137,7 @@ function checkDefinitions(checker, sources) {
           valueSets.push({
             file: source.fileName,
             named: Boolean(declaration),
+            declaration,
             schema: declaration?.name.text,
             constant: declaration
               ? value => `${constantName(declaration.name.text)}.${value}`
@@ -247,6 +256,73 @@ function listedValueSet(valueSets, array) {
     : `[${values.map(set.constant).join(', ')}]`;
 }
 
+function mappedValueSet(valueSets, object) {
+  const literals = unwrapped(object.expression)
+    .properties.filter(property => ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer))
+    .map(property => property.initializer.text);
+  const values = new Set(literals);
+  return valueSets.find(
+    set =>
+      set.schema &&
+      set.file !== object.getSourceFile().fileName &&
+      set.values.size === values.size &&
+      [...set.values].every(value => values.has(value)),
+  );
+}
+
+function checkMappedSets(sources, valueSets) {
+  for (const source of sources) {
+    const visit = node => {
+      const set = isStringConstObject(node) && mappedValueSet(valueSets, node);
+      if (set) {
+        failures.push({
+          rule: 'value literals',
+          ...position(source, node),
+          text: `${unwrapped(node.expression).getText(source)} → values ${[...set.values].map(set.constant).join(', ')}`,
+        });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+}
+
+const isBindingOnly = identifier =>
+  (ts.isVariableDeclaration(identifier.parent) && identifier.parent.name === identifier) ||
+  ts.isTypeQueryNode(identifier.parent) ||
+  ts.isImportSpecifier(identifier.parent) ||
+  ts.isImportClause(identifier.parent) ||
+  ts.isExportSpecifier(identifier.parent) ||
+  (ts.isPropertyAccessExpression(identifier.parent) &&
+    identifier.parent.expression === identifier &&
+    identifier.parent.name.text === 'enum');
+
+function resolvedSymbol(checker, identifier) {
+  const symbol = checker.getSymbolAtLocation(identifier);
+  return symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+}
+
+function checkTypeOnlySets(checker, sources, valueSets) {
+  const used = new Set();
+  for (const source of sources) {
+    const visit = node => {
+      if (ts.isIdentifier(node) && node.text.endsWith('Schema') && !isBindingOnly(node))
+        used.add(resolvedSymbol(checker, node));
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  for (const set of valueSets) {
+    if (set.declaration && !used.has(checker.getSymbolAtLocation(set.declaration.name))) {
+      failures.push({
+        rule: 'type-only sets',
+        ...position(set.declaration.getSourceFile(), set.declaration),
+        text: `${set.schema} → type ${constantName(set.schema)} = ${[...set.values].map(value => `'${value}'`).join(' | ')}`,
+      });
+    }
+  }
+}
+
 function checkListedSets(sources, valueSets) {
   for (const source of sources) {
     const visit = node => {
@@ -289,7 +365,7 @@ const rules = [
   {
     rule: 'z.enum definitions',
     reason:
-      'A fixed set of values is a z.enum bound to a top-level const named <name>Schema, whose module exports its type and values under one name:',
+      'A fixed set the program validates or lists at runtime is a z.enum bound to a top-level const named <name>Schema, whose module exports its type and values under one name:',
     fix: `Write export const dispatchMethodSchema = z.enum(['submit', 'fill']), export type DispatchMethod = z.infer<typeof dispatchMethodSchema> and export const DispatchMethod = dispatchMethodSchema.enum.
 A field that needs its own error writes z.enum(dispatchMethodSchema.options, { error }).`,
   },
@@ -297,6 +373,12 @@ A field that needs its own error writes z.enum(dispatchMethodSchema.options, { e
     rule: 'value literals',
     reason: 'A value of a fixed set is written through its named constant outside the module that defines it:',
     fix: `Import the constant and write DispatchMethod.fill. Keys of a Record<DispatchMethod, …> mapping and kind tags of a discriminated union keep their literals.`,
+  },
+  {
+    rule: 'type-only sets',
+    reason:
+      'A z.enum is for a set the program validates or lists at runtime; this one is only used as a type and through its constants:',
+    fix: "Write it as a string-literal union, type Side = 'top' | 'bottom', and write its values as literals.",
   },
   {
     rule: 'string arrays',
@@ -336,8 +418,10 @@ try {
   const checker = program.getTypeChecker();
   const sources = sourceFiles(program);
   const valueSets = checkDefinitions(checker, sources);
+  checkTypeOnlySets(checker, sources, valueSets);
   checkLiterals(checker, sources, valueSets);
   checkListedSets(sources, valueSets);
+  checkMappedSets(sources, valueSets);
   checkExportedArrays(checker, sources);
   if (failures.length) {
     report();

@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import type {
-  Check,
-  CheckState,
-  PullRequestDetail,
-  RepositoryReference,
-  TimelineEntry,
+import {
+  MergeMethod,
+  type Check,
+  type CheckState,
+  type PullRequestDetail,
+  type RepositoryReference,
+  type TimelineEntry,
 } from '../../shared/forge/forge';
 import { graphql } from './github-cli';
 import {
@@ -158,7 +159,7 @@ const reviewDecision = {
   CHANGES_REQUESTED: 'changesRequested',
   REVIEW_REQUIRED: 'reviewRequired',
 } as const;
-const mergeMethod = { MERGE: 'merge', SQUASH: 'squash', REBASE: 'rebase' } as const;
+const mergeMethod = { MERGE: MergeMethod.merge, SQUASH: MergeMethod.squash, REBASE: MergeMethod.rebase } as const;
 const mergeState = {
   CLEAN: 'clean',
   HAS_HOOKS: 'hasHooks',
@@ -323,9 +324,9 @@ export async function fetchPullRequestDetail(
     mergeOptions: {
       methods: (
         [
-          ['merge', repository.mergeCommitAllowed],
-          ['squash', repository.squashMergeAllowed],
-          ['rebase', repository.rebaseMergeAllowed],
+          [MergeMethod.merge, repository.mergeCommitAllowed],
+          [MergeMethod.squash, repository.squashMergeAllowed],
+          [MergeMethod.rebase, repository.rebaseMergeAllowed],
         ] as const
       )
         .filter(([, allowed]) => allowed)

@@ -50,7 +50,7 @@ export type Drop =
 const fillRatio = 0.5;
 const splitRatio = 0.5;
 const splitBeside = ({ side, ratio }: { side: Side; ratio: number }, dropped: Layout, other: Layout): Layout => {
-  const axis = side === 'left' || side === 'right' ? 'row' : 'column';
+  const axis = side === 'left' || side === 'right' ? Axis.row : Axis.column;
   return side === 'left' || side === 'top'
     ? { axis, ratio, first: dropped, second: other }
     : { axis, ratio: 1 - ratio, first: other, second: dropped };

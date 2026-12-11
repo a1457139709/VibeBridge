@@ -23,6 +23,7 @@ const dispatchMethodModule = [
   "export const dispatchMethodSchema = z.enum(['submit', 'fill']);",
   'export type DispatchMethod = z.infer<typeof dispatchMethodSchema>;',
   'export const DispatchMethod = dispatchMethodSchema.enum;',
+  'export const parseDispatchMethod = (value: unknown) => dispatchMethodSchema.parse(value);',
 ].join('\n');
 
 async function fixture(context: TestContext) {
@@ -91,7 +92,7 @@ test('the value literal check rejects a set value in a case, an array element, a
     assert.match(result.stderr, new RegExp(`^app/renderer/menu\\.ts:${line}:`, 'm'));
 });
 
-test('the value literal check passes mapping keys, the defining module, a wider set and discriminant kinds whose set equals a z.enum set', async context => {
+test('the value literal check passes mapping keys, the defining module and discriminant kinds whose set equals a z.enum set', async context => {
   const f = await fixture(context);
   await f.write(
     'app/shared/dispatch-method.ts',
@@ -107,6 +108,7 @@ test('the value literal check passes mapping keys, the defining module, a wider 
       "export const panelSideSchema = z.enum(['new', 'existing']);",
       'export type PanelSide = z.infer<typeof panelSideSchema>;',
       'export const PanelSide = panelSideSchema.enum;',
+      'export const parsePanelSide = (value: unknown) => panelSideSchema.parse(value);',
     ].join('\n'),
   );
   await f.write(
@@ -122,7 +124,6 @@ test('the value literal check passes mapping keys, the defining module, a wider 
       'export type DispatchPanel = z.infer<typeof dispatchPanelSchema>;',
       "export const fresh: DispatchPanel = { kind: 'new', panelType: 'codex' };",
       "export const isNew = (panel: DispatchPanel) => panel.kind === 'new';",
-      "export const shown = (method: DispatchMethod | 'draft') => method === 'fill';",
       'export function describe(panel: DispatchPanel) {',
       '  switch (panel.kind) {',
       "    case 'existing':",
@@ -175,6 +176,7 @@ test('the value literal check passes a schema derived from registry keys and a z
       'export const panelTypeSchema = z.enum(Object.keys(panelTypeDefinitions).filter(isPanelType));',
       'export type PanelType = z.infer<typeof panelTypeSchema>;',
       'export const PanelType = panelTypeSchema.enum;',
+      'export const panelTypes = panelTypeSchema.options;',
     ].join('\n'),
   );
   await f.write(
@@ -256,6 +258,8 @@ const appearanceModule = [
   "export const coexistenceSchema = z.enum(['squeeze', 'overlay']);",
   'export type Coexistence = z.infer<typeof coexistenceSchema>;',
   'export const Coexistence = coexistenceSchema.enum;',
+  'export const themes = themeSchema.options;',
+  'export const coexistences = coexistenceSchema.options;',
 ].join('\n');
 
 test('the value literal check rejects a const array listing a z.enum set, naming its options or constants in the array order', async context => {
@@ -307,4 +311,65 @@ test('the value literal check rejects a const literal and a const array element 
   assert.match(result.stderr, /^app\/renderer\/settings\.ts:3:\d+: 'overlay' → Coexistence\.overlay$/m);
   for (const line of [4, 5])
     assert.doesNotMatch(result.stderr, new RegExp(`^app/renderer/settings\\.ts:${line}:`, 'm'));
+});
+
+test('the value literal check rejects a z.enum used only as a type and through its constants, and passes one parsed, embedded or listed', async context => {
+  const f = await fixture(context);
+  await f.write(
+    'app/shared/sets.ts',
+    [
+      "import { z } from 'zod';",
+      "export const toneSchema = z.enum(['soft', 'loud']);",
+      'export type Tone = z.infer<typeof toneSchema>;',
+      'export const Tone = toneSchema.enum;',
+      "export const sizeSchema = z.enum(['small', 'large']);",
+      'export type Size = z.infer<typeof sizeSchema>;',
+      'export const Size = sizeSchema.enum;',
+      "export const shapeSchema = z.enum(['round', 'square']);",
+      'export type Shape = z.infer<typeof shapeSchema>;',
+      'export const Shape = shapeSchema.enum;',
+      "export const colorSchema = z.enum(['red', 'blue']);",
+      'export type Color = z.infer<typeof colorSchema>;',
+      'export const Color = colorSchema.enum;',
+    ].join('\n'),
+  );
+  await f.write(
+    'app/main/use.ts',
+    [
+      "import { z } from 'zod';",
+      "import { Tone, colorSchema, shapeSchema, sizeSchema } from '../shared/sets';",
+      'export const quiet = Tone.soft;',
+      'export const boxSchema = z.object({ size: sizeSchema });',
+      'export const readShape = (value: unknown) => shapeSchema.parse(value);',
+      'export const colors = colorSchema.options.map(color => color);',
+    ].join('\n'),
+  );
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^app\/shared\/sets\.ts:2:\d+: toneSchema → type Tone = 'soft' \| 'loud'$/m);
+  for (const line of [5, 8, 11]) assert.doesNotMatch(result.stderr, new RegExp(`^app/shared/sets\\.ts:${line}:`, 'm'));
+});
+
+test('the value literal check rejects a const mapping whose values are exactly a z.enum set, and passes one with other values', async context => {
+  const f = await fixture(context);
+  await f.write('app/shared/dispatch-method.ts', dispatchMethodModule);
+  await f.write(
+    'app/main/github.ts',
+    [
+      "export const dispatchMethod = { SUBMIT: 'submit', FILL: 'fill' } as const;",
+      "export const reasons = { SUBMIT: 'submit', FILL: 'fill', DRAFT: 'draft' } as const;",
+      "export const partial = { FILL: 'fill', NONE: null } as const;",
+    ].join('\n'),
+  );
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /^app\/main\/github\.ts:1:\d+: \{ SUBMIT: 'submit', FILL: 'fill' \} → values DispatchMethod\.submit, DispatchMethod\.fill$/m,
+  );
+  for (const line of [2, 3]) assert.doesNotMatch(result.stderr, new RegExp(`^app/main/github\\.ts:${line}:`, 'm'));
 });

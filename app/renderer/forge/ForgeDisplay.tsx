@@ -22,6 +22,7 @@ import {
   type IssueSummary,
   type PullRequestState,
   type SubIssueProgress,
+  CloseReason,
   ListState,
 } from '../../shared/forge/forge';
 import { type DetailItem, DetailItemKind, detailItemKindSchema } from '../../shared/forge/sidebar-data';
@@ -121,7 +122,7 @@ export function Post({
 }
 
 export const issueDisplayState = (issue: Pick<IssueSummary, 'state' | 'closedAs'>) =>
-  issue.state === ListState.open ? ListState.open : (issue.closedAs ?? 'completed');
+  issue.state === ListState.open ? ListState.open : (issue.closedAs ?? CloseReason.completed);
 export const issueStates = {
   open: { Icon: IssueOpenedIcon, tone: 'open', name: 'issueOpen', short: 'stateOpen' },
   completed: { Icon: IssueClosedIcon, tone: 'done', name: 'issueCompleted', short: 'stateCompleted' },
