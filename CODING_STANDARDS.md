@@ -68,17 +68,9 @@ A runtime error may be printed with `console.error` to help locate it; VibeBridg
 
 Data crossing a process boundary is parsed once, by the receiver, with the shared schema, into domain types.
 
-### Runtime value sets
+### Value sets
 
-A fixed set the program uses at runtime, to validate data it receives or to list its values, is defined once, as a `z.enum` bound to a top-level `const` named `<name>Schema`. Its type is `z.infer` of that schema, and its values are exported as the schema's `.enum` under the type's name: `export const DispatchMethod = dispatchMethodSchema.enum`. Outside that module a value is written `DispatchMethod.fill`, never as a string literal. Three derived forms are allowed: a schema whose values are the keys of a registry, `panelTypeSchema = z.enum(panelTypes)` with `panelTypes` taken from `Object.keys(panelTypeDefinitions)`; a schema that extends another set, `z.enum(['auto', ...axisSchema.options])`; and a field that needs its own error, `z.enum(dispatchMethodSchema.options, { error })`. A module does not export a string array `as const`; it lists a set with `<name>Schema.options`. Two places keep literals because the compiler already checks them: the keys of a mapping checked as `Record<DispatchMethod, …>`, and the `kind` tags of a discriminated union, such as `DispatchPanel`'s `'new'` and `'existing'`.
-
-### Type-only value sets
-
-A set that exists only in types is a string-literal union, `type Side = 'top' | 'bottom' | 'left' | 'right'`, and its values are written as literals; the compiler checks them. A wider union that includes a runtime set, such as `ProcessingState`, is such a set.
-
-### Value-literal check
-
-`npm run check:value-literals` enforces both under `app/`. It reports a `z.enum` whose schema is used only as a type and through its constants; a literal whose expected type is exactly one set's values; and an `as const` array, or the values of an `as const` mapping, that list exactly one set's values.
+A fixed set the program uses at runtime, to validate data or list its values, is a `z.enum` schema. A set that exists only in types is a string-literal union.
 
 ## Tests
 
