@@ -108,6 +108,11 @@ const antigravityDefinition = {
   defaultCommand: 'agy',
   title: () => undefined,
   reportsStatus: true,
+  dispatch: {
+    writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+    initialInstructionOption: '-i',
+    methods: { new: ['submit'], panel: ['submit', 'fill'] },
+  },
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {

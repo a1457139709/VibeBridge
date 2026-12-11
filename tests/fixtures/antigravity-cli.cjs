@@ -4,8 +4,21 @@ const { join } = require('node:path');
 const readline = require('node:readline');
 
 const args = process.argv.slice(2);
-const pluginsOption = args.indexOf('--plugins');
-const plugins = pluginsOption === -1 ? undefined : args[pluginsOption + 1];
+const valueOptions = ['--plugins', '-i', '--model'];
+const boundary = args.includes('--') ? args.indexOf('--') : args.length;
+let plugins;
+let instruction;
+for (let index = 0; index < boundary; index++) {
+  const arg = args[index];
+  if (valueOptions.includes(arg)) {
+    const value = args[++index];
+    if (arg === '--plugins') plugins = value;
+    if (arg === '-i') instruction = value;
+  } else if (!arg.startsWith('-')) {
+    console.error(`Error: unexpected argument '${arg}'`);
+    process.exit(1);
+  }
+}
 
 function installedHandlers() {
   const handlers = [];
@@ -108,12 +121,28 @@ async function submit(prompt) {
   await emit('PreInvocation', { invocationNum: invocations++, initialNumSteps: 1 });
 }
 
-console.log('CLI-DOUBLE-READY');
-let pending = Promise.resolve();
-readline.createInterface({ input: process.stdin }).on('line', line => {
+let pending = (instruction === undefined ? Promise.resolve() : submit(instruction)).then(() => {
+  if (instruction !== undefined) console.log(`INSTRUCTION:${JSON.stringify(instruction)}`);
+  console.log('CLI-DOUBLE-READY');
+});
+let typed = '';
+readline.createInterface({ input: process.stdin }).on('line', entered => {
+  const pastes = [];
+  const line = entered.replace(/\x1b\[200~([\s\S]*?)\x1b\[201~/gu, (pasted, text) => {
+    typed += pasted;
+    pastes.push(text);
+    return '';
+  });
+  if (!line) {
+    typed += '\r';
+    pending = pending.then(() => submit(pastes.join('')));
+    return;
+  }
   pending = pending
     .then(async () => {
       const message = JSON.parse(line);
+      if (message.typed) console.log(`TYPED:${JSON.stringify(typed)}`);
+      if (message.arguments) console.log(`ARGUMENTS:${JSON.stringify(args)}`);
       if (message.prompt !== undefined) await submit(message.prompt);
       if (message.hook) await emit(message.hook, message.payload, message.malformed);
       if (message.output) console.log(message.output);
