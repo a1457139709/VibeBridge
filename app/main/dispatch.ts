@@ -17,7 +17,7 @@ import {
 import { invertedDispatchMethod, type DispatchMethod } from '../shared/dispatch-method';
 import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
 import type { DispatchableType } from '../shared/panel-types';
-import type { DispatchTargetKind } from '../shared/dispatch-target-kind';
+import type { DispatchPanelKind } from '../shared/dispatch-panel-kind';
 import { dispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
@@ -36,8 +36,8 @@ export interface DispatchRecord {
   sessionId: string;
 }
 
-function refuseUndeclared(panelType: DispatchableType, targetKind: DispatchTargetKind, method: DispatchMethod) {
-  const availability = dispatchAvailability(panelType, targetKind, method);
+function refuseUndeclared(panelType: DispatchableType, panelKind: DispatchPanelKind, method: DispatchMethod) {
+  const availability = dispatchAvailability(panelType, panelKind, method);
   if (availability.kind === 'unavailable') throw new Error(envelope(availability.reason));
 }
 
@@ -124,7 +124,7 @@ export class Dispatches {
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
-    const { issue, workflowId, commandId, target, invertMethod: invert } = dispatchRequestSchema.parse(request);
+    const { issue, workflowId, commandId, receivingPanel, invertMethod: invert } = dispatchRequestSchema.parse(request);
     const found = workflowCommand(workflowId, commandId);
     const settings = found && workflows[found.workflow.id];
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
@@ -145,9 +145,9 @@ export class Dispatches {
       };
     };
     const panelId =
-      target.kind === 'new'
-        ? await this.toNewPanel(dispatchContent(target.panelType), method, targets)
-        : await this.toPanel(targets.panel(target.panelId), dispatchContent, method);
+      receivingPanel.kind === 'new'
+        ? await this.toNewPanel(dispatchContent(receivingPanel.panelType), method, targets)
+        : await this.toPanel(targets.panel(receivingPanel.panelId), dispatchContent, method);
     return { method, panelId };
   }
 
@@ -190,7 +190,7 @@ export class Dispatches {
   ) {
     if (!panel) throw new Error(message('panelMissing'));
     if (!canReceiveDispatch(panel)) throw new Error(message('dispatchTargetUnavailable'));
-    refuseUndeclared(panel.type, 'panel', method);
+    refuseUndeclared(panel.type, 'existing', method);
     const run = panel.run;
     let session: string | undefined;
     let onSessionKnown: SessionReceiver = sessionId => {

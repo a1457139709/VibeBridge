@@ -67,7 +67,7 @@ test("an open issue's detail has a Dispatch beside its state and labels that ope
           issue: { number: 9, title: detail(9).title },
           workflowId: 'matt',
           commandId: implement,
-          target: { kind: 'panel', panelId: 'tray' },
+          receivingPanel: { kind: 'existing', panelId: 'tray' },
           invertMethod: false,
         },
       ],

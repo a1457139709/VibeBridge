@@ -202,7 +202,7 @@ module.exports = {
     for (const panelType of dispatchableTypes)
       await evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'tdd',
-        target: { kind: 'new', panelType: ${JSON.stringify(panelType)} }, invertMethod: false })`);
+        receivingPanel: { kind: 'new', panelType: ${JSON.stringify(panelType)} }, invertMethod: false })`);
     const records = named('section', t('dispatchRecords', { count: dispatchableTypes.length }));
     await until(() => evaluate(`!!document.querySelector(${records})`), 'a dispatch record for each dispatchable type');
     await evaluate(`document.querySelector(${records}).querySelector('[aria-expanded=false]').click()`);

@@ -29,14 +29,14 @@ async function dispatching(context: test.TestContext, args: string[] = []) {
   };
   const records = () => f.workbench.snapshot().projects[0].dispatches;
   const dispatch = (
-    target: { kind: 'panel'; panelId: string } | { kind: 'new'; panelType: 'copilot' },
+    receivingPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'copilot' },
     invert = false,
   ) =>
     f.workbench.dispatch(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',
-      target,
+      receivingPanel,
       invertMethod: invert,
     });
   return { ...f, run, typed, records, dispatch };
@@ -46,7 +46,7 @@ test('submitting to an existing Copilot panel that shows Error before its first 
   const f = await dispatching(context);
   try {
     assert.equal(f.state(f.run.id), 'error');
-    await f.dispatch({ kind: 'panel', panelId: f.run.panelId });
+    await f.dispatch({ kind: 'existing', panelId: f.run.panelId });
     assert.equal(await f.typed(f.run.id), `${paste(invocation)}\r`);
     await until(() => f.records()[0]?.sessionId === `session-${f.run.pid}`);
     assert.deepEqual(
@@ -62,7 +62,7 @@ test('filling an existing Copilot panel pastes the skill as a slash command with
   const f = await dispatching(context);
   try {
     await f.send(f.run.id, undefined, { prompt: 'Fix the parser' });
-    await f.dispatch({ kind: 'panel', panelId: f.run.panelId }, true);
+    await f.dispatch({ kind: 'existing', panelId: f.run.panelId }, true);
     assert.equal(await f.typed(f.run.id), paste(invocation));
     await until(() => f.records()[0]?.sessionId === `session-${f.run.pid}`);
   } finally {

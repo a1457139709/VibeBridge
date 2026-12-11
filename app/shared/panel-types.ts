@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import type { DispatchMethod } from './dispatch-method';
-import type { DispatchTargetKind } from './dispatch-target-kind';
+import type { DispatchPanelKind } from './dispatch-panel-kind';
 
 export interface DispatchDeclaration {
   writeSkillInvocation(skill: string, args: string): string;
   initialInstructionOption?: string | undefined;
-  methods: Record<DispatchTargetKind, readonly DispatchMethod[]>;
+  methods: Record<DispatchPanelKind, readonly DispatchMethod[]>;
 }
 
 interface PanelTypeDefinition {
@@ -16,7 +16,7 @@ interface PanelTypeDefinition {
   dispatch?: DispatchDeclaration;
 }
 
-const submitOrFillAnywhere = { new: ['submit', 'fill'], panel: ['submit', 'fill'] } as const;
+const submitOrFillAnywhere = { new: ['submit', 'fill'], existing: ['submit', 'fill'] } as const;
 
 const claudeDefinition = {
   name: 'Claude Code',
@@ -99,7 +99,7 @@ const copilotDefinition = {
   dispatch: {
     writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
     initialInstructionOption: '-i',
-    methods: { new: ['submit'], panel: ['submit', 'fill'] },
+    methods: { new: ['submit'], existing: ['submit', 'fill'] },
   },
 } as const satisfies PanelTypeDefinition;
 

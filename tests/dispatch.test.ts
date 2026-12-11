@@ -41,7 +41,7 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
       issue: { number, title: `Issue ${number}` },
       workflowId: 'matt',
       commandId: 'implement',
-      target: { kind: 'panel', panelId: run.panelId },
+      receivingPanel: { kind: 'existing', panelId: run.panelId },
       invertMethod: false,
     });
   const dispatchNew = async (number: number, invert = false) => {
@@ -49,7 +49,7 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
       issue: { number, title: `Issue ${number}` },
       workflowId: 'matt',
       commandId: 'implement',
-      target: { kind: 'new', panelType: 'claude' },
+      receivingPanel: { kind: 'new', panelType: 'claude' },
       invertMethod: invert,
     });
     const panel = f.workbench.snapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
@@ -99,14 +99,14 @@ test('a fill-only command is pasted after what the input holds without pressing 
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'to-spec',
-      target: { kind: 'panel', panelId: f.run.panelId },
+      receivingPanel: { kind: 'existing', panelId: f.run.panelId },
       invertMethod: false,
     });
     await f.workbench.dispatch(f.projectId, {
       issue: { number: 8, title: 'Issue 8' },
       workflowId: 'matt',
       commandId: 'triage',
-      target: { kind: 'panel', panelId: f.run.panelId },
+      receivingPanel: { kind: 'existing', panelId: f.run.panelId },
       invertMethod: false,
     });
     assert.equal(
@@ -137,7 +137,7 @@ test("inverting a dispatch inverts the command's dispatch method for that dispat
         issue: { number, title: `Issue ${number}` },
         workflowId: 'matt',
         commandId,
-        target: { kind: 'panel', panelId: f.run.panelId },
+        receivingPanel: { kind: 'existing', panelId: f.run.panelId },
         invertMethod: invert,
       });
     assert.equal((await toPanel('implement', 7, true)).method, 'fill');
@@ -317,7 +317,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
         issue: { number: 7, title: 'Issue 7' },
         workflowId: 'matt',
         commandId: 'implement',
-        target: { kind: 'new', panelType: 'codex' },
+        receivingPanel: { kind: 'new', panelType: 'codex' },
         invertMethod: false,
       }),
       { message: message('launchFailed') },
