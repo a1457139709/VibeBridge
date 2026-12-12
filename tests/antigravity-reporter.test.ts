@@ -184,6 +184,20 @@ test("the installed plugin's report script runs the current app's reporter only 
   ]);
 });
 
+test("the installed plugin's report script lets ask_question proceed inside and outside a workbench launch", async t => {
+  const { directory, plugin } = await installed();
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const endpoint = await capturingEndpoint();
+  t.after(endpoint.close);
+  const input = hookInput({
+    hookEventName: 'PreToolUse',
+    toolCall: { id: 'question', name: 'ask_question', args: {} },
+  });
+  const allow = { code: 0, output: '{"decision":"allow"}' };
+  for (const context of [undefined, endpoint.context])
+    assert.deepEqual(await runHook({ command: './report PreToolUse', input, context, cwd: plugin }), allow);
+});
+
 test("the installed plugin's report script answers {} when the app it was installed from has moved", async t => {
   const directory = await mkdtemp(resolve("work/antigravity-plugin-'$-"));
   t.after(() => rm(directory, { recursive: true, force: true }));

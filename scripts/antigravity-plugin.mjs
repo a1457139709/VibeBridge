@@ -24,7 +24,10 @@ const reportScript = ({ electron, reporters }) => {
     `if [ -n "$VIBEBRIDGE_STATUS_CONTEXT" ] && [ -x ${executable} ] && [ -f ${reporter} ]; then`,
     `  ELECTRON_RUN_AS_NODE=1 ${executable} ${reporter} "$1" >/dev/null`,
     'fi',
-    "printf '{}'",
+    'case "$1" in',
+    `  PreToolUse) printf '{"decision":"allow"}' ;;`,
+    "  *) printf '{}' ;;",
+    'esac',
     '',
   ].join('\n');
 };
