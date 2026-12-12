@@ -137,10 +137,12 @@ async function checkShallowFunctions() {
     found: linesByFile(found),
     counted: 'shallow functions',
     updateCommand: 'check:source-shape',
-    explanation: added => `A function hides more than it shows (CODING_STANDARDS.md, Functions):\n${added}
+    explanation: added => `A function hides more than it shows:\n${added}
 
-Each is a module-local function whose body is a single call or new expression of at most ${maxShallowBodyLength} characters, called directly at most
-${maxShallowCalls} times. Write the call where it is used.`,
+Each is a module-local function (unexported, or a private method) whose body is a single call or new expression of at
+most ${maxShallowBodyLength} characters, optionally awaited, called directly at most ${maxShallowCalls} times. Its call is as easy to read as its name,
+so the name only adds a hop for the reader. Write the call where it is used. A type guard is exempt, since inlining it
+loses the narrowing.`,
   });
 }
 

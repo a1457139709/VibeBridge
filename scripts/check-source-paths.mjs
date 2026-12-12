@@ -38,7 +38,10 @@ try {
   for (const directory of ['app', 'tests', 'scripts']) await checkSourcePaths(directory);
   if (failures.length) {
     console.error(
-      `Issue-numbered local paths are not allowed in source files:\n${failures.join('\n')}\nUse feature or scenario names; keep issue references in links or comments.`,
+      `Source files and the local paths they name carry no issue numbers:\n${failures.join('\n')}
+
+A name like issue-123 says nothing about what the file holds, and outlives the issue. Name a file or directory by
+its responsibility, feature or scenario. An issue is referenced only by its URL.`,
     );
     process.exitCode = 1;
   }

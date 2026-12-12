@@ -4,11 +4,11 @@ How the engineering skills consume this project's domain documentation.
 
 ## Layout
 
-This is a single-context project: `plans/GLOSSARY.md` for the domain glossary, and `docs/adr/` for architecture decision records.
+This is a single-context project: `GLOSSARY.md` at the repository root for the domain glossary, and `docs/adr/` for architecture decision records.
 
 ## Before exploring, read these
 
-- Read `plans/GLOSSARY.md`.
+- Read `GLOSSARY.md`.
 - Read ADRs in `docs/adr/` that concern the area being explored.
 
 If these documents are absent, proceed silently. The `/domain-modeling` skill creates domain docs lazily when terms or decisions are resolved.
@@ -17,10 +17,9 @@ If these documents are absent, proceed silently. The `/domain-modeling` skill cr
 
 ```text
 /
-├── docs/
-│   └── adr/         # Architecture decision records when created
-└── plans/
-    └── GLOSSARY.md  # Domain glossary
+├── GLOSSARY.md      # Domain glossary
+└── docs/
+    └── adr/         # Architecture decision records when created
 ```
 
 ## Use the glossary's vocabulary

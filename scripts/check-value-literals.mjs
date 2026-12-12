@@ -367,7 +367,9 @@ const rules = [
     reason:
       'A fixed set the program validates or lists at runtime is a z.enum bound to a top-level const named <name>Schema, whose module exports its type and values under one name:',
     fix: `Write export const dispatchMethodSchema = z.enum(['submit', 'fill']), export type DispatchMethod = z.infer<typeof dispatchMethodSchema> and export const DispatchMethod = dispatchMethodSchema.enum.
-A field that needs its own error writes z.enum(dispatchMethodSchema.options, { error }).`,
+Three derived forms are allowed: a schema over the keys of a registry, panelTypeSchema = z.enum(panelTypes) with
+panelTypes = Object.keys(panelTypeDefinitions); a schema that extends another set, z.enum(['auto', ...axisSchema.options]);
+and a field that needs its own error, z.enum(dispatchMethodSchema.options, { error }).`,
   },
   {
     rule: 'value literals',

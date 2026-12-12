@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { testDirectory } from './support/directory';
@@ -13,8 +13,6 @@ async function fixture(context: TestContext) {
   };
   return {
     write,
-    baseline: (counts: Record<string, number>) => write('scripts/comment-baseline.json', JSON.stringify(counts)),
-    storedBaseline: async () => JSON.parse(await readFile(`${directory}/scripts/comment-baseline.json`, 'utf8')),
     run: (...args: string[]) =>
       spawnSync(
         process.env.VIBEBRIDGE_TEST_NODE ?? process.execPath,
@@ -40,7 +38,7 @@ test('the comment check rejects every kind of comment in scripts, JSX and styles
   const result = f.run();
 
   assert.equal(result.status, 1);
-  const reported = [...result.stderr.matchAll(/^(\S+): (\d+) comments, 0 allowed \(lines ([\d, ]+)\)$/gm)].map(
+  const reported = [...result.stderr.matchAll(/^(\S+): (\d+) comments \(lines ([\d, ]+)\)$/gm)].map(
     ([, file, count, lines]) => [file, Number(count), lines],
   );
   assert.deepEqual(reported, [
@@ -61,8 +59,8 @@ test('the comment check rejects lint suppression directives, so lint exceptions 
   const result = f.run();
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /^app\/next-line\.ts: 1 comments, 0 allowed \(lines 1\)$/m);
-  assert.match(result.stderr, /^app\/disabled\.ts: 2 comments, 0 allowed \(lines 1, 3\)$/m);
+  assert.match(result.stderr, /^app\/next-line\.ts: 1 comments \(lines 1\)$/m);
+  assert.match(result.stderr, /^app\/disabled\.ts: 2 comments \(lines 1, 3\)$/m);
 });
 
 test('the comment check accepts code without comments, tool directives, strings and dependencies', async context => {
@@ -76,27 +74,4 @@ test('the comment check accepts code without comments, tool directives, strings 
   const result = f.run();
 
   assert.equal(result.status, 0, result.stderr);
-});
-
-test('the comment check holds each file to its baseline and only ever lowers it', async context => {
-  const f = await fixture(context);
-  await f.write('app/kept.ts', '// one\n// two\nexport {};\n');
-  await f.write('app/shrunk.ts', '// one\nexport {};\n');
-  await f.write('app/grown.ts', '// one\n// two\nexport {};\n');
-  await f.baseline({ 'app/kept.ts': 2, 'app/shrunk.ts': 3, 'app/grown.ts': 1, 'app/gone.ts': 1 });
-
-  const checked = f.run();
-
-  assert.equal(checked.status, 1);
-  assert.match(checked.stderr, /^app\/grown\.ts: 2 comments, 1 allowed/m);
-  assert.match(checked.stderr, /^app\/shrunk\.ts: 1 comments, baseline 3$/m);
-  assert.match(checked.stderr, /^app\/gone\.ts: 0 comments, baseline 1$/m);
-  assert.doesNotMatch(checked.stderr, /app\/kept\.ts/);
-
-  const updated = f.run('--update');
-
-  assert.equal(updated.status, 1);
-  assert.deepEqual(await f.storedBaseline(), { 'app/kept.ts': 2, 'app/shrunk.ts': 1, 'app/grown.ts': 1 });
-  assert.match(updated.stderr, /^app\/grown\.ts: 2 comments, 1 allowed/m);
-  assert.doesNotMatch(updated.stderr, /baseline/);
 });

@@ -1,10 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
-import { holdToBaseline } from './ratchet.mjs';
-import { linesByFile } from './source-files.mjs';
+import { linesByFile, reportLines } from './source-files.mjs';
 
 const maxParamsRule = 'eslint(max-params)';
-const baselineFile = join('scripts', 'max-params-baseline.json');
 
 function lint() {
   const run = spawnSync('oxlint', ['--format', 'json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -33,14 +30,14 @@ try {
       .filter(diagnostic => diagnostic.code === maxParamsRule)
       .map(diagnostic => [diagnostic.filename, diagnostic.labels[0]?.span.line]),
   );
-  await holdToBaseline({
-    baselineFile,
+  reportLines({
     found,
     counted: 'functions with more than three parameters',
-    updateCommand: 'check:lint',
-    explanation: added => `A function takes at most three parameters (CODING_STANDARDS.md, Functions):\n${added}
+    explanation: listed => `A function takes at most three parameters:\n${listed}
 
-Pass the values as one object named for what they describe.`,
+Past three, a call site is read by position rather than by name, and two swapped arguments of the same type still
+compile. Pass the values as one object named for what they describe, and destructure it in the signature:
+move({ from, to, distance }) rather than move(from, to, distance, animate).`,
   });
 } catch (error) {
   console.error(`Lint check failed: ${error.message}`);
