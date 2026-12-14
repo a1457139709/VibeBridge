@@ -18,6 +18,13 @@ let opening: Promise<Workbench>;
 let exiting = false;
 let confirming = false;
 let language: Language = Language.en;
+type DesktopReply = Exclude<DesktopRequest, 'acknowledgeOutput'>;
+type DesktopHandlers = {
+  [R in DesktopReply]: (
+    workbench: Workbench,
+    ...args: Parameters<DesktopAPI[R]>
+  ) => ReturnType<DesktopAPI[R]> | Awaited<ReturnType<DesktopAPI[R]>>;
+};
 const loginPathMerged = readLoginEnvironment()
   .then(environment => {
     const entries = [...(process.env.PATH ?? '').split(':'), ...(environment.PATH ?? '').split(':')].filter(Boolean);
@@ -163,16 +170,66 @@ void app.whenReady().then(async () => {
     if (!parsed.success) throw new Error(message('requestInvalid'));
     return parsed.data;
   };
-  const handle = <R extends DesktopRequest>(
-    request: R,
-    action: (
-      workbench: Workbench,
-      ...args: Parameters<DesktopAPI[R]>
-    ) => ReturnType<DesktopAPI[R]> | Awaited<ReturnType<DesktopAPI[R]>>,
-  ) => {
+  let ready = false;
+  const handlers: DesktopHandlers = {
+    fetchSnapshot: workbench => workbench.snapshot(),
+    createProject: (workbench, draft) => workbench.createProject(draft),
+    editProject: (workbench, id, request) => workbench.editProject(id, request),
+    deleteProject: (workbench, id) => workbench.deleteProject(id),
+    inspectDirectory: (workbench, directory) => workbench.inspectDirectory(directory),
+    fetchRepositoryChoices: (workbench, id, directory) => workbench.fetchRepositoryChoices(id, directory),
+    bindRepository: (workbench, id, repository) => workbench.bindRepository(id, repository),
+    unbindRepository: (workbench, id) => workbench.unbindRepository(id),
+    showForgeList: (workbench, id, view) => workbench.forgeSidebar.showList(id, view),
+    reportForgeSidebarPresence: (workbench, presence) => workbench.forgeSidebar.reportPresence(presence),
+    loadMoreForgeList: (workbench, id) => workbench.forgeSidebar.loadMore(id),
+    showForgeItems: (workbench, id, numbers) => workbench.forgeSidebar.showItems(id, numbers),
+    refreshForgeList: (workbench, id) => workbench.forgeSidebar.refresh(id),
+    showRepositoryChoices: (workbench, id) => workbench.forgeSidebar.showRepositoryChoices(id),
+    showForgeDetail: (workbench, id, item) => workbench.forgeSidebar.showDetail(id, item),
+    reportForgeRowResting: (workbench, id, item) => workbench.forgeSidebar.reportRestingOn(id, item),
+    reportForgeItemChanged: (workbench, id, item) => workbench.forgeSidebar.reloadChanged(id, item),
+    dispatch: (workbench, id, request) => workbench.dispatch(id, request),
+    performDirectAction: (workbench, id, action) => workbench.performDirectAction(id, action),
+    activateProject: (workbench, id) => workbench.activateProject(id),
+    addPanel: (workbench, project, panelType) => workbench.addPanel(project, panelType),
+    closePanel: (workbench, project, panel) => workbench.closePanel(project, panel),
+    placeInLayout: (workbench, project, placement) => workbench.placeInLayout(project, placement),
+    moveToTray: (workbench, project, panel) => workbench.moveToTray(project, panel),
+    saveLayout: (workbench, project, layout) => workbench.saveLayout(project, layout),
+    saveSidebar: (workbench, sidebar, preferences) => workbench.saveSidebar(sidebar, preferences),
+    saveSettings: (workbench, settings) => workbench.saveSettings(settings),
+    checkCommand: (workbench, command) => workbench.runs.checkCommand(command),
+    sendInput: (workbench, run, data) => workbench.runs.input(run, data),
+    resizeRun: (workbench, run, size) => workbench.runs.resize(run, size),
+    chooseDirectory: async () => {
+      const { t } = localize(language);
+      const choice = await dialog.showOpenDialog(mainWindow, {
+        title: t('chooseDirectory'),
+        buttonLabel: t('selectDirectory'),
+        properties: ['openDirectory'],
+      });
+      return choice.canceled ? null : choice.filePaths[0];
+    },
+    quit: () => {
+      void requestQuit();
+    },
+    reportRendererReady: async workbench => {
+      if (ready) return;
+      ready = true;
+      workbench.subscribe(event => {
+        if (!mainWindow.isDestroyed()) mainWindow.webContents.send(workbenchEventChannel, event);
+      });
+      const active = workbench.snapshot().activeProjectId;
+      if (active) await workbench.activateProject(active);
+    },
+  };
+  const handle = <R extends DesktopReply>(request: R) => {
+    const action: DesktopHandlers[R] = handlers[request];
     ipcMain.handle(desktopChannels[request], async (event, ...args: unknown[]) => {
       if (!fromPage(event)) throw new Error(message('requestInvalid'));
       const parsed = readArguments(request, args);
+      await loginPathMerged;
       try {
         return await action(await opening, ...parsed);
       } catch (error) {
@@ -181,100 +238,14 @@ void app.whenReady().then(async () => {
       }
     });
   };
-  handle('fetchSnapshot', workbench => workbench.snapshot());
-  handle('createProject', (workbench, draft) => workbench.createProject(draft));
-  handle('editProject', async (workbench, id, request) => {
-    await loginPathMerged;
-    return workbench.editProject(id, request);
-  });
-  handle('deleteProject', (workbench, id) => workbench.deleteProject(id));
-  handle('inspectDirectory', (workbench, directory) => workbench.inspectDirectory(directory));
-  handle('fetchRepositoryChoices', async (workbench, id, directory) => {
-    await loginPathMerged;
-    return workbench.fetchRepositoryChoices(id, directory);
-  });
-  handle('bindRepository', async (workbench, id, repository) => {
-    await loginPathMerged;
-    return workbench.bindRepository(id, repository);
-  });
-  handle('unbindRepository', (workbench, id) => workbench.unbindRepository(id));
-  handle('showForgeList', async (workbench, id, view) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.showList(id, view);
-  });
-  handle('reportForgeSidebarPresence', async (workbench, presence) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.reportPresence(presence);
-  });
-  handle('loadMoreForgeList', async (workbench, id) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.loadMore(id);
-  });
-  handle('showForgeItems', (workbench, id, numbers) => workbench.forgeSidebar.showItems(id, numbers));
-  handle('refreshForgeList', async (workbench, id) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.refresh(id);
-  });
-  handle('showRepositoryChoices', async (workbench, id) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.showRepositoryChoices(id);
-  });
-  handle('showForgeDetail', async (workbench, id, item) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.showDetail(id, item);
-  });
-  handle('reportForgeRowResting', async (workbench, id, item) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.reportRestingOn(id, item);
-  });
-  handle('reportForgeItemChanged', async (workbench, id, item) => {
-    await loginPathMerged;
-    return workbench.forgeSidebar.reloadChanged(id, item);
-  });
-  handle('dispatch', (workbench, id, request) => workbench.dispatch(id, request));
-  handle('performDirectAction', async (workbench, id, action) => {
-    await loginPathMerged;
-    return workbench.performDirectAction(id, action);
-  });
-  handle('activateProject', (workbench, id) => workbench.activateProject(id));
-  handle('addPanel', (workbench, project, panelType) => workbench.addPanel(project, panelType));
-  handle('closePanel', (workbench, project, panel) => workbench.closePanel(project, panel));
-  handle('placeInLayout', (workbench, project, placement) => workbench.placeInLayout(project, placement));
-  handle('moveToTray', (workbench, project, panel) => workbench.moveToTray(project, panel));
-  handle('saveLayout', (workbench, project, layout) => workbench.saveLayout(project, layout));
-  handle('saveSidebar', (workbench, sidebar, preferences) => workbench.saveSidebar(sidebar, preferences));
-  handle('saveSettings', (workbench, settings) => workbench.saveSettings(settings));
-  handle('checkCommand', (workbench, command) => workbench.runs.checkCommand(command));
-  handle('sendInput', (workbench, run, data) => workbench.runs.input(run, data));
-  handle('resizeRun', (workbench, run, size) => workbench.runs.resize(run, size));
+  const isDesktopReply = (key: string): key is DesktopReply => Object.hasOwn(handlers, key);
+  for (const request of Object.keys(handlers).filter(isDesktopReply)) handle(request);
   ipcMain.on(desktopChannels.acknowledgeOutput, (event, ...args: unknown[]) => {
     if (!fromPage(event)) return;
     const acknowledged = desktopRequestArguments.acknowledgeOutput.safeParse(args);
     if (!acknowledged.success) return;
     const [run, characters] = acknowledged.data;
     void opening.then(workbench => workbench.runs.acknowledgeOutput(run, characters));
-  });
-  handle('chooseDirectory', async () => {
-    const { t } = localize(language);
-    const choice = await dialog.showOpenDialog(mainWindow, {
-      title: t('chooseDirectory'),
-      buttonLabel: t('selectDirectory'),
-      properties: ['openDirectory'],
-    });
-    return choice.canceled ? null : choice.filePaths[0];
-  });
-  handle('quit', () => {
-    void requestQuit();
-  });
-  let ready = false;
-  handle('reportRendererReady', async workbench => {
-    if (ready) return;
-    ready = true;
-    workbench.subscribe(event => {
-      if (!mainWindow.isDestroyed()) mainWindow.webContents.send(workbenchEventChannel, event);
-    });
-    const active = workbench.snapshot().activeProjectId;
-    if (active) await workbench.activateProject(active);
   });
   await mainWindow.loadURL(page);
 });
