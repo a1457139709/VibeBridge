@@ -10,6 +10,7 @@ import { errorMessage } from '../shared/caught-error';
 import {
   desktopChannel,
   desktopRequests,
+  repliedRequestNames,
   workbenchEventChannel,
   type DesktopArguments,
   type DesktopReply,
@@ -25,12 +26,6 @@ let opening: Promise<Workbench>;
 let exiting = false;
 let confirming = false;
 let language: Language = Language.en;
-type DesktopHandlers = {
-  [R in RepliedRequest]: (
-    workbench: Workbench,
-    ...args: DesktopArguments<R>
-  ) => DesktopReply<R> | Promise<DesktopReply<R>>;
-};
 const loginPathMerged = readLoginEnvironment()
   .then(environment => {
     const entries = [...(process.env.PATH ?? '').split(':'), ...(environment.PATH ?? '').split(':')].filter(Boolean);
@@ -177,6 +172,12 @@ void app.whenReady().then(async () => {
     return parsed.data;
   };
   let ready = false;
+  type DesktopHandlers = {
+    [R in RepliedRequest]: (
+      workbench: Workbench,
+      ...args: DesktopArguments<R>
+    ) => DesktopReply<R> | Promise<DesktopReply<R>>;
+  };
   const handlers: DesktopHandlers = {
     fetchSnapshot: workbench => workbench.snapshot(),
     createProject: (workbench, draft) => workbench.createProject(draft),
@@ -244,8 +245,7 @@ void app.whenReady().then(async () => {
       }
     });
   };
-  const isRepliedRequest = (key: string): key is RepliedRequest => Object.hasOwn(handlers, key);
-  for (const request of Object.keys(handlers).filter(isRepliedRequest)) handle(request);
+  for (const request of repliedRequestNames) handle(request);
   ipcMain.on(desktopChannel('acknowledgeOutput'), (event, ...args: unknown[]) => {
     if (!fromPage(event)) return;
     const acknowledged = desktopRequests.acknowledgeOutput.arguments.safeParse(args);

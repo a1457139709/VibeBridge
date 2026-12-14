@@ -66,7 +66,7 @@ A runtime error may be printed with `console.error` to help locate it; VibeBridg
 
 ### Process boundaries
 
-Data crossing a process boundary is parsed once, by the receiver, with the shared schema, into domain types.
+Data crossing a process boundary is parsed once, by the receiver, with the shared schema, into domain types. The exception is the renderer, which does not check replies and events from the main process (ADR 0012).
 
 ### Value sets
 

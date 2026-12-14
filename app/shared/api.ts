@@ -101,7 +101,9 @@ export const desktopRequests: {
   [R in DesktopRequest]: { arguments: z.ZodType<DesktopArguments<R>>; reply: Declarations[R]['reply'] };
 } = declarations;
 const isDesktopRequest = (key: string): key is DesktopRequest => Object.hasOwn(declarations, key);
-export const desktopRequestNames = Object.keys(declarations).filter(isDesktopRequest);
+const isRepliedRequest = (request: DesktopRequest): request is RepliedRequest =>
+  desktopRequests[request].reply.expected;
+export const repliedRequestNames = Object.keys(declarations).filter(isDesktopRequest).filter(isRepliedRequest);
 export const desktopChannel = (request: DesktopRequest) => `workbench:${request}`;
 export const workbenchEventChannel = 'workbench:event';
 declare global {
