@@ -1,101 +1,108 @@
-import type {
-  Sidebar,
-  SidebarPreferences,
-  CommandCheck,
-  DirectoryInspection,
-  Layout,
-  ProjectCreation,
-  PanelCreation,
-  PanelPlacement,
-  ProjectDraft,
-  ProjectEditRequest,
-  ProjectEditResult,
-  Settings,
-  Snapshot,
-  TerminalSize,
-  WorkbenchEvent,
+import { z } from 'zod';
+import {
+  layoutSchema,
+  sidebarPreferencesSchema,
+  sidebarSchema,
+  terminalSizeSchema,
+  type CommandCheck,
+  type DirectoryInspection,
+  type PanelCreation,
+  type ProjectCreation,
+  type ProjectEditResult,
+  type Snapshot,
+  type WorkbenchEvent,
 } from './model';
-import type { PanelType } from './panel-types';
-import type { SettingsSaveResult } from './settings/settings';
-import type { DispatchRequest } from './dispatch';
+import { panelTypeSchema } from './panel-types';
+import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
+import { dispatchRequestSchema } from './dispatch';
 import type { DispatchMethod } from './dispatch-method';
-import type { DirectAction, DirectActionResult, RepositoryChoices, RepositoryReference } from './forge/forge';
-import type { DetailItem, ForgeListView, ForgeSidebarPresence } from './forge/sidebar-data';
+import {
+  directActionSchema,
+  repositoryReferenceSchema,
+  type DirectActionResult,
+  type RepositoryChoices,
+} from './forge/forge';
+import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge/sidebar-data';
 
-export interface DesktopAPI {
-  fetchSnapshot(): Promise<Snapshot>;
-  createProject(draft: ProjectDraft): Promise<ProjectCreation>;
-  editProject(id: string, request: ProjectEditRequest): Promise<ProjectEditResult>;
-  deleteProject(id: string): Promise<void>;
-  inspectDirectory(directory: string): Promise<DirectoryInspection>;
-  fetchRepositoryChoices(projectId: string, directory: string): Promise<RepositoryChoices>;
-  bindRepository(projectId: string, repository: RepositoryReference): Promise<void>;
-  unbindRepository(projectId: string): Promise<void>;
-  showForgeList(projectId: string, view: ForgeListView): Promise<void>;
-  reportForgeSidebarPresence(presence: ForgeSidebarPresence): Promise<void>;
-  loadMoreForgeList(projectId: string): Promise<void>;
-  showForgeItems(projectId: string, numbers: number[]): Promise<void>;
-  refreshForgeList(projectId: string): Promise<void>;
-  showRepositoryChoices(projectId: string): Promise<void>;
-  showForgeDetail(projectId: string, item: DetailItem | null): Promise<void>;
-  reportForgeRowResting(projectId: string, item: DetailItem | null): Promise<void>;
-  reportForgeItemChanged(projectId: string, item: DetailItem): Promise<void>;
-  performDirectAction(projectId: string, action: DirectAction): Promise<DirectActionResult>;
-  dispatch(projectId: string, request: DispatchRequest): Promise<{ method: DispatchMethod; panelId: string }>;
-  chooseDirectory(): Promise<string | null>;
-  activateProject(id: string): Promise<void>;
-  addPanel(projectId: string, panelType: PanelType): Promise<PanelCreation>;
-  closePanel(projectId: string, panelId: string): Promise<void>;
-  placeInLayout(projectId: string, placement: PanelPlacement): Promise<void>;
-  moveToTray(projectId: string, panelId: string): Promise<void>;
-  saveLayout(projectId: string, layout: Layout | null): Promise<void>;
-  saveSidebar(sidebar: Sidebar, preferences: SidebarPreferences): Promise<void>;
-  saveSettings(settings: Partial<Settings>): Promise<SettingsSaveResult>;
-  checkCommand(command: string): Promise<CommandCheck>;
-  sendInput(runId: string, data: string): Promise<void>;
-  resizeRun(runId: string, size: TerminalSize): Promise<void>;
-  acknowledgeOutput(runId: string, characters: number): void;
-  subscribe(listener: (event: WorkbenchEvent) => void): () => void;
-  reportRendererReady(): Promise<void>;
-  quit(): Promise<void>;
+interface Reply<Result> {
+  readonly expected: true;
+  readonly result?: Result;
 }
-export type DesktopRequest = Exclude<keyof DesktopAPI, 'subscribe'>;
-export const desktopChannels = {
-  fetchSnapshot: 'workbench:fetch-snapshot',
-  createProject: 'workbench:create-project',
-  editProject: 'workbench:edit-project',
-  deleteProject: 'workbench:delete-project',
-  inspectDirectory: 'workbench:inspect-directory',
-  fetchRepositoryChoices: 'workbench:fetch-repository-choices',
-  bindRepository: 'workbench:bind-repository',
-  unbindRepository: 'workbench:unbind-repository',
-  showForgeList: 'workbench:show-forge-list',
-  reportForgeSidebarPresence: 'workbench:report-forge-sidebar-presence',
-  loadMoreForgeList: 'workbench:load-more-forge-list',
-  showForgeItems: 'workbench:show-forge-items',
-  refreshForgeList: 'workbench:refresh-forge-list',
-  showRepositoryChoices: 'workbench:show-repository-choices',
-  showForgeDetail: 'workbench:show-forge-detail',
-  reportForgeRowResting: 'workbench:report-forge-row-resting',
-  reportForgeItemChanged: 'workbench:report-forge-item-changed',
-  performDirectAction: 'workbench:perform-direct-action',
-  dispatch: 'workbench:dispatch',
-  chooseDirectory: 'workbench:choose-directory',
-  activateProject: 'workbench:activate-project',
-  addPanel: 'workbench:add-panel',
-  closePanel: 'workbench:close-panel',
-  placeInLayout: 'workbench:place-in-layout',
-  moveToTray: 'workbench:move-to-tray',
-  saveLayout: 'workbench:save-layout',
-  saveSidebar: 'workbench:save-sidebar',
-  saveSettings: 'workbench:save-settings',
-  checkCommand: 'workbench:check-command',
-  sendInput: 'workbench:send-input',
-  resizeRun: 'workbench:resize-run',
-  acknowledgeOutput: 'workbench:acknowledge-output',
-  reportRendererReady: 'workbench:renderer-ready',
-  quit: 'workbench:quit',
-} as const satisfies Record<DesktopRequest, `workbench:${string}`>;
+const reply = <Result>(): Reply<Result> => ({ expected: true });
+const noReply = { expected: false } as const;
+
+const id = z.string();
+const projectDraftSchema = z.object({
+  name: z.string(),
+  directory: z.string(),
+  total: z.number(),
+  counts: z.record(panelTypeSchema, z.number()),
+});
+const projectEditRequestSchema = z.object({
+  edit: z.object({ name: z.string(), directory: z.string() }),
+  restart: z.boolean(),
+});
+const panelPlacementSchema = z.object({ panelId: id, layout: layoutSchema });
+const itemNumbersSchema = z.array(z.number());
+
+const declarations = {
+  fetchSnapshot: { arguments: z.tuple([]), reply: reply<Snapshot>() },
+  createProject: { arguments: z.tuple([projectDraftSchema]), reply: reply<ProjectCreation>() },
+  editProject: { arguments: z.tuple([id, projectEditRequestSchema]), reply: reply<ProjectEditResult>() },
+  deleteProject: { arguments: z.tuple([id]), reply: reply<void>() },
+  inspectDirectory: { arguments: z.tuple([z.string()]), reply: reply<DirectoryInspection>() },
+  fetchRepositoryChoices: { arguments: z.tuple([id, z.string()]), reply: reply<RepositoryChoices>() },
+  bindRepository: { arguments: z.tuple([id, repositoryReferenceSchema]), reply: reply<void>() },
+  unbindRepository: { arguments: z.tuple([id]), reply: reply<void>() },
+  showForgeList: { arguments: z.tuple([id, forgeListViewSchema]), reply: reply<void>() },
+  reportForgeSidebarPresence: { arguments: z.tuple([forgeSidebarPresenceSchema]), reply: reply<void>() },
+  loadMoreForgeList: { arguments: z.tuple([id]), reply: reply<void>() },
+  showForgeItems: { arguments: z.tuple([id, itemNumbersSchema]), reply: reply<void>() },
+  refreshForgeList: { arguments: z.tuple([id]), reply: reply<void>() },
+  showRepositoryChoices: { arguments: z.tuple([id]), reply: reply<void>() },
+  showForgeDetail: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: reply<void>() },
+  reportForgeRowResting: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: reply<void>() },
+  reportForgeItemChanged: { arguments: z.tuple([id, detailItemSchema]), reply: reply<void>() },
+  performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: reply<DirectActionResult>() },
+  dispatch: {
+    arguments: z.tuple([id, dispatchRequestSchema]),
+    reply: reply<{ method: DispatchMethod; panelId: string }>(),
+  },
+  chooseDirectory: { arguments: z.tuple([]), reply: reply<string | null>() },
+  activateProject: { arguments: z.tuple([id]), reply: reply<void>() },
+  addPanel: { arguments: z.tuple([id, panelTypeSchema]), reply: reply<PanelCreation>() },
+  closePanel: { arguments: z.tuple([id, id]), reply: reply<void>() },
+  placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: reply<void>() },
+  moveToTray: { arguments: z.tuple([id, id]), reply: reply<void>() },
+  saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: reply<void>() },
+  saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: reply<void>() },
+  saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: reply<SettingsSaveResult>() },
+  checkCommand: { arguments: z.tuple([z.string()]), reply: reply<CommandCheck>() },
+  sendInput: { arguments: z.tuple([id, z.string()]), reply: reply<void>() },
+  resizeRun: { arguments: z.tuple([id, terminalSizeSchema]), reply: reply<void>() },
+  acknowledgeOutput: { arguments: z.tuple([id, z.number()]), reply: noReply },
+  reportRendererReady: { arguments: z.tuple([]), reply: reply<void>() },
+  quit: { arguments: z.tuple([]), reply: reply<void>() },
+};
+type Declarations = typeof declarations;
+export type DesktopRequest = keyof Declarations;
+export type RepliedRequest = {
+  [R in DesktopRequest]: Declarations[R]['reply'] extends Reply<unknown> ? R : never;
+}[DesktopRequest];
+export type DesktopArguments<R extends DesktopRequest> = z.output<Declarations[R]['arguments']>;
+export type DesktopReply<R extends RepliedRequest> =
+  Declarations[R]['reply'] extends Reply<infer Result> ? Result : never;
+export type DesktopAPI = {
+  [R in DesktopRequest]: (...args: DesktopArguments<R>) => R extends RepliedRequest ? Promise<DesktopReply<R>> : void;
+} & {
+  subscribe(listener: (event: WorkbenchEvent) => void): () => void;
+};
+export const desktopRequests: {
+  [R in DesktopRequest]: { arguments: z.ZodType<DesktopArguments<R>>; reply: Declarations[R]['reply'] };
+} = declarations;
+const isDesktopRequest = (key: string): key is DesktopRequest => Object.hasOwn(declarations, key);
+export const desktopRequestNames = Object.keys(declarations).filter(isDesktopRequest);
+export const desktopChannel = (request: DesktopRequest) => `workbench:${request}`;
 export const workbenchEventChannel = 'workbench:event';
 declare global {
   interface Window {

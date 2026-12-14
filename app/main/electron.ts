@@ -7,8 +7,15 @@ import { localize } from '../shared/localization/localization';
 import { message } from '../shared/messages';
 import { readLoginEnvironment } from '../terminal/environment';
 import { errorMessage } from '../shared/caught-error';
-import { desktopChannels, workbenchEventChannel, type DesktopAPI, type DesktopRequest } from '../shared/api';
-import { desktopRequestArguments } from './desktop-requests';
+import {
+  desktopChannel,
+  desktopRequests,
+  workbenchEventChannel,
+  type DesktopArguments,
+  type DesktopReply,
+  type DesktopRequest,
+  type RepliedRequest,
+} from '../shared/api';
 import type { z } from 'zod';
 
 app.setName('VibeBridge');
@@ -18,12 +25,11 @@ let opening: Promise<Workbench>;
 let exiting = false;
 let confirming = false;
 let language: Language = Language.en;
-type DesktopReply = Exclude<DesktopRequest, 'acknowledgeOutput'>;
 type DesktopHandlers = {
-  [R in DesktopReply]: (
+  [R in RepliedRequest]: (
     workbench: Workbench,
-    ...args: Parameters<DesktopAPI[R]>
-  ) => ReturnType<DesktopAPI[R]> | Awaited<ReturnType<DesktopAPI[R]>>;
+    ...args: DesktopArguments<R>
+  ) => DesktopReply<R> | Promise<DesktopReply<R>>;
 };
 const loginPathMerged = readLoginEnvironment()
   .then(environment => {
@@ -164,8 +170,8 @@ void app.whenReady().then(async () => {
   );
   const fromPage = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
     event.sender === mainWindow.webContents && event.senderFrame?.url === page;
-  const readArguments = <R extends DesktopRequest>(request: R, args: unknown[]): Parameters<DesktopAPI[R]> => {
-    const schema: z.ZodType<Parameters<DesktopAPI[R]>> = desktopRequestArguments[request];
+  const readArguments = <R extends DesktopRequest>(request: R, args: unknown[]): DesktopArguments<R> => {
+    const schema: z.ZodType<DesktopArguments<R>> = desktopRequests[request].arguments;
     const parsed = schema.safeParse(args);
     if (!parsed.success) throw new Error(message('requestInvalid'));
     return parsed.data;
@@ -224,9 +230,9 @@ void app.whenReady().then(async () => {
       if (active) await workbench.activateProject(active);
     },
   };
-  const handle = <R extends DesktopReply>(request: R) => {
+  const handle = <R extends RepliedRequest>(request: R) => {
     const action: DesktopHandlers[R] = handlers[request];
-    ipcMain.handle(desktopChannels[request], async (event, ...args: unknown[]) => {
+    ipcMain.handle(desktopChannel(request), async (event, ...args: unknown[]) => {
       if (!fromPage(event)) throw new Error(message('requestInvalid'));
       const parsed = readArguments(request, args);
       await loginPathMerged;
@@ -238,11 +244,11 @@ void app.whenReady().then(async () => {
       }
     });
   };
-  const isDesktopReply = (key: string): key is DesktopReply => Object.hasOwn(handlers, key);
-  for (const request of Object.keys(handlers).filter(isDesktopReply)) handle(request);
-  ipcMain.on(desktopChannels.acknowledgeOutput, (event, ...args: unknown[]) => {
+  const isRepliedRequest = (key: string): key is RepliedRequest => Object.hasOwn(handlers, key);
+  for (const request of Object.keys(handlers).filter(isRepliedRequest)) handle(request);
+  ipcMain.on(desktopChannel('acknowledgeOutput'), (event, ...args: unknown[]) => {
     if (!fromPage(event)) return;
-    const acknowledged = desktopRequestArguments.acknowledgeOutput.safeParse(args);
+    const acknowledged = desktopRequests.acknowledgeOutput.arguments.safeParse(args);
     if (!acknowledged.success) return;
     const [run, characters] = acknowledged.data;
     void opening.then(workbench => workbench.runs.acknowledgeOutput(run, characters));
