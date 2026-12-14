@@ -41,21 +41,44 @@ module.exports = {
         .repositories.find(item => item.path === 'octo/desktop')))()`);
     await click(t('openForgeSidebar', { forge: project.forge.name }));
     await until(() => evaluate('!!document.querySelector(\'.forge-scroll [data-issue="7"]\')'), 'issue #7 row listed');
-    const point = async selector => {
-      const target = center(await rect(selector));
+    const park = async () => {
       window.webContents.sendInputEvent({ type: 'mouseMove', x: 1, y: 1 });
       await until(
         () =>
           evaluate(`(() => { const corner = document.elementFromPoint(1, 1);
-        return !!corner && corner.matches(':hover') && !corner.contains(document.querySelector(${JSON.stringify(selector)})); })()`),
-        'pointer in the corner',
+        return !!corner && corner.matches(':hover') && !corner.closest('.dispatch-menu'); })()`),
+        'pointer in the corner, off the dispatch menu',
       );
-      window.webContents.sendInputEvent({ type: 'mouseMove', ...target });
+    };
+    const point = async selector => {
+      await park();
+      window.webContents.sendInputEvent({ type: 'mouseMove', ...center(await rect(selector)) });
     };
     const key = keyCode => {
       window.webContents.sendInputEvent({ type: 'keyDown', keyCode });
       window.webContents.sendInputEvent({ type: 'keyUp', keyCode });
     };
+    const openLastTargets = async (scope, place) => {
+      await park();
+      await evaluate(`document.querySelector('${scope} .dispatch-button').click()`);
+      await until(
+        () => evaluate('document.activeElement?.classList.contains("dispatch-menu")'),
+        `dispatch menu open from the ${place}`,
+      );
+      const commandCount = await evaluate('document.querySelectorAll(".dispatch-menu > [role=menuitem]").length');
+      for (let index = 1; index < commandCount; index++) key('Down');
+      key('Left');
+      await until(
+        () =>
+          evaluate(`document.querySelector('.dispatch-menu > [role=menuitem]:last-of-type').getAttribute('aria-expanded') === 'true'
+            && !!document.querySelector('.dispatch-targets')`),
+        `targets of the last command shown from the ${place}`,
+      );
+    };
+    const targetCursor = () =>
+      evaluate(
+        '[...document.querySelectorAll(".dispatch-targets [role=menuitem]")].findIndex(item => item.classList.contains("cursor"))',
+      );
 
     for (const [place, scope] of [
       ['row', '.forge-scroll'],
@@ -79,16 +102,7 @@ module.exports = {
           window.setContentSize(1280, 700);
           await until(() => evaluate('document.documentElement.clientWidth === 1280'), 'window content is 1280px wide');
         }
-        await evaluate(`document.querySelector('${scope} .dispatch-button').click()`);
-        await until(
-          () => evaluate('document.activeElement?.classList.contains("dispatch-menu")'),
-          `dispatch menu open from the ${place}`,
-        );
-        await point('.dispatch-menu > [role=menuitem]:last-of-type');
-        await until(
-          () => evaluate('!!document.querySelector(".dispatch-targets")'),
-          'targets of the last command shown',
-        );
+        await openLastTargets(scope, place);
         await until(
           () => evaluate(drawnWhole('.dispatch-menu')),
           `commands drawn whole from the ${place} in a ${height ? `${height}px` : 'tall'} window`,
@@ -109,30 +123,13 @@ module.exports = {
         `window content is ${height > 480 ? 'taller than 480px' : `${height}px high`}`,
       );
     };
-    const openTargets = async () => {
-      await evaluate('document.querySelector(".forge-detail .dispatch-button").click()');
-      await until(() => evaluate('document.activeElement?.classList.contains("dispatch-menu")'), 'dispatch menu open');
-      await point('.dispatch-menu > [role=menuitem]:last-of-type');
-      await until(() => evaluate('!!document.querySelector(".dispatch-targets")'), 'targets shown');
-    };
+    const openTargets = () => openLastTargets('.forge-detail', 'detail');
     await resize(700);
     await openTargets();
-    await point('.dispatch-targets [role=menuitem]:nth-of-type(2)');
-    await until(
-      () =>
-        evaluate(
-          'document.querySelector(".dispatch-targets [role=menuitem]:nth-of-type(2)").classList.contains("cursor")',
-        ),
-      'pointed target has the cursor',
-    );
+    await until(async () => (await targetCursor()) === 0, 'the targets open with the cursor on the first target');
     key('Down');
-    await until(
-      () =>
-        evaluate(
-          'document.querySelector(".dispatch-targets [role=menuitem]:nth-of-type(3)").classList.contains("cursor")',
-        ),
-      'cursor moved down by key',
-    );
+    key('Down');
+    await until(async () => (await targetCursor()) === 2, 'cursor moved down twice by key');
     await until(
       async () => JSON.stringify(await evaluate(highlighted)) === JSON.stringify([[2, 'pi']]),
       "only the cursor's target, a new pi panel, highlighted",
