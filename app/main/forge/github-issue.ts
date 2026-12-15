@@ -1,10 +1,7 @@
 import { z } from 'zod';
-import type { IssueDetail, RelatedIssue, RepositoryReference, SubIssue } from '../../shared/forge/forge';
+import type { IssueDetail, RelatedIssue, SubIssue } from '../../shared/forge/forge';
 import { graphql } from './github-cli';
 import {
-  answeredBy,
-  answeringFields,
-  answeringSchema,
   blockerFields,
   blockerReference,
   blockerSchema,
@@ -28,7 +25,7 @@ import {
   unlistedOpenBlockers,
   viewerPermission,
 } from './github-fields';
-import type { Answered } from './forge';
+import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './github-location';
 
 const relatedIssueSchema = issueReferenceSchema.extend({ repository: repositorySchema });
 const relatedIssueFields = `${issueReferenceFields} repository { nameWithOwner }`;
@@ -127,7 +124,7 @@ function subIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue {
   };
 }
 
-export async function issueDetail({ host, path }: RepositoryReference, number: number): Promise<Answered<IssueDetail>> {
+export async function issueDetail({ host, path }: RepositoryAt, number: number): Promise<Answered<IssueDetail>> {
   const [owner, name] = path.split('/');
   const { repository } = await graphql(host, {
     query: issueDetailQuery,
@@ -136,7 +133,7 @@ export async function issueDetail({ host, path }: RepositoryReference, number: n
   });
   const { issue } = repository;
   return {
-    answeredBy: answeredBy(repository),
+    answeredBy: repository,
     data: {
       number: issue.number,
       title: issue.title,

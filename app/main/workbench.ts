@@ -279,19 +279,14 @@ export class Workbench {
   }
   async fetchRepositoryChoices(projectId: string, directory: string) {
     this.project(projectId);
-    return this.bindings.choices(projectId, directory, found => this.follow(projectId, found));
+    return this.bindings.choices(projectId, directory);
   }
   async performDirectAction(projectId: string, action: DirectAction) {
     return directAction(this.boundRepository(projectId), action);
   }
   private boundRepository(projectId: string) {
     this.project(projectId);
-    return this.bindings.forForgeCall(projectId, found => this.follow(projectId, found));
-  }
-  private follow(projectId: string, found: RepositoryReference) {
-    void this.operation(async () => {
-      if (await this.bindings.follow(projectId, found)) this.publishSnapshot();
-    }).catch(error => this.reportError(errorMessage(error)));
+    return this.bindings.require(projectId);
   }
   dispatch(projectId: string, request: DispatchRequest) {
     return this.operation(async () => {

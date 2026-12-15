@@ -31,11 +31,6 @@ export interface ListedRepository {
   path: string;
 }
 
-export interface Answered<T> {
-  answeredBy: ListedRepository;
-  data: T;
-}
-
 export interface Forge {
   id: ForgeId;
   defaultHost: string;
@@ -45,13 +40,12 @@ export interface Forge {
   repositories(host: string): Promise<ListedRepository[]>;
   remotePath(host: string, originUrl: string): string | null;
   matchListedPath(path: string, paths: string[]): string | null;
-  locate(repository: RepositoryReference): Promise<string>;
   issueUrl(repository: RepositoryReference, number: number): string;
-  issues(repository: RepositoryReference, query: ListQuery): Promise<Answered<ListPage<ListedIssue>>>;
-  pullRequests(repository: RepositoryReference, query: ListQuery): Promise<Answered<ListPage<PullRequestSummary>>>;
-  issuesByNumber(repository: RepositoryReference, numbers: number[]): Promise<Answered<ListedIssue[]>>;
-  pullRequestsByNumber(repository: RepositoryReference, numbers: number[]): Promise<Answered<PullRequestSummary[]>>;
-  issue(repository: RepositoryReference, number: number): Promise<Answered<IssueDetail>>;
-  pullRequest(repository: RepositoryReference, number: number): Promise<Answered<PullRequestDetail>>;
+  issues(repository: RepositoryReference, query: ListQuery): Promise<ListPage<ListedIssue>>;
+  pullRequests(repository: RepositoryReference, query: ListQuery): Promise<ListPage<PullRequestSummary>>;
+  issuesByNumber(repository: RepositoryReference, numbers: number[]): Promise<ListedIssue[]>;
+  pullRequestsByNumber(repository: RepositoryReference, numbers: number[]): Promise<PullRequestSummary[]>;
+  issue(repository: RepositoryReference, number: number): Promise<IssueDetail>;
+  pullRequest(repository: RepositoryReference, number: number): Promise<PullRequestDetail>;
   act(repository: RepositoryReference, action: DirectAction): Promise<string>;
 }

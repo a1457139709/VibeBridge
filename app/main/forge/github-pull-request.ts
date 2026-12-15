@@ -4,7 +4,6 @@ import {
   type Check,
   type CheckState,
   type PullRequestDetail,
-  type RepositoryReference,
   type TimelineEntry,
 } from '../../shared/forge/forge';
 import { graphql } from './github-cli';
@@ -20,11 +19,8 @@ import {
   repositoryLinks,
   canWrite,
   viewerPermission,
-  answeredBy,
-  answeringFields,
-  answeringSchema,
 } from './github-fields';
-import type { Answered } from './forge';
+import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './github-location';
 
 const checkContextSchema = z.discriminatedUnion('__typename', [
   z.object({
@@ -291,7 +287,7 @@ function latestTimeline({ comments, reviews }: FetchedPullRequest) {
 }
 
 export async function fetchPullRequestDetail(
-  { host, path }: RepositoryReference,
+  { host, path }: RepositoryAt,
   number: number,
 ): Promise<Answered<PullRequestDetail>> {
   const [owner, name] = path.split('/');
@@ -336,5 +332,5 @@ export async function fetchPullRequestDetail(
     },
     canWrite: canWrite(repository.viewerPermission),
   };
-  return { answeredBy: answeredBy(repository), data: detail };
+  return { answeredBy: repository, data: detail };
 }

@@ -79,12 +79,6 @@ export const viewerPermission = githubRepositoryPermissionSchema.nullable();
 export const canWrite = (permission: z.infer<typeof viewerPermission>) =>
   permission === 'ADMIN' || permission === 'MAINTAIN' || permission === 'WRITE';
 export const repositoryLinks = (url: string) => ({ issuePrefix: `${url}/issues/`, pullRequestPrefix: `${url}/pull/` });
-export const answeringFields = 'databaseId nameWithOwner';
-export const answeringSchema = { databaseId: z.number(), nameWithOwner: z.string() };
-export const answeredBy = (repository: { databaseId: number; nameWithOwner: string }) => ({
-  id: String(repository.databaseId),
-  path: repository.nameWithOwner,
-});
 
 export const statusStateResult = {
   SUCCESS: 'passed',
