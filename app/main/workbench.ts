@@ -83,19 +83,14 @@ export class Workbench {
     this.store = store;
     this.settingsFile = settingsFile;
     this.bindings = new RepositoryBindings(stored.bindings, store);
-    this.forgeSidebar = new ForgeSidebarData({
-      issuePage: (projectId, query) => this.forgeAccess.issuePage(this.boundRepository(projectId), query),
-      pullRequestPage: (projectId, query) => this.forgeAccess.pullRequestPage(this.boundRepository(projectId), query),
-      issuesByNumber: (projectId, numbers) => this.forgeAccess.issuesByNumber(this.boundRepository(projectId), numbers),
-      pullRequestsByNumber: (projectId, numbers) =>
-        this.forgeAccess.pullRequestsByNumber(this.boundRepository(projectId), numbers),
-      repositoryChoices: async projectId => this.fetchRepositoryChoices(projectId, this.project(projectId).directory),
-      issueDetail: (projectId, number) => this.forgeAccess.issueDetail(this.boundRepository(projectId), number),
-      pullRequestDetail: (projectId, number) =>
-        this.forgeAccess.pullRequestDetail(this.boundRepository(projectId), number),
-      forge: projectId => this.bindings.view(projectId).forge,
-      emit: event => this.emit(event),
-    });
+    this.forgeSidebar = new ForgeSidebarData(
+      this.forgeAccess,
+      {
+        repository: projectId => this.bindings.get(projectId),
+        directory: projectId => this.project(projectId).directory,
+      },
+      event => this.emit(event),
+    );
     this.runs = new RunSupervision(dataDirectory, {
       onRunsChanged: () => this.publishSnapshot(),
       onTerminalEvent: event => this.emit(event),
@@ -279,12 +274,8 @@ export class Workbench {
     return this.forgeAccess.repositoryChoices(this.bindings.get(projectId), directory);
   }
   async performDirectAction(projectId: string, action: DirectAction) {
-    const repository = this.boundRepository(projectId);
-    return this.forgeAccess.directAction(repository, action);
-  }
-  private boundRepository(projectId: string) {
     this.project(projectId);
-    return this.bindings.require(projectId);
+    return this.forgeAccess.directAction(this.bindings.require(projectId), action);
   }
   dispatch(projectId: string, request: DispatchRequest) {
     return this.operation(async () => {

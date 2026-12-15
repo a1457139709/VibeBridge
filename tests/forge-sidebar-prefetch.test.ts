@@ -83,13 +83,13 @@ test('a read ahead that fails shows nothing; opening the item then asks the forg
   const count = events.length;
   const rested = data.reportRestingOn('alpha', three);
   context.mock.timers.tick(150);
-  lastOf(reads).fail(new Error('gh exited'));
+  lastOf(reads).answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
   await rested;
   assert.deepEqual(events.slice(count), [], 'nothing is pushed');
   const before = reads.length;
   const opened = data.showDetail('alpha', three);
   assert.deepEqual(reads[before]?.item, three, 'opening asks the forge');
-  reads[before].fail(new Error('gh exited again'));
+  reads[before].answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited again', forge } });
   await opened;
   assert.deepEqual(shownDetail()?.result, {
     ok: false,

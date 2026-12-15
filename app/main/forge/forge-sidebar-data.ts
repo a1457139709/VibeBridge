@@ -5,6 +5,9 @@ import {
   sameFilter,
   type ItemsByNumber,
   type ListFilter,
+  type ListQuery,
+  type Page,
+  type RepositoryReference,
 } from '../../shared/forge/forge';
 import {
   DetailItemKind,
@@ -22,6 +25,7 @@ import {
   type ForgeListView,
   type ForgeLists,
   type LoadedList,
+  type ForgeSidebarEvent,
   type ForgeSidebarPresence,
   type ShownDetail,
   type ShownRepositoryChoices,
@@ -39,8 +43,24 @@ import {
 } from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
-import { readByNumber, readItem, readPage, readRepositoryChoices, type ForgeSidebarSources } from './sidebar-reads';
+import type { ForgeAccess } from './forge-access';
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
+
+export type SidebarForgeAccess = Pick<
+  ForgeAccess,
+  | 'issuePage'
+  | 'pullRequestPage'
+  | 'issuesByNumber'
+  | 'pullRequestsByNumber'
+  | 'issueDetail'
+  | 'pullRequestDetail'
+  | 'repositoryChoices'
+>;
+
+export interface SidebarProjects {
+  repository(projectId: string): RepositoryReference | null;
+  directory(projectId: string): string;
+}
 
 const projectsCached = 5;
 type ListedItemsRereader = () => Promise<ItemsByNumber<ForgeListItems[ForgeListTab]> | null>;
@@ -84,7 +104,11 @@ export class ForgeSidebarData {
   private presence: ForgeSidebarPresence | null = null;
   private updates = new BackgroundUpdates(projectId => this.updateShownData(projectId));
   private rowRest = new RowRest();
-  constructor(private sources: ForgeSidebarSources) {}
+  constructor(
+    private access: SidebarForgeAccess,
+    private projects: SidebarProjects,
+    private emit: (event: ForgeSidebarEvent) => void,
+  ) {}
 
   async reportPresence(presence: ForgeSidebarPresence) {
     const reported = forgeSidebarPresenceSchema.parse(presence);
@@ -97,6 +121,7 @@ export class ForgeSidebarData {
   }
   async showList(projectId: string, view: ForgeListView) {
     const declared = forgeListViewSchema.parse(view);
+    if (!this.projects.repository(projectId)) return;
     const cachedLists = this.useLists(projectId);
     if (cachedLists && cachedLists.view.tab === declared.tab && sameFilter(cachedLists.view.filter, declared.filter)) {
       this.settle(projectId, cachedLists, cachedLists.lists);
@@ -139,9 +164,9 @@ export class ForgeSidebarData {
       return;
     }
     const declared = detailItemSchema.parse(item);
+    if (!this.projects.repository(projectId)) return;
     const cached = this.details.use(projectId, declared);
-    if (cached)
-      this.sources.emit({ kind: 'forgeDetail', projectId, detail: { item: declared, result: cached, failed: null } });
+    if (cached) this.emit({ kind: 'forgeDetail', projectId, detail: { item: declared, result: cached, failed: null } });
     if (cached && this.details.openUnopened(projectId, declared)) {
       this.openDetails.set(projectId, { item: declared, reading: null });
       return;
@@ -168,11 +193,14 @@ export class ForgeSidebarData {
     const request = this.choices.get(projectId)?.request ?? new LatestRequest();
     const ticket = request.start();
     this.choices.set(projectId, { request, choices: null });
-    this.sources.emit({ kind: 'repositoryChoices', projectId, choices: null });
-    const choices = await readRepositoryChoices(this.sources, projectId);
+    this.emit({ kind: 'repositoryChoices', projectId, choices: null });
+    const choices = await this.access.repositoryChoices(
+      this.projects.repository(projectId),
+      this.projects.directory(projectId),
+    );
     if (!this.choices.get(projectId)?.request.finish(ticket)) return;
     this.choices.set(projectId, { request, choices });
-    this.sources.emit({ kind: 'repositoryChoices', projectId, choices });
+    this.emit({ kind: 'repositoryChoices', projectId, choices });
   }
   forget(projectId: string) {
     this.bindings.set(projectId, (this.bindings.get(projectId) ?? 0) + 1);
@@ -226,9 +254,13 @@ export class ForgeSidebarData {
   private async rereadListedItems({ projectId, shown, tab }: CachedTab, numbers: number[]) {
     const before = shown.lists[tab].loaded;
     const asked = listedItemNumbersAmong(before, numbers);
-    if (!before || !asked.length) return null;
+    const repository = this.projects.repository(projectId);
+    if (!before || !asked.length || !repository) return null;
     const binding = this.bindings.get(projectId);
-    const read = await readByNumber(this.sources, projectId, { tab, numbers: asked });
+    const read: ItemsByNumber<ForgeListItems[ForgeListTab]> =
+      tab === ForgeListTab.issues
+        ? await this.access.issuesByNumber(repository, asked)
+        : await this.access.pullRequestsByNumber(repository, asked);
     const loaded = shown.lists[tab].loaded;
     if (this.lists.get(projectId) !== shown || this.bindings.get(projectId) !== binding) return null;
     if (!loaded || !sameFilter(loaded.filter, before.filter)) return null;
@@ -267,6 +299,8 @@ export class ForgeSidebarData {
     ticket: RequestTicket,
     { filter, joining, pages = 1, rereadListedItems }: ListLoad,
   ) {
+    const repository = this.projects.repository(projectId);
+    if (!repository) return;
     let pagesLeft = pages;
     const before = tabList(shown.lists, tab);
     this.settle(projectId, shown, { ...shown.lists, loading: true });
@@ -274,7 +308,7 @@ export class ForgeSidebarData {
     const fetchedPageEnds: number[] = [];
     let cursor = joining === 'append' ? (before.loaded?.nextCursor ?? null) : null;
     let labels = cursor === null ? null : (before.loaded?.labels ?? null);
-    const firstPage = readPage(this.sources, projectId, { tab, filter, cursor });
+    const firstPage = this.readPage(repository, tab, { filter, cursor });
     const listedItemsReading = rereadListedItems ? rereadListedItems() : null;
     let page = await firstPage;
     for (;;) {
@@ -284,7 +318,7 @@ export class ForgeSidebarData {
       items.push(...page.items);
       fetchedPageEnds.push(items.length);
       if (!(cursor = page.nextCursor) || --pagesLeft < 1) break;
-      page = await readPage(this.sources, projectId, { tab, filter, cursor });
+      page = await this.readPage(repository, tab, { filter, cursor });
     }
     const listedItemsRead = listedItemsReading && (await listedItemsReading);
     if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return;
@@ -302,7 +336,24 @@ export class ForgeSidebarData {
     if (this.watched() !== projectId || this.details.holds(projectId, item)) return;
     const open = this.openDetails.get(projectId);
     if (open && sameItem(open.item, item)) return;
-    await this.details.readAhead(projectId, item, readItem(this.sources, projectId, item));
+    const repository = this.projects.repository(projectId);
+    if (repository) await this.details.readAhead(projectId, item, this.readItem(repository, item));
+  }
+  private readPage<T extends ForgeListTab>(
+    repository: RepositoryReference,
+    tab: T,
+    query: ListQuery,
+  ): Promise<Page<ForgeListItems[T]>> {
+    const reads: { [K in ForgeListTab]: () => Promise<Page<ForgeListItems[K]>> } = {
+      issues: () => this.access.issuePage(repository, query),
+      pullRequests: () => this.access.pullRequestPage(repository, query),
+    };
+    return reads[tab]();
+  }
+  private readItem(repository: RepositoryReference, item: DetailItem): Promise<DetailResult> {
+    return item.kind === DetailItemKind.issue
+      ? this.access.issueDetail(repository, item.number)
+      : this.access.pullRequestDetail(repository, item.number);
   }
   private async loadDetailMatchingList(
     projectId: string,
@@ -321,14 +372,16 @@ export class ForgeSidebarData {
   }
   private async readOpenDetail(projectId: string, open: OpenDetail) {
     const { item } = open;
+    const repository = this.projects.repository(projectId);
+    if (!repository) return null;
     const binding = this.bindings.get(projectId);
-    const result = await (this.details.takeReadAhead(projectId, item) ?? readItem(this.sources, projectId, item));
+    const result = await (this.details.takeReadAhead(projectId, item) ?? this.readItem(repository, item));
     if (result.ok && this.bindings.get(projectId) === binding) this.details.store(projectId, item, result);
     if (this.openDetails.get(projectId) !== open) return null;
     const cached = result.ok ? undefined : this.details.use(projectId, item);
     const detail: ShownDetail =
       cached && !result.ok ? { item, result: cached, failed: result.failure } : { item, result, failed: null };
-    this.sources.emit({ kind: 'forgeDetail', projectId, detail });
+    this.emit({ kind: 'forgeDetail', projectId, detail });
     return result;
   }
   private async rereadDifferingListItem(
@@ -346,6 +399,6 @@ export class ForgeSidebarData {
 
   private settle(projectId: string, shown: CachedLists, lists: ForgeLists) {
     shown.lists = lists;
-    this.sources.emit({ kind: 'forgeLists', projectId, lists });
+    this.emit({ kind: 'forgeLists', projectId, lists });
   }
 }

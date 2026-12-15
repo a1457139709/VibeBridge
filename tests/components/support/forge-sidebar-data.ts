@@ -1,5 +1,6 @@
 import type { DesktopAPI } from '../../../app/shared/api';
 import type {
+  ForgeFailure,
   IssueDetailResult,
   IssuePage,
   IssuesByNumber,
@@ -8,11 +9,13 @@ import type {
   PullRequestPage,
   PullRequestsByNumber,
   RepositoryChoices,
+  RepositoryReference,
 } from '../../../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../../../app/shared/forge/sidebar-data';
 import type { WorkbenchEvent } from '../../../app/shared/model';
 import { ForgeSidebarData } from '../../../app/main/forge/forge-sidebar-data';
-import { testForge } from './forge';
+import { errorMessage } from '../../../app/shared/caught-error';
+import { testForge, testForgeRepository } from './forge';
 
 export interface ForgeAnswers {
   issuePage?(projectId: string, query: ListQuery): Promise<IssuePage>;
@@ -24,28 +27,48 @@ export interface ForgeAnswers {
   pullRequestDetail?: ((projectId: string, number: number) => Promise<PullRequestDetailResult>) | undefined;
 }
 
-const unanswered = (read: string) => Promise.reject(new Error(`Unexpected forge read: ${read}`));
+type Failed = { ok: false; failure: ForgeFailure };
+
+const settledLikeForgeAccess = (error: unknown): Failed => ({
+  ok: false,
+  failure: { kind: 'transient', detail: errorMessage(error), forge: testForge },
+});
+const settled = <T>(read: string, answering: Promise<T> | undefined): Promise<T | Failed> =>
+  (answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`))).catch(settledLikeForgeAccess);
+const settledWithAccount = <T>(
+  read: string,
+  answering: Promise<T> | undefined,
+): Promise<T | (Failed & { account: null })> =>
+  (answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`))).catch(error => ({
+    ...settledLikeForgeAccess(error),
+    account: null,
+  }));
 
 export function forgeSidebarData(
   answers: ForgeAnswers,
   emit: (event: ForgeSidebarEvent) => void,
   directoryOf: (projectId: string) => string = projectId => `/work/${projectId}`,
 ) {
-  const data = new ForgeSidebarData({
-    issuePage: (projectId, query) => answers.issuePage?.(projectId, query) ?? unanswered('issuePage'),
-    pullRequestPage: (projectId, query) => answers.pullRequestPage?.(projectId, query) ?? unanswered('pullRequestPage'),
-    issuesByNumber: (projectId, numbers) =>
-      answers.issuesByNumber?.(projectId, numbers) ?? unanswered('issuesByNumber'),
-    pullRequestsByNumber: (projectId, numbers) =>
-      answers.pullRequestsByNumber?.(projectId, numbers) ?? unanswered('pullRequestsByNumber'),
-    repositoryChoices: projectId =>
-      answers.repositoryChoices?.(projectId, directoryOf(projectId)) ?? unanswered('repositoryChoices'),
-    issueDetail: (projectId, number) => answers.issueDetail?.(projectId, number) ?? unanswered('issueDetail'),
-    pullRequestDetail: (projectId, number) =>
-      answers.pullRequestDetail?.(projectId, number) ?? unanswered('pullRequestDetail'),
-    forge: () => testForge,
-    emit: event => queueMicrotask(() => emit(event)),
-  });
+  const projectOf = (repository: RepositoryReference | null) => repository?.id ?? '';
+  const data = new ForgeSidebarData(
+    {
+      issuePage: (repository, query) =>
+        settledWithAccount('issuePage', answers.issuePage?.(projectOf(repository), query)),
+      pullRequestPage: (repository, query) =>
+        settledWithAccount('pullRequestPage', answers.pullRequestPage?.(projectOf(repository), query)),
+      issuesByNumber: (repository, numbers) =>
+        settledWithAccount('issuesByNumber', answers.issuesByNumber?.(projectOf(repository), numbers)),
+      pullRequestsByNumber: (repository, numbers) =>
+        settledWithAccount('pullRequestsByNumber', answers.pullRequestsByNumber?.(projectOf(repository), numbers)),
+      repositoryChoices: (repository, directory) =>
+        settled('repositoryChoices', answers.repositoryChoices?.(projectOf(repository), directory)),
+      issueDetail: (repository, number) => settled('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
+      pullRequestDetail: (repository, number) =>
+        settled('pullRequestDetail', answers.pullRequestDetail?.(projectOf(repository), number)),
+    },
+    { repository: projectId => testForgeRepository(`octo/${projectId}`, projectId), directory: directoryOf },
+    event => queueMicrotask(() => emit(event)),
+  );
   return {
     showForgeList: (projectId, view) => data.showList(projectId, view),
     reportForgeSidebarPresence: presence => data.reportPresence(presence),

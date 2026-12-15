@@ -1,6 +1,5 @@
 import { fromPartial } from '@total-typescript/shoehorn';
-import { ForgeSidebarData } from '../../app/main/forge/forge-sidebar-data';
-import type { ForgeSidebarSources } from '../../app/main/forge/sidebar-reads';
+import { ForgeSidebarData, type SidebarForgeAccess } from '../../app/main/forge/forge-sidebar-data';
 import type {
   IssueDetail,
   IssueDetailResult,
@@ -8,6 +7,7 @@ import type {
   IssuesByNumber,
   ListQuery,
   ListedIssue,
+  RepositoryReference,
 } from '../../app/shared/forge/forge';
 import type { DetailItem, ForgeLists, ForgeSidebarEvent, ShownDetail } from '../../app/shared/forge/sidebar-data';
 import { openNoFilter } from './bound-workbench';
@@ -56,28 +56,33 @@ export const page = (numbers: number[], cursor: string | null = null): Extract<I
 export const byNumber = (items: ListedIssue[]): IssuesByNumber => ({ ok: true, items });
 export const answersTakenIn = () => new Promise<void>(resolve => setImmediate(resolve));
 
-type SourceAnswer = {
-  [Read in keyof ForgeSidebarSources]: ForgeSidebarSources[Read] extends (...args: never[]) => Promise<infer Answer>
-    ? Answer
-    : never;
-}[keyof ForgeSidebarSources];
+export const boundTo = (projectId: string): RepositoryReference => ({
+  forge: 'github',
+  host: 'github.com',
+  id: `R_${projectId}`,
+  path: `octo/${projectId}`,
+});
 
-interface SourceRead {
+type ReadAnswer = Awaited<ReturnType<SidebarForgeAccess[keyof SidebarForgeAccess]>>;
+
+interface ForgeRead {
   query?: ListQuery | undefined;
   item?: DetailItem | undefined;
   byNumber?: { kind: DetailItem['kind']; numbers: number[] } | undefined;
+  directory?: string | undefined;
 }
 
-export function sidebarData() {
-  const reads: (SourceRead & {
-    projectId: string;
-    answer(value: SourceAnswer): void;
-    fail(error: Error): void;
+export function sidebarData({ unbound = [] }: { unbound?: string[] } = {}) {
+  const projectOf = (repository: RepositoryReference | null) => repository?.id.replace(/^R_/, '') ?? null;
+  const reads: (ForgeRead & {
+    projectId: string | null;
+    repository: RepositoryReference | null;
+    answer(value: ReadAnswer): void;
   })[] = [];
   const waiting: (() => void)[] = [];
-  const read = <Answer extends SourceAnswer>(projectId: string, { query, item, byNumber }: SourceRead = {}) =>
-    new Promise<Answer>((answer, fail) => {
-      reads.push({ projectId, query, item, byNumber, answer: (value: Answer) => answer(value), fail });
+  const read = <Answer extends ReadAnswer>(repository: RepositoryReference | null, asked: ForgeRead = {}) =>
+    new Promise<Answer>(answer => {
+      reads.push({ ...asked, projectId: projectOf(repository), repository, answer: (value: Answer) => answer(value) });
       for (const wake of waiting.splice(0)) wake();
     });
   const readNumber = async (count: number) => {
@@ -85,17 +90,23 @@ export function sidebarData() {
     return reads[count - 1];
   };
   const events: ForgeSidebarEvent[] = [];
-  const data = new ForgeSidebarData({
-    issuePage: (projectId, query) => read(projectId, { query }),
-    pullRequestPage: (projectId, query) => read(projectId, { query }),
-    issuesByNumber: (projectId, numbers) => read(projectId, { byNumber: { kind: 'issue', numbers } }),
-    pullRequestsByNumber: (projectId, numbers) => read(projectId, { byNumber: { kind: 'pullRequest', numbers } }),
-    repositoryChoices: projectId => read(projectId),
-    issueDetail: (projectId, number) => read(projectId, { item: { kind: 'issue', number } }),
-    pullRequestDetail: (projectId, number) => read(projectId, { item: { kind: 'pullRequest', number } }),
-    forge: () => forge,
-    emit: event => events.push(event),
-  });
+  const access: SidebarForgeAccess = {
+    issuePage: (repository, query) => read(repository, { query }),
+    pullRequestPage: (repository, query) => read(repository, { query }),
+    issuesByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'issue', numbers } }),
+    pullRequestsByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'pullRequest', numbers } }),
+    repositoryChoices: (repository, directory) => read(repository, { directory }),
+    issueDetail: (repository, number) => read(repository, { item: { kind: 'issue', number } }),
+    pullRequestDetail: (repository, number) => read(repository, { item: { kind: 'pullRequest', number } }),
+  };
+  const data = new ForgeSidebarData(
+    access,
+    {
+      repository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
+      directory: projectId => `/work/${projectId}`,
+    },
+    event => events.push(event),
+  );
   const lists = (projectId = 'alpha') =>
     events.findLast(
       (event): event is Extract<ForgeSidebarEvent, { kind: 'forgeLists' }> =>
