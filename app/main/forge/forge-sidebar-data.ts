@@ -58,7 +58,7 @@ export type SidebarForgeAccess = Pick<
 >;
 
 export interface SidebarProjects {
-  repository(projectId: string): RepositoryReference | null;
+  boundRepository(projectId: string): RepositoryReference | null;
   directory(projectId: string): string;
 }
 
@@ -227,7 +227,7 @@ export class ForgeSidebarData {
     const ticket = request.start();
     this.choices.set(projectId, { request, choices: null });
     this.emit({ kind: 'repositoryChoices', projectId, choices: null });
-    const choices = await this.access.repositoryChoices(this.projects.repository(projectId), directory);
+    const choices = await this.access.repositoryChoices(this.projects.boundRepository(projectId), directory);
     if (!this.choices.get(projectId)?.request.finish(ticket)) return;
     this.choices.set(projectId, { request, choices });
     this.emit({ kind: 'repositoryChoices', projectId, choices });
@@ -415,7 +415,7 @@ export class ForgeSidebarData {
   }
 
   private async whenBound<T>(projectId: string, read: (repository: RepositoryReference) => Promise<T>) {
-    const repository = this.projects.repository(projectId);
+    const repository = this.projects.boundRepository(projectId);
     return repository ? read(repository) : null;
   }
   private settle(projectId: string, shown: CachedLists, lists: ForgeLists) {

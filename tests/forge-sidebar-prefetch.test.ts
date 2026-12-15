@@ -2,7 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ghDouble } from './support/gh-double';
 import { boundWorkbench, day, forgeAccount, issueDetail } from './support/bound-workbench';
-import { byNumber, detail, detailTitle, forge, issue, shownIssues, sidebarData } from './support/sidebar-data-sources';
+import {
+  byNumber,
+  detail,
+  detailTitle,
+  forge,
+  issue,
+  shownIssues,
+  sidebarData,
+} from './support/forge-sidebar-fixtures';
 import { lastOf } from './support/expected';
 
 const three = { kind: 'issue', number: 3 } as const;

@@ -11,7 +11,7 @@ import {
   page,
   shownIssues,
   sidebarData,
-} from './support/sidebar-data-sources';
+} from './support/forge-sidebar-fixtures';
 
 const fetchedFirst = '2026-12-02T08:00:00.000Z';
 const minute = 60_000;

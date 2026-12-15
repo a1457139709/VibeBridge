@@ -77,7 +77,7 @@ test('a direct action with no current path in memory locates the repository by i
   }
 });
 
-test('a direct action after an accepted read writes at that path with one gh call, located by no request before it', async context => {
+test('a direct action after an accepted read writes at that path with one gh call and no locating', async context => {
   const { double, f, projectId, account } = await boundToTools(context, 'repository-written-read');
   try {
     await double.set({ ...account, ...toolsItems });
@@ -207,7 +207,7 @@ test("a new repository at a deleted bound repository's path is not the bound one
   }
 });
 
-async function shownAtOnce(workbench: Workbench, projectId: string) {
+async function filterShownFromCache(workbench: Workbench, projectId: string) {
   let first: ForgeLists | undefined;
   const stop = workbench.subscribe(event => {
     if (event.kind === 'forgeLists' && event.projectId === projectId) first ??= event.lists;
@@ -220,21 +220,25 @@ async function shownAtOnce(workbench: Workbench, projectId: string) {
   return first?.issues.loaded?.filter;
 }
 
-test("locating a renamed repository leaves the project's cached rows in the cache; rebinding or unbinding drops them at once", async context => {
+test("correcting the binding path after a manual refresh keeps the project's cached rows; rebinding or unbinding drops them at once", async context => {
   const { double, f, projectId, id, account } = await boundToTools(context, 'cached-rows-binding');
   try {
     await showList(f.workbench, projectId);
     await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
     await refreshList(f.workbench, projectId);
     assert.deepEqual(
-      await shownAtOnce(f.workbench, projectId),
+      await filterShownFromCache(f.workbench, projectId),
       openNoFilter,
-      'the rows stay cached once the rename is located',
+      'the rows stay cached once the binding path is corrected',
     );
     await bindListed(f.workbench, projectId, 'acme/forge');
-    assert.equal(await shownAtOnce(f.workbench, projectId), undefined, 'no rows of the repository bound before show');
+    assert.equal(
+      await filterShownFromCache(f.workbench, projectId),
+      undefined,
+      'no rows of the repository bound before show',
+    );
     await f.workbench.unbindRepository(projectId);
-    assert.equal(await shownAtOnce(f.workbench, projectId), undefined, 'no rows show once unbound');
+    assert.equal(await filterShownFromCache(f.workbench, projectId), undefined, 'no rows show once unbound');
   } finally {
     await f.close();
   }
@@ -309,8 +313,8 @@ for (const { change, askedUntilReleased, changeBinding, expected } of [
       const renamed = { ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] };
       await double.set({ ...renamed, answerOnceAsked: askedUntilReleased });
       await double.calls();
-      const refreshed = f.workbench.refreshForgeList(projectId);
-      await double.asked(1);
+      const refreshed = f.workbench.refreshForgeList(projectId).then(() => f.workbench.correctBindingPath(projectId));
+      await double.untilAsked(1);
       await double.set(renamed);
       await changeBinding(f.workbench, projectId, other);
       await f.workbench.fetchRepositoryChoices(projectId, directory);

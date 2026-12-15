@@ -191,7 +191,10 @@ void app.whenReady().then(async () => {
     reportForgeSidebarPresence: (workbench, presence) => workbench.forgeSidebar.reportPresence(presence),
     loadMoreForgeList: (workbench, id) => workbench.forgeSidebar.loadMore(id),
     showForgeItems: (workbench, id, numbers) => workbench.forgeSidebar.showItems(id, numbers),
-    refreshForgeList: (workbench, id) => workbench.refreshForgeList(id),
+    refreshForgeList: async (workbench, id) => {
+      await workbench.refreshForgeList(id);
+      await workbench.correctBindingPath(id);
+    },
     showRepositoryChoices: (workbench, id) => workbench.forgeSidebar.showRepositoryChoices(id),
     showForgeDetail: (workbench, id, item) => workbench.forgeSidebar.showDetail(id, item),
     reportForgeRowResting: (workbench, id, item) => workbench.forgeSidebar.reportRestingOn(id, item),

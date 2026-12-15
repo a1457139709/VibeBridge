@@ -117,7 +117,7 @@ export async function ghDouble(context: TestContext, state: GhState) {
         .filter(Boolean)
         .map((line): string[] => JSON.parse(line));
     },
-    asked(count: number) {
+    untilAsked(count: number) {
       return until(() => existsSync(log) && readFileSync(log, 'utf8').split('\n').filter(Boolean).length >= count);
     },
     uninstall() {

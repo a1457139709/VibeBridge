@@ -4,7 +4,7 @@ import type { ForgeSidebarData } from '../app/main/forge/forge-sidebar-data';
 import type { RepositoryChoices } from '../app/shared/forge/forge';
 import type { ShownRepositoryChoices } from '../app/shared/forge/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
-import { boundTo, detail, forge, numbers, page, sidebarData } from './support/sidebar-data-sources';
+import { boundTo, detail, forge, numbers, page, sidebarData } from './support/forge-sidebar-fixtures';
 import { lastOf } from './support/expected';
 
 test('only the latest request settles the lists: an answer for a filter no longer shown is dropped', async () => {
@@ -39,7 +39,7 @@ test('a failure after rows keeps them beside it, and the next page that loads cl
   assert.equal(lists()?.issues.failed, null);
 });
 
-test('an unbound project shows its unbound state and asks the forge nothing', async () => {
+test('an unbound project gets no lists or detail and the forge is asked nothing', async () => {
   const { data, reads, lists, shownDetail } = sidebarData({ unbound: ['alpha'] });
   await data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   await data.showDetail('alpha', { kind: 'issue', number: 3 });

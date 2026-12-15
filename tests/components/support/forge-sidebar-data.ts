@@ -29,18 +29,18 @@ export interface ForgeAnswers {
 
 type Failed = { ok: false; failure: ForgeFailure };
 
-const settledLikeForgeAccess = (error: unknown): Failed => ({
+const transientFailure = (error: unknown): Failed => ({
   ok: false,
   failure: { kind: 'transient', detail: errorMessage(error), forge: testForge },
 });
-const settled = <T>(read: string, answering: Promise<T> | undefined): Promise<T | Failed> =>
-  (answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`))).catch(settledLikeForgeAccess);
-const settledWithAccount = <T>(
+const folded = <T>(read: string, answering: Promise<T> | undefined): Promise<T | Failed> =>
+  (answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`))).catch(transientFailure);
+const foldedWithAccount = <T>(
   read: string,
   answering: Promise<T> | undefined,
 ): Promise<T | (Failed & { account: null })> =>
   (answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`))).catch(error => ({
-    ...settledLikeForgeAccess(error),
+    ...transientFailure(error),
     account: null,
   }));
 
@@ -53,20 +53,20 @@ export function forgeSidebarData(
   const data = new ForgeSidebarData(
     {
       issuePage: (repository, query) =>
-        settledWithAccount('issuePage', answers.issuePage?.(projectOf(repository), query)),
+        foldedWithAccount('issuePage', answers.issuePage?.(projectOf(repository), query)),
       pullRequestPage: (repository, query) =>
-        settledWithAccount('pullRequestPage', answers.pullRequestPage?.(projectOf(repository), query)),
+        foldedWithAccount('pullRequestPage', answers.pullRequestPage?.(projectOf(repository), query)),
       issuesByNumber: (repository, numbers) =>
-        settledWithAccount('issuesByNumber', answers.issuesByNumber?.(projectOf(repository), numbers)),
+        foldedWithAccount('issuesByNumber', answers.issuesByNumber?.(projectOf(repository), numbers)),
       pullRequestsByNumber: (repository, numbers) =>
-        settledWithAccount('pullRequestsByNumber', answers.pullRequestsByNumber?.(projectOf(repository), numbers)),
+        foldedWithAccount('pullRequestsByNumber', answers.pullRequestsByNumber?.(projectOf(repository), numbers)),
       repositoryChoices: (repository, directory) =>
-        settled('repositoryChoices', answers.repositoryChoices?.(projectOf(repository), directory)),
-      issueDetail: (repository, number) => settled('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
+        folded('repositoryChoices', answers.repositoryChoices?.(projectOf(repository), directory)),
+      issueDetail: (repository, number) => folded('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
       pullRequestDetail: (repository, number) =>
-        settled('pullRequestDetail', answers.pullRequestDetail?.(projectOf(repository), number)),
+        folded('pullRequestDetail', answers.pullRequestDetail?.(projectOf(repository), number)),
     },
-    { repository: projectId => testForgeRepository(`octo/${projectId}`, projectId), directory: directoryOf },
+    { boundRepository: projectId => testForgeRepository(`octo/${projectId}`, projectId), directory: directoryOf },
     event => queueMicrotask(() => emit(event)),
   );
   return {

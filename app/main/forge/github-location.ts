@@ -30,7 +30,7 @@ async function locate(repository: RepositoryReference) {
   return path;
 }
 
-function accepted<T>(repository: RepositoryReference, answered: Answered<T>, path: string) {
+function acceptAndRecordPath<T>(repository: RepositoryReference, answered: Answered<T>, path: string) {
   if (String(answered.answeredBy.databaseId) !== repository.id || answered.answeredBy.nameWithOwner !== path)
     return false;
   currentPaths.set(keyOf(repository), path);
@@ -49,13 +49,13 @@ export async function readLocated<T>(
     notAtPath = error;
     return null;
   });
-  if (answered && accepted(repository, answered, path)) return answered.data;
+  if (answered && acceptAndRecordPath(repository, answered, path)) return answered.data;
   const located = await locate(repository).catch((error: unknown) => {
     throw error instanceof ForgeError && error.kind === 'inaccessible' ? (notAtPath ?? error) : error;
   });
   if (located === path) throw notAtPath ?? new ForgeError('inaccessible', message('otherRepositoryAnswers', { path }));
   const again = await read({ host, path: located });
-  if (!accepted(repository, again, located))
+  if (!acceptAndRecordPath(repository, again, located))
     throw new ForgeError('inaccessible', message('otherRepositoryAnswers', { path: located }));
   return again.data;
 }

@@ -75,7 +75,7 @@ for (const [read, methods, ask, more] of [
     {},
   ],
 ] as const) {
-  test(`a read of ${read} the forge fails with an error it does not name settles as a transient failure carrying its text`, async () => {
+  test(`a read of ${read} the forge fails with an error it does not name comes back as a transient failure carrying its text`, async () => {
     assert.deepEqual(await ask(broken(methods)), {
       ok: false,
       failure: transient,
@@ -84,7 +84,7 @@ for (const [read, methods, ask, more] of [
   });
 }
 
-test('an inaccessible repository whose account lookup fails with an error the forge does not name settles as a transient failure', async () => {
+test('an inaccessible repository whose account lookup fails with an error the forge does not name comes back as a transient failure', async () => {
   const access = broken({
     issues: () => Promise.reject(new ForgeError('inaccessible', 'HTTP 404')),
     account: unexpected,
@@ -92,7 +92,7 @@ test('an inaccessible repository whose account lookup fails with an error the fo
   assert.deepEqual(await access.issuePage(repository, listQuery), { ok: false, failure: transient, account: null });
 });
 
-test('an inaccessible repository whose account the forge cannot name settles without one', async () => {
+test('an inaccessible repository whose account the forge cannot name comes back without an account', async () => {
   const access = broken({
     issues: () => Promise.reject(new ForgeError('inaccessible', 'HTTP 404')),
     account: () => Promise.reject(new ForgeError('loggedOut', 'HTTP 401')),

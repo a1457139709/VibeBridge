@@ -32,29 +32,29 @@ export class ForgeAccess {
   private async folded<T, F extends Record<string, unknown>>(
     forge: Forge,
     call: () => Promise<T>,
-    onFailure: (failure: ForgeFailure) => Promise<F>,
+    failureFields: (failure: ForgeFailure) => Promise<F>,
   ): Folded<T, F> {
     try {
       return { ok: true, ...(await call()) };
     } catch (error) {
-      return this.failed(forge, error, onFailure);
+      return this.failed(forge, error, failureFields);
     }
   }
 
   private async failed<F extends Record<string, unknown>>(
     forge: Forge,
     error: unknown,
-    onFailure: (failure: ForgeFailure) => Promise<F>,
+    failureFields: (failure: ForgeFailure) => Promise<F>,
   ): Promise<{ ok: false; failure: ForgeFailure } & F> {
     const failure = failureOf(forge, error);
     try {
-      return { ok: false, failure, ...(await onFailure(failure)) };
+      return { ok: false, failure, ...(await failureFields(failure)) };
     } catch (followUpError) {
-      return this.failed(forge, followUpError, onFailure);
+      return this.failed(forge, followUpError, failureFields);
     }
   }
 
-  private read<T>(repository: RepositoryReference, call: (forge: Forge) => Promise<T>) {
+  private call<T>(repository: RepositoryReference, call: (forge: Forge) => Promise<T>) {
     const forge = this.forges[repository.forge];
     return this.folded(
       forge,
@@ -63,7 +63,7 @@ export class ForgeAccess {
     );
   }
 
-  private readWithAccount<T>(repository: RepositoryReference, call: (forge: Forge) => Promise<T>) {
+  private callWithAccount<T>(repository: RepositoryReference, call: (forge: Forge) => Promise<T>) {
     const forge = this.forges[repository.forge];
     return this.folded(
       forge,
@@ -84,35 +84,35 @@ export class ForgeAccess {
   }
 
   issuePage(repository: RepositoryReference, query: ListQuery): Promise<IssuePage> {
-    return this.readWithAccount(repository, forge => forge.issues(repository, query));
+    return this.callWithAccount(repository, forge => forge.issues(repository, query));
   }
 
   pullRequestPage(repository: RepositoryReference, query: ListQuery): Promise<PullRequestPage> {
-    return this.readWithAccount(repository, forge => forge.pullRequests(repository, query));
+    return this.callWithAccount(repository, forge => forge.pullRequests(repository, query));
   }
 
   issuesByNumber(repository: RepositoryReference, numbers: number[]): Promise<IssuesByNumber> {
-    return this.readWithAccount(repository, async forge => ({
+    return this.callWithAccount(repository, async forge => ({
       items: await forge.issuesByNumber(repository, numbers),
     }));
   }
 
   pullRequestsByNumber(repository: RepositoryReference, numbers: number[]): Promise<PullRequestsByNumber> {
-    return this.readWithAccount(repository, async forge => ({
+    return this.callWithAccount(repository, async forge => ({
       items: await forge.pullRequestsByNumber(repository, numbers),
     }));
   }
 
   issueDetail(repository: RepositoryReference, number: number): Promise<IssueDetailResult> {
-    return this.read(repository, async forge => ({ issue: await forge.issue(repository, number) }));
+    return this.call(repository, async forge => ({ issue: await forge.issue(repository, number) }));
   }
 
   pullRequestDetail(repository: RepositoryReference, number: number): Promise<PullRequestDetailResult> {
-    return this.read(repository, async forge => ({ pullRequest: await forge.pullRequest(repository, number) }));
+    return this.call(repository, async forge => ({ pullRequest: await forge.pullRequest(repository, number) }));
   }
 
   directAction(repository: RepositoryReference, action: DirectAction): Promise<DirectActionResult> {
-    return this.read(repository, async forge => ({ detail: await forge.act(repository, action) }));
+    return this.call(repository, async forge => ({ detail: await forge.act(repository, action) }));
   }
 
   issueUrl(repository: RepositoryReference, number: number) {

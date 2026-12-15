@@ -29,7 +29,7 @@ import { settingsConflicts, type SettingsSaveResult } from '../shared/settings/s
 import { RunSupervision } from './runs/run-supervision';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
-import { sameRepository, type DirectAction, type RepositoryReference } from '../shared/forge/forge';
+import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
 import { RepositoryBindings } from './forge/repository-bindings';
 import { ForgeSidebarData } from './forge/forge-sidebar-data';
 import { ForgeAccess } from './forge/forge-access';
@@ -86,7 +86,7 @@ export class Workbench {
     this.forgeSidebar = new ForgeSidebarData(
       this.forgeAccess,
       {
-        repository: projectId => this.bindings.get(projectId),
+        boundRepository: projectId => this.bindings.get(projectId),
         directory: projectId => this.project(projectId).directory,
       },
       event => this.emit(event),
@@ -271,12 +271,13 @@ export class Workbench {
   }
   async refreshForgeList(projectId: string) {
     this.project(projectId);
-    const refreshed = this.bindings.get(projectId);
     await this.forgeSidebar.refresh(projectId);
-    if (!refreshed) return;
+  }
+  async correctBindingPath(projectId: string) {
+    this.project(projectId);
     await this.operation(async () => {
       const bound = this.bindings.get(projectId);
-      if (!bound || !sameRepository(bound, refreshed)) return;
+      if (!bound) return;
       const current = this.forgeAccess.currentRepository(bound);
       if (current.path === bound.path) return;
       await this.bindings.bind(projectId, current);

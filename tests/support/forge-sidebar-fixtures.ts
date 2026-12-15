@@ -102,7 +102,7 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
   const data = new ForgeSidebarData(
     access,
     {
-      repository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
+      boundRepository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
       directory: projectId => {
         if (deleted.includes(projectId)) throw new Error(`Project ${projectId} was deleted.`);
         return `/work/${projectId}`;
