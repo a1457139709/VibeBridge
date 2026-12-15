@@ -277,9 +277,9 @@ export class Workbench {
     await this.operation(async () => {
       const bound = this.bindings.get(projectId);
       if (!bound || !sameRepository(bound, refreshed)) return;
-      const path = this.forgeAccess.rememberedPath(bound);
-      if (path === null || path === bound.path) return;
-      await this.bindings.bind(projectId, { ...bound, path });
+      const current = this.forgeAccess.currentRepository(bound);
+      if (current.path === bound.path) return;
+      await this.bindings.bind(projectId, current);
       this.publishSnapshot();
     });
   }
@@ -295,7 +295,7 @@ export class Workbench {
     return this.operation(async () => {
       const project = this.project(projectId);
       const bound = this.bindings.require(projectId);
-      const repository = { ...bound, path: this.forgeAccess.rememberedPath(bound) ?? bound.path };
+      const repository = this.forgeAccess.currentRepository(bound);
       return this.dispatches.dispatch(
         { projectId, repository, targets: this.panels.targets(project) },
         request,

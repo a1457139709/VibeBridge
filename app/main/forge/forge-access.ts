@@ -37,8 +37,20 @@ export class ForgeAccess {
     try {
       return { ok: true, ...(await call()) };
     } catch (error) {
-      const failure = failureOf(forge, error);
+      return this.failed(forge, error, onFailure);
+    }
+  }
+
+  private async failed<F extends Record<string, unknown>>(
+    forge: Forge,
+    error: unknown,
+    onFailure: (failure: ForgeFailure) => Promise<F>,
+  ): Promise<{ ok: false; failure: ForgeFailure } & F> {
+    const failure = failureOf(forge, error);
+    try {
       return { ok: false, failure, ...(await onFailure(failure)) };
+    } catch (followUpError) {
+      return this.failed(forge, followUpError, onFailure);
     }
   }
 
@@ -57,9 +69,18 @@ export class ForgeAccess {
       forge,
       () => call(forge),
       async failure => ({
-        account: failure.kind === 'inaccessible' ? await forge.account(repository.host).catch(() => null) : null,
+        account: failure.kind === 'inaccessible' ? await this.accountIfKnown(forge, repository.host) : null,
       }),
     );
+  }
+
+  private async accountIfKnown(forge: Forge, host: string) {
+    try {
+      return await forge.account(host);
+    } catch (error) {
+      if (error instanceof ForgeError) return null;
+      throw error;
+    }
   }
 
   issuePage(repository: RepositoryReference, query: ListQuery): Promise<IssuePage> {
@@ -98,28 +119,28 @@ export class ForgeAccess {
     return this.forges[repository.forge].issueUrl(repository, number);
   }
 
-  rememberedPath(repository: RepositoryReference) {
-    return this.forges[repository.forge].rememberedPath(repository);
+  currentRepository(repository: RepositoryReference): RepositoryReference {
+    return { ...repository, path: this.forges[repository.forge].currentPath(repository) };
   }
 
   repositoryChoices(bound: RepositoryReference | null, directory: string): Promise<RepositoryChoices> {
     const forge = this.forges[bound?.forge ?? defaultForge];
-    const at = bound?.host ?? forge.defaultHost;
+    const host = bound?.host ?? forge.defaultHost;
     return this.folded(
       forge,
       async () => {
         const [account, listed, remoteUrl] = await Promise.all([
-          forge.account(at),
-          forge.repositories(at),
+          forge.account(host),
+          forge.repositories(host),
           originUrl(directory),
         ]);
         const repositories = listed.map(({ id, path }): RepositoryReference => ({
           forge: forge.id,
-          host: at,
+          host,
           id,
           path,
         }));
-        const originPath = remoteUrl === null ? null : forge.remotePath(at, remoteUrl);
+        const originPath = remoteUrl === null ? null : forge.remotePath(host, remoteUrl);
         const offered =
           originPath === null
             ? null

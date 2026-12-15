@@ -41,7 +41,7 @@ export interface Forge {
   remotePath(host: string, originUrl: string): string | null;
   matchListedPath(path: string, paths: string[]): string | null;
   issueUrl(repository: RepositoryReference, number: number): string;
-  rememberedPath(repository: RepositoryReference): string | null;
+  currentPath(repository: RepositoryReference): string;
   issues(repository: RepositoryReference, query: ListQuery): Promise<ListPage<ListedIssue>>;
   pullRequests(repository: RepositoryReference, query: ListQuery): Promise<ListPage<PullRequestSummary>>;
   issuesByNumber(repository: RepositoryReference, numbers: number[]): Promise<ListedIssue[]>;

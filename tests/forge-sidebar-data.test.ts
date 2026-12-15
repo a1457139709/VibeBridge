@@ -62,6 +62,13 @@ test('the repositories to bind are read from the project directory, starting at 
   );
 });
 
+test('the repositories to bind for a deleted project fail before any loading state is shown or the forge is asked', async () => {
+  const { data, reads, choices } = sidebarData({ deleted: ['gamma'] });
+  await assert.rejects(data.showRepositoryChoices('gamma'), /gamma was deleted/);
+  assert.equal(choices('gamma'), undefined);
+  assert.deepEqual(reads, []);
+});
+
 test('Load more continues the filter of the rows shown, and the cache holds rows for each tab', async () => {
   const { data, reads, lists } = sidebarData();
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });

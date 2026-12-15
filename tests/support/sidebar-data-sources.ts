@@ -72,7 +72,7 @@ interface ForgeRead {
   directory?: string | undefined;
 }
 
-export function sidebarData({ unbound = [] }: { unbound?: string[] } = {}) {
+export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]; deleted?: string[] } = {}) {
   const projectOf = (repository: RepositoryReference | null) => repository?.id.replace(/^R_/, '') ?? null;
   const reads: (ForgeRead & {
     projectId: string | null;
@@ -103,7 +103,10 @@ export function sidebarData({ unbound = [] }: { unbound?: string[] } = {}) {
     access,
     {
       repository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
-      directory: projectId => `/work/${projectId}`,
+      directory: projectId => {
+        if (deleted.includes(projectId)) throw new Error(`Project ${projectId} was deleted.`);
+        return `/work/${projectId}`;
+      },
     },
     event => events.push(event),
   );

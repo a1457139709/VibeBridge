@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { ForgeAccess } from '../app/main/forge/forge-access';
-import type { Forge } from '../app/main/forge/forge';
+import { ForgeError, type Forge } from '../app/main/forge/forge';
 import type { ListQuery, RepositoryReference } from '../app/shared/forge/forge';
 import { forges } from '../app/main/forge/forges';
 import { ghDouble } from './support/gh-double';
@@ -84,6 +84,26 @@ for (const [read, methods, ask, more] of [
   });
 }
 
+test('an inaccessible repository whose account lookup fails with an error the forge does not name settles as a transient failure', async () => {
+  const access = broken({
+    issues: () => Promise.reject(new ForgeError('inaccessible', 'HTTP 404')),
+    account: unexpected,
+  });
+  assert.deepEqual(await access.issuePage(repository, listQuery), { ok: false, failure: transient, account: null });
+});
+
+test('an inaccessible repository whose account the forge cannot name settles without one', async () => {
+  const access = broken({
+    issues: () => Promise.reject(new ForgeError('inaccessible', 'HTTP 404')),
+    account: () => Promise.reject(new ForgeError('loggedOut', 'HTTP 401')),
+  });
+  assert.deepEqual(await access.issuePage(repository, listQuery), {
+    ok: false,
+    failure: { kind: 'inaccessible', detail: 'HTTP 404', forge: presentation },
+    account: null,
+  });
+});
+
 test('the check before binding still throws an error the forge does not name, for the bind panel to show', async () => {
   const access = broken({ repositories: unexpected });
   await assert.rejects(access.listedRepository(repository), /Unexpected token < in JSON/);
@@ -93,9 +113,9 @@ test("a repository's current path in memory is known once a read located it, ask
   const moved: RepositoryReference = { forge: 'github', host: 'github.com', id: '8001', path: 'octo/moved' };
   const double = await ghDouble(context, { account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] });
   const access = new ForgeAccess(forges);
-  assert.equal(access.rememberedPath(moved), null, 'nothing is remembered before a read');
+  assert.deepEqual(access.currentRepository(moved), moved, 'the bound path stands before a read');
   assert.ok((await access.issuePage(moved, listQuery)).ok);
   await double.calls();
-  assert.equal(access.rememberedPath(moved), 'octo/moved-x');
+  assert.deepEqual(access.currentRepository(moved), { ...moved, path: 'octo/moved-x' });
   assert.deepEqual(await double.calls(), []);
 });

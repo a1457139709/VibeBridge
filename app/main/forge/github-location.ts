@@ -20,7 +20,7 @@ export interface Answered<T> {
 const currentPaths = new Map<string, string>();
 const keyOf = ({ host, id }: RepositoryReference) => `${host}/${id}`;
 
-export const rememberedPath = (repository: RepositoryReference) => currentPaths.get(keyOf(repository)) ?? null;
+const rememberedPath = (repository: RepositoryReference) => currentPaths.get(keyOf(repository)) ?? null;
 export const currentPath = (repository: RepositoryReference) => rememberedPath(repository) ?? repository.path;
 
 async function locate(repository: RepositoryReference) {
