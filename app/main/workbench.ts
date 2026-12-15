@@ -30,8 +30,7 @@ import { RunSupervision } from './runs/run-supervision';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
-import { RepositoryBindings } from './forge/repository-bindings';
-import { ForgeSidebarData } from './forge/forge-sidebar-data';
+import { ProjectRepositories } from './projects/project-repositories';
 import { ForgeAccess } from './forge/forge-access';
 import { createForges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
@@ -68,12 +67,10 @@ export class Workbench {
     errors: [],
   };
   readonly runs: RunSupervision;
-  readonly forgeSidebar: ForgeSidebarData;
+  readonly repositories: ProjectRepositories;
   private listeners = new Set<(event: WorkbenchEvent) => void>();
   private operations = new SerialQueue();
   private panels: ProjectPanels;
-  private bindings: RepositoryBindings;
-  private forgeAccess = new ForgeAccess(createForges());
   private dispatches: Dispatches;
   private quitting = false;
   private quitPromise?: Promise<void>;
@@ -82,15 +79,19 @@ export class Workbench {
   private constructor({ dataDirectory, store, settingsFile, stored }: WorkbenchStorage) {
     this.store = store;
     this.settingsFile = settingsFile;
-    this.bindings = new RepositoryBindings(stored.bindings, store, this.forgeAccess);
-    this.forgeSidebar = new ForgeSidebarData(
-      this.forgeAccess,
-      {
-        boundRepository: projectId => this.bindings.get(projectId),
-        directory: projectId => this.project(projectId).directory,
-      },
-      event => this.emit(event),
-    );
+    this.repositories = new ProjectRepositories({
+      forgeAccess: new ForgeAccess(createForges()),
+      stored: stored.bindings,
+      store,
+      directory: projectId => this.project(projectId).directory,
+      queued: (projectId, work) =>
+        this.operation(() => {
+          this.project(projectId);
+          return work();
+        }),
+      changed: () => this.publishSnapshot(),
+      emit: event => this.emit(event),
+    });
     this.runs = new RunSupervision(dataDirectory, {
       onRunsChanged: () => this.publishSnapshot(),
       onTerminalEvent: event => this.emit(event),
@@ -114,7 +115,6 @@ export class Workbench {
       supervision: this.runs,
       changed: () => this.publishSnapshot(),
       report: message => this.reportError(message),
-      issueUrl: (repository, number) => this.forgeAccess.issueUrl(repository, number),
     });
   }
   static async open(dataDirectory: string, systemDark = false) {
@@ -145,7 +145,7 @@ export class Workbench {
     const views = this.state.projects.map(project => ({
       ...project,
       ...this.panels.view(project),
-      ...this.bindings.view(project.id),
+      ...this.repositories.view(project.id),
     }));
     return structuredClone({ ...this.state, projects: this.dispatches.withDispatches(views) });
   }
@@ -231,21 +231,11 @@ export class Workbench {
   }
   async bindRepository(projectId: string, repository: RepositoryReference) {
     this.project(projectId);
-    const listed = await this.forgeAccess.listedRepository(repository);
-    return this.operation(async () => {
-      this.project(projectId);
-      await this.bindings.bind(projectId, listed);
-      this.forgeSidebar.forget(projectId);
-      this.publishSnapshot();
-    });
+    await this.repositories.bind(projectId, repository);
   }
-  unbindRepository(projectId: string) {
-    return this.operation(async () => {
-      this.project(projectId);
-      await this.bindings.unbind(projectId);
-      this.forgeSidebar.forget(projectId);
-      this.publishSnapshot();
-    });
+  async unbindRepository(projectId: string) {
+    this.project(projectId);
+    await this.repositories.unbind(projectId);
   }
   deleteProject(id: string) {
     return this.operation(async () => {
@@ -260,8 +250,7 @@ export class Workbench {
       await this.store.deleteProject(id, nextActive);
       this.state.projects = this.state.projects.filter(item => item.id !== id);
       this.panels.forget(project);
-      this.bindings.forget(id);
-      this.forgeSidebar.forget(id);
+      this.repositories.forget(id);
       this.dispatches.forget(id);
       const activateNext = this.state.activeProjectId === id;
       this.state.activeProjectId = nextActive;
@@ -271,34 +260,25 @@ export class Workbench {
   }
   async refreshForgeList(projectId: string) {
     this.project(projectId);
-    await this.forgeSidebar.refresh(projectId);
+    await this.repositories.sidebar.refresh(projectId);
   }
   async correctBindingPath(projectId: string) {
     this.project(projectId);
-    await this.operation(async () => {
-      const bound = this.bindings.get(projectId);
-      if (!bound) return;
-      const current = this.forgeAccess.currentRepository(bound);
-      if (current.path === bound.path) return;
-      await this.bindings.bind(projectId, current);
-      this.publishSnapshot();
-    });
+    await this.repositories.correctBindingPath(projectId);
   }
   async fetchRepositoryChoices(projectId: string, directory: string) {
     this.project(projectId);
-    return this.forgeAccess.repositoryChoices(this.bindings.get(projectId), directory);
+    return this.repositories.repositoryChoices(projectId, directory);
   }
   async performDirectAction(projectId: string, action: DirectAction) {
     this.project(projectId);
-    return this.forgeAccess.directAction(this.bindings.require(projectId), action);
+    return this.repositories.act(projectId, action);
   }
   dispatch(projectId: string, request: DispatchRequest) {
     return this.operation(async () => {
       const project = this.project(projectId);
-      const bound = this.bindings.require(projectId);
-      const repository = this.forgeAccess.currentRepository(bound);
       return this.dispatches.dispatch(
-        { projectId, repository, targets: this.panels.targets(project) },
+        { projectId, ...this.repositories.dispatchTarget(projectId), targets: this.panels.targets(project) },
         request,
         this.state.settings.workflows,
       );

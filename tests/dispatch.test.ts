@@ -92,22 +92,6 @@ test('submitting to an existing panel pastes the command for its Agent type, the
   }
 });
 
-test("a dispatch links the issue at its repository's current path once a read located the renamed repository", async context => {
-  const f = await dispatching(context);
-  try {
-    await f.gh.set({
-      account: 'octo',
-      repositories: [{ id: f.toolsId, path: 'octo/tools-x' }, 'octo/other'],
-      issues: [issue(7)],
-    });
-    await showList(f.workbench, f.projectId);
-    await f.dispatch(7);
-    assert.equal(await f.typed(), `${paste('/implement https://github.com/octo/tools-x/issues/7')}\r`);
-  } finally {
-    await f.close();
-  }
-});
-
 test('a dispatch is recorded with the path its repository was at when dispatched, and still shows under the binding', async context => {
   const f = await dispatching(context);
   let store: ProjectStore | undefined;

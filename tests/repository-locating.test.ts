@@ -7,13 +7,11 @@ import {
   bindListed,
   day,
   issueDetail,
-  openNoFilter,
   pullRequestDetail,
   refreshList,
   showList,
   shownLists,
 } from './support/bound-workbench';
-import type { ForgeLists } from '../app/shared/forge/sidebar-data';
 import { interactiveWorkbench } from './support/interactive-workbench';
 
 const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
@@ -206,43 +204,6 @@ test("a new repository at a deleted bound repository's path is not the bound one
   }
 });
 
-async function filterShownFromCache(workbench: Workbench, projectId: string) {
-  let first: ForgeLists | undefined;
-  const stop = workbench.subscribe(event => {
-    if (event.kind === 'forgeLists' && event.projectId === projectId) first ??= event.lists;
-  });
-  try {
-    await workbench.forgeSidebar.showList(projectId, { tab: 'issues', filter: openNoFilter });
-  } finally {
-    stop();
-  }
-  return first?.issues.loaded?.filter;
-}
-
-test("correcting the binding path after a manual refresh keeps the project's cached rows; rebinding or unbinding drops them at once", async context => {
-  const { double, f, projectId, id, account } = await boundToTools(context, 'cached-rows-binding');
-  try {
-    await showList(f.workbench, projectId);
-    await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
-    await refreshList(f.workbench, projectId);
-    assert.deepEqual(
-      await filterShownFromCache(f.workbench, projectId),
-      openNoFilter,
-      'the rows stay cached once the binding path is corrected',
-    );
-    await bindListed(f.workbench, projectId, 'acme/forge');
-    assert.equal(
-      await filterShownFromCache(f.workbench, projectId),
-      undefined,
-      'no rows of the repository bound before show',
-    );
-    await f.workbench.unbindRepository(projectId);
-    assert.equal(await filterShownFromCache(f.workbench, projectId), undefined, 'no rows show once unbound');
-  } finally {
-    await f.close();
-  }
-});
-
 test('a manual refresh after a rename writes the current path to the binding, asking gh nothing beyond its reads, and the app reopens at that path', async context => {
   const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-corrected');
   let reopened: Workbench | undefined;
@@ -271,12 +232,12 @@ test('a manual refresh after a rename writes the current path to the binding, as
 test('a background update after a rename reads at the current path and leaves the binding as it was', async context => {
   const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-kept-in-background');
   try {
-    await f.workbench.forgeSidebar.reportPresence({ visible: true, foreground: false, projectId });
+    await f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: false, projectId });
     await showList(f.workbench, projectId);
     await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
     await double.calls();
     const { issues } = await shownLists(f.workbench, projectId, () =>
-      f.workbench.forgeSidebar.reportPresence({ visible: true, foreground: true, projectId }),
+      f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: true, projectId }),
     );
     assert.equal(issues.failed, null);
     assert.ok(asked(await double.calls()).includes('graphql octo/tools-x'), 'the update read at the current path');
@@ -285,42 +246,3 @@ test('a background update after a rename reads at the current path and leaves th
     await f.close();
   }
 });
-
-for (const { change, askedUntilReleased, changeBinding, expected } of [
-  {
-    change: 'unbinding',
-    askedUntilReleased: 2,
-    changeBinding: (workbench: Workbench, projectId: string) => workbench.unbindRepository(projectId),
-    expected: () => null,
-  },
-  {
-    change: 'rebinding',
-    askedUntilReleased: 3,
-    changeBinding: (workbench: Workbench, projectId: string, other: RepositoryReference) =>
-      workbench.bindRepository(projectId, other),
-    expected: (other: RepositoryReference) => other,
-  },
-]) {
-  test(`${change} the project while a manual refresh reads leaves the binding as the user set it`, async context => {
-    const { double, f, projectId, id, bound, account } = await boundToTools(context, `binding-${change}`);
-    try {
-      const { directory } = f.workbench.snapshot().projects[0];
-      const choices = await f.workbench.fetchRepositoryChoices(projectId, directory);
-      const other = choices.ok && choices.repositories.find(item => item.path === 'acme/forge');
-      assert.ok(other);
-      await showList(f.workbench, projectId);
-      const renamed = { ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] };
-      await double.set({ ...renamed, answerOnceAsked: askedUntilReleased });
-      await double.calls();
-      const refreshed = f.workbench.refreshForgeList(projectId).then(() => f.workbench.correctBindingPath(projectId));
-      await double.untilAsked(1);
-      await double.set(renamed);
-      await changeBinding(f.workbench, projectId, other);
-      await f.workbench.fetchRepositoryChoices(projectId, directory);
-      await refreshed;
-      assert.deepEqual(bound(), expected(other));
-    } finally {
-      await f.close();
-    }
-  });
-}

@@ -66,12 +66,12 @@ interface DispatchesDependencies {
   supervision: RunSupervision;
   changed: () => void;
   report: (message: string) => void;
-  issueUrl: (repository: RepositoryReference, number: number) => string;
 }
 
 interface DispatchingProject {
   projectId: string;
   repository: RepositoryReference;
+  issueUrl: (number: number) => string;
   targets: DispatchTargets;
 }
 
@@ -120,7 +120,7 @@ export class Dispatches {
   }
 
   async dispatch(
-    { projectId, repository, targets }: DispatchingProject,
+    { projectId, repository, issueUrl, targets }: DispatchingProject,
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
@@ -132,7 +132,7 @@ export class Dispatches {
     const method: DispatchMethod = invert ? invertedDispatchMethod(configured) : configured;
     const dispatchContent = (panelType: DispatchableType): DispatchContent => {
       const text = commandText(panelType, found.command, {
-        url: this.dependencies.issueUrl(repository, issue.number),
+        url: issueUrl(issue.number),
         ...issue,
       });
       return {
