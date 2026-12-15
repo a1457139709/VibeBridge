@@ -1,6 +1,5 @@
-import { nestedMessage, message } from '../../shared/messages';
-import type { RepositoryChoices, RepositoryReference } from '../../shared/forge/forge';
-import { currentListedReference, repositoryChoices, RepositoryListUnreadable } from './repositories';
+import { message } from '../../shared/messages';
+import type { RepositoryReference } from '../../shared/forge/forge';
 import { defaultForge, forges } from './forges';
 import type { ProjectStore } from '../persistence/storage';
 
@@ -24,16 +23,6 @@ export class RepositoryBindings {
     const repository = this.bindings.get(projectId);
     if (!repository) throw new Error(message('noRepositoryBound'));
     return repository;
-  }
-  choices(projectId: string, directory: string): Promise<RepositoryChoices> {
-    return repositoryChoices(this.get(projectId), directory);
-  }
-  async findListed(repository: RepositoryReference) {
-    return currentListedReference(repository).catch((error: unknown): never => {
-      if (error instanceof RepositoryListUnreadable)
-        throw new Error(message('bindListFailed', { reason: nestedMessage(error.reason) }));
-      throw error;
-    });
   }
   async bind(projectId: string, repository: RepositoryReference) {
     await this.store.bind(projectId, repository);

@@ -43,6 +43,7 @@ import {
   answeringFields,
   answeringSchema,
   currentPath,
+  rememberedPath,
   readLocated,
   writeLocated,
   type RepositoryAt,
@@ -334,6 +335,7 @@ export const github: Forge = {
   issueUrl(repository, number) {
     return `https://${repository.host}/${currentPath(repository)}/issues/${number}`;
   },
+  rememberedPath,
   matchListedPath(path, paths) {
     return paths.find(listed => samePath(listed, path)) ?? null;
   },

@@ -20,7 +20,8 @@ export interface Answered<T> {
 const currentPaths = new Map<string, string>();
 const keyOf = ({ host, id }: RepositoryReference) => `${host}/${id}`;
 
-export const currentPath = (repository: RepositoryReference) => currentPaths.get(keyOf(repository)) ?? repository.path;
+export const rememberedPath = (repository: RepositoryReference) => currentPaths.get(keyOf(repository)) ?? null;
+export const currentPath = (repository: RepositoryReference) => rememberedPath(repository) ?? repository.path;
 
 async function locate(repository: RepositoryReference) {
   if (!/^\d+$/.test(repository.id)) throw new ForgeError('inaccessible', '');
@@ -60,6 +61,6 @@ export async function readLocated<T>(
 }
 
 export async function writeLocated<T>(repository: RepositoryReference, write: (at: RepositoryAt) => Promise<T>) {
-  const path = currentPaths.get(keyOf(repository)) ?? (await locate(repository));
+  const path = rememberedPath(repository) ?? (await locate(repository));
   return write({ host: repository.host, path });
 }
