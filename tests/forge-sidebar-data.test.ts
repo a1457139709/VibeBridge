@@ -4,7 +4,7 @@ import type { ForgeSidebarData } from '../app/main/forge/forge-sidebar-data';
 import type { RepositoryChoices } from '../app/shared/forge/forge';
 import type { ShownRepositoryChoices } from '../app/shared/forge/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
-import { detail, forge, numbers, page, sidebarData } from './support/sidebar-data-sources';
+import { boundTo, detail, forge, numbers, page, sidebarData } from './support/forge-sidebar-fixtures';
 import { lastOf } from './support/expected';
 
 test('only the latest request settles the lists: an answer for a filter no longer shown is dropped', async () => {
@@ -39,15 +39,34 @@ test('a failure after rows keeps them beside it, and the next page that loads cl
   assert.equal(lists()?.issues.failed, null);
 });
 
-test('a request that fails outside the forge is a transient failure with its reason', async () => {
-  const { data, reads, lists } = sidebarData();
-  const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
-  reads[0].fail(new Error('No repository bound'));
-  await shown;
-  assert.deepEqual(lists()?.issues, {
-    loaded: null,
-    failed: { ok: false, failure: { kind: 'transient', detail: 'No repository bound', forge }, account: null },
-  });
+test('an unbound project gets no lists or detail and the forge is asked nothing', async () => {
+  const { data, reads, lists, shownDetail } = sidebarData({ unbound: ['alpha'] });
+  await data.showList('alpha', { tab: 'issues', filter: openNoFilter });
+  await data.showDetail('alpha', { kind: 'issue', number: 3 });
+  await data.refresh('alpha');
+  assert.deepEqual(reads, []);
+  assert.equal(lists(), undefined);
+  assert.equal(shownDetail(), undefined);
+});
+
+test('the repositories to bind are read from the project directory, starting at the bound repository if any', () => {
+  const { data, reads } = sidebarData({ unbound: ['beta'] });
+  void data.showRepositoryChoices('alpha');
+  void data.showRepositoryChoices('beta');
+  assert.deepEqual(
+    reads.map(read => [read.repository, read.directory]),
+    [
+      [boundTo('alpha'), '/work/alpha'],
+      [null, '/work/beta'],
+    ],
+  );
+});
+
+test('the repositories to bind for a deleted project fail before any loading state is shown or the forge is asked', async () => {
+  const { data, reads, choices } = sidebarData({ deleted: ['gamma'] });
+  await assert.rejects(data.showRepositoryChoices('gamma'), /gamma was deleted/);
+  assert.equal(choices('gamma'), undefined);
+  assert.deepEqual(reads, []);
 });
 
 test('Load more continues the filter of the rows shown, and the cache holds rows for each tab', async () => {
@@ -78,13 +97,13 @@ test('the repositories a project can bind are read once per call, only the lates
   assert.equal(reads.length, 2);
   reads[1].answer(listed);
   await retried;
-  reads[0].fail(new Error('stale'));
+  reads[0].answer({ ok: false, failure: { kind: 'transient', detail: 'stale', forge } });
   await first;
   assert.deepEqual(choices(), listed satisfies ShownRepositoryChoices);
   const failing = data.showRepositoryChoices('alpha');
-  reads[2].fail(new Error('Project missing'));
+  reads[2].answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
   await failing;
-  assert.deepEqual(choices(), { ok: false, failure: { kind: 'transient', detail: 'Project missing', forge } });
+  assert.deepEqual(choices(), { ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
 });
 
 test('forgetting a project, as a binding change does, drops its lists and choices with the answers still on their way', async () => {
@@ -110,11 +129,11 @@ test('the detail pushes the answer for the item declared, and only the latest de
   reads[0].answer(detail(3));
   await first;
   assert.equal(shownDetail(), undefined, 'the answer for an item no longer declared is dropped');
-  reads[1].fail(new Error('No repository bound'));
+  reads[1].answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
   await second;
   assert.deepEqual(shownDetail(), {
     item: { kind: 'pullRequest', number: 12 },
-    result: { ok: false, failure: { kind: 'transient', detail: 'No repository bound', forge } },
+    result: { ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } },
     failed: null,
   });
   const closed = data.showDetail('alpha', { kind: 'issue', number: 4 });

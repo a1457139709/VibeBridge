@@ -11,10 +11,9 @@ import {
   type IssueSummary,
   type ListedIssue,
   type PullRequestSummary,
-  type RepositoryReference,
 } from '../../shared/forge/forge';
 import { DetailItemKind } from '../../shared/forge/sidebar-data';
-import { ForgeError, type Forge } from './forge';
+import type { Forge } from './forge';
 import { gh, ghOutput, graphql, graphqlAllowingMissing } from './github-cli';
 import {
   GithubIssueState,
@@ -33,9 +32,6 @@ import {
   repositoryLinks,
   canWrite,
   viewerPermission,
-  answeredBy,
-  answeringFields,
-  answeringSchema,
   blockerFields,
   blockerReference,
   blockerSchema,
@@ -43,6 +39,14 @@ import {
   samePath,
   unlistedOpenBlockers,
 } from './github-fields';
+import {
+  answeringFields,
+  answeringSchema,
+  currentPath,
+  readLocated,
+  writeLocated,
+  type RepositoryAt,
+} from './github-location';
 import { issueDetail } from './github-issue';
 import { fetchPullRequestDetail } from './github-pull-request';
 
@@ -181,7 +185,7 @@ interface ListPageRequest<T> {
 }
 
 async function byNumber<Node extends z.ZodType>(
-  { host, path }: RepositoryReference,
+  { host, path }: RepositoryAt,
   { item, fields, node }: ByNumberRequest<Node>,
   numbers: number[],
 ) {
@@ -213,7 +217,7 @@ function listSearch(path: string, searchType: 'issue' | 'pr', { search, state, l
   ].join(' ');
 }
 
-async function allLabels({ host, path }: RepositoryReference, firstPage: z.infer<typeof labelPageSchema>) {
+async function allLabels({ host, path }: RepositoryAt, firstPage: z.infer<typeof labelPageSchema>) {
   const [owner, name] = path.split('/');
   const labels = [...firstPage.nodes];
   for (let page = firstPage.pageInfo; page.hasNextPage && page.endCursor !== null;) {
@@ -229,7 +233,7 @@ async function allLabels({ host, path }: RepositoryReference, firstPage: z.infer
 }
 
 async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
-  repository: RepositoryReference,
+  repository: RepositoryAt,
   { searchType, pageQuery, schema }: ListPageRequest<T>,
   { filter, cursor }: ListQuery,
 ) {
@@ -287,13 +291,6 @@ const outputLines = (text: string) =>
     .filter(Boolean);
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const answered = <T>(repository: { databaseId: number; nameWithOwner: string }, data: T) => ({
-  answeredBy: answeredBy(repository),
-  data,
-});
-const locateQuery = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${answeringFields} } }`;
-const locatedSchema = z.object({ repository: z.object(answeringSchema) });
-
 export const github: Forge = {
   id: ForgeId.github,
   defaultHost: 'github.com',
@@ -334,75 +331,66 @@ export const github: Forge = {
       );
     return match?.[1] ?? null;
   },
-  issueUrl({ host, path }, number) {
-    return `https://${host}/${path}/issues/${number}`;
+  issueUrl(repository, number) {
+    return `https://${repository.host}/${currentPath(repository)}/issues/${number}`;
   },
+  currentPath,
   matchListedPath(path, paths) {
     return paths.find(listed => samePath(listed, path)) ?? null;
   },
-  async locate({ host, id, path }) {
-    if (!/^\d+$/.test(id)) throw new ForgeError('inaccessible', '');
-    const [owner, name] = path.split('/');
-    let notAtPath: ForgeError | undefined;
-    try {
-      const { repository } = await graphql(host, {
-        query: locateQuery,
-        variables: { owner, name },
-        schema: locatedSchema,
-      });
-      if (String(repository.databaseId) === id) return repository.nameWithOwner;
-    } catch (error) {
-      if (!(error instanceof ForgeError) || error.kind !== 'inaccessible') throw error;
-      notAtPath = error;
-    }
-    try {
-      return (await gh(host, ['api', `repositories/${id}`, '--jq', '.full_name'])).trim();
-    } catch (error) {
-      throw error instanceof ForgeError && error.kind === 'inaccessible' ? (notAtPath ?? error) : error;
-    }
-  },
-  async issues(repository, query) {
-    const { data, frame } = await listPage(
-      repository,
-      { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
-      query,
-    );
-    return answered(data.repository, {
-      items: data.search.nodes.map(issue => listedIssue(issue, repository.path)),
-      ...frame,
+  issues(repository, query) {
+    return readLocated(repository, async at => {
+      const { data, frame } = await listPage(
+        at,
+        { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
+        query,
+      );
+      return {
+        answeredBy: data.repository,
+        data: { items: data.search.nodes.map(issue => listedIssue(issue, at.path)), ...frame },
+      };
     });
   },
-  async pullRequests(repository, query) {
-    const { data, frame } = await listPage(
-      repository,
-      { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
-      query,
-    );
-    return answered(data.repository, { items: data.search.nodes.map(listedPullRequest), ...frame });
+  pullRequests(repository, query) {
+    return readLocated(repository, async at => {
+      const { data, frame } = await listPage(
+        at,
+        { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
+        query,
+      );
+      return { answeredBy: data.repository, data: { items: data.search.nodes.map(listedPullRequest), ...frame } };
+    });
   },
-  async issuesByNumber(repository, numbers) {
-    const read = await byNumber(
-      repository,
-      { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
-      numbers,
-    );
-    return answered(
-      read.repository,
-      read.items.map(issue => listedIssue(issue, repository.path)),
-    );
+  issuesByNumber(repository, numbers) {
+    return readLocated(repository, async at => {
+      const read = await byNumber(
+        at,
+        { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
+        numbers,
+      );
+      return { answeredBy: read.repository, data: read.items.map(issue => listedIssue(issue, at.path)) };
+    });
   },
-  async pullRequestsByNumber(repository, numbers) {
-    const read = await byNumber(
-      repository,
-      { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
-      numbers,
-    );
-    return answered(read.repository, read.items.map(listedPullRequest));
+  pullRequestsByNumber(repository, numbers) {
+    return readLocated(repository, async at => {
+      const read = await byNumber(
+        at,
+        { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
+        numbers,
+      );
+      return { answeredBy: read.repository, data: read.items.map(listedPullRequest) };
+    });
   },
-  issue: issueDetail,
-  pullRequest: fetchPullRequestDetail,
-  async act({ host, path }, action) {
-    const { stdout, stderr } = await ghOutput(host, [...actionArgs(action), '--repo', path]);
-    return [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');
+  issue(repository, number) {
+    return readLocated(repository, at => issueDetail(at, number));
+  },
+  pullRequest(repository, number) {
+    return readLocated(repository, at => fetchPullRequestDetail(at, number));
+  },
+  act(repository, action) {
+    return writeLocated(repository, async ({ host, path }) => {
+      const { stdout, stderr } = await ghOutput(host, [...actionArgs(action), '--repo', path]);
+      return [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');
+    });
   },
 };

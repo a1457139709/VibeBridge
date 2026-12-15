@@ -32,15 +32,8 @@ import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
 import { RepositoryBindings } from './forge/repository-bindings';
 import { ForgeSidebarData } from './forge/forge-sidebar-data';
-import {
-  directAction,
-  issueDetail,
-  issuePage,
-  issuesByNumber,
-  pullRequestDetail,
-  pullRequestPage,
-  pullRequestsByNumber,
-} from './forge/results';
+import { ForgeAccess } from './forge/forge-access';
+import { forges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, errorMessage } from '../shared/caught-error';
@@ -80,6 +73,7 @@ export class Workbench {
   private operations = new SerialQueue();
   private panels: ProjectPanels;
   private bindings: RepositoryBindings;
+  private forgeAccess = new ForgeAccess(forges);
   private dispatches: Dispatches;
   private quitting = false;
   private quitPromise?: Promise<void>;
@@ -89,17 +83,14 @@ export class Workbench {
     this.store = store;
     this.settingsFile = settingsFile;
     this.bindings = new RepositoryBindings(stored.bindings, store);
-    this.forgeSidebar = new ForgeSidebarData({
-      issuePage: (projectId, query) => issuePage(this.boundRepository(projectId), query),
-      pullRequestPage: (projectId, query) => pullRequestPage(this.boundRepository(projectId), query),
-      issuesByNumber: (projectId, numbers) => issuesByNumber(this.boundRepository(projectId), numbers),
-      pullRequestsByNumber: (projectId, numbers) => pullRequestsByNumber(this.boundRepository(projectId), numbers),
-      repositoryChoices: async projectId => this.fetchRepositoryChoices(projectId, this.project(projectId).directory),
-      issueDetail: (projectId, number) => issueDetail(this.boundRepository(projectId), number),
-      pullRequestDetail: (projectId, number) => pullRequestDetail(this.boundRepository(projectId), number),
-      forge: projectId => this.bindings.view(projectId).forge,
-      emit: event => this.emit(event),
-    });
+    this.forgeSidebar = new ForgeSidebarData(
+      this.forgeAccess,
+      {
+        boundRepository: projectId => this.bindings.get(projectId),
+        directory: projectId => this.project(projectId).directory,
+      },
+      event => this.emit(event),
+    );
     this.runs = new RunSupervision(dataDirectory, {
       onRunsChanged: () => this.publishSnapshot(),
       onTerminalEvent: event => this.emit(event),
@@ -123,6 +114,7 @@ export class Workbench {
       supervision: this.runs,
       changed: () => this.publishSnapshot(),
       report: message => this.reportError(message),
+      issueUrl: (repository, number) => this.forgeAccess.issueUrl(repository, number),
     });
   }
   static async open(dataDirectory: string, systemDark = false) {
@@ -239,7 +231,7 @@ export class Workbench {
   }
   async bindRepository(projectId: string, repository: RepositoryReference) {
     this.project(projectId);
-    const listed = await this.bindings.findListed(repository);
+    const listed = await this.forgeAccess.listedRepository(repository);
     return this.operation(async () => {
       this.project(projectId);
       await this.bindings.bind(projectId, listed);
@@ -277,26 +269,34 @@ export class Workbench {
       if (activateNext && nextActive) await this.panels.startOnFirstOpen(this.project(nextActive));
     });
   }
+  async refreshForgeList(projectId: string) {
+    this.project(projectId);
+    await this.forgeSidebar.refresh(projectId);
+  }
+  async correctBindingPath(projectId: string) {
+    this.project(projectId);
+    await this.operation(async () => {
+      const bound = this.bindings.get(projectId);
+      if (!bound) return;
+      const current = this.forgeAccess.currentRepository(bound);
+      if (current.path === bound.path) return;
+      await this.bindings.bind(projectId, current);
+      this.publishSnapshot();
+    });
+  }
   async fetchRepositoryChoices(projectId: string, directory: string) {
     this.project(projectId);
-    return this.bindings.choices(projectId, directory, found => this.follow(projectId, found));
+    return this.forgeAccess.repositoryChoices(this.bindings.get(projectId), directory);
   }
   async performDirectAction(projectId: string, action: DirectAction) {
-    return directAction(this.boundRepository(projectId), action);
-  }
-  private boundRepository(projectId: string) {
     this.project(projectId);
-    return this.bindings.forForgeCall(projectId, found => this.follow(projectId, found));
-  }
-  private follow(projectId: string, found: RepositoryReference) {
-    void this.operation(async () => {
-      if (await this.bindings.follow(projectId, found)) this.publishSnapshot();
-    }).catch(error => this.reportError(errorMessage(error)));
+    return this.forgeAccess.directAction(this.bindings.require(projectId), action);
   }
   dispatch(projectId: string, request: DispatchRequest) {
     return this.operation(async () => {
       const project = this.project(projectId);
-      const repository = this.bindings.require(projectId);
+      const bound = this.bindings.require(projectId);
+      const repository = this.forgeAccess.currentRepository(bound);
       return this.dispatches.dispatch(
         { projectId, repository, targets: this.panels.targets(project) },
         request,

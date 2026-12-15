@@ -292,7 +292,8 @@ function searchIssues(search) {
   const tokens = search.match(/(?:[\w-]+:)?"[^"]*"|\S+/g) ?? [];
   const unquote = text => text.replace(/^"|"$/g, '');
   let open = null,
-    inTitle = false;
+    inTitle = false,
+    atCurrentPath = true;
   const labels = [],
     terms = [];
   for (const token of tokens) {
@@ -301,6 +302,8 @@ function searchIssues(search) {
     else if (qualifier?.[1] === 'is' && qualifier[2] === 'closed') open = false;
     else if (qualifier?.[1] === 'label') labels.push(unquote(qualifier[2]));
     else if (qualifier?.[1] === 'in' && qualifier[2] === 'title') inTitle = true;
+    else if (qualifier?.[1] === 'repo')
+      atCurrentPath = repositories.some(item => item.path.toLowerCase() === qualifier[2].toLowerCase());
     else if (!qualifier || token.startsWith('"')) terms.push(unquote(token).toLowerCase());
   }
   const matches = issue =>
@@ -314,5 +317,6 @@ function searchIssues(search) {
   const items = isPullRequestSearch(search)
     ? (state.pullRequests ?? []).map(pull => ({ createdAt: '2026-01-01T00:00:00Z', labels: [], ...pull }))
     : (state.issues ?? []);
+  if (!atCurrentPath) return [];
   return items.filter(matches).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

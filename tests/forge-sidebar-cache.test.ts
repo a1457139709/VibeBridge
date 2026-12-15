@@ -17,7 +17,7 @@ import {
   page,
   shownIssues,
   sidebarData,
-} from './support/sidebar-data-sources';
+} from './support/forge-sidebar-fixtures';
 
 test('nothing updates while the sidebar is hidden or its window is behind; showing it, returning to the project or bringing the window to the front updates the shown tab', async () => {
   const sidebar = sidebarData();

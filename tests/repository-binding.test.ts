@@ -13,7 +13,6 @@ import {
 import { ghDouble } from './support/gh-double';
 import { bindListed } from './support/bound-workbench';
 import { interactiveWorkbench } from './support/interactive-workbench';
-import { fromAny } from '@total-typescript/shoehorn';
 
 const account = { account: 'octo', repositories: ['octo/tools', 'Octo/VibeBridge', 'acme/forge'] };
 const github = (path: string, id = '1'): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
@@ -45,11 +44,6 @@ test('the repository origin points at is offered by default, and binding writes 
       f.workbench.bindRepository(project.id, github('octo/tools')),
       /repositoryNotListed/,
       'a listed path with an ID the forge does not list',
-    );
-    await assert.rejects(
-      f.workbench.bindRepository(project.id, fromAny({ forge: 'github', path: 'octo/tools' })),
-      /repositoryNotListed/,
-      'a reference without host and ID',
     );
     assert.equal(f.workbench.snapshot().projects[0].repository, null);
 

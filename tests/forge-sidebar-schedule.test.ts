@@ -15,7 +15,7 @@ import {
   page,
   shownIssues,
   sidebarData,
-} from './support/sidebar-data-sources';
+} from './support/forge-sidebar-fixtures';
 
 const inFront: ForgeSidebarPresence = { visible: true, foreground: true, projectId: 'alpha' };
 const minute = 60_000;

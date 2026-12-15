@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ghDouble } from './support/gh-double';
-import { bindListed, day, forgeAccount } from './support/bound-workbench';
+import { bindListed, day, showList } from './support/bound-workbench';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
+import { ProjectStore } from '../app/main/persistence/storage';
 import { message } from '../app/shared/messages';
 import { firstCapture } from './support/expected';
 
@@ -15,11 +16,13 @@ const issue = (number: number) => ({
   labels: [],
 });
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
+let lastRepositoryId = 9000;
 
 async function dispatching(context: test.TestContext, { lateSession = false } = {}) {
+  const toolsId = ++lastRepositoryId;
   const gh = await ghDouble(context, {
-    ...forgeAccount,
-    repositories: [...forgeAccount.repositories, 'octo/other'],
+    account: 'octo',
+    repositories: [{ id: toolsId, path: 'octo/tools' }, 'octo/other'],
     issues: [issue(7), issue(8)],
   });
   const f = await fixture('claude', ['--raw-input', ...(lateSession ? ['--late-session'] : [])]);
@@ -62,7 +65,7 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
     return run;
   };
   const start = (runId: string) => f.send(runId, { hook_event_name: 'SessionStart', source: 'startup' });
-  return { ...f, gh, projectId: project.id, run, session, typed, records, dispatch, dispatchNew, start };
+  return { ...f, gh, toolsId, projectId: project.id, run, session, typed, records, dispatch, dispatchNew, start };
 }
 
 test('submitting to an existing panel pastes the command for its Agent type, then presses Enter, and records the dispatch with its skill on its session', async context => {
@@ -85,6 +88,47 @@ test('submitting to an existing panel pastes the command for its Agent type, the
     );
     assert.ok(!Number.isNaN(Date.parse(record.dispatchedAt)));
   } finally {
+    await f.close();
+  }
+});
+
+test("a dispatch links the issue at its repository's current path once a read located the renamed repository", async context => {
+  const f = await dispatching(context);
+  try {
+    await f.gh.set({
+      account: 'octo',
+      repositories: [{ id: f.toolsId, path: 'octo/tools-x' }, 'octo/other'],
+      issues: [issue(7)],
+    });
+    await showList(f.workbench, f.projectId);
+    await f.dispatch(7);
+    assert.equal(await f.typed(), `${paste('/implement https://github.com/octo/tools-x/issues/7')}\r`);
+  } finally {
+    await f.close();
+  }
+});
+
+test('a dispatch is recorded with the path its repository was at when dispatched, and still shows under the binding', async context => {
+  const f = await dispatching(context);
+  let store: ProjectStore | undefined;
+  try {
+    await f.gh.set({
+      account: 'octo',
+      repositories: [{ id: f.toolsId, path: 'octo/tools-x' }, 'octo/other'],
+      issues: [issue(7)],
+    });
+    await showList(f.workbench, f.projectId);
+    await f.dispatch(7);
+    await until(() => f.records().length === 1);
+    await f.workbench.quit();
+    store = await ProjectStore.open(f.directory);
+    const { dispatches } = await store.load();
+    assert.deepEqual(
+      dispatches.map(record => record.repository),
+      [{ forge: 'github', host: 'github.com', id: String(f.toolsId), path: 'octo/tools-x' }],
+    );
+  } finally {
+    await store?.close();
     await f.close();
   }
 });

@@ -22,7 +22,6 @@ import { dispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { ProjectStore } from './persistence/storage';
-import { forges } from './forge/forges';
 import { errorMessage } from '../shared/caught-error';
 
 export interface DispatchRecord {
@@ -67,6 +66,7 @@ interface DispatchesDependencies {
   supervision: RunSupervision;
   changed: () => void;
   report: (message: string) => void;
+  issueUrl: (repository: RepositoryReference, number: number) => string;
 }
 
 interface DispatchingProject {
@@ -132,7 +132,7 @@ export class Dispatches {
     const method: DispatchMethod = invert ? invertedDispatchMethod(configured) : configured;
     const dispatchContent = (panelType: DispatchableType): DispatchContent => {
       const text = commandText(panelType, found.command, {
-        url: forges[repository.forge].issueUrl(repository, issue.number),
+        url: this.dependencies.issueUrl(repository, issue.number),
         ...issue,
       });
       return {

@@ -1,7 +1,9 @@
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { TestContext } from 'node:test';
 import { testDirectory } from './directory';
+import { until } from './until';
 
 export interface GhIssue {
   number: number;
@@ -114,6 +116,9 @@ export async function ghDouble(context: TestContext, state: GhState) {
         .split('\n')
         .filter(Boolean)
         .map((line): string[] => JSON.parse(line));
+    },
+    untilAsked(count: number) {
+      return until(() => existsSync(log) && readFileSync(log, 'utf8').split('\n').filter(Boolean).length >= count);
     },
     uninstall() {
       process.env.PATH = empty;

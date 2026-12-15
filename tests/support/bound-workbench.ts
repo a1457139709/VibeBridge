@@ -45,7 +45,10 @@ export const showList = (
 ) => shownLists(workbench, projectId, () => workbench.forgeSidebar.showList(projectId, { tab, filter }));
 
 export const refreshList = (workbench: Workbench, projectId: string) =>
-  shownLists(workbench, projectId, () => workbench.forgeSidebar.refresh(projectId));
+  shownLists(workbench, projectId, async () => {
+    await workbench.refreshForgeList(projectId);
+    await workbench.correctBindingPath(projectId);
+  });
 
 export async function shownDetail(
   workbench: Workbench,
