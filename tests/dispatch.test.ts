@@ -16,10 +16,9 @@ const issue = (number: number) => ({
   labels: [],
 });
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
-let lastRepositoryId = 9000;
+const toolsId = 9001;
 
 async function dispatching(context: test.TestContext, { lateSession = false } = {}) {
-  const toolsId = ++lastRepositoryId;
   const gh = await ghDouble(context, {
     account: 'octo',
     repositories: [{ id: toolsId, path: 'octo/tools' }, 'octo/other'],

@@ -41,6 +41,11 @@ export interface ForgePresentation {
   loginCommand: string;
 }
 
+export interface ForgeDescription {
+  forge: ForgePresentation;
+  capabilities: ForgeCapabilities;
+}
+
 export type ForgeFailureKind = 'notInstalled' | 'loggedOut' | 'inaccessible' | 'transient';
 export interface ForgeFailure {
   kind: ForgeFailureKind;

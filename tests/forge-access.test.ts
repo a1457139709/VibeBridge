@@ -122,7 +122,7 @@ test("a repository's current path in memory is known once a read located it, ask
 
 test("a forge's presentation and capabilities are read by its ID", () => {
   const access = new ForgeAccess(createForges());
-  assert.deepEqual(access.presentation('github'), {
+  assert.deepEqual(access.describe('github'), {
     forge: presentation,
     capabilities: {
       subIssues: true,

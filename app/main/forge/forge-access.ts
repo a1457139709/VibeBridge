@@ -3,10 +3,9 @@ import { errorMessage } from '../../shared/caught-error';
 import type {
   DirectAction,
   DirectActionResult,
-  ForgeCapabilities,
+  ForgeDescription,
   ForgeFailure,
   ForgeId,
-  ForgePresentation,
   IssueDetailResult,
   IssuePage,
   IssuesByNumber,
@@ -117,7 +116,7 @@ export class ForgeAccess {
     return this.call(repository, async forge => ({ detail: await forge.act(repository, action) }));
   }
 
-  presentation(forgeId: ForgeId): { forge: ForgePresentation; capabilities: ForgeCapabilities } {
+  describe(forgeId: ForgeId): ForgeDescription {
     const { presentation, capabilities } = this.forges[forgeId];
     return { forge: presentation, capabilities };
   }

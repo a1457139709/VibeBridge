@@ -2,8 +2,7 @@ import { message } from '../../shared/messages';
 import type {
   DirectAction,
   DirectActionResult,
-  ForgeCapabilities,
-  ForgePresentation,
+  ForgeDescription,
   RepositoryChoices,
   RepositoryReference,
 } from '../../shared/forge/forge';
@@ -42,13 +41,9 @@ export class ProjectRepositories {
     if (!repository) throw new Error(message('noRepositoryBound'));
     return repository;
   }
-  view(projectId: string): {
-    repository: RepositoryReference | null;
-    forge: ForgePresentation;
-    capabilities: ForgeCapabilities;
-  } {
+  view(projectId: string): ForgeDescription & { repository: RepositoryReference | null } {
     const repository = this.bound(projectId);
-    return { repository, ...this.dependencies.forgeAccess.presentation(repository?.forge ?? defaultForge) };
+    return { repository, ...this.dependencies.forgeAccess.describe(repository?.forge ?? defaultForge) };
   }
   repositoryChoices(projectId: string, directory: string): Promise<RepositoryChoices> {
     return this.dependencies.forgeAccess.repositoryChoices(this.bound(projectId), directory);
