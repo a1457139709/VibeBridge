@@ -76,6 +76,19 @@ test('a direct action with no current path in memory locates the repository by i
   }
 });
 
+test('a direct action after an accepted read writes at that path with one gh call, located by no request before it', async context => {
+  const { double, f, projectId, account } = await boundToTools(context, 'repository-written-read');
+  try {
+    await double.set({ ...account, ...toolsItems });
+    await showList(f.workbench, projectId);
+    await double.calls();
+    assert.ok((await f.workbench.performDirectAction(projectId, closeIssue3)).ok);
+    assert.deepEqual(asked(await double.calls()), ['issue close --repo octo/tools']);
+  } finally {
+    await f.close();
+  }
+});
+
 test('a direct action after a read located the renamed repository writes at its current path with one gh call', async context => {
   const { double, f, projectId, id, account } = await boundToTools(context, 'repository-written');
   try {
