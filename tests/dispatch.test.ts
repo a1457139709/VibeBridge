@@ -4,6 +4,7 @@ import { ghDouble } from './support/gh-double';
 import { bindListed, day, showList } from './support/bound-workbench';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
+import { ProjectStore } from '../app/main/persistence/storage';
 import { message } from '../app/shared/messages';
 import { firstCapture } from './support/expected';
 
@@ -103,6 +104,31 @@ test("a dispatch links the issue at its repository's current path once a read lo
     await f.dispatch(7);
     assert.equal(await f.typed(), `${paste('/implement https://github.com/octo/tools-x/issues/7')}\r`);
   } finally {
+    await f.close();
+  }
+});
+
+test('a dispatch is recorded with the path its repository was at when dispatched, and still shows under the binding', async context => {
+  const f = await dispatching(context);
+  let store: ProjectStore | undefined;
+  try {
+    await f.gh.set({
+      account: 'octo',
+      repositories: [{ id: f.toolsId, path: 'octo/tools-x' }, 'octo/other'],
+      issues: [issue(7)],
+    });
+    await showList(f.workbench, f.projectId);
+    await f.dispatch(7);
+    await until(() => f.records().length === 1);
+    await f.workbench.quit();
+    store = await ProjectStore.open(f.directory);
+    const { dispatches } = await store.load();
+    assert.deepEqual(
+      dispatches.map(record => record.repository),
+      [{ forge: 'github', host: 'github.com', id: String(f.toolsId), path: 'octo/tools-x' }],
+    );
+  } finally {
+    await store?.close();
     await f.close();
   }
 });
