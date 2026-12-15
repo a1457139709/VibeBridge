@@ -29,7 +29,7 @@ import { settingsConflicts, type SettingsSaveResult } from '../shared/settings/s
 import { RunSupervision } from './runs/run-supervision';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
-import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
+import { sameRepository, type DirectAction, type RepositoryReference } from '../shared/forge/forge';
 import { RepositoryBindings } from './forge/repository-bindings';
 import { ForgeSidebarData } from './forge/forge-sidebar-data';
 import { ForgeAccess } from './forge/forge-access';
@@ -269,6 +269,20 @@ export class Workbench {
       if (activateNext && nextActive) await this.panels.startOnFirstOpen(this.project(nextActive));
     });
   }
+  async refreshForgeList(projectId: string) {
+    this.project(projectId);
+    const refreshed = this.bindings.get(projectId);
+    await this.forgeSidebar.refresh(projectId);
+    if (!refreshed) return;
+    await this.operation(async () => {
+      const bound = this.bindings.get(projectId);
+      if (!bound || !sameRepository(bound, refreshed)) return;
+      const path = this.forgeAccess.rememberedPath(bound);
+      if (path === null || path === bound.path) return;
+      await this.bindings.bind(projectId, { ...bound, path });
+      this.publishSnapshot();
+    });
+  }
   async fetchRepositoryChoices(projectId: string, directory: string) {
     this.project(projectId);
     return this.forgeAccess.repositoryChoices(this.bindings.get(projectId), directory);
@@ -280,7 +294,8 @@ export class Workbench {
   dispatch(projectId: string, request: DispatchRequest) {
     return this.operation(async () => {
       const project = this.project(projectId);
-      const repository = this.bindings.require(projectId);
+      const bound = this.bindings.require(projectId);
+      const repository = { ...bound, path: this.forgeAccess.rememberedPath(bound) ?? bound.path };
       return this.dispatches.dispatch(
         { projectId, repository, targets: this.panels.targets(project) },
         request,

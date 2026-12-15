@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { RepositoryReference } from '../app/shared/forge/forge';
-import type { Workbench } from '../app/main/workbench';
+import { Workbench } from '../app/main/workbench';
 import { ghDouble } from './support/gh-double';
 import {
   bindListed,
@@ -11,6 +11,7 @@ import {
   pullRequestDetail,
   refreshList,
   showList,
+  shownLists,
 } from './support/bound-workbench';
 import type { ForgeLists } from '../app/shared/forge/sidebar-data';
 import { interactiveWorkbench } from './support/interactive-workbench';
@@ -238,3 +239,85 @@ test("locating a renamed repository leaves the project's cached rows in the cach
     await f.close();
   }
 });
+
+test('a manual refresh after a rename writes the current path to the binding, asking gh nothing beyond its reads, and the app reopens at that path', async context => {
+  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-corrected');
+  let reopened: Workbench | undefined;
+  try {
+    await showList(f.workbench, projectId);
+    await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
+    await double.calls();
+    await refreshList(f.workbench, projectId);
+    assert.deepEqual(asked(await double.calls()), [
+      'graphql octo/tools',
+      `api repositories/${id}`,
+      'graphql octo/tools-x',
+    ]);
+    assert.deepEqual(bound(), github('octo/tools-x', id));
+    const [last] = f.events.filter(event => event.kind === 'snapshot').slice(-1);
+    assert.deepEqual(last?.kind === 'snapshot' && last.snapshot.projects[0].repository, github('octo/tools-x', id));
+    await f.workbench.quit();
+    reopened = await Workbench.open(f.directory);
+    assert.deepEqual(reopened.snapshot().projects[0].repository, github('octo/tools-x', id));
+  } finally {
+    await reopened?.quit();
+    await f.close();
+  }
+});
+
+test('a background update after a rename reads at the current path and leaves the binding as it was', async context => {
+  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-kept-in-background');
+  try {
+    await f.workbench.forgeSidebar.reportPresence({ visible: true, foreground: false, projectId });
+    await showList(f.workbench, projectId);
+    await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
+    await double.calls();
+    const { issues } = await shownLists(f.workbench, projectId, () =>
+      f.workbench.forgeSidebar.reportPresence({ visible: true, foreground: true, projectId }),
+    );
+    assert.equal(issues.failed, null);
+    assert.ok(asked(await double.calls()).includes('graphql octo/tools-x'), 'the update read at the current path');
+    assert.deepEqual(bound(), github('octo/tools', id));
+  } finally {
+    await f.close();
+  }
+});
+
+for (const { change, askedUntilReleased, changeBinding, expected } of [
+  {
+    change: 'unbinding',
+    askedUntilReleased: 2,
+    changeBinding: (workbench: Workbench, projectId: string) => workbench.unbindRepository(projectId),
+    expected: () => null,
+  },
+  {
+    change: 'rebinding',
+    askedUntilReleased: 3,
+    changeBinding: (workbench: Workbench, projectId: string, other: RepositoryReference) =>
+      workbench.bindRepository(projectId, other),
+    expected: (other: RepositoryReference) => other,
+  },
+]) {
+  test(`${change} the project while a manual refresh reads leaves the binding as the user set it`, async context => {
+    const { double, f, projectId, id, bound, account } = await boundToTools(context, `binding-${change}`);
+    try {
+      const { directory } = f.workbench.snapshot().projects[0];
+      const choices = await f.workbench.fetchRepositoryChoices(projectId, directory);
+      const other = choices.ok && choices.repositories.find(item => item.path === 'acme/forge');
+      assert.ok(other);
+      await showList(f.workbench, projectId);
+      const renamed = { ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] };
+      await double.set({ ...renamed, answerOnceAsked: askedUntilReleased });
+      await double.calls();
+      const refreshed = f.workbench.refreshForgeList(projectId);
+      await double.asked(1);
+      await double.set(renamed);
+      await changeBinding(f.workbench, projectId, other);
+      await f.workbench.fetchRepositoryChoices(projectId, directory);
+      await refreshed;
+      assert.deepEqual(bound(), expected(other));
+    } finally {
+      await f.close();
+    }
+  });
+}
