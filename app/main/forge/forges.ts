@@ -1,6 +1,6 @@
 import { ForgeId } from '../../shared/forge/forge';
-import { github } from './github';
+import { createGithub } from './github';
 import type { Forge } from './forge';
 
-export const forges: Record<ForgeId, Forge> = { github };
+export const createForges = (): Record<ForgeId, Forge> => ({ github: createGithub() });
 export const defaultForge: ForgeId = ForgeId.github;

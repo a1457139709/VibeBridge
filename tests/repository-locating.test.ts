@@ -17,10 +17,9 @@ import type { ForgeLists } from '../app/shared/forge/sidebar-data';
 import { interactiveWorkbench } from './support/interactive-workbench';
 
 const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
-let lastRepositoryId = 7000;
+const toolsId = 7001;
 
 async function boundToTools(context: test.TestContext, scope: string) {
-  const toolsId = ++lastRepositoryId;
   const account = { account: 'octo', repositories: [{ id: toolsId, path: 'octo/tools' }, 'acme/forge'] };
   const double = await ghDouble(context, account);
   const f = await interactiveWorkbench(scope);

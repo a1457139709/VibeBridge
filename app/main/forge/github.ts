@@ -39,14 +39,7 @@ import {
   samePath,
   unlistedOpenBlockers,
 } from './github-fields';
-import {
-  answeringFields,
-  answeringSchema,
-  currentPath,
-  readLocated,
-  writeLocated,
-  type RepositoryAt,
-} from './github-location';
+import { answeringFields, answeringSchema, RepositoryLocations, type RepositoryAt } from './github-location';
 import { issueDetail } from './github-issue';
 import { fetchPullRequestDetail } from './github-pull-request';
 
@@ -291,106 +284,111 @@ const outputLines = (text: string) =>
     .filter(Boolean);
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export const github: Forge = {
-  id: ForgeId.github,
-  defaultHost: 'github.com',
-  presentation: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
-  capabilities: {
-    subIssues: true,
-    blocking: true,
-    requiredChecks: true,
-    mergeQueue: true,
-    mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
-  },
-  async account(host) {
-    return (await gh(host, ['api', 'user', '--jq', '.login'])).trim();
-  },
-  async repositories(host) {
-    return outputLines(
-      await gh(host, [
-        'api',
-        '--paginate',
-        'user/repos?affiliation=owner,collaborator,organization_member&per_page=100',
-        '--jq',
-        '.[] | "\\(.id) \\(.full_name)"',
-      ]),
-    ).map(line => {
-      const [id, path] = line.split(' ');
-      return { id, path };
-    });
-  },
-  remotePath(host, url) {
-    const at = escapeRegExp(host);
-    const match = url
-      .trim()
-      .match(
-        new RegExp(
-          `^(?:(?:https?|ssh|git)://(?:[^@/]+@)?${at}(?::\\d+)?/|[^@/\\s]+@${at}:)([^/\\s]+/[^/\\s]+?)(?:\\.git)?/?$`,
-          'i',
-        ),
-      );
-    return match?.[1] ?? null;
-  },
-  issueUrl(repository, number) {
-    return `https://${repository.host}/${currentPath(repository)}/issues/${number}`;
-  },
-  currentPath,
-  matchListedPath(path, paths) {
-    return paths.find(listed => samePath(listed, path)) ?? null;
-  },
-  issues(repository, query) {
-    return readLocated(repository, async at => {
-      const { data, frame } = await listPage(
-        at,
-        { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
-        query,
-      );
-      return {
-        answeredBy: data.repository,
-        data: { items: data.search.nodes.map(issue => listedIssue(issue, at.path)), ...frame },
-      };
-    });
-  },
-  pullRequests(repository, query) {
-    return readLocated(repository, async at => {
-      const { data, frame } = await listPage(
-        at,
-        { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
-        query,
-      );
-      return { answeredBy: data.repository, data: { items: data.search.nodes.map(listedPullRequest), ...frame } };
-    });
-  },
-  issuesByNumber(repository, numbers) {
-    return readLocated(repository, async at => {
-      const read = await byNumber(
-        at,
-        { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
-        numbers,
-      );
-      return { answeredBy: read.repository, data: read.items.map(issue => listedIssue(issue, at.path)) };
-    });
-  },
-  pullRequestsByNumber(repository, numbers) {
-    return readLocated(repository, async at => {
-      const read = await byNumber(
-        at,
-        { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
-        numbers,
-      );
-      return { answeredBy: read.repository, data: read.items.map(listedPullRequest) };
-    });
-  },
-  issue(repository, number) {
-    return readLocated(repository, at => issueDetail(at, number));
-  },
-  pullRequest(repository, number) {
-    return readLocated(repository, at => fetchPullRequestDetail(at, number));
-  },
-  act(repository, action) {
-    return writeLocated(repository, async ({ host, path }) => {
-      const { stdout, stderr } = await ghOutput(host, [...actionArgs(action), '--repo', path]);
-      return [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');
-    });
-  },
-};
+export function createGithub(): Forge {
+  const locations = new RepositoryLocations();
+  return {
+    id: ForgeId.github,
+    defaultHost: 'github.com',
+    presentation: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
+    capabilities: {
+      subIssues: true,
+      blocking: true,
+      requiredChecks: true,
+      mergeQueue: true,
+      mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
+    },
+    async account(host) {
+      return (await gh(host, ['api', 'user', '--jq', '.login'])).trim();
+    },
+    async repositories(host) {
+      return outputLines(
+        await gh(host, [
+          'api',
+          '--paginate',
+          'user/repos?affiliation=owner,collaborator,organization_member&per_page=100',
+          '--jq',
+          '.[] | "\\(.id) \\(.full_name)"',
+        ]),
+      ).map(line => {
+        const [id, path] = line.split(' ');
+        return { id, path };
+      });
+    },
+    remotePath(host, url) {
+      const at = escapeRegExp(host);
+      const match = url
+        .trim()
+        .match(
+          new RegExp(
+            `^(?:(?:https?|ssh|git)://(?:[^@/]+@)?${at}(?::\\d+)?/|[^@/\\s]+@${at}:)([^/\\s]+/[^/\\s]+?)(?:\\.git)?/?$`,
+            'i',
+          ),
+        );
+      return match?.[1] ?? null;
+    },
+    issueUrl(repository, number) {
+      return `https://${repository.host}/${locations.currentPath(repository)}/issues/${number}`;
+    },
+    currentPath(repository) {
+      return locations.currentPath(repository);
+    },
+    matchListedPath(path, paths) {
+      return paths.find(listed => samePath(listed, path)) ?? null;
+    },
+    issues(repository, query) {
+      return locations.readLocated(repository, async at => {
+        const { data, frame } = await listPage(
+          at,
+          { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
+          query,
+        );
+        return {
+          answeredBy: data.repository,
+          data: { items: data.search.nodes.map(issue => listedIssue(issue, at.path)), ...frame },
+        };
+      });
+    },
+    pullRequests(repository, query) {
+      return locations.readLocated(repository, async at => {
+        const { data, frame } = await listPage(
+          at,
+          { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
+          query,
+        );
+        return { answeredBy: data.repository, data: { items: data.search.nodes.map(listedPullRequest), ...frame } };
+      });
+    },
+    issuesByNumber(repository, numbers) {
+      return locations.readLocated(repository, async at => {
+        const read = await byNumber(
+          at,
+          { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
+          numbers,
+        );
+        return { answeredBy: read.repository, data: read.items.map(issue => listedIssue(issue, at.path)) };
+      });
+    },
+    pullRequestsByNumber(repository, numbers) {
+      return locations.readLocated(repository, async at => {
+        const read = await byNumber(
+          at,
+          { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
+          numbers,
+        );
+        return { answeredBy: read.repository, data: read.items.map(listedPullRequest) };
+      });
+    },
+    issue(repository, number) {
+      return locations.readLocated(repository, at => issueDetail(at, number));
+    },
+    pullRequest(repository, number) {
+      return locations.readLocated(repository, at => fetchPullRequestDetail(at, number));
+    },
+    act(repository, action) {
+      return locations.writeLocated(repository, async ({ host, path }) => {
+        const { stdout, stderr } = await ghOutput(host, [...actionArgs(action), '--repo', path]);
+        return [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');
+      });
+    },
+  };
+}

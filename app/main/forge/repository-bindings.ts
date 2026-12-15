@@ -1,6 +1,7 @@
 import { message } from '../../shared/messages';
 import type { RepositoryReference } from '../../shared/forge/forge';
-import { defaultForge, forges } from './forges';
+import { defaultForge } from './forges';
+import type { ForgeAccess } from './forge-access';
 import type { ProjectStore } from '../persistence/storage';
 
 export class RepositoryBindings {
@@ -8,6 +9,7 @@ export class RepositoryBindings {
   constructor(
     stored: Record<string, RepositoryReference>,
     private store: Pick<ProjectStore, 'bind' | 'unbind'>,
+    private forgeAccess: Pick<ForgeAccess, 'presentation'>,
   ) {
     this.bindings = new Map(Object.entries(stored));
   }
@@ -16,8 +18,7 @@ export class RepositoryBindings {
   }
   view(projectId: string) {
     const repository = this.get(projectId);
-    const forge = forges[repository?.forge ?? defaultForge];
-    return { repository, forge: forge.presentation, capabilities: forge.capabilities };
+    return { repository, ...this.forgeAccess.presentation(repository?.forge ?? defaultForge) };
   }
   require(projectId: string) {
     const repository = this.bindings.get(projectId);

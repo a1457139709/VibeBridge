@@ -33,7 +33,7 @@ import { type DirectAction, type RepositoryReference } from '../shared/forge/for
 import { RepositoryBindings } from './forge/repository-bindings';
 import { ForgeSidebarData } from './forge/forge-sidebar-data';
 import { ForgeAccess } from './forge/forge-access';
-import { forges } from './forge/forges';
+import { createForges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, errorMessage } from '../shared/caught-error';
@@ -73,7 +73,7 @@ export class Workbench {
   private operations = new SerialQueue();
   private panels: ProjectPanels;
   private bindings: RepositoryBindings;
-  private forgeAccess = new ForgeAccess(forges);
+  private forgeAccess = new ForgeAccess(createForges());
   private dispatches: Dispatches;
   private quitting = false;
   private quitPromise?: Promise<void>;
@@ -82,7 +82,7 @@ export class Workbench {
   private constructor({ dataDirectory, store, settingsFile, stored }: WorkbenchStorage) {
     this.store = store;
     this.settingsFile = settingsFile;
-    this.bindings = new RepositoryBindings(stored.bindings, store);
+    this.bindings = new RepositoryBindings(stored.bindings, store, this.forgeAccess);
     this.forgeSidebar = new ForgeSidebarData(
       this.forgeAccess,
       {
