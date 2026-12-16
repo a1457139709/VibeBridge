@@ -160,7 +160,7 @@ export function ForgeDetailPane({
               {t('retry')}
             </button>
           </div>
-        ) : isIssueDetail(item, result.value) ? (
+        ) : isIssueDetail(result.value) ? (
           <IssueDocument
             project={project}
             issue={result.value}

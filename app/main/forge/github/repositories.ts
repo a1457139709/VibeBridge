@@ -1,6 +1,6 @@
 import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../../../shared/forge/forge';
 import { message } from '../../../shared/messages';
-import { accountQuery, GithubFailure, gh, settled, type Answered, type RepositoryAt } from './client';
+import { accountQuery, GithubFailure, gh, type Answered, type RepositoryAt } from './client';
 import { samePath } from './fields';
 
 async function repositories(host: string): Promise<RepositoryReference[]> {
@@ -38,20 +38,18 @@ function matchListedPath(path: string, listed: RepositoryReference[]) {
   return listed.find(repository => samePath(repository.path, path)) ?? null;
 }
 
-export function repositoryChoices(host: string, originUrl: string | null) {
-  return settled(host, async (): Promise<RepositoryChoices> => {
-    const [login, listed] = await Promise.all([gh(host, accountQuery), repositories(host)]);
-    const originPath = originUrl === null ? null : remotePath(host, originUrl);
-    return {
-      account: login.trim(),
-      repositories: listed,
-      origin: originPath === null ? null : matchListedPath(originPath, listed),
-    };
-  });
+export async function repositoryChoices(host: string, originUrl: string | null): Promise<RepositoryChoices> {
+  const [login, listed] = await Promise.all([gh(host, accountQuery), repositories(host)]);
+  const originPath = originUrl === null ? null : remotePath(host, originUrl);
+  return {
+    account: login.trim(),
+    repositories: listed,
+    origin: originPath === null ? null : matchListedPath(originPath, listed),
+  };
 }
 
-export function listedRepository({ host, id }: RepositoryReference) {
-  return settled(host, async () => (await repositories(host)).find(repository => repository.id === id) ?? null);
+export async function listedRepository({ host, id }: RepositoryReference) {
+  return (await repositories(host)).find(repository => repository.id === id) ?? null;
 }
 
 const keyOf = ({ host, id }: RepositoryReference) => `${host}/${id}`;

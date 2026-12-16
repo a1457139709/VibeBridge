@@ -27,8 +27,12 @@ export function createGithub(): Forge {
         mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
       },
     },
-    repositoryChoices,
-    listedRepository,
+    repositoryChoices(host, originUrl) {
+      return settled(host, () => repositoryChoices(host, originUrl));
+    },
+    listedRepository(repository) {
+      return settled(repository.host, () => listedRepository(repository));
+    },
     currentRepository(repository) {
       return locations.currentRepository(repository);
     },

@@ -90,7 +90,7 @@ test('a direct action reported on an issue reloads its detail, and its row shows
       ],
       'the closed issue stays in place among the open issues, showing its new state',
     );
-    assert.ok(detail.ok && isIssueDetail(item, detail.value));
+    assert.ok(detail.ok && isIssueDetail(detail.value));
     assert.deepEqual([detail.value.state, detail.value.closedAs], ['closed', 'completed']);
   } finally {
     await f.close();

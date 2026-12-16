@@ -19,7 +19,6 @@ import {
   forgeListTabSchema,
   sameItem,
   type DetailItem,
-  type FailedPage,
   ForgeListTab,
   type ForgeLists as ListsData,
   DetailItemKind,
@@ -109,7 +108,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const { t, text } = useLocalization();
   const [tab, setTab] = useState<ForgeListTab>(view.tab);
   const [filters, setFilters] = useState<Record<ForgeListTab, ListFilter>>(view.filters);
-  const [detailFailure, setDetailFailure] = useState<FailedPage | null>(null);
+  const [detailFailure, setDetailFailure] = useState<ForgeError | null>(null);
   const [lists, setLists] = useState<ListsData>(nothingLoaded);
   const { loading } = lists;
   const [opened, setOpened] = useState<DetailItem[]>([]);
@@ -237,7 +236,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     if (only?.kind === item.kind && only.number === item.number) closeDetail();
     else changeOpened([item]);
   };
-  const showForgeError = (error: ForgeError) => setDetailFailure({ ok: false, error });
+  const showForgeError = (error: ForgeError) => setDetailFailure(error);
   const chooseTab = (chosen: ForgeListTab) => {
     setTab(chosen);
     rememberView({ tab: chosen, filters });
@@ -257,8 +256,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
 
   const { forge } = project;
   const { loaded } = lists[tab];
-  const failed = detailFailure ?? lists[tab].failed;
-  const error = failed?.error;
+  const error = detailFailure ?? lists[tab].failed?.error;
   const retry = (
     <button onClick={refresh} disabled={loading}>
       {t('retry')}

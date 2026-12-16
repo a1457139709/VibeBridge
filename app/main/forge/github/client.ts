@@ -107,7 +107,7 @@ export async function graphql<T>(host: string, request: GraphqlRequest<T>): Prom
   return graphqlData(stdout, request.schema);
 }
 
-export async function graphqlAllowingMissing<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
+async function graphqlAllowingMissing<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
   const { failure, stdout } = await run(host, graphqlArgs(request));
   if (failure && !onlyMissingItems(stdout)) throw failure;
   return graphqlData(stdout, request.schema);

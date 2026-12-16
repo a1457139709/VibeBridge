@@ -86,7 +86,7 @@ export async function issueDetail(
   const item: DetailItem = { kind: 'issue', number };
   const result = await shownDetail(workbench, projectId, { item });
   if (!result.ok) return result;
-  if (!isIssueDetail(item, result.value)) throw new Error(`The detail shows pull request ${number}`);
+  if (!isIssueDetail(result.value)) throw new Error(`The detail shows pull request ${number}`);
   return { ok: true, value: result.value };
 }
 export async function pullRequestDetail(
@@ -97,6 +97,6 @@ export async function pullRequestDetail(
   const item: DetailItem = { kind: 'pullRequest', number };
   const result = await shownDetail(workbench, projectId, { item });
   if (!result.ok) return result;
-  if (isIssueDetail(item, result.value)) throw new Error(`The detail shows issue ${number}`);
+  if (isIssueDetail(result.value)) throw new Error(`The detail shows issue ${number}`);
   return { ok: true, value: result.value };
 }
