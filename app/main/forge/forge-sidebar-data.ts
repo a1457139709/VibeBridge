@@ -85,18 +85,21 @@ interface TabReads<T extends ForgeListTab> {
   detail(repository: RepositoryReference, number: number): Promise<DetailResult>;
 }
 type ReadsByTab = { [K in ForgeListTab]: TabReads<K> };
-const readsByTab = (forges: Forges): ReadsByTab => ({
-  issues: {
-    page: (repository, query) => forges[repository.forge].issues(repository, query),
-    byNumber: (repository, numbers) => forges[repository.forge].issuesByNumber(repository, numbers),
-    detail: (repository, number) => forges[repository.forge].issue(repository, number),
-  },
-  pullRequests: {
-    page: (repository, query) => forges[repository.forge].pullRequests(repository, query),
-    byNumber: (repository, numbers) => forges[repository.forge].pullRequestsByNumber(repository, numbers),
-    detail: (repository, number) => forges[repository.forge].pullRequest(repository, number),
-  },
-});
+function readsByTab(forges: Forges): ReadsByTab {
+  const forgeOf = (repository: RepositoryReference) => forges[repository.forge];
+  return {
+    issues: {
+      page: (repository, query) => forgeOf(repository).issues(repository, query),
+      byNumber: (repository, numbers) => forgeOf(repository).issuesByNumber(repository, numbers),
+      detail: (repository, number) => forgeOf(repository).issue(repository, number),
+    },
+    pullRequests: {
+      page: (repository, query) => forgeOf(repository).pullRequests(repository, query),
+      byNumber: (repository, numbers) => forgeOf(repository).pullRequestsByNumber(repository, numbers),
+      detail: (repository, number) => forgeOf(repository).pullRequest(repository, number),
+    },
+  };
+}
 function tabReads<T extends ForgeListTab>(reads: ReadsByTab, tab: T): TabReads<T> {
   const tabs: { [K in ForgeListTab]: TabReads<K> } = reads;
   return tabs[tab];
