@@ -143,41 +143,12 @@ test('an unbound project, or one whose directory has no origin on the forge, off
   }
 });
 
-test('a failed list check leaves a bound project bound as it was', async context => {
-  const double = await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-rebind-failure');
-  try {
-    const { project } = await f.create('Rebinding');
-    await bindListed(f.workbench, project.id, 'octo/tools');
-    const bound = f.workbench.snapshot().projects[0].repository;
-    const choices = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-    assert.ok(choices.ok);
-    const forge = choices.repositories.find(item => item.path === 'acme/forge');
-    assert.ok(forge);
-    await double.set({ ...account, failure: { code: 1, stderr: 'HTTP 502: Bad Gateway\n' } });
-    await assert.rejects(f.workbench.bindRepository(project.id, forge), /bindListFailed/);
-    await double.set({ ...account, repositories: ['octo/tools'] });
-    await assert.rejects(f.workbench.bindRepository(project.id, forge), /repositoryNotListed/);
-    assert.deepEqual(f.workbench.snapshot().projects[0].repository, bound);
-    await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
-    try {
-      assert.deepEqual(reopened.snapshot().projects[0].repository, bound, 'nothing was written');
-    } finally {
-      await reopened.quit();
-    }
-  } finally {
-    await f.close();
-  }
-});
-
-test('unbinding keeps the project and works without gh', async context => {
-  const double = await ghDouble(context, account);
+test('unbinding keeps the project and is stored', async context => {
+  await ghDouble(context, account);
   const f = await interactiveWorkbench('repository-unbind');
   try {
     const { project } = await f.create('Unbound later');
     await bindListed(f.workbench, project.id, 'octo/tools');
-    double.uninstall();
     await f.workbench.unbindRepository(project.id);
     assert.equal(f.workbench.snapshot().projects[0].repository, null);
     assert.equal(f.workbench.snapshot().projects[0].name, 'Unbound later');

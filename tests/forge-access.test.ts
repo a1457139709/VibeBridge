@@ -4,7 +4,7 @@ import { fromPartial } from '@total-typescript/shoehorn';
 import { ForgeAccess } from '../app/main/forge/forge-access';
 import { ForgeError, type Forge } from '../app/main/forge/forge';
 import type { ListQuery, RepositoryReference } from '../app/shared/forge/forge';
-import { forges } from '../app/main/forge/forges';
+import { createForges } from '../app/main/forge/forges';
 import { ghDouble } from './support/gh-double';
 
 const repository: RepositoryReference = {
@@ -112,10 +112,32 @@ test('the check before binding still throws an error the forge does not name, fo
 test("a repository's current path in memory is known once a read located it, asking gh nothing more", async context => {
   const moved: RepositoryReference = { forge: 'github', host: 'github.com', id: '8001', path: 'octo/moved' };
   const double = await ghDouble(context, { account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] });
-  const access = new ForgeAccess(forges);
+  const access = new ForgeAccess(createForges());
   assert.deepEqual(access.currentRepository(moved), moved, 'the bound path stands before a read');
   assert.ok((await access.issuePage(moved, listQuery)).ok);
   await double.calls();
   assert.deepEqual(access.currentRepository(moved), { ...moved, path: 'octo/moved-x' });
   assert.deepEqual(await double.calls(), []);
+});
+
+test("a forge's presentation and capabilities are read by its ID", () => {
+  const access = new ForgeAccess(createForges());
+  assert.deepEqual(access.describe('github'), {
+    forge: presentation,
+    capabilities: {
+      subIssues: true,
+      blocking: true,
+      requiredChecks: true,
+      mergeQueue: true,
+      mergeMethods: ['merge', 'squash', 'rebase'],
+    },
+  });
+});
+
+test('a current path one registry located is unknown to another registry, which reads at the bound path', async context => {
+  const moved: RepositoryReference = { forge: 'github', host: 'github.com', id: '8001', path: 'octo/moved' };
+  await ghDouble(context, { account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] });
+  const located = new ForgeAccess(createForges());
+  assert.ok((await located.issuePage(moved, listQuery)).ok);
+  assert.deepEqual(new ForgeAccess(createForges()).currentRepository(moved), moved);
 });

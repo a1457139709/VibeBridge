@@ -112,7 +112,7 @@ test('an issue read ahead opens without a gh call', async context => {
   });
   const f = await boundWorkbench('detail-read-ahead');
   try {
-    const sidebar = f.workbench.forgeSidebar;
+    const sidebar = f.workbench.repositories.sidebar;
     await sidebar.reportPresence({ visible: true, foreground: true, projectId: f.projectId });
     await double.calls();
     context.mock.timers.enable({ apis: ['setTimeout'] });

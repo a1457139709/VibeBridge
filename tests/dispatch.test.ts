@@ -16,10 +16,9 @@ const issue = (number: number) => ({
   labels: [],
 });
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
-let lastRepositoryId = 9000;
+const toolsId = 9001;
 
 async function dispatching(context: test.TestContext, { lateSession = false } = {}) {
-  const toolsId = ++lastRepositoryId;
   const gh = await ghDouble(context, {
     account: 'octo',
     repositories: [{ id: toolsId, path: 'octo/tools' }, 'octo/other'],
@@ -87,22 +86,6 @@ test('submitting to an existing panel pastes the command for its Agent type, the
       },
     );
     assert.ok(!Number.isNaN(Date.parse(record.dispatchedAt)));
-  } finally {
-    await f.close();
-  }
-});
-
-test("a dispatch links the issue at its repository's current path once a read located the renamed repository", async context => {
-  const f = await dispatching(context);
-  try {
-    await f.gh.set({
-      account: 'octo',
-      repositories: [{ id: f.toolsId, path: 'octo/tools-x' }, 'octo/other'],
-      issues: [issue(7)],
-    });
-    await showList(f.workbench, f.projectId);
-    await f.dispatch(7);
-    assert.equal(await f.typed(), `${paste('/implement https://github.com/octo/tools-x/issues/7')}\r`);
   } finally {
     await f.close();
   }

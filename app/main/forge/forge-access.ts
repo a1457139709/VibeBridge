@@ -3,6 +3,7 @@ import { errorMessage } from '../../shared/caught-error';
 import type {
   DirectAction,
   DirectActionResult,
+  ForgeDescription,
   ForgeFailure,
   ForgeId,
   IssueDetailResult,
@@ -113,6 +114,11 @@ export class ForgeAccess {
 
   directAction(repository: RepositoryReference, action: DirectAction): Promise<DirectActionResult> {
     return this.call(repository, async forge => ({ detail: await forge.act(repository, action) }));
+  }
+
+  describe(forgeId: ForgeId): ForgeDescription {
+    const { presentation, capabilities } = this.forges[forgeId];
+    return { forge: presentation, capabilities };
   }
 
   issueUrl(repository: RepositoryReference, number: number) {
