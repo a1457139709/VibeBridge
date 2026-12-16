@@ -1,20 +1,46 @@
-import { z } from 'zod';
-import type { RepositoryReference } from '../../shared/forge/forge';
-import { message } from '../../shared/messages';
-import { ForgeError } from './forge';
-import { gh } from './github-cli';
+import type { RepositoryReference } from '../../../shared/forge/forge';
+import { message } from '../../../shared/messages';
+import { ForgeError } from '../forge';
+import { gh, type Answered, type RepositoryAt } from './client';
+import { samePath } from './fields';
 
-export const answeringFields = 'databaseId nameWithOwner';
-export const answeringSchema = { databaseId: z.number(), nameWithOwner: z.string() };
-
-export interface RepositoryAt {
-  host: string;
-  path: string;
+export async function account(host: string) {
+  return (await gh(host, ['api', 'user', '--jq', '.login'])).trim();
 }
 
-export interface Answered<T> {
-  answeredBy: { databaseId: number; nameWithOwner: string };
-  data: T;
+export async function repositories(host: string) {
+  const output = await gh(host, [
+    'api',
+    '--paginate',
+    'user/repos?affiliation=owner,collaborator,organization_member&per_page=100',
+    '--jq',
+    '.[] | "\\(.id) \\(.full_name)"',
+  ]);
+  return output
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      const [id, path] = line.split(' ');
+      return { id, path };
+    });
+}
+
+export function remotePath(host: string, url: string) {
+  const at = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = url
+    .trim()
+    .match(
+      new RegExp(
+        `^(?:(?:https?|ssh|git)://(?:[^@/]+@)?${at}(?::\\d+)?/|[^@/\\s]+@${at}:)([^/\\s]+/[^/\\s]+?)(?:\\.git)?/?$`,
+        'i',
+      ),
+    );
+  return match?.[1] ?? null;
+}
+
+export function matchListedPath(path: string, paths: string[]) {
+  return paths.find(listed => samePath(listed, path)) ?? null;
 }
 
 const keyOf = ({ host, id }: RepositoryReference) => `${host}/${id}`;
