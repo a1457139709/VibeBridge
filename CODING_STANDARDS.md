@@ -26,6 +26,50 @@ Stored formats (`settings.json`, `projects.sqlite`, …) are read in their curre
 
 A format stores what the current design needs. A later change drops and starts over, so a field waits for the design that uses it.
 
+## Names
+
+A name says what its code does or holds, read at a call site without opening the definition. A reviewer reads each module-level function and each method a change adds or renames at one of its call sites, against each rule below. A name that fails is a finding, with the better name beside it. Types, fields, parameters, and locals are reported only when the name would mislead.
+
+### Verb and object
+
+A function leads with a verb for what it does and names what it acts on: `fetchIssuePage`, `runGh`, `fetchIssuesByNumber`. A noun names a value, not a function (`issuePage`, `byNumber`, `forgeError`); a bare verb leaves out its object (`run`). A pure function takes a verb too: the verb says how its value is derived (`toIssueSummary`, `formatRelativeTime`). A predicate reads as a question: `isOnlyMissingItems`, `hasNextPage`.
+
+These verbs carry one meaning each, and that meaning takes this verb:
+
+| Verb         | Means                                                                  | Example              |
+| ------------ | ---------------------------------------------------------------------- | -------------------- |
+| `fetch`      | a network request                                                      | `fetchIssuePage`     |
+| `run`        | runs a process or command                                              | `runGh`              |
+| `read`       | takes from a local source: a file, the environment, a process, the DOM | `readOriginUrl`      |
+| `find`       | looks up an item that may be absent                                    | `findPanelPath`      |
+| `to`         | converts one shape to another                                          | `toIssueSummary`     |
+| `format`     | turns a value into display text                                        | `formatRelativeTime` |
+| `build`      | assembles a plain value: a query, arguments, a schema                  | `buildSearchQuery`   |
+| `create`     | makes an object with behaviour or a lifecycle                          | `createGithubForge`  |
+| `is` / `has` | answers a yes-or-no question                                           | `isSameView`         |
+
+An action outside the table takes the verb that names it exactly (`count`, `choose`, `summarize`, `prune`, `measure`).
+
+### Smells
+
+Each smell reads _symptom (examples)_ → _check_:
+
+- **Stage Name**: named for a moment in a lifecycle (`shown`, `kept`, `loaded`, `before`) → true throughout its scope?
+- **Occasion Name**: named for when it runs (`on`, `handle`, `lifecycle`, `stopping`) → says what happens? A callback field named `on` plus the event it answers (`onRunExited`) passes.
+- **Hidden Effect**: the name says less than the body does (a `use` that reorders a cache, an `add` that evicts, a read that also counts and fetches labels) → would a caller miss a write, a request, or an event?
+- **Implementation Name**: an interface name says how the module works, not what callers get (`processDeliveries` naming where queues are stored) → would the name survive a new implementation?
+- **Off-Glossary Name**: a domain concept named apart from the glossary, or with one of its _Avoid_ words → does the glossary have a term for it? A concept the glossary lacks goes to the glossary first.
+- **Private Vocabulary**: a word only the author's model gives meaning (`settled`, `Answered`, `declare`, `join`) → would a newcomer read it right?
+- **Type Name**: names the shape, not the role (`text`, `data`, `result`, `request`) → strip the type: what's left?
+- **Overloaded Name**: one name for two things in one scope, or two names hiding one unstated difference (`gh` / `ghOutput`, `forget` / `drop`) → same name, same thing? Different names, difference stated?
+- **Comment Crutch**: works only with its comment → cover the comment: does it stand?
+- **Borrowed Layer Word**: a lower layer speaks an upper layer's word (`ProcessingStatus` saying "dispatch") → does this layer own it?
+- **Stale Name**: describes behaviour the code no longer has → does the body still do this? A change that changes behaviour renames in the same change.
+- **Key Name**: named for the key it is filed under, not what it holds (a `StatusAdapter` called `claude` so `{ claude, codex }` reads short) → read away from the record: what is it?
+- **Method Title**: a test title names the method or exact wording, not the behaviour, or promises what its assertions do not check → do the assertions confirm the behaviour the title states?
+
+Names fixed by an external contract (stored columns, wire formats, third-party APIs) are exempt. When no honest name comes, the design is murky: report that instead of forcing a name.
+
 ## Functions
 
 ### Deep functions
