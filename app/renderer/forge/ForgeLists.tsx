@@ -7,7 +7,7 @@ import { Timeout } from '../common/timer';
 import { nestedMessage } from '../../shared/messages';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import {
-  errorDetail,
+  forgeErrorText,
   type ForgeError,
   type IssueDetail,
   type IssueSummary,
@@ -330,7 +330,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   if (error && !loaded)
     return fill(
       <>
-        <p role="alert">{t(texts.loadFailed, { reason: nestedMessage(errorDetail(error) || error.kind) })}</p>
+        <p role="alert">{t(texts.loadFailed, { reason: nestedMessage(forgeErrorText(error, forge.cli)) })}</p>
         {retry}
       </>,
     );
@@ -347,7 +347,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   return (
     <>
       {head}
-      {error && <StaleNotice detail={text(errorDetail(error))} retry={refresh} disabled={loading} />}
+      {error && <StaleNotice detail={text(forgeErrorText(error, forge.cli))} retry={refresh} disabled={loading} />}
       <nav className="forge-tabs" role="tablist" aria-label={t('sidebarTabs')}>
         {forgeListTabSchema.options.map(item => (
           <button

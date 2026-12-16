@@ -3,7 +3,7 @@ import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
 import { nestedMessage } from '../../shared/messages';
 import {
-  errorDetail,
+  forgeErrorText,
   type DirectAction,
   type ForgeError,
   type ForgeLinks,
@@ -137,7 +137,7 @@ export function ForgeDetailPane({
           ×
         </button>
       </header>
-      {stale && <StaleNotice detail={text(errorDetail(stale))} retry={retry} />}
+      {stale && <StaleNotice detail={text(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
       <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={showDocument} tabIndex={-1}>
         {!result ? (
           <p className="forge-empty" role="status">
@@ -146,7 +146,10 @@ export function ForgeDetailPane({
         ) : !result.ok ? (
           <div className="forge-sidebar-state">
             <p role="alert">
-              {t('detailLoadFailed', { number, reason: nestedMessage(errorDetail(result.error) || result.error.kind) })}
+              {t('detailLoadFailed', {
+                number,
+                reason: nestedMessage(forgeErrorText(result.error, project.forge.cli)),
+              })}
             </p>
             <button
               onClick={() => {
@@ -157,7 +160,7 @@ export function ForgeDetailPane({
               {t('retry')}
             </button>
           </div>
-        ) : isIssueDetail(result.value) ? (
+        ) : isIssueDetail(item, result.value) ? (
           <IssueDocument
             project={project}
             issue={result.value}

@@ -297,6 +297,20 @@ test('a forge failure takes the place of the list with its reason and Retry, and
   assert.ok(await waitFor(() => repositoryOption('ada/tools', opened)));
 });
 
+test('a list read whose call itself fails shows its error in place of the list until Retry', async () => {
+  let fail = true;
+  const { user, opened } = await unboundSidebar(async () => {
+    if (fail) throw new Error(message('noRepositoryBound'));
+    return listed(null);
+  });
+  const reason = nestedMessage(message('noRepositoryBound'));
+  await waitFor(() => assert.deepEqual(alertMessages(opened), [t('repositoryListFailed', { reason })]));
+  assert.equal(bindButton(opened).disabled, true);
+  fail = false;
+  await user.click(within(opened).getByRole('button', { name: t('retry') }));
+  assert.ok(await waitFor(() => repositoryOption('ada/tools', opened)));
+});
+
 test('a bind whose list check fails writes nothing, says why in place, and can be tried again', async () => {
   let fail = true;
   const { user, binds, opened } = await unboundSidebar(

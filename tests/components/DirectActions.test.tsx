@@ -131,15 +131,19 @@ test('a failed action shows the forge text under the buttons with Retry until di
   );
 });
 
-test('an action whose call itself fails shows the error under the buttons as the failure', async () => {
-  const { user, action } = await openIssue({ issue: issueDetail(3) });
-  await user.click(within(issuePane()).getByRole('button', { name: t('closeIssue') }));
-  (await action(1)).fail(new Error(message('noRepositoryBound')));
-  const alert = await within(issuePane()).findByRole('alert');
-  assert.deepEqual(descriptionParts(within(alert).getByRole('button', { name: t('retry') })), [
-    t('actionFailed', { action: t('closeAsCompleted'), reason: t('noRepositoryBound') }),
-  ]);
-});
+for (const [kind, open, pane, button, actionName] of [
+  ['an issue', openIssue, issuePane, t('closeIssue'), t('closeAsCompleted')],
+  ['a pull request', openPullRequest, pullPane, t('closePullRequest'), t('closePullRequest')],
+] as const)
+  test(`an action on ${kind} detail whose call itself fails shows the error under the buttons as the failure`, async () => {
+    const { user, action } = await open({ issue: issueDetail(3), pullRequest: pullDetail(12) });
+    await user.click(within(pane()).getByRole('button', { name: button }));
+    (await action(1)).fail(new Error(message('noRepositoryBound')));
+    const alert = await within(pane()).findByRole('alert');
+    assert.deepEqual(descriptionParts(within(alert).getByRole('button', { name: t('retry') })), [
+      t('actionFailed', { action: actionName, reason: t('noRepositoryBound') }),
+    ]);
+  });
 
 test('an action that finds the forge CLI missing or logged out puts the sidebar in that failure state', async () => {
   const forge: Forge = { issue: issueDetail(3), pullRequest: pullDetail(12) };

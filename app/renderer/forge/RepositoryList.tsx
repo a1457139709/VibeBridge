@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { nestedMessage } from '../../shared/messages';
 import {
-  errorDetail,
+  forgeErrorText,
   sameRepository,
   type ForgePresentation,
   type RepositoryReference,
@@ -13,6 +13,7 @@ import './repository-list.css';
 interface Props {
   forge: ForgePresentation;
   choices: ShownRepositoryChoices;
+  callFailure: string | null;
   retry(): void;
   boundRepository: RepositoryReference | null;
   selection: RepositoryReference | null;
@@ -24,6 +25,7 @@ interface Props {
 export function RepositoryList({
   forge,
   choices,
+  callFailure,
   retry,
   boundRepository,
   selection,
@@ -41,11 +43,16 @@ export function RepositoryList({
       {t('retry')}
     </button>
   );
+  if (callFailure)
+    return (
+      <div className="repository-error">
+        <span role="alert">{t('repositoryListFailed', { reason: nestedMessage(callFailure) })}</span>
+        {retryButton}
+      </div>
+    );
   if (!choices) return <span className="muted">{t('loadingRepositories')}</span>;
   if (!choices.ok) {
     const { error } = choices;
-    const detail = errorDetail(error);
-    const reason = detail ? nestedMessage(detail) : error.kind;
     return (
       <div className="repository-error">
         {error.kind === 'notInstalled' ? (
@@ -58,7 +65,9 @@ export function RepositoryList({
         ) : error.kind === 'loggedOut' ? (
           <span role="alert">{t('forgeLoggedOut', { cli: forge.cli, command: forge.loginCommand })}</span>
         ) : (
-          <span role="alert">{t('repositoryListFailed', { reason })}</span>
+          <span role="alert">
+            {t('repositoryListFailed', { reason: nestedMessage(forgeErrorText(error, forge.cli)) })}
+          </span>
         )}
         {retryButton}
       </div>

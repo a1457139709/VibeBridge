@@ -83,9 +83,10 @@ export async function issueDetail(
   projectId: string,
   number: number,
 ): Promise<ForgeResult<IssueDetail>> {
-  const result = await shownDetail(workbench, projectId, { item: { kind: 'issue', number } });
+  const item: DetailItem = { kind: 'issue', number };
+  const result = await shownDetail(workbench, projectId, { item });
   if (!result.ok) return result;
-  if (!isIssueDetail(result.value)) throw new Error(`The detail shows pull request ${number}`);
+  if (!isIssueDetail(item, result.value)) throw new Error(`The detail shows pull request ${number}`);
   return { ok: true, value: result.value };
 }
 export async function pullRequestDetail(
@@ -93,8 +94,9 @@ export async function pullRequestDetail(
   projectId: string,
   number: number,
 ): Promise<ForgeResult<PullRequestDetail>> {
-  const result = await shownDetail(workbench, projectId, { item: { kind: 'pullRequest', number } });
+  const item: DetailItem = { kind: 'pullRequest', number };
+  const result = await shownDetail(workbench, projectId, { item });
   if (!result.ok) return result;
-  if (isIssueDetail(result.value)) throw new Error(`The detail shows issue ${number}`);
+  if (isIssueDetail(item, result.value)) throw new Error(`The detail shows issue ${number}`);
   return { ok: true, value: result.value };
 }

@@ -12,14 +12,17 @@ import './sidebar-binding.css';
 
 function useShownRepositoryChoices({ id: projectId }: ProjectView) {
   const [choices, setChoices] = useState<ShownRepositoryChoices>(null);
-  const failed = (error: unknown) =>
-    setChoices({ ok: false, error: { kind: 'transient', detail: errorMessage(error) } });
+  const [callFailure, setCallFailure] = useState<string | null>(null);
+  const failed = (error: unknown) => setCallFailure(errorMessage(error));
   useMainProcessEvents(event => {
-    if (event.kind === 'repositoryChoices' && event.projectId === projectId) setChoices(event.choices);
+    if (event.kind !== 'repositoryChoices' || event.projectId !== projectId) return;
+    setChoices(event.choices);
+    setCallFailure(null);
   });
   useRepositoryChoicesShown(projectId, failed);
   return {
     choices,
+    callFailure,
     listed: choices?.ok ? choices.value : undefined,
     retry: () => void window.workbench.showRepositoryChoices(projectId).catch(failed),
   };
@@ -54,7 +57,7 @@ function useBindingCall() {
 
 export function UnboundRepository({ project }: { project: ProjectView }) {
   const { t } = useLocalization();
-  const { choices, listed, retry } = useShownRepositoryChoices(project);
+  const { choices, callFailure, listed, retry } = useShownRepositoryChoices(project);
   const [choosingOther, setChoosingOther] = useState(false);
   const [picked, setPicked] = useState<RepositoryReference>();
   const call = useBindingCall();
@@ -64,7 +67,7 @@ export function UnboundRepository({ project }: { project: ProjectView }) {
   const bind = (repository: RepositoryReference) =>
     void call.run(() => window.workbench.bindRepository(project.id, repository));
   const origin = listed?.origin;
-  if (!choices)
+  if (!choices && !callFailure)
     return (
       <div className="binding-pane">
         <span className="muted">{t('loadingRepositories')}</span>
@@ -112,6 +115,7 @@ export function UnboundRepository({ project }: { project: ProjectView }) {
       <RepositoryList
         forge={project.forge}
         choices={choices}
+        callFailure={callFailure}
         retry={retry}
         boundRepository={null}
         selection={selection}
@@ -138,7 +142,7 @@ export function ChangeBinding({
 }) {
   const { t } = useLocalization();
   const boundRepository = project.repository;
-  const { choices, listed, retry } = useShownRepositoryChoices(project);
+  const { choices, callFailure, listed, retry } = useShownRepositoryChoices(project);
   const [picked, setPicked] = useState<RepositoryReference>();
   const [unbinding, setUnbinding] = useState(false);
   const call = useBindingCall();
@@ -168,6 +172,7 @@ export function ChangeBinding({
       <RepositoryList
         forge={project.forge}
         choices={choices}
+        callFailure={callFailure}
         retry={retry}
         boundRepository={boundRepository}
         selection={picked ?? null}

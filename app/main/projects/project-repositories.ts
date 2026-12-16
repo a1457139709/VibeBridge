@@ -1,10 +1,11 @@
 import { message, nestedMessage } from '../../shared/messages';
-import type {
-  DirectAction,
-  ForgeDescription,
-  ForgeResult,
-  RepositoryChoices,
-  RepositoryReference,
+import {
+  forgeErrorText,
+  type DirectAction,
+  type ForgeDescription,
+  type ForgeResult,
+  type RepositoryChoices,
+  type RepositoryReference,
 } from '../../shared/forge/forge';
 import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
 import { ForgeSidebarData } from '../forge/forge-sidebar-data';
@@ -64,9 +65,7 @@ export class ProjectRepositories {
     const forge = this.forgeOf(repository);
     const listing = await forge.listedRepository(repository);
     if (!listing.ok) {
-      const { error } = listing;
-      const reason =
-        'detail' in error ? error.detail : message('forgeNotInstalled', { cli: forge.description.forge.cli });
+      const reason = forgeErrorText(listing.error, forge.description.forge.cli);
       throw new Error(message('bindListFailed', { reason: nestedMessage(reason) }));
     }
     const listed = listing.value;

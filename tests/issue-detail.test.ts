@@ -1,5 +1,4 @@
 import test from 'node:test';
-import { errorDetail } from '../app/shared/forge/forge';
 import assert from 'node:assert/strict';
 import { ghDouble, type GhIssue } from './support/gh-double';
 import { boundWorkbench, day, forgeAccount, issueDetail } from './support/bound-workbench';
@@ -280,10 +279,11 @@ test('a missing issue and forge CLI failures come back as forge failures with th
   try {
     const missing = await detail(99);
     assert.ok(!missing.ok);
-    assert.deepEqual(
-      [missing.error.kind, errorDetail(missing.error)],
-      ['inaccessible', 'GraphQL: Could not resolve to an Issue with the number of 99. (repository.issue)'],
-    );
+    assert.deepEqual(missing.error, {
+      kind: 'inaccessible',
+      detail: 'GraphQL: Could not resolve to an Issue with the number of 99. (repository.issue)',
+      account: forgeAccount.account,
+    });
     await double.set({
       ...forgeAccount,
       failure: { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login\n' },

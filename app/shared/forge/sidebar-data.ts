@@ -45,7 +45,8 @@ export type DetailItem = z.infer<typeof detailItemSchema>;
 export const sameItem = (a: DetailItem | null, b: DetailItem | null) => a?.kind === b?.kind && a?.number === b?.number;
 export type DetailResult = ForgeResult<IssueDetail> | ForgeResult<PullRequestDetail>;
 type Detail = IssueDetail | PullRequestDetail;
-export const isIssueDetail = (detail: Detail): detail is IssueDetail => 'closedAs' in detail;
+export const isIssueDetail = (item: DetailItem, detail: Detail): detail is IssueDetail =>
+  item.kind === DetailItemKind.issue;
 const closedAsOf = (item: ForgeListItems[ForgeListTab] | Detail) => ('closedAs' in item ? item.closedAs : null);
 export const sameState = (row: ForgeListItems[ForgeListTab], detail: Detail) =>
   row.state === detail.state && closedAsOf(row) === closedAsOf(detail);

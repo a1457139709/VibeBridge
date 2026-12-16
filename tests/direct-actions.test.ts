@@ -1,6 +1,5 @@
 import test from 'node:test';
 import { isIssueDetail } from '../app/shared/forge/sidebar-data';
-import { errorDetail } from '../app/shared/forge/forge';
 import type { ForgeLists } from '../app/shared/forge/sidebar-data';
 import assert from 'node:assert/strict';
 import { ghDouble, type GhIssue, type GhPullRequest } from './support/gh-double';
@@ -91,7 +90,7 @@ test('a direct action reported on an issue reloads its detail, and its row shows
       ],
       'the closed issue stays in place among the open issues, showing its new state',
     );
-    assert.ok(detail.ok && isIssueDetail(detail.value));
+    assert.ok(detail.ok && isIssueDetail(item, detail.value));
     assert.deepEqual([detail.value.state, detail.value.closedAs], ['closed', 'completed']);
   } finally {
     await f.close();
@@ -141,40 +140,41 @@ test('a refused direct action comes back as a forge failure with the forge text 
   const failure = async (action: Parameters<typeof f.workbench.performDirectAction>[1]) => {
     const result = await f.workbench.performDirectAction(f.projectId, action);
     assert.ok(!result.ok);
-    return [result.error.kind, errorDetail(result.error)];
+    return result.error;
   };
   try {
-    assert.deepEqual(await failure({ kind: 'merge', number: 12, method: 'merge' }), [
-      'transient',
-      'X Pull request octo/tools#12 is not mergeable: the merge commit cannot be cleanly created.',
-    ]);
-    assert.deepEqual(await failure({ kind: 'reopenPullRequest', number: 13 }), [
-      'transient',
-      "X Pull request octo/tools#13 (Change 13) can't be reopened because it was already merged",
-    ]);
-    assert.deepEqual(await failure({ kind: 'merge', number: 14, method: 'rebase' }), [
-      'transient',
-      'GraphQL: Rebase merges are not allowed on this repository. (mergePullRequest)',
-    ]);
-    assert.deepEqual(await failure({ kind: 'closeIssue', number: 99, reason: 'completed' }), [
-      'transient',
-      'GraphQL: Could not resolve to an issue or pull request with the number of 99. (repository.issueOrPullRequest)',
-    ]);
+    assert.deepEqual(await failure({ kind: 'merge', number: 12, method: 'merge' }), {
+      kind: 'transient',
+      detail: 'X Pull request octo/tools#12 is not mergeable: the merge commit cannot be cleanly created.',
+    });
+    assert.deepEqual(await failure({ kind: 'reopenPullRequest', number: 13 }), {
+      kind: 'transient',
+      detail: "X Pull request octo/tools#13 (Change 13) can't be reopened because it was already merged",
+    });
+    assert.deepEqual(await failure({ kind: 'merge', number: 14, method: 'rebase' }), {
+      kind: 'transient',
+      detail: 'GraphQL: Rebase merges are not allowed on this repository. (mergePullRequest)',
+    });
+    assert.deepEqual(await failure({ kind: 'closeIssue', number: 99, reason: 'completed' }), {
+      kind: 'transient',
+      detail:
+        'GraphQL: Could not resolve to an issue or pull request with the number of 99. (repository.issueOrPullRequest)',
+    });
     await double.set({ ...forgeAccount, permission: 'READ', issues: [issue(3)] });
-    assert.deepEqual(await failure({ kind: 'closeIssue', number: 3, reason: 'completed' }), [
-      'transient',
-      'GraphQL: octo does not have the correct permissions to execute `CloseIssue` (closeIssue)',
-    ]);
+    assert.deepEqual(await failure({ kind: 'closeIssue', number: 3, reason: 'completed' }), {
+      kind: 'transient',
+      detail: 'GraphQL: octo does not have the correct permissions to execute `CloseIssue` (closeIssue)',
+    });
     await double.set({
       ...forgeAccount,
       failure: { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login\n' },
     });
-    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), [
-      'loggedOut',
-      'To get started with GitHub CLI, please run:  gh auth login',
-    ]);
+    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), {
+      kind: 'loggedOut',
+      detail: 'To get started with GitHub CLI, please run:  gh auth login',
+    });
     double.uninstall();
-    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), ['notInstalled', '']);
+    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), { kind: 'notInstalled' });
   } finally {
     await f.close();
   }
