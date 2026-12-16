@@ -8,7 +8,7 @@ import {
   type ListFilter,
   type ListQuery,
 } from '../../../shared/forge/forge';
-import { resolveExecutable } from '../../../terminal/environment';
+import { ExecutableNotFound, resolveExecutable } from '../../../terminal/environment';
 import { labelSchema } from './fields';
 
 export class GithubFailure extends Error {
@@ -63,7 +63,8 @@ async function run(
   let program: string;
   try {
     program = await resolveExecutable('gh', process.env);
-  } catch {
+  } catch (thrown) {
+    if (!(thrown instanceof ExecutableNotFound)) throw thrown;
     throw new GithubFailure('notInstalled', '');
   }
   return new Promise(resolve => {
