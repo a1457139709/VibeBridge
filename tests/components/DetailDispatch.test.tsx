@@ -33,7 +33,7 @@ async function opened(
   dispatch?: Parameters<typeof listed>[0],
 ) {
   const f = await listed(dispatch, change);
-  f.forge.issueDetail = async () => ({ ok: true, issue });
+  f.forge.issueDetail = async () => ({ ok: true, value: issue });
   await f.user.click(issueButton(issue.number));
   await detailHeading(pane(), issue.title, issue.number);
   return f;

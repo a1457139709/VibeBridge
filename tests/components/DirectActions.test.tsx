@@ -2,7 +2,7 @@ import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, waitFor, within } from '@testing-library/react';
-import type { ForgeFailure } from '../../app/shared/forge/forge';
+import type { ForgeError } from '../../app/shared/forge/forge';
 import { testForge, testForgeUrl } from './support/forge';
 import { stubSidebarApis } from './support/forge-lists';
 import { requireValue } from '../../app/renderer/common/required';
@@ -44,7 +44,7 @@ test('Close issue closes it as completed, shows it working meanwhile, and on suc
     'the other actions wait',
   );
   forge.issue = issueDetail(3, { state: 'closed', closedAs: 'completed' });
-  asked.answer({ ok: true, detail: '✓ Closed issue ada/alpha#3 (Spec)' });
+  asked.answer({ ok: true, value: '✓ Closed issue ada/alpha#3 (Spec)' });
   await within(issuePane()).findByRole('button', { name: t('reopenIssue') });
   await waitFor(() =>
     assert.deepEqual(
@@ -73,7 +73,7 @@ test('the close menu closes an issue as not planned, and a closed issue reopens'
   const close = await action(1);
   assert.deepEqual(close.action, { kind: 'closeIssue', number: 3, reason: 'notPlanned' });
   forge.issue = issueDetail(3, { state: 'closed', closedAs: 'notPlanned' });
-  close.answer({ ok: true, detail: '' });
+  close.answer({ ok: true, value: '' });
   await user.click(await within(issuePane()).findByRole('button', { name: t('reopenIssue') }));
   assert.deepEqual((await action(2)).action, { kind: 'reopenIssue', number: 3 });
 });
@@ -135,8 +135,8 @@ test('an action that finds the forge CLI missing or logged out puts the sidebar 
   const forge: Forge = { issue: issueDetail(3), pullRequest: pullDetail(12) };
   const missing = await openIssue(forge);
   await missing.user.click(within(issuePane()).getByRole('button', { name: t('closeIssue') }));
-  const notInstalled: ForgeFailure = { kind: 'notInstalled', detail: '', forge: testForge };
-  (await missing.action(1)).answer({ ok: false, failure: notInstalled });
+  const notInstalled: ForgeError = { kind: 'notInstalled' };
+  (await missing.action(1)).answer({ ok: false, error: notInstalled });
   await waitFor(() => assert.deepEqual(alertMessages(), [t('forgeCliMissing', { cli: testForge.cli })]));
   assert.equal(
     within(forgeSidebar()).queryByRole('region', { name: t('issueDetail') }),
@@ -149,7 +149,7 @@ test('an action that finds the forge CLI missing or logged out puts the sidebar 
   await loggedOut.user.click(within(pullPane()).getByRole('button', { name: t('closePullRequest') }));
   (await loggedOut.action(1)).answer({
     ok: false,
-    failure: { kind: 'loggedOut', detail: 'HTTP 401: Bad credentials', forge: testForge },
+    error: { kind: 'loggedOut', detail: 'HTTP 401: Bad credentials' },
   });
   await within(forgeSidebar()).findByRole('button', { name: t('copyCommand', { command: testForge.loginCommand }) });
 });
@@ -165,7 +165,7 @@ test('an action answered after the detail moved to another item shows nothing on
   const stale = await action(1);
   await user.click(within(issuePane()).getByRole('link', { name: link.text }));
   await detailHeading(pullPane(), titles.pullRequest, 12);
-  stale.answer({ ok: false, failure: { kind: 'notInstalled', detail: '', forge: testForge } });
+  stale.answer({ ok: false, error: { kind: 'notInstalled' } });
   await user.click(within(pullPane()).getByRole('button', { name: t('closePullRequest') }));
   (await action(2)).answer(failure('Server busy'));
   const alert = await within(pullPane()).findByRole('alert');
@@ -251,7 +251,7 @@ test('merging takes two clicks in place: the method, then its confirmation', asy
     'the other actions wait',
   );
   forge.pullRequest = pullDetail(12, { state: 'merged' });
-  merge.answer({ ok: true, detail: '' });
+  merge.answer({ ok: true, value: '' });
   await within(pullPane()).findByRole('group', { name: t('stateMerged') });
   assert.equal(within(pullPane()).queryByRole('alert'), null);
   assert.deepEqual(mergeButtons(), [], 'a merged pull request has no actions');
@@ -264,7 +264,7 @@ test('a pull request closes, and a closed one reopens', async () => {
   const close = await action(1);
   assert.deepEqual(close.action, { kind: 'closePullRequest', number: 12 });
   forge.pullRequest = pullDetail(12, { state: 'closed' });
-  close.answer({ ok: true, detail: '' });
+  close.answer({ ok: true, value: '' });
   await user.click(await within(pullPane()).findByRole('button', { name: t('reopenPullRequest') }));
   assert.deepEqual((await action(2)).action, { kind: 'reopenPullRequest', number: 12 });
 });

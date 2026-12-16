@@ -27,6 +27,12 @@ async function boundToTools(context: test.TestContext, scope: string) {
   return { double, f, projectId: project.id, account, id: String(toolsId), bound };
 }
 
+const notFound = (id: string) =>
+  ({
+    kind: 'inaccessible',
+    detail: `gh: Not Found (HTTP 404)\nHTTP 404: Not Found (https://api.github.com/repositories/${id})`,
+  }) as const;
+
 const asked = (calls: string[][]) =>
   calls.map(args => {
     if (args[1] === 'graphql') {
@@ -160,7 +166,7 @@ test('a bound repository moved away from a path another repository took is read 
     await double.calls();
     const detail = await issueDetail(f.workbench, projectId, 3);
     assert.ok(detail.ok);
-    assert.equal(detail.issue.url, 'https://github.com/octo/tools-moved/issues/3', 'the detail read at the new path');
+    assert.equal(detail.value.url, 'https://github.com/octo/tools-moved/issues/3', 'the detail read at the new path');
     assert.deepEqual(asked(await double.calls()), [
       'graphql octo/tools',
       `api repositories/${id}`,
@@ -176,15 +182,18 @@ test('a deleted bound repository is inaccessible to reads and writes alike, and 
   const { double, f, projectId, id, bound, account } = await boundToTools(context, 'repository-deleted');
   try {
     await double.set({ ...account, ...toolsItems, repositories: ['acme/forge'] });
+    const notAtPath = {
+      kind: 'inaccessible',
+      detail: "GraphQL: Could not resolve to a Repository with the name 'octo/tools'. (repository)",
+      account: 'octo',
+    } as const;
     const { failed } = (await showList(f.workbench, projectId)).issues;
-    assert.equal(failed?.failure.kind, 'inaccessible');
-    assert.equal(failed?.account, 'octo');
-    const detail = await issueDetail(f.workbench, projectId, 3);
-    assert.equal(!detail.ok && detail.failure.kind, 'inaccessible');
+    assert.deepEqual(failed?.error, notAtPath);
+    assert.deepEqual(await issueDetail(f.workbench, projectId, 3), { ok: false, error: notAtPath });
     await double.calls();
     const written = await f.workbench.performDirectAction(projectId, { kind: 'reopenIssue', number: 3 });
-    assert.equal(!written.ok && written.failure.kind, 'inaccessible');
-    assert.deepEqual(asked(await double.calls()), [`api repositories/${id}`], 'nothing is written');
+    assert.deepEqual(written, { ok: false, error: { ...notFound(id), account: 'octo' } });
+    assert.deepEqual(asked(await double.calls()), [`api repositories/${id}`, 'api user'], 'nothing is written');
     assert.deepEqual(bound(), github('octo/tools', id));
   } finally {
     await f.close();
@@ -196,8 +205,7 @@ test("a new repository at a deleted bound repository's path is not the bound one
   try {
     await double.set({ ...account, repositories: [{ id: Number(id) + 1, path: 'octo/tools' }] });
     const { failed } = (await showList(f.workbench, projectId)).issues;
-    assert.equal(failed?.failure.kind, 'inaccessible');
-    assert.equal(failed?.account, 'octo');
+    assert.deepEqual(failed?.error, { ...notFound(id), account: 'octo' });
     assert.deepEqual(bound(), github('octo/tools', id));
   } finally {
     await f.close();

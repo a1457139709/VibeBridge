@@ -31,7 +31,6 @@ import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
 import { ProjectRepositories } from './projects/project-repositories';
-import { ForgeAccess } from './forge/forge-access';
 import { createForges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
 import type { DispatchRequest } from '../shared/dispatch';
@@ -80,7 +79,7 @@ export class Workbench {
     this.store = store;
     this.settingsFile = settingsFile;
     this.repositories = new ProjectRepositories({
-      forgeAccess: new ForgeAccess(createForges()),
+      forges: createForges(),
       stored: stored.bindings,
       store,
       directory: projectId => this.project(projectId).directory,

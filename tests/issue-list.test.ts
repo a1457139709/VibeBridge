@@ -263,18 +263,16 @@ test('an issue blocked by more issues than GitHub lists counts the open blockers
 test('list failures fall into the four kinds with the forge text, and an inaccessible repository names the account', async context => {
   const double = await ghDouble(context, { ...forgeAccount, issues: thirtyIssues });
   const f = await boundWorkbench('issue-failures');
-  const forge = { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' };
   const page = async () => (await refreshList(f.workbench, f.projectId)).issues.failed;
   try {
     await showList(f.workbench, f.projectId);
     await double.set({ account: 'octo', repositories: [] });
     assert.deepEqual(await page(), {
       ok: false,
-      account: 'octo',
-      failure: {
+      error: {
         kind: 'inaccessible',
-        forge,
         detail: "GraphQL: Could not resolve to a Repository with the name 'octo/tools'. (repository)",
+        account: 'octo',
       },
     });
     await double.set({
@@ -283,8 +281,7 @@ test('list failures fall into the four kinds with the forge text, and an inacces
     });
     assert.deepEqual(await page(), {
       ok: false,
-      account: null,
-      failure: { kind: 'loggedOut', forge, detail: 'To get started with GitHub CLI, please run:  gh auth login' },
+      error: { kind: 'loggedOut', detail: 'To get started with GitHub CLI, please run:  gh auth login' },
     });
     await double.set({
       ...forgeAccount,
@@ -292,11 +289,10 @@ test('list failures fall into the four kinds with the forge text, and an inacces
     });
     assert.deepEqual(await page(), {
       ok: false,
-      account: null,
-      failure: { kind: 'transient', forge, detail: 'HTTP 502: Bad Gateway (https://api.github.com/graphql)' },
+      error: { kind: 'transient', detail: 'HTTP 502: Bad Gateway (https://api.github.com/graphql)' },
     });
     double.uninstall();
-    assert.deepEqual(await page(), { ok: false, account: null, failure: { kind: 'notInstalled', forge, detail: '' } });
+    assert.deepEqual(await page(), { ok: false, error: { kind: 'notInstalled' } });
   } finally {
     await f.close();
   }
@@ -415,10 +411,10 @@ test('a later label page that fails fails the list read', async context => {
   const f = await boundWorkbench('issue-label-page-failure');
   try {
     const failed = (await showList(f.workbench, f.projectId)).issues.failed;
-    assert.deepEqual(
-      [failed?.failure.kind, failed?.failure.detail],
-      ['transient', 'HTTP 502: Bad Gateway (https://api.github.com/graphql)'],
-    );
+    assert.deepEqual(failed?.error, {
+      kind: 'transient',
+      detail: 'HTTP 502: Bad Gateway (https://api.github.com/graphql)',
+    });
   } finally {
     await f.close();
   }

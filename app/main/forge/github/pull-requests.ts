@@ -3,11 +3,28 @@ import {
   MergeMethod,
   type Check,
   type CheckState,
+  type DirectAction,
+  type ListPage,
+  type ListQuery,
   type PullRequestDetail,
+  type PullRequestSummary,
   type TimelineEntry,
 } from '../../../shared/forge/forge';
-import { graphql } from './client';
+import { DetailItemKind } from '../../../shared/forge/sidebar-data';
 import {
+  answeringFields,
+  answeringSchema,
+  byNumber,
+  graphql,
+  listPage,
+  listPageQuery,
+  listPageSchema,
+  type Answered,
+  type RepositoryAt,
+} from './client';
+import {
+  githubStatusStateSchema,
+  latestChecks,
   issueReference,
   issueReferenceFields,
   issueReferenceSchema,
@@ -20,7 +37,73 @@ import {
   canWrite,
   viewerPermission,
 } from './fields';
-import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './repositories';
+
+const listedPullRequestSchema = z.object({
+  number: z.number(),
+  title: z.string(),
+  state: githubPullRequestStateSchema,
+  isDraft: z.boolean(),
+  createdAt: z.string(),
+  author: z.object({ login: z.string() }).nullable(),
+  labels: z.object({ nodes: z.array(labelSchema) }),
+  commits: z.object({
+    nodes: z.array(
+      z.object({ commit: z.object({ statusCheckRollup: z.object({ state: githubStatusStateSchema }).nullable() }) }),
+    ),
+  }),
+});
+const pullRequestPageSchema = listPageSchema(listedPullRequestSchema);
+const listedPullRequestFields = `number title state isDraft createdAt author { login }
+      labels(first: 20) { nodes { name color } }
+      commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }`;
+const pullRequestPageQuery = listPageQuery(`... on PullRequest { ${listedPullRequestFields} }`);
+
+const listedPullRequest = (pull: z.infer<typeof listedPullRequestSchema>): PullRequestSummary => ({
+  number: pull.number,
+  title: pull.title,
+  state: pullRequestState(pull.state, pull.isDraft),
+  createdAt: pull.createdAt,
+  author: pull.author?.login ?? null,
+  checks: latestChecks(pull.commits),
+  labels: pull.labels.nodes,
+});
+
+export async function pullRequestPage(
+  at: RepositoryAt,
+  query: ListQuery,
+): Promise<Answered<ListPage<PullRequestSummary>>> {
+  const { data, frame } = await listPage(
+    at,
+    { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
+    query,
+  );
+  return { answeredBy: data.repository, data: { items: data.search.nodes.map(listedPullRequest), ...frame } };
+}
+
+export async function pullRequestsByNumber(
+  at: RepositoryAt,
+  numbers: number[],
+): Promise<Answered<PullRequestSummary[]>> {
+  const read = await byNumber(
+    at,
+    { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
+    numbers,
+  );
+  return { answeredBy: read.repository, data: read.items.map(listedPullRequest) };
+}
+
+export type PullRequestAction = Extract<DirectAction, { kind: 'merge' | 'closePullRequest' | 'reopenPullRequest' }>;
+export const pullRequestActionArgs = (action: PullRequestAction): string[] => {
+  const number = String(action.number);
+  switch (action.kind) {
+    case 'merge':
+      return ['pr', 'merge', number, `--${action.method}`];
+    case 'closePullRequest':
+      return ['pr', 'close', number];
+    case 'reopenPullRequest':
+      return ['pr', 'reopen', number];
+  }
+};
 
 const checkContextSchema = z.discriminatedUnion('__typename', [
   z.object({

@@ -16,12 +16,7 @@ import { panelTypeSchema } from './panel-types';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
 import { dispatchRequestSchema } from './dispatch';
 import type { DispatchMethod } from './dispatch-method';
-import {
-  directActionSchema,
-  repositoryReferenceSchema,
-  type DirectActionResult,
-  type RepositoryChoices,
-} from './forge/forge';
+import { directActionSchema, repositoryReferenceSchema, type ForgeResult, type RepositoryChoices } from './forge/forge';
 import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge/sidebar-data';
 
 interface Reply<Result> {
@@ -51,7 +46,7 @@ const declarations = {
   editProject: { arguments: z.tuple([id, projectEditRequestSchema]), reply: reply<ProjectEditResult>() },
   deleteProject: { arguments: z.tuple([id]), reply: reply<void>() },
   inspectDirectory: { arguments: z.tuple([z.string()]), reply: reply<DirectoryInspection>() },
-  fetchRepositoryChoices: { arguments: z.tuple([id, z.string()]), reply: reply<RepositoryChoices>() },
+  fetchRepositoryChoices: { arguments: z.tuple([id, z.string()]), reply: reply<ForgeResult<RepositoryChoices>>() },
   bindRepository: { arguments: z.tuple([id, repositoryReferenceSchema]), reply: reply<void>() },
   unbindRepository: { arguments: z.tuple([id]), reply: reply<void>() },
   showForgeList: { arguments: z.tuple([id, forgeListViewSchema]), reply: reply<void>() },
@@ -63,7 +58,7 @@ const declarations = {
   showForgeDetail: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: reply<void>() },
   reportForgeRowResting: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: reply<void>() },
   reportForgeItemChanged: { arguments: z.tuple([id, detailItemSchema]), reply: reply<void>() },
-  performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: reply<DirectActionResult>() },
+  performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: reply<ForgeResult<string>>() },
   dispatch: {
     arguments: z.tuple([id, dispatchRequestSchema]),
     reply: reply<{ method: DispatchMethod; panelId: string }>(),

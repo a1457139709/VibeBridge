@@ -166,7 +166,7 @@ for (const capabilities of [
     const { request } = renderWorkbench(testForgeCapabilitiesWith(capabilities));
     const answer = tree();
     assert.ok(answer.ok);
-    answer.items[0].blockedBy = [{ path: null, number: 1, title: 'Blocker' }];
+    answer.value.items[0].blockedBy = [{ path: null, number: 1, title: 'Blocker' }];
     (await request(1)).answer(answer);
     await waitFor(() => assert.ok(rows().includes('Issue 14')));
     assert.deepEqual(rows(), capabilities.subIssues ? ['Issue 14', 'Issue 10'] : ['Issue 14', 'Issue 12', 'Issue 10']);

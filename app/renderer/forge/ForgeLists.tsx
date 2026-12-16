@@ -7,7 +7,7 @@ import { Timeout } from '../common/timer';
 import { nestedMessage } from '../../shared/messages';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import {
-  type ForgeFailure,
+  type ForgeError,
   type IssueDetail,
   type IssueSummary,
   type ListFilter,
@@ -18,7 +18,6 @@ import {
   forgeListTabSchema,
   sameItem,
   type DetailItem,
-  type FailedPage,
   ForgeListTab,
   type ForgeLists as ListsData,
   DetailItemKind,
@@ -108,7 +107,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const { t, text } = useLocalization();
   const [tab, setTab] = useState<ForgeListTab>(view.tab);
   const [filters, setFilters] = useState<Record<ForgeListTab, ListFilter>>(view.filters);
-  const [detailFailure, setDetailFailure] = useState<FailedPage | null>(null);
+  const [detailFailure, setDetailFailure] = useState<ForgeError | null>(null);
   const [lists, setLists] = useState<ListsData>(nothingLoaded);
   const { loading } = lists;
   const [opened, setOpened] = useState<DetailItem[]>([]);
@@ -236,7 +235,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     if (only?.kind === item.kind && only.number === item.number) closeDetail();
     else changeOpened([item]);
   };
-  const showForgeFailure = (failure: ForgeFailure) => setDetailFailure({ ok: false, failure, account: null });
+  const showForgeError = (error: ForgeError) => setDetailFailure(error);
   const chooseTab = (chosen: ForgeListTab) => {
     setTab(chosen);
     rememberView({ tab: chosen, filters });
@@ -256,7 +255,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
 
   const { forge } = project;
   const { loaded } = lists[tab];
-  const failed = detailFailure ?? lists[tab].failed;
+  const failed = detailFailure ?? lists[tab].failed?.error ?? null;
   const retry = (
     <button onClick={refresh} disabled={loading}>
       {t('retry')}
@@ -288,7 +287,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     </>
   );
 
-  if (failed?.failure.kind === 'notInstalled')
+  if (failed?.kind === 'notInstalled')
     return fill(
       <>
         <p role="alert">{t('forgeCliMissing', { cli: forge.cli })}</p>
@@ -298,7 +297,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         {retry}
       </>,
     );
-  if (failed?.failure.kind === 'loggedOut')
+  if (failed?.kind === 'loggedOut')
     return fill(
       <>
         <p role="alert">{t('forgeCliLoggedOut', { cli: forge.cli })}</p>
@@ -308,7 +307,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         {retry}
       </>,
     );
-  if (failed?.failure.kind === 'inaccessible')
+  if (failed?.kind === 'inaccessible')
     return fill(
       <>
         <p role="alert">
@@ -328,9 +327,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   if (failed && !loaded)
     return fill(
       <>
-        <p role="alert">
-          {t(texts.loadFailed, { reason: nestedMessage(failed.failure.detail || failed.failure.kind) })}
-        </p>
+        <p role="alert">{t(texts.loadFailed, { reason: nestedMessage(failed.detail || failed.kind) })}</p>
         {retry}
       </>,
     );
@@ -347,7 +344,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   return (
     <>
       {head}
-      {failed && <StaleNotice detail={text(failed.failure.detail)} retry={refresh} disabled={loading} />}
+      {failed && <StaleNotice detail={text(failed.detail)} retry={refresh} disabled={loading} />}
       <nav className="forge-tabs" role="tablist" aria-label={t('sidebarTabs')}>
         {forgeListTabSchema.options.map(item => (
           <button
@@ -441,7 +438,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
           open={openItem}
           retry={() => showDetail(detailItem)}
           reportChanged={reportChanged}
-          showForgeFailure={showForgeFailure}
+          showForgeError={showForgeError}
           issueDispatch={issueDispatch}
         />
       )}

@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
 import { defaultSettings } from '../../../app/shared/settings/settings';
 import type { ProjectView, Snapshot } from '../../../app/shared/model';
-import type { DirectAction, DirectActionResult, IssueDetail, PullRequestDetail } from '../../../app/shared/forge/forge';
+import type { DirectAction, ForgeResult, IssueDetail, PullRequestDetail } from '../../../app/shared/forge/forge';
 import { deferred, provideWorkbench } from './workbench';
 import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
 import { testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
@@ -74,7 +74,7 @@ export interface Forge {
 }
 interface ActionRequest {
   action: DirectAction;
-  answer(result: DirectActionResult): void;
+  answer(result: ForgeResult<string>): void;
 }
 
 function renderWorkbench(forge: Forge) {
@@ -121,40 +121,44 @@ function renderWorkbench(forge: Forge) {
           reads.pages++;
           return {
             ok: true,
-            items: [listedIssue(3, { title: titles.issue })],
-            nextCursor: null,
-            labels: [],
-            counts: { open: 1, closed: 0 },
+            value: {
+              items: [listedIssue(3, { title: titles.issue })],
+              nextCursor: null,
+              labels: [],
+              counts: { open: 1, closed: 0 },
+            },
           };
         },
         pullRequestPage: async () => {
           reads.pages++;
           return {
             ok: true,
-            items: [listedPullRequest(12, { title: titles.pullRequest })],
-            nextCursor: null,
-            labels: [],
-            counts: { open: 1, closed: 0 },
+            value: {
+              items: [listedPullRequest(12, { title: titles.pullRequest })],
+              nextCursor: null,
+              labels: [],
+              counts: { open: 1, closed: 0 },
+            },
           };
         },
         issuesByNumber: async (_, numbers) => {
           reads.rows++;
           const { title, state, closedAs } = requireValue(forge.issue, 'the forge issue');
-          return { ok: true, items: numbers.includes(3) ? [listedIssue(3, { title, state, closedAs })] : [] };
+          return { ok: true, value: numbers.includes(3) ? [listedIssue(3, { title, state, closedAs })] : [] };
         },
         issueDetail: async () => {
           reads.issue++;
-          return { ok: true, issue: structuredClone(requireValue(forge.issue, 'the forge issue')) };
+          return { ok: true, value: structuredClone(requireValue(forge.issue, 'the forge issue')) };
         },
         pullRequestDetail: async () => {
           reads.pullRequest++;
-          return { ok: true, pullRequest: structuredClone(requireValue(forge.pullRequest, 'the forge pull request')) };
+          return { ok: true, value: structuredClone(requireValue(forge.pullRequest, 'the forge pull request')) };
         },
       },
       events.emit,
     ),
     performDirectAction: (_, action) => {
-      const answer = deferred<DirectActionResult>();
+      const answer = deferred<ForgeResult<string>>();
       actions.push({ action, answer: answer.resolve });
       return answer.promise;
     },
@@ -175,9 +179,9 @@ export const mergeButtons = () =>
   within(within(pullPane()).getByRole('region', { name: t('mergeRequirements') }))
     .queryAllByRole('button')
     .map(button => button.textContent);
-export const failure = (detail: string): DirectActionResult => ({
+export const failure = (detail: string): ForgeResult<string> => ({
   ok: false,
-  failure: { kind: 'transient', detail, forge: testForge },
+  error: { kind: 'transient', detail },
 });
 
 export async function openIssue(forge: Forge) {

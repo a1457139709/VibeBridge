@@ -35,22 +35,22 @@ test('closing an issue as completed or not planned and reopening it carry back t
   const read = async (number: number) => {
     const result = await issueDetail(f.workbench, f.projectId, number);
     assert.ok(result.ok);
-    return [result.issue.state, result.issue.closedAs];
+    return [result.value.state, result.value.closedAs];
   };
   try {
     assert.deepEqual(
       await f.workbench.performDirectAction(f.projectId, { kind: 'closeIssue', number: 3, reason: 'completed' }),
-      { ok: true, detail: '✓ Closed issue octo/tools#3 (Issue 3)' },
+      { ok: true, value: '✓ Closed issue octo/tools#3 (Issue 3)' },
     );
     assert.deepEqual(await read(3), ['closed', 'completed']);
     assert.deepEqual(
       await f.workbench.performDirectAction(f.projectId, { kind: 'closeIssue', number: 4, reason: 'notPlanned' }),
-      { ok: true, detail: '✓ Closed issue octo/tools#4 (Issue 4)' },
+      { ok: true, value: '✓ Closed issue octo/tools#4 (Issue 4)' },
     );
     assert.deepEqual(await read(4), ['closed', 'notPlanned']);
     assert.deepEqual(await f.workbench.performDirectAction(f.projectId, { kind: 'reopenIssue', number: 3 }), {
       ok: true,
-      detail: '✓ Reopened issue octo/tools#3 (Issue 3)',
+      value: '✓ Reopened issue octo/tools#3 (Issue 3)',
     });
     assert.deepEqual(await read(3), ['open', null]);
   } finally {
@@ -89,8 +89,8 @@ test('a direct action reported on an issue reloads its detail, and its row shows
       ],
       'the closed issue stays in place among the open issues, showing its new state',
     );
-    assert.ok(detail.ok && 'issue' in detail);
-    assert.deepEqual([detail.issue.state, detail.issue.closedAs], ['closed', 'completed']);
+    assert.ok(detail.ok && 'closedAs' in detail.value);
+    assert.deepEqual([detail.value.state, detail.value.closedAs], ['closed', 'completed']);
   } finally {
     await f.close();
   }
@@ -102,24 +102,24 @@ test('merging with a method, closing and reopening a pull request carry back the
   const read = async (number: number) => {
     const result = await pullRequestDetail(f.workbench, f.projectId, number);
     assert.ok(result.ok);
-    return result.pullRequest.state;
+    return result.value.state;
   };
   try {
     assert.deepEqual(await f.workbench.performDirectAction(f.projectId, { kind: 'closePullRequest', number: 13 }), {
       ok: true,
-      detail: '✓ Closed pull request octo/tools#13 (Change 13)',
+      value: '✓ Closed pull request octo/tools#13 (Change 13)',
     });
     assert.equal(await read(13), 'closed');
     assert.deepEqual(await f.workbench.performDirectAction(f.projectId, { kind: 'reopenPullRequest', number: 13 }), {
       ok: true,
-      detail: '✓ Reopened pull request octo/tools#13 (Change 13)',
+      value: '✓ Reopened pull request octo/tools#13 (Change 13)',
     });
     assert.equal(await read(13), 'open');
     assert.deepEqual(
       await f.workbench.performDirectAction(f.projectId, { kind: 'merge', number: 12, method: 'squash' }),
       {
         ok: true,
-        detail: '✓ Squashed and merged pull request octo/tools#12 (Change 12)',
+        value: '✓ Squashed and merged pull request octo/tools#12 (Change 12)',
       },
     );
     assert.equal(await read(12), 'merged');
@@ -139,40 +139,41 @@ test('a refused direct action comes back as a forge failure with the forge text 
   const failure = async (action: Parameters<typeof f.workbench.performDirectAction>[1]) => {
     const result = await f.workbench.performDirectAction(f.projectId, action);
     assert.ok(!result.ok);
-    return [result.failure.kind, result.failure.detail];
+    return result.error;
   };
   try {
-    assert.deepEqual(await failure({ kind: 'merge', number: 12, method: 'merge' }), [
-      'transient',
-      'X Pull request octo/tools#12 is not mergeable: the merge commit cannot be cleanly created.',
-    ]);
-    assert.deepEqual(await failure({ kind: 'reopenPullRequest', number: 13 }), [
-      'transient',
-      "X Pull request octo/tools#13 (Change 13) can't be reopened because it was already merged",
-    ]);
-    assert.deepEqual(await failure({ kind: 'merge', number: 14, method: 'rebase' }), [
-      'transient',
-      'GraphQL: Rebase merges are not allowed on this repository. (mergePullRequest)',
-    ]);
-    assert.deepEqual(await failure({ kind: 'closeIssue', number: 99, reason: 'completed' }), [
-      'transient',
-      'GraphQL: Could not resolve to an issue or pull request with the number of 99. (repository.issueOrPullRequest)',
-    ]);
+    assert.deepEqual(await failure({ kind: 'merge', number: 12, method: 'merge' }), {
+      kind: 'transient',
+      detail: 'X Pull request octo/tools#12 is not mergeable: the merge commit cannot be cleanly created.',
+    });
+    assert.deepEqual(await failure({ kind: 'reopenPullRequest', number: 13 }), {
+      kind: 'transient',
+      detail: "X Pull request octo/tools#13 (Change 13) can't be reopened because it was already merged",
+    });
+    assert.deepEqual(await failure({ kind: 'merge', number: 14, method: 'rebase' }), {
+      kind: 'transient',
+      detail: 'GraphQL: Rebase merges are not allowed on this repository. (mergePullRequest)',
+    });
+    assert.deepEqual(await failure({ kind: 'closeIssue', number: 99, reason: 'completed' }), {
+      kind: 'transient',
+      detail:
+        'GraphQL: Could not resolve to an issue or pull request with the number of 99. (repository.issueOrPullRequest)',
+    });
     await double.set({ ...forgeAccount, permission: 'READ', issues: [issue(3)] });
-    assert.deepEqual(await failure({ kind: 'closeIssue', number: 3, reason: 'completed' }), [
-      'transient',
-      'GraphQL: octo does not have the correct permissions to execute `CloseIssue` (closeIssue)',
-    ]);
+    assert.deepEqual(await failure({ kind: 'closeIssue', number: 3, reason: 'completed' }), {
+      kind: 'transient',
+      detail: 'GraphQL: octo does not have the correct permissions to execute `CloseIssue` (closeIssue)',
+    });
     await double.set({
       ...forgeAccount,
       failure: { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login\n' },
     });
-    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), [
-      'loggedOut',
-      'To get started with GitHub CLI, please run:  gh auth login',
-    ]);
+    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), {
+      kind: 'loggedOut',
+      detail: 'To get started with GitHub CLI, please run:  gh auth login',
+    });
     double.uninstall();
-    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), ['notInstalled', '']);
+    assert.deepEqual(await failure({ kind: 'reopenIssue', number: 3 }), { kind: 'notInstalled' });
   } finally {
     await f.close();
   }
@@ -187,7 +188,7 @@ test('a detail says whether the active account may write to the repository', asy
       await pullRequestDetail(f.workbench, f.projectId, 12),
     ];
     assert.ok(issueResult.ok && pullResult.ok);
-    return [issueResult.issue.canWrite, pullResult.pullRequest.canWrite];
+    return [issueResult.value.canWrite, pullResult.value.canWrite];
   };
   try {
     assert.deepEqual(await canWrite(), [true, true]);

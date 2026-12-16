@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ProjectRepositories } from '../app/main/projects/project-repositories';
-import { ForgeAccess } from '../app/main/forge/forge-access';
-import { createForges } from '../app/main/forge/forges';
+import { createForges, type Forges } from '../app/main/forge/forges';
+import type { Forge } from '../app/main/forge/forge';
+import { message, nestedMessage } from '../app/shared/messages';
 import { SerialQueue } from '../app/main/serial-queue';
 import type { RepositoryReference } from '../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
@@ -30,13 +31,13 @@ const renamed: GhState = {
 };
 const githubView = {
   forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
-  capabilities: createForges().github.capabilities,
+  capabilities: createForges().github.description.capabilities,
 };
 
 async function projectRepositories(
   context: test.TestContext,
   stored: Record<string, RepositoryReference>,
-  state: GhState = account,
+  { state = account, forges = createForges() }: { state?: GhState; forges?: Forges } = {},
 ) {
   const double = await ghDouble(context, state);
   const directory = await testDirectory(context, 'project-repositories');
@@ -45,7 +46,7 @@ async function projectRepositories(
   const events: ForgeSidebarEvent[] = [];
   let changes = 0;
   const repositories = new ProjectRepositories({
-    forgeAccess: new ForgeAccess(createForges()),
+    forges,
     stored,
     store: {
       bind: async (id, repository) => void written.push(['bind', id, repository]),
@@ -91,13 +92,32 @@ for (const [check, state, failure] of [
   ['the list does not show the repository', { ...account, repositories: ['octo/tools'] }, /repositoryNotListed/],
 ] satisfies [string, GhState, RegExp][]) {
   test(`binding throws and leaves the binding as it was when ${check}`, async context => {
-    const f = await projectRepositories(context, { [projectId]: tools }, state);
+    const f = await projectRepositories(context, { [projectId]: tools }, { state });
     await assert.rejects(f.repositories.bind(projectId, forge), failure);
     assert.deepEqual(f.written, []);
     assert.deepEqual(f.repositories.view(projectId), { repository: tools, ...githubView });
     assert.equal(f.changes(), 0);
   });
 }
+
+test('binding when gh is not installed throws naming the CLI to install, and leaves the binding as it was', async context => {
+  const f = await projectRepositories(context, { [projectId]: tools });
+  f.double.uninstall();
+  await assert.rejects(f.repositories.bind(projectId, forge), {
+    message: message('bindListFailed', { reason: nestedMessage(message('forgeNotInstalled', { cli: 'gh' })) }),
+  });
+  assert.deepEqual(f.written, []);
+  assert.deepEqual(f.repositories.view(projectId), { repository: tools, ...githubView });
+});
+
+test('binding rethrows an error the forge does not recognise, and leaves the binding as it was', async context => {
+  const unrecognised = new Error('Unexpected token < in JSON');
+  const github: Forge = { ...createForges().github, listedRepository: () => Promise.reject(unrecognised) };
+  const f = await projectRepositories(context, { [projectId]: tools }, { forges: { github } });
+  await assert.rejects(f.repositories.bind(projectId, forge), unrecognised);
+  assert.deepEqual(f.written, []);
+  assert.equal(f.changes(), 0);
+});
 
 test('unbinding stores it, shows the default forge, drops the cached rows, and asks gh nothing', async context => {
   const f = await projectRepositories(context, { [projectId]: tools });
@@ -173,7 +193,7 @@ for (const { change, askedUntilReleased, changeBinding, expected } of [
 }
 
 test("a dispatch target carries the repository's current path and links issues at it", async context => {
-  const f = await projectRepositories(context, { [projectId]: tools }, renamed);
+  const f = await projectRepositories(context, { [projectId]: tools }, { state: renamed });
   await f.filterShownFromCache();
   const { repository, issueUrl } = f.repositories.dispatchTarget(projectId);
   assert.deepEqual(repository, github('octo/tools-x', '7001'));

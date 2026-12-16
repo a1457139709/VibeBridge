@@ -200,23 +200,20 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
 test("pull request list failures are reported like the issue list's", async context => {
   const double = await ghDouble(context, forgeAccount);
   const f = await boundWorkbench('pull-request-failures');
-  const forge = { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' };
   try {
     await double.set({ account: 'octo', repositories: [] });
     assert.deepEqual((await showList(f.workbench, f.projectId, { tab: 'pullRequests' })).pullRequests.failed, {
       ok: false,
-      account: 'octo',
-      failure: {
+      error: {
         kind: 'inaccessible',
-        forge,
         detail: "GraphQL: Could not resolve to a Repository with the name 'octo/tools'. (repository)",
+        account: 'octo',
       },
     });
     double.uninstall();
     assert.deepEqual((await refreshList(f.workbench, f.projectId)).pullRequests.failed, {
       ok: false,
-      account: null,
-      failure: { kind: 'notInstalled', forge, detail: '' },
+      error: { kind: 'notInstalled' },
     });
   } finally {
     await f.close();

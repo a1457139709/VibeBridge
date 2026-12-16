@@ -11,10 +11,10 @@ import {
   byNumber,
   detail,
   detailTitle,
-  forge,
   issue,
   numbers,
   page,
+  rows,
   shownIssues,
   sidebarData,
 } from './support/forge-sidebar-fixtures';
@@ -67,10 +67,10 @@ test('a failed update leaves the cached rows beside the failure, and is not retr
   await shownIssues(sidebar, [1]);
   await data.reportPresence({ visible: true, foreground: false, projectId: 'alpha' });
   const updated = data.reportPresence({ visible: true, foreground: true, projectId: 'alpha' });
-  reads[1].answer({ ok: false, failure: { kind: 'transient', detail: 'HTTP 502', forge }, account: null });
+  reads[1].answer({ ok: false, error: { kind: 'transient', detail: 'HTTP 502' } });
   await updated;
   assert.deepEqual(numbers(lists()), [1]);
-  assert.deepEqual(lists()?.issues.failed?.failure, { kind: 'transient', detail: 'HTTP 502', forge });
+  assert.deepEqual(lists()?.issues.failed?.error, { kind: 'transient', detail: 'HTTP 502' });
   assert.equal(reads.length, 2, 'nothing retries the failed update');
 });
 
@@ -172,17 +172,17 @@ test('an open pull request detail whose state differs from its row reads that ro
   const { data, reads, lists } = sidebar;
   void data.reportPresence({ visible: true, foreground: true, projectId: 'alpha' });
   const shown = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
-  lastOf(reads).answer({ ...page([]), items: [pullRequest(8), pullRequest(7)] });
+  lastOf(reads).answer(rows([pullRequest(8), pullRequest(7)]));
   await shown;
   const opened = data.showDetail('alpha', { kind: 'pullRequest', number: 8 });
-  lastOf(reads).answer({ ok: true, pullRequest: fromPartial<PullRequestDetail>({ number: 8, state: 'merged' }) });
+  lastOf(reads).answer({ ok: true, value: fromPartial<PullRequestDetail>({ number: 8, state: 'merged' }) });
   await answersTakenIn();
   assert.deepEqual(
     lastOf(reads).byNumber,
     { kind: 'pullRequest', numbers: [8] },
     'only the row is read, by its number',
   );
-  lastOf(reads).answer({ ok: true, items: [{ ...pullRequest(8), state: 'merged' }] });
+  lastOf(reads).answer({ ok: true, value: [{ ...pullRequest(8), state: 'merged' }] });
   await opened;
   assert.deepEqual(
     lists()?.pullRequests.loaded?.items.map(({ number, state }) => ({ number, state })),
@@ -275,7 +275,7 @@ test('an open detail reads no row when the other tab shows, even when its state 
   const { data, reads } = sidebar;
   await shownIssues(sidebar, [4, 3]);
   const shown = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
-  lastOf(reads).answer({ ...page([]), items: [] });
+  lastOf(reads).answer(rows([]));
   await shown;
   const count = reads.length;
   const opened = data.showDetail('alpha', { kind: 'issue', number: 4 });
@@ -299,7 +299,7 @@ test('showing the sidebar again pushes the cached rows at once, then updates the
     [{ filter: openNoFilter, cursor: null }],
     'one background read of the first page',
   );
-  reads[1].answer({ ...page([4, 3, 1]), items: [issue(4), { ...issue(3), title: 'Renamed' }, issue(1)] });
+  reads[1].answer(rows([issue(4), { ...issue(3), title: 'Renamed' }, issue(1)]));
   await updated;
   assert.deepEqual(numbers(lists()), [4, 3, 2, 1], 'a new row joins where the forge lists it; one gone stays in place');
   assert.equal(lists()?.issues.loaded?.items[1].title, 'Renamed');

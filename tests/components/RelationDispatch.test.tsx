@@ -51,7 +51,7 @@ const withSiblings = issueDetail(9, {
 
 async function opened(issue: IssueDetail, ...rest: Parameters<typeof listed>) {
   const f = await listed(...rest);
-  f.forge.issueDetail = async () => ({ ok: true, issue });
+  f.forge.issueDetail = async () => ({ ok: true, value: issue });
   await f.user.click(issueButton(issue.number));
   await detailHeading(pane(), issue.title, issue.number);
   return f;

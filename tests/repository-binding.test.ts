@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import {
   originElsewhereThanBinding,
-  type ForgePresentation,
+  type ForgeResult,
   type RepositoryChoices,
   type RepositoryReference,
 } from '../app/shared/forge/forge';
@@ -30,14 +30,15 @@ test('the repository origin points at is offered by default, and binding writes 
     const { project } = await f.create('Bound');
     const choices = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
     assert.ok(choices.ok);
+    const { repositories, origin, account: signedIn } = choices.value;
     assert.deepEqual(
-      choices.repositories.map(item => [item.forge, item.host, item.path]),
+      repositories.map(item => [item.forge, item.host, item.path]),
       account.repositories.map(path => ['github', 'github.com', path]),
     );
-    assert.equal(new Set(choices.repositories.map(item => item.id)).size, 3, 'each listed repository has its own ID');
-    const [tools, vibeBridge, forge] = choices.repositories;
-    assert.deepEqual(choices.origin, vibeBridge);
-    assert.equal(choices.account, 'octo');
+    assert.equal(new Set(repositories.map(item => item.id)).size, 3, 'each listed repository has its own ID');
+    const [tools, vibeBridge, forge] = repositories;
+    assert.deepEqual(origin, vibeBridge);
+    assert.equal(signedIn, 'octo');
     assert.equal(f.workbench.snapshot().projects[0].repository, null, 'offering a default does not bind');
 
     await assert.rejects(
@@ -72,53 +73,38 @@ test('forge failures are classified into the four kinds and carry the forge text
     const graphqlMissing = JSON.stringify({
       errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }],
     });
-    for (const [failure, kind, detail] of [
+    for (const [failure, error] of [
       [
         { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login\n' },
-        'loggedOut',
-        'To get started with GitHub CLI, please run:  gh auth login',
+        { kind: 'loggedOut', detail: 'To get started with GitHub CLI, please run:  gh auth login' },
       ],
       [
         { code: 1, stderr: 'HTTP 401: Bad credentials (https://api.github.com/user)\n' },
-        'loggedOut',
-        'HTTP 401: Bad credentials (https://api.github.com/user)',
+        { kind: 'loggedOut', detail: 'HTTP 401: Bad credentials (https://api.github.com/user)' },
       ],
       [
         { code: 1, stderr: 'HTTP 404: Not Found (https://api.github.com/user/repos)\n' },
-        'inaccessible',
-        'HTTP 404: Not Found (https://api.github.com/user/repos)',
+        { kind: 'inaccessible', detail: 'HTTP 404: Not Found (https://api.github.com/user/repos)', account: null },
       ],
       [
         { code: 1, stdout: graphqlMissing, stderr: 'GraphQL: Could not resolve to a Repository (repository)\n' },
-        'inaccessible',
-        'GraphQL: Could not resolve to a Repository (repository)',
+        { kind: 'inaccessible', detail: 'GraphQL: Could not resolve to a Repository (repository)', account: null },
       ],
       [
         { code: 1, stderr: 'HTTP 403: API rate limit exceeded 原样\n' },
-        'transient',
-        'HTTP 403: API rate limit exceeded 原样',
+        { kind: 'transient', detail: 'HTTP 403: API rate limit exceeded 原样' },
       ],
     ] as const) {
       await double.set({ ...account, failure });
       const choices = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-      assert.deepEqual(
-        choices,
-        {
-          ok: false,
-          failure: {
-            kind,
-            detail,
-            forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
-          },
-        },
-        detail,
-      );
+      assert.deepEqual(choices, { ok: false, error }, error.detail);
       await assert.rejects(f.workbench.bindRepository(project.id, github('octo/tools')), /bindListFailed/);
     }
     double.uninstall();
-    const missing = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-    assert.ok(!missing.ok);
-    assert.equal(missing.failure.kind, 'notInstalled');
+    assert.deepEqual(await f.workbench.fetchRepositoryChoices(project.id, f.directory), {
+      ok: false,
+      error: { kind: 'notInstalled' },
+    });
     await assert.rejects(f.workbench.bindRepository(project.id, github('octo/tools')), /bindListFailed/);
     assert.equal(f.workbench.snapshot().projects[0].repository, null, 'a failed list check binds nothing');
   } finally {
@@ -133,11 +119,11 @@ test('an unbound project, or one whose directory has no origin on the forge, off
     const { project } = await f.create('Plain');
     const plain = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
     assert.ok(plain.ok);
-    assert.equal(plain.origin, null);
+    assert.equal(plain.value.origin, null);
     setOrigin(f.directory, 'https://gitlab.com/octo/tools.git');
     const elsewhere = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
     assert.ok(elsewhere.ok);
-    assert.equal(elsewhere.origin, null);
+    assert.equal(elsewhere.value.origin, null);
   } finally {
     await f.close();
   }
@@ -228,7 +214,7 @@ test('the default comes from the origin of the directory the dialog shows, not o
     setOrigin(moved, 'https://github.com/acme/forge.git');
     const choices = await f.workbench.fetchRepositoryChoices(project.id, moved);
     assert.ok(choices.ok);
-    assert.equal(choices.origin?.path, 'acme/forge');
+    assert.equal(choices.value.origin?.path, 'acme/forge');
   } finally {
     await f.close();
   }
@@ -242,22 +228,18 @@ test('the origin URL matches a listed path in any case and offers it in its list
     const { project } = await f.create('Cased');
     const choices = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
     assert.ok(choices.ok);
-    assert.equal(choices.origin?.path, 'Octo/VibeBridge');
+    assert.equal(choices.value.origin?.path, 'Octo/VibeBridge');
   } finally {
     await f.close();
   }
 });
 
 test("Edit project's note names the new directory's origin only when it points at another repository than the binding", () => {
-  const forge: ForgePresentation = { name: 'GitHub', cli: 'gh', installUrl: '', loginCommand: '' };
   const tools = github('octo/tools', '1');
   const other = github('acme/forge', '2');
-  const choicesWithOrigin = (origin: RepositoryReference | null): RepositoryChoices => ({
+  const choicesWithOrigin = (origin: RepositoryReference | null): ForgeResult<RepositoryChoices> => ({
     ok: true,
-    forge,
-    account: 'octo',
-    origin,
-    repositories: [tools, other],
+    value: { account: 'octo', origin, repositories: [tools, other] },
   });
   assert.deepEqual(
     originElsewhereThanBinding(tools, choicesWithOrigin(other)),
@@ -270,7 +252,7 @@ test("Edit project's note names the new directory's origin only when it points a
     ['origin points at the binding at a new path', tools, choicesWithOrigin(github('octo/renamed', '1'))],
     ['origin points at no listed repository', tools, choicesWithOrigin(null)],
     ['the list is loading', tools, undefined],
-    ['the list cannot be read', tools, { ok: false, failure: { kind: 'notInstalled', detail: '', forge } }],
+    ['the list cannot be read', tools, { ok: false, error: { kind: 'notInstalled' } }],
   ] as const)
     assert.equal(originElsewhereThanBinding(bound, choices), null, state);
 });

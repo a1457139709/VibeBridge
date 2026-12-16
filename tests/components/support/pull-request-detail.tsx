@@ -8,9 +8,9 @@ import type {
   Check,
   CheckState,
   ForgeCapabilities,
-  IssueDetailResult,
+  ForgeResult,
+  IssueDetail,
   PullRequestDetail,
-  PullRequestDetailResult,
   PullRequestReference,
 } from '../../../app/shared/forge/forge';
 import { deferred, provideWorkbench } from './workbench';
@@ -82,7 +82,7 @@ export const checks = (
 interface Request {
   kind: 'issue' | 'pullRequest';
   number: number;
-  answer(result: IssueDetailResult | PullRequestDetailResult): void;
+  answer(result: ForgeResult<IssueDetail> | ForgeResult<PullRequestDetail>): void;
 }
 
 export function renderWorkbench({
@@ -118,7 +118,10 @@ export function renderWorkbench({
     projects: [project],
   };
   const requests: Request[] = [];
-  const ask = <Result extends IssueDetailResult | PullRequestDetailResult>(kind: Request['kind'], number: number) => {
+  const ask = <Result extends ForgeResult<IssueDetail> | ForgeResult<PullRequestDetail>>(
+    kind: Request['kind'],
+    number: number,
+  ) => {
     const answer = deferred<Result>();
     requests.push({ kind, number, answer: answer.resolve });
     return answer.promise;
@@ -135,23 +138,27 @@ export function renderWorkbench({
       {
         issuePage: async () => ({
           ok: true,
-          items: [listedIssue(3, { title: listedIssueTitle })],
-          nextCursor: null,
-          labels: [],
-          counts: { open: 1, closed: 0 },
+          value: {
+            items: [listedIssue(3, { title: listedIssueTitle })],
+            nextCursor: null,
+            labels: [],
+            counts: { open: 1, closed: 0 },
+          },
         }),
         pullRequestPage: async () => ({
           ok: true,
-          items: [listedPullRequest(12, { title: listed.title })],
-          nextCursor: null,
-          labels: [],
-          counts: { open: 1, closed: 0 },
+          value: {
+            items: [listedPullRequest(12, { title: listed.title })],
+            nextCursor: null,
+            labels: [],
+            counts: { open: 1, closed: 0 },
+          },
         }),
         issueDetail: async (_, number) => {
-          const result = await ask<IssueDetailResult>('issue', number);
-          return result.ok ? { ...result, issue: { ...result.issue, closingPullRequests } } : result;
+          const result = await ask<ForgeResult<IssueDetail>>('issue', number);
+          return result.ok ? { ...result, value: { ...result.value, closingPullRequests } } : result;
         },
-        pullRequestDetail: (_, number) => ask<PullRequestDetailResult>('pullRequest', number),
+        pullRequestDetail: (_, number) => ask<ForgeResult<PullRequestDetail>>('pullRequest', number),
       },
       events.emit,
     ),
@@ -184,7 +191,7 @@ export async function openPullRequest(
   await view.user.click(await within(forgeSidebar()).findByRole('button', { name: listed.title }));
   const first = await view.request(1);
   assert.deepEqual([first.kind, first.number], ['pullRequest', 12]);
-  first.answer({ ok: true, pullRequest });
+  first.answer({ ok: true, value: pullRequest });
   await detailHeading(pane(), pullRequest.title, 12);
   return view;
 }

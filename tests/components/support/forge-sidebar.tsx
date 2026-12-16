@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
 import { defaultSettings } from '../../../app/shared/settings/settings';
 import type { SidebarPreferences, ProjectView, Snapshot, WorkbenchEvent } from '../../../app/shared/model';
-import type { RepositoryChoices } from '../../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices } from '../../../app/shared/forge/forge';
 import type { DesktopAPI } from '../../../app/shared/api';
 import { provideWorkbench } from './workbench';
 import { forgeSidebarData, type ForgeAnswers } from './forge-sidebar-data';
@@ -54,12 +54,9 @@ export function renderWorkbench(
     for (const listener of listeners) listener({ kind: 'snapshot', snapshot: structuredClone(snapshot) });
   };
   const saved: SidebarPreferences[] = [];
-  const choices: RepositoryChoices = {
+  const choices: ForgeResult<RepositoryChoices> = {
     ok: true,
-    forge: testForge,
-    account: 'ada',
-    origin: null,
-    repositories: [testForgeRepository('ada/unbound')],
+    value: { account: 'ada', origin: null, repositories: [testForgeRepository('ada/unbound')] },
   };
   const { fetchRepositoryChoices: repositoryChoices, issuePage, ...calls } = api;
   provideWorkbench({

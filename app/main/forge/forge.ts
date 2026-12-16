@@ -1,52 +1,31 @@
 import type {
   DirectAction,
-  ForgeCapabilities,
-  ForgeFailure,
-  ForgeFailureKind,
+  ForgeDescription,
   ForgeId,
-  ForgePresentation,
+  ForgeResult,
   IssueDetail,
   ListPage,
   ListQuery,
   ListedIssue,
   PullRequestDetail,
   PullRequestSummary,
+  RepositoryChoices,
   RepositoryReference,
 } from '../../shared/forge/forge';
 
-export class ForgeError extends Error {
-  constructor(
-    readonly kind: ForgeFailureKind,
-    readonly detail: string,
-  ) {
-    super(detail || kind);
-  }
-  failure(forge: Forge): ForgeFailure {
-    return { kind: this.kind, detail: this.detail, forge: forge.presentation };
-  }
-}
-
-export interface ListedRepository {
-  id: string;
-  path: string;
-}
-
 export interface Forge {
-  id: ForgeId;
-  defaultHost: string;
-  presentation: ForgePresentation;
-  capabilities: ForgeCapabilities;
-  account(host: string): Promise<string>;
-  repositories(host: string): Promise<ListedRepository[]>;
-  remotePath(host: string, originUrl: string): string | null;
-  matchListedPath(path: string, paths: string[]): string | null;
-  issueUrl(repository: RepositoryReference, number: number): string;
-  currentPath(repository: RepositoryReference): string;
-  issues(repository: RepositoryReference, query: ListQuery): Promise<ListPage<ListedIssue>>;
-  pullRequests(repository: RepositoryReference, query: ListQuery): Promise<ListPage<PullRequestSummary>>;
-  issuesByNumber(repository: RepositoryReference, numbers: number[]): Promise<ListedIssue[]>;
-  pullRequestsByNumber(repository: RepositoryReference, numbers: number[]): Promise<PullRequestSummary[]>;
-  issue(repository: RepositoryReference, number: number): Promise<IssueDetail>;
-  pullRequest(repository: RepositoryReference, number: number): Promise<PullRequestDetail>;
-  act(repository: RepositoryReference, action: DirectAction): Promise<string>;
+  readonly id: ForgeId;
+  readonly defaultHost: string;
+  readonly description: ForgeDescription;
+  repositoryChoices(host: string, originUrl: string | null): Promise<ForgeResult<RepositoryChoices>>;
+  listedRepository(reference: RepositoryReference): Promise<ForgeResult<RepositoryReference | null>>;
+  currentRepository(reference: RepositoryReference): RepositoryReference;
+  issueUrl(reference: RepositoryReference, number: number): string;
+  issues(reference: RepositoryReference, query: ListQuery): Promise<ForgeResult<ListPage<ListedIssue>>>;
+  pullRequests(reference: RepositoryReference, query: ListQuery): Promise<ForgeResult<ListPage<PullRequestSummary>>>;
+  issuesByNumber(reference: RepositoryReference, numbers: number[]): Promise<ForgeResult<ListedIssue[]>>;
+  pullRequestsByNumber(reference: RepositoryReference, numbers: number[]): Promise<ForgeResult<PullRequestSummary[]>>;
+  issue(reference: RepositoryReference, number: number): Promise<ForgeResult<IssueDetail>>;
+  pullRequest(reference: RepositoryReference, number: number): Promise<ForgeResult<PullRequestDetail>>;
+  act(reference: RepositoryReference, action: DirectAction): Promise<ForgeResult<string>>;
 }

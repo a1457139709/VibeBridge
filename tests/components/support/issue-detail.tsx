@@ -7,7 +7,7 @@ import type { ProjectView, Settings, Snapshot, WorkbenchEvent } from '../../../a
 import type {
   ForgeCapabilities,
   IssueDetail,
-  IssueDetailResult,
+  ForgeResult,
   IssueReference,
   ListedIssue,
   RelatedIssue,
@@ -67,7 +67,7 @@ export const detail = (number: number, extra: Partial<IssueDetail> = {}): IssueD
 
 interface Request {
   number: number;
-  answer(result: IssueDetailResult): void;
+  answer(result: ForgeResult<IssueDetail>): void;
   fail(error: Error): void;
 }
 
@@ -122,14 +122,11 @@ export function renderWorkbench(
       {
         issuePage: async () => ({
           ok: true,
-          items: issues,
-          nextCursor: null,
-          labels: [],
-          counts: { open: issues.length, closed: 0 },
+          value: { items: issues, nextCursor: null, labels: [], counts: { open: issues.length, closed: 0 } },
         }),
         issueDetail: (projectId, number) => {
           assert.equal(projectId, 'alpha');
-          const answer = deferred<IssueDetailResult>();
+          const answer = deferred<ForgeResult<IssueDetail>>();
           requests.push({ number, answer: answer.resolve, fail: answer.reject });
           return answer.promise;
         },

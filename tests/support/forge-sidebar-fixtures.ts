@@ -1,10 +1,10 @@
 import { fromPartial } from '@total-typescript/shoehorn';
-import { ForgeSidebarData, type SidebarForgeAccess } from '../../app/main/forge/forge-sidebar-data';
+import { ForgeSidebarData } from '../../app/main/forge/forge-sidebar-data';
+import type { Forge } from '../../app/main/forge/forge';
 import type {
+  ForgeResult,
   IssueDetail,
-  IssueDetailResult,
-  IssuePage,
-  IssuesByNumber,
+  ListPage,
   ListQuery,
   ListedIssue,
   RepositoryReference,
@@ -13,7 +13,6 @@ import type { DetailItem, ForgeLists, ForgeSidebarEvent, ShownDetail } from '../
 import { openNoFilter } from './bound-workbench';
 import { lastOf } from './expected';
 
-export const forge = { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' };
 export const issue = (number: number): ListedIssue => ({
   number,
   title: `Issue ${number}`,
@@ -31,9 +30,9 @@ export const detail = (
   number: number,
   title = `Issue ${number}`,
   extra: Partial<IssueDetail> = {},
-): IssueDetailResult => ({
+): ForgeResult<IssueDetail> => ({
   ok: true,
-  issue: fromPartial<IssueDetail>({
+  value: fromPartial<IssueDetail>({
     number,
     title,
     state: 'open',
@@ -46,14 +45,15 @@ export const detail = (
     ...extra,
   }),
 });
-export const page = (numbers: number[], cursor: string | null = null): Extract<IssuePage, { ok: true }> => ({
+export const rows = <Item>(
+  items: Item[],
+  cursor: string | null = null,
+): Extract<ForgeResult<ListPage<Item>>, { ok: true }> => ({
   ok: true,
-  items: numbers.map(issue),
-  nextCursor: cursor,
-  labels: [],
-  counts: { open: numbers.length, closed: 0 },
+  value: { items, nextCursor: cursor, labels: [], counts: { open: items.length, closed: 0 } },
 });
-export const byNumber = (items: ListedIssue[]): IssuesByNumber => ({ ok: true, items });
+export const page = (numbers: number[], cursor: string | null = null) => rows(numbers.map(issue), cursor);
+export const byNumber = (items: ListedIssue[]): ForgeResult<ListedIssue[]> => ({ ok: true, value: items });
 export const answersTakenIn = () => new Promise<void>(resolve => setImmediate(resolve));
 
 export const boundTo = (projectId: string): RepositoryReference => ({
@@ -63,13 +63,13 @@ export const boundTo = (projectId: string): RepositoryReference => ({
   path: `octo/${projectId}`,
 });
 
-type ReadAnswer = Awaited<ReturnType<SidebarForgeAccess[keyof SidebarForgeAccess]>>;
+type SidebarRead = 'issues' | 'pullRequests' | 'issuesByNumber' | 'pullRequestsByNumber' | 'issue' | 'pullRequest';
+type ReadAnswer = Awaited<ReturnType<Forge[SidebarRead | 'repositoryChoices']>>;
 
 interface ForgeRead {
   query?: ListQuery | undefined;
   item?: DetailItem | undefined;
   byNumber?: { kind: DetailItem['kind']; numbers: number[] } | undefined;
-  directory?: string | undefined;
 }
 
 export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]; deleted?: string[] } = {}) {
@@ -90,22 +90,22 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
     return reads[count - 1];
   };
   const events: ForgeSidebarEvent[] = [];
-  const access: SidebarForgeAccess = {
-    issuePage: (repository, query) => read(repository, { query }),
-    pullRequestPage: (repository, query) => read(repository, { query }),
+  const forge: Pick<Forge, SidebarRead> = {
+    issues: (repository, query) => read(repository, { query }),
+    pullRequests: (repository, query) => read(repository, { query }),
     issuesByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'issue', numbers } }),
     pullRequestsByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'pullRequest', numbers } }),
-    repositoryChoices: (repository, directory) => read(repository, { directory }),
-    issueDetail: (repository, number) => read(repository, { item: { kind: 'issue', number } }),
-    pullRequestDetail: (repository, number) => read(repository, { item: { kind: 'pullRequest', number } }),
+    issue: (repository, number) => read(repository, { item: { kind: 'issue', number } }),
+    pullRequest: (repository, number) => read(repository, { item: { kind: 'pullRequest', number } }),
   };
+  const boundRepository = (projectId: string) => (unbound.includes(projectId) ? null : boundTo(projectId));
   const data = new ForgeSidebarData(
-    access,
+    { github: fromPartial<Forge>(forge) },
     {
-      boundRepository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
-      directory: projectId => {
+      boundRepository,
+      repositoryChoices: projectId => {
         if (deleted.includes(projectId)) throw new Error(`Project ${projectId} was deleted.`);
-        return `/work/${projectId}`;
+        return read(boundRepository(projectId));
       },
     },
     event => events.push(event),
@@ -129,7 +129,7 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
 }
 export const numbers = (lists: ForgeLists | undefined) => lists?.issues.loaded?.items.map(item => item.number);
 export const detailTitle = (shown: ShownDetail | undefined) =>
-  shown?.result.ok && 'issue' in shown.result ? shown.result.issue.title : undefined;
+  shown?.result.ok ? shown.result.value.title : undefined;
 
 export async function shownIssues(
   { data, reads }: ReturnType<typeof sidebarData>,
