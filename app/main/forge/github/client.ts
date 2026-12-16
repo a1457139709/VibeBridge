@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
-import { parseJsonText } from '../../shared/json-text';
+import { parseJsonText } from '../../../shared/json-text';
 import { z } from 'zod';
-import { resolveExecutable } from '../../terminal/environment';
-import { ForgeError } from './forge';
+import { resolveExecutable } from '../../../terminal/environment';
+import { ForgeError } from '../forge';
 
 export async function gh(host: string, args: string[]): Promise<string> {
   return (await ghOutput(host, args)).stdout;

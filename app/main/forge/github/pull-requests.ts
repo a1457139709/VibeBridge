@@ -5,8 +5,8 @@ import {
   type CheckState,
   type PullRequestDetail,
   type TimelineEntry,
-} from '../../shared/forge/forge';
-import { graphql } from './github-cli';
+} from '../../../shared/forge/forge';
+import { graphql } from './client';
 import {
   issueReference,
   issueReferenceFields,
@@ -19,8 +19,8 @@ import {
   repositoryLinks,
   canWrite,
   viewerPermission,
-} from './github-fields';
-import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './github-location';
+} from './fields';
+import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './repositories';
 
 const checkContextSchema = z.discriminatedUnion('__typename', [
   z.object({

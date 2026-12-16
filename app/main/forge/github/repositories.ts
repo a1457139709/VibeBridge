@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { RepositoryReference } from '../../shared/forge/forge';
-import { message } from '../../shared/messages';
-import { ForgeError } from './forge';
-import { gh } from './github-cli';
+import type { RepositoryReference } from '../../../shared/forge/forge';
+import { message } from '../../../shared/messages';
+import { ForgeError } from '../forge';
+import { gh } from './client';
 
 export const answeringFields = 'databaseId nameWithOwner';
 export const answeringSchema = { databaseId: z.number(), nameWithOwner: z.string() };

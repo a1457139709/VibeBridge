@@ -1,5 +1,5 @@
 {
-  "app/main/forge/github.ts": 3,
+  "app/main/forge/github/forge.ts": 3,
   "app/main/serial-queue.ts": 1,
   "app/renderer/common/HoverHints.tsx": 1,
   "app/renderer/common/sidebar-preferences.ts": 1,

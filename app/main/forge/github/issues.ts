@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { IssueDetail, RelatedIssue, SubIssue } from '../../shared/forge/forge';
-import { graphql } from './github-cli';
+import type { IssueDetail, RelatedIssue, SubIssue } from '../../../shared/forge/forge';
+import { graphql } from './client';
 import {
   blockerFields,
   blockerReference,
@@ -24,8 +24,8 @@ import {
   repositorySchema,
   unlistedOpenBlockers,
   viewerPermission,
-} from './github-fields';
-import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './github-location';
+} from './fields';
+import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './repositories';
 
 const relatedIssueSchema = issueReferenceSchema.extend({ repository: repositorySchema });
 const relatedIssueFields = `${issueReferenceFields} repository { nameWithOwner }`;

@@ -11,10 +11,10 @@ import {
   type IssueSummary,
   type ListedIssue,
   type PullRequestSummary,
-} from '../../shared/forge/forge';
-import { DetailItemKind } from '../../shared/forge/sidebar-data';
-import type { Forge } from './forge';
-import { gh, ghOutput, graphql, graphqlAllowingMissing } from './github-cli';
+} from '../../../shared/forge/forge';
+import { DetailItemKind } from '../../../shared/forge/sidebar-data';
+import type { Forge } from '../forge';
+import { gh, ghOutput, graphql, graphqlAllowingMissing } from './client';
 import {
   GithubIssueState,
   githubPullRequestStateSchema,
@@ -38,10 +38,10 @@ import {
   repositorySchema,
   samePath,
   unlistedOpenBlockers,
-} from './github-fields';
-import { answeringFields, answeringSchema, RepositoryLocations, type RepositoryAt } from './github-location';
-import { issueDetail } from './github-issue';
-import { fetchPullRequestDetail } from './github-pull-request';
+} from './fields';
+import { answeringFields, answeringSchema, RepositoryLocations, type RepositoryAt } from './repositories';
+import { issueDetail } from './issues';
+import { fetchPullRequestDetail } from './pull-requests';
 
 const pageSize = 25;
 const issueSchema = z.object({
