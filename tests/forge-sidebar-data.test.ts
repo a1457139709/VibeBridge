@@ -49,16 +49,13 @@ test('an unbound project gets no lists or detail and the forge is asked nothing'
   assert.equal(shownDetail(), undefined);
 });
 
-test('the repositories to bind are read from the project directory, starting at the bound repository if any', () => {
-  const { data, reads } = sidebarData({ unbound: ['beta'] });
+test('the repositories to bind are asked of the project they are shown for', () => {
+  const { data, reads } = sidebarData();
   void data.showRepositoryChoices('alpha');
   void data.showRepositoryChoices('beta');
   assert.deepEqual(
-    reads.map(read => [read.repository, read.directory]),
-    [
-      [boundTo('alpha'), '/work/alpha'],
-      [null, '/work/beta'],
-    ],
+    reads.map(read => read.projectId),
+    ['alpha', 'beta'],
   );
 });
 

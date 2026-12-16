@@ -60,13 +60,15 @@ export function forgeSidebarData(
         foldedWithAccount('issuesByNumber', answers.issuesByNumber?.(projectOf(repository), numbers)),
       pullRequestsByNumber: (repository, numbers) =>
         foldedWithAccount('pullRequestsByNumber', answers.pullRequestsByNumber?.(projectOf(repository), numbers)),
-      repositoryChoices: (repository, directory) =>
-        folded('repositoryChoices', answers.repositoryChoices?.(projectOf(repository), directory)),
       issueDetail: (repository, number) => folded('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
       pullRequestDetail: (repository, number) =>
         folded('pullRequestDetail', answers.pullRequestDetail?.(projectOf(repository), number)),
     },
-    { boundRepository: projectId => testForgeRepository(`octo/${projectId}`, projectId), directory: directoryOf },
+    {
+      boundRepository: projectId => testForgeRepository(`octo/${projectId}`, projectId),
+      repositoryChoices: projectId =>
+        folded('repositoryChoices', answers.repositoryChoices?.(projectId, directoryOf(projectId))),
+    },
     event => queueMicrotask(() => emit(event)),
   );
   return {

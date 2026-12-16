@@ -7,6 +7,7 @@ import {
   type ListFilter,
   type ListQuery,
   type Page,
+  type RepositoryChoices,
   type RepositoryReference,
 } from '../../shared/forge/forge';
 import {
@@ -48,18 +49,12 @@ import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
 
 export type SidebarForgeAccess = Pick<
   ForgeAccess,
-  | 'issuePage'
-  | 'pullRequestPage'
-  | 'issuesByNumber'
-  | 'pullRequestsByNumber'
-  | 'issueDetail'
-  | 'pullRequestDetail'
-  | 'repositoryChoices'
+  'issuePage' | 'pullRequestPage' | 'issuesByNumber' | 'pullRequestsByNumber' | 'issueDetail' | 'pullRequestDetail'
 >;
 
 export interface SidebarProjects {
   boundRepository(projectId: string): RepositoryReference | null;
-  directory(projectId: string): string;
+  repositoryChoices(projectId: string): Promise<RepositoryChoices>;
 }
 
 const projectsCached = 5;
@@ -222,12 +217,12 @@ export class ForgeSidebarData {
     return this.rowRest.restOn(rested && (() => this.readAhead(projectId, rested)));
   }
   async showRepositoryChoices(projectId: string) {
-    const directory = this.projects.directory(projectId);
+    const reading = this.projects.repositoryChoices(projectId);
     const request = this.choices.get(projectId)?.request ?? new LatestRequest();
     const ticket = request.start();
     this.choices.set(projectId, { request, choices: null });
     this.emit({ kind: 'repositoryChoices', projectId, choices: null });
-    const choices = await this.access.repositoryChoices(this.projects.boundRepository(projectId), directory);
+    const choices = await reading;
     if (!this.choices.get(projectId)?.request.finish(ticket)) return;
     this.choices.set(projectId, { request, choices });
     this.emit({ kind: 'repositoryChoices', projectId, choices });

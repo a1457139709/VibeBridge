@@ -7,6 +7,7 @@ import type {
   IssuesByNumber,
   ListQuery,
   ListedIssue,
+  RepositoryChoices,
   RepositoryReference,
 } from '../../app/shared/forge/forge';
 import type { DetailItem, ForgeLists, ForgeSidebarEvent, ShownDetail } from '../../app/shared/forge/sidebar-data';
@@ -63,13 +64,12 @@ export const boundTo = (projectId: string): RepositoryReference => ({
   path: `octo/${projectId}`,
 });
 
-type ReadAnswer = Awaited<ReturnType<SidebarForgeAccess[keyof SidebarForgeAccess]>>;
+type ReadAnswer = Awaited<ReturnType<SidebarForgeAccess[keyof SidebarForgeAccess]>> | RepositoryChoices;
 
 interface ForgeRead {
   query?: ListQuery | undefined;
   item?: DetailItem | undefined;
   byNumber?: { kind: DetailItem['kind']; numbers: number[] } | undefined;
-  directory?: string | undefined;
 }
 
 export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]; deleted?: string[] } = {}) {
@@ -95,7 +95,6 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
     pullRequestPage: (repository, query) => read(repository, { query }),
     issuesByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'issue', numbers } }),
     pullRequestsByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'pullRequest', numbers } }),
-    repositoryChoices: (repository, directory) => read(repository, { directory }),
     issueDetail: (repository, number) => read(repository, { item: { kind: 'issue', number } }),
     pullRequestDetail: (repository, number) => read(repository, { item: { kind: 'pullRequest', number } }),
   };
@@ -103,9 +102,9 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
     access,
     {
       boundRepository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
-      directory: projectId => {
+      repositoryChoices: projectId => {
         if (deleted.includes(projectId)) throw new Error(`Project ${projectId} was deleted.`);
-        return `/work/${projectId}`;
+        return read(boundTo(projectId));
       },
     },
     event => events.push(event),

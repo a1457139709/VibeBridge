@@ -1,10 +1,29 @@
 import { execFile } from 'node:child_process';
 import { parseJsonText } from '../../../shared/json-text';
 import { z } from 'zod';
-import { ListState, type ListFilter, type ListQuery } from '../../../shared/forge/forge';
+import {
+  ListState,
+  type ForgeFailure,
+  type ForgeFailureKind,
+  type ListFilter,
+  type ListQuery,
+} from '../../../shared/forge/forge';
 import { resolveExecutable } from '../../../terminal/environment';
-import { ForgeError } from '../forge';
+import type { Forge } from '../forge';
 import { labelSchema } from './fields';
+
+export class ForgeError extends Error {
+  constructor(
+    readonly kind: ForgeFailureKind,
+    readonly detail: string,
+    readonly account: string | null = null,
+  ) {
+    super(detail || kind);
+  }
+  failure(forge: Forge): ForgeFailure {
+    return { kind: this.kind, detail: this.detail, forge: forge.description.forge };
+  }
+}
 
 export async function gh(host: string, args: string[]): Promise<string> {
   return (await ghOutput(host, args)).stdout;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ProjectRepositories } from '../app/main/projects/project-repositories';
+import { execFileSync } from 'node:child_process';
 import { ForgeAccess } from '../app/main/forge/forge-access';
 import { createForges } from '../app/main/forge/forges';
 import { SerialQueue } from '../app/main/serial-queue';
@@ -30,7 +31,7 @@ const renamed: GhState = {
 };
 const githubView = {
   forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
-  capabilities: createForges().github.capabilities,
+  capabilities: createForges().github.description.capabilities,
 };
 
 async function projectRepositories(
@@ -96,6 +97,31 @@ for (const [check, state, failure] of [
     assert.deepEqual(f.written, []);
     assert.deepEqual(f.repositories.view(projectId), { repository: tools, ...githubView });
     assert.equal(f.changes(), 0);
+  });
+}
+
+const originAt = async (context: test.TestContext, scope: string, url: string) => {
+  const directory = await testDirectory(context, scope);
+  execFileSync('git', ['init', '-q', directory]);
+  execFileSync('git', ['-C', directory, 'remote', 'add', 'origin', url]);
+  return directory;
+};
+
+for (const [where, directoryOf, offered] of [
+  ['the project directory, when none is given', async () => undefined, tools],
+  [
+    'the directory the Workbench passes',
+    (context: test.TestContext) => originAt(context, 'project-repositories-shown', 'git@github.com:acme/forge.git'),
+    forge,
+  ],
+] as const) {
+  test(`the repositories to bind offer the repository origin points at in ${where}`, async context => {
+    const f = await projectRepositories(context, {});
+    execFileSync('git', ['init', '-q', f.directory]);
+    execFileSync('git', ['-C', f.directory, 'remote', 'add', 'origin', 'https://github.com/octo/tools.git']);
+    const choices = await f.repositories.repositoryChoices(projectId, await directoryOf(context));
+    assert.ok(choices.ok);
+    assert.deepEqual(choices.origin, offered);
   });
 }
 

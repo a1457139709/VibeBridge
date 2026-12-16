@@ -3,7 +3,7 @@ import type { Forge } from '../forge';
 import { ghOutput } from './client';
 import { issueActionArgs, issueDetail, issuePage, issuesByNumber } from './issues';
 import { fetchPullRequestDetail, pullRequestActionArgs, pullRequestPage, pullRequestsByNumber } from './pull-requests';
-import { account, matchListedPath, remotePath, repositories, RepositoryLocations } from './repositories';
+import { listedRepository, repositoryChoices, RepositoryLocations, withAccount } from './repositories';
 
 const actionArgs = (action: DirectAction) =>
   action.kind === 'closeIssue' || action.kind === 'reopenIssue'
@@ -15,35 +15,37 @@ export function createGithub(): Forge {
   return {
     id: ForgeId.github,
     defaultHost: 'github.com',
-    presentation: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
-    capabilities: {
-      subIssues: true,
-      blocking: true,
-      requiredChecks: true,
-      mergeQueue: true,
-      mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
+    description: {
+      forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
+      capabilities: {
+        subIssues: true,
+        blocking: true,
+        requiredChecks: true,
+        mergeQueue: true,
+        mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
+      },
     },
-    account,
-    repositories,
-    remotePath,
+    repositoryChoices,
+    listedRepository,
+    currentRepository(repository) {
+      return locations.currentRepository(repository);
+    },
     issueUrl(repository, number) {
-      return `https://${repository.host}/${locations.currentPath(repository)}/issues/${number}`;
+      return `https://${repository.host}/${locations.currentRepository(repository).path}/issues/${number}`;
     },
-    currentPath(repository) {
-      return locations.currentPath(repository);
-    },
-    matchListedPath,
     issues(repository, query) {
-      return locations.readLocated(repository, at => issuePage(at, query));
+      return withAccount(repository.host, () => locations.readLocated(repository, at => issuePage(at, query)));
     },
     pullRequests(repository, query) {
-      return locations.readLocated(repository, at => pullRequestPage(at, query));
+      return withAccount(repository.host, () => locations.readLocated(repository, at => pullRequestPage(at, query)));
     },
     issuesByNumber(repository, numbers) {
-      return locations.readLocated(repository, at => issuesByNumber(at, numbers));
+      return withAccount(repository.host, () => locations.readLocated(repository, at => issuesByNumber(at, numbers)));
     },
     pullRequestsByNumber(repository, numbers) {
-      return locations.readLocated(repository, at => pullRequestsByNumber(at, numbers));
+      return withAccount(repository.host, () =>
+        locations.readLocated(repository, at => pullRequestsByNumber(at, numbers)),
+      );
     },
     issue(repository, number) {
       return locations.readLocated(repository, at => issueDetail(at, number));

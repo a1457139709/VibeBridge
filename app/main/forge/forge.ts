@@ -1,47 +1,27 @@
 import type {
   DirectAction,
-  ForgeCapabilities,
-  ForgeFailure,
-  ForgeFailureKind,
+  ForgeDescription,
   ForgeId,
-  ForgePresentation,
   IssueDetail,
   ListPage,
   ListQuery,
   ListedIssue,
   PullRequestDetail,
   PullRequestSummary,
+  RepositoryChoices,
   RepositoryReference,
 } from '../../shared/forge/forge';
 
-export class ForgeError extends Error {
-  constructor(
-    readonly kind: ForgeFailureKind,
-    readonly detail: string,
-  ) {
-    super(detail || kind);
-  }
-  failure(forge: Forge): ForgeFailure {
-    return { kind: this.kind, detail: this.detail, forge: forge.presentation };
-  }
-}
-
-export interface ListedRepository {
-  id: string;
-  path: string;
-}
+export type BindableRepositories = Omit<Extract<RepositoryChoices, { ok: true }>, 'ok' | 'forge'>;
 
 export interface Forge {
-  id: ForgeId;
-  defaultHost: string;
-  presentation: ForgePresentation;
-  capabilities: ForgeCapabilities;
-  account(host: string): Promise<string>;
-  repositories(host: string): Promise<ListedRepository[]>;
-  remotePath(host: string, originUrl: string): string | null;
-  matchListedPath(path: string, paths: string[]): string | null;
+  readonly id: ForgeId;
+  readonly defaultHost: string;
+  readonly description: ForgeDescription;
+  repositoryChoices(host: string, originUrl: string | null): Promise<BindableRepositories>;
+  listedRepository(repository: RepositoryReference): Promise<RepositoryReference | null>;
+  currentRepository(repository: RepositoryReference): RepositoryReference;
   issueUrl(repository: RepositoryReference, number: number): string;
-  currentPath(repository: RepositoryReference): string;
   issues(repository: RepositoryReference, query: ListQuery): Promise<ListPage<ListedIssue>>;
   pullRequests(repository: RepositoryReference, query: ListQuery): Promise<ListPage<PullRequestSummary>>;
   issuesByNumber(repository: RepositoryReference, numbers: number[]): Promise<ListedIssue[]>;

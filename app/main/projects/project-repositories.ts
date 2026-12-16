@@ -10,6 +10,7 @@ import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
 import type { ForgeAccess } from '../forge/forge-access';
 import { ForgeSidebarData } from '../forge/forge-sidebar-data';
 import { defaultForge } from '../forge/forges';
+import { originUrl } from '../forge/origin';
 import type { ProjectStore } from '../persistence/storage';
 
 interface ProjectRepositoriesDependencies {
@@ -29,7 +30,10 @@ export class ProjectRepositories {
     this.bindings = new Map(Object.entries(dependencies.stored));
     this.sidebar = new ForgeSidebarData(
       dependencies.forgeAccess,
-      { boundRepository: projectId => this.bound(projectId), directory: dependencies.directory },
+      {
+        boundRepository: projectId => this.bound(projectId),
+        repositoryChoices: projectId => this.repositoryChoices(projectId),
+      },
       dependencies.emit,
     );
   }
@@ -45,8 +49,9 @@ export class ProjectRepositories {
     const repository = this.bound(projectId);
     return { repository, ...this.dependencies.forgeAccess.describe(repository?.forge ?? defaultForge) };
   }
-  repositoryChoices(projectId: string, directory: string): Promise<RepositoryChoices> {
-    return this.dependencies.forgeAccess.repositoryChoices(this.bound(projectId), directory);
+  repositoryChoices(projectId: string, directory = this.dependencies.directory(projectId)): Promise<RepositoryChoices> {
+    const bound = this.bound(projectId);
+    return originUrl(directory).then(origin => this.dependencies.forgeAccess.repositoryChoices(bound, origin));
   }
   async bind(projectId: string, repository: RepositoryReference) {
     const listed = await this.dependencies.forgeAccess.listedRepository(repository);

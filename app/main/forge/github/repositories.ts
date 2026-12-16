@@ -1,14 +1,30 @@
-import type { RepositoryReference } from '../../../shared/forge/forge';
+import { ForgeId, type RepositoryReference } from '../../../shared/forge/forge';
 import { message } from '../../../shared/messages';
-import { ForgeError } from '../forge';
-import { gh, type Answered, type RepositoryAt } from './client';
+import type { BindableRepositories } from '../forge';
+import { ForgeError, gh, type Answered, type RepositoryAt } from './client';
 import { samePath } from './fields';
 
-export async function account(host: string) {
-  return (await gh(host, ['api', 'user', '--jq', '.login'])).trim();
+const accountQuery = ['api', 'user', '--jq', '.login'];
+
+async function accountIfKnown(host: string) {
+  try {
+    return (await gh(host, accountQuery)).trim();
+  } catch (error) {
+    if (error instanceof ForgeError) return null;
+    throw error;
+  }
 }
 
-export async function repositories(host: string) {
+export async function withAccount<T>(host: string, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!(error instanceof ForgeError) || error.kind !== 'inaccessible') throw error;
+    throw new ForgeError(error.kind, error.detail, await accountIfKnown(host));
+  }
+}
+
+async function repositories(host: string): Promise<RepositoryReference[]> {
   const output = await gh(host, [
     'api',
     '--paginate',
@@ -22,11 +38,11 @@ export async function repositories(host: string) {
     .filter(Boolean)
     .map(line => {
       const [id, path] = line.split(' ');
-      return { id, path };
+      return { forge: ForgeId.github, host, id, path };
     });
 }
 
-export function remotePath(host: string, url: string) {
+function remotePath(host: string, url: string) {
   const at = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = url
     .trim()
@@ -39,8 +55,22 @@ export function remotePath(host: string, url: string) {
   return match?.[1] ?? null;
 }
 
-export function matchListedPath(path: string, paths: string[]) {
-  return paths.find(listed => samePath(listed, path)) ?? null;
+function matchListedPath(path: string, listed: RepositoryReference[]) {
+  return listed.find(repository => samePath(repository.path, path)) ?? null;
+}
+
+export async function repositoryChoices(host: string, originUrl: string | null): Promise<BindableRepositories> {
+  const [login, listed] = await Promise.all([gh(host, accountQuery), repositories(host)]);
+  const originPath = originUrl === null ? null : remotePath(host, originUrl);
+  return {
+    account: login.trim(),
+    repositories: listed,
+    origin: originPath === null ? null : matchListedPath(originPath, listed),
+  };
+}
+
+export async function listedRepository({ host, id }: RepositoryReference) {
+  return (await repositories(host)).find(repository => repository.id === id) ?? null;
 }
 
 const keyOf = ({ host, id }: RepositoryReference) => `${host}/${id}`;
@@ -52,7 +82,11 @@ export class RepositoryLocations {
     return this.currentPaths.get(keyOf(repository)) ?? null;
   }
 
-  currentPath(repository: RepositoryReference) {
+  currentRepository(repository: RepositoryReference): RepositoryReference {
+    return { ...repository, path: this.currentPath(repository) };
+  }
+
+  private currentPath(repository: RepositoryReference) {
     return this.rememberedPath(repository) ?? repository.path;
   }
 
