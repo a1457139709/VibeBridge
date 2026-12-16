@@ -3,26 +3,47 @@ import { parseJsonText } from '../../../shared/json-text';
 import { z } from 'zod';
 import {
   ListState,
-  type ForgeFailure,
-  type ForgeFailureKind,
+  type ForgeError,
+  type ForgeResult,
   type ListFilter,
   type ListQuery,
 } from '../../../shared/forge/forge';
 import { resolveExecutable } from '../../../terminal/environment';
-import type { Forge } from '../forge';
 import { labelSchema } from './fields';
 
-export class ForgeError extends Error {
+export class GithubFailure extends Error {
   constructor(
-    readonly kind: ForgeFailureKind,
+    readonly kind: ForgeError['kind'],
     readonly detail: string,
-    readonly account: string | null = null,
   ) {
     super(detail || kind);
   }
-  failure(forge: Forge): ForgeFailure {
-    return { kind: this.kind, detail: this.detail, forge: forge.description.forge };
+}
+
+export async function settled<T>(host: string, call: () => Promise<T>): Promise<ForgeResult<T>> {
+  try {
+    return { ok: true, value: await call() };
+  } catch (thrown) {
+    if (!(thrown instanceof GithubFailure)) throw thrown;
+    return { ok: false, error: await forgeError(host, thrown) };
   }
+}
+
+export const accountQuery = ['api', 'user', '--jq', '.login'];
+
+async function accountIfKnown(host: string) {
+  try {
+    return (await gh(host, accountQuery)).trim();
+  } catch (thrown) {
+    if (thrown instanceof GithubFailure) return null;
+    throw thrown;
+  }
+}
+
+async function forgeError(host: string, { kind, detail }: GithubFailure): Promise<ForgeError> {
+  if (kind === 'notInstalled') return { kind };
+  if (kind === 'inaccessible') return { kind, detail, account: await accountIfKnown(host) };
+  return { kind, detail };
 }
 
 export async function gh(host: string, args: string[]): Promise<string> {
@@ -38,12 +59,12 @@ export async function ghOutput(host: string, args: string[]): Promise<{ stdout: 
 async function run(
   host: string,
   args: string[],
-): Promise<{ failure: ForgeError | null; stdout: string; stderr: string }> {
+): Promise<{ failure: GithubFailure | null; stdout: string; stderr: string }> {
   let program: string;
   try {
     program = await resolveExecutable('gh', process.env);
   } catch {
-    throw new ForgeError('notInstalled', '');
+    throw new GithubFailure('notInstalled', '');
   }
   return new Promise(resolve => {
     execFile(
@@ -59,7 +80,7 @@ async function run(
         const code = error.code;
         const failure =
           code === 'ENOENT'
-            ? new ForgeError('notInstalled', '')
+            ? new GithubFailure('notInstalled', '')
             : classifyFailure(typeof code === 'number' ? code : null, stdout, stderr || error.message);
         resolve({ failure, stdout, stderr });
       },
@@ -69,14 +90,14 @@ async function run(
 
 function classifyFailure(code: number | null, stdout: string, stderr: string) {
   const detail = stderr.trim() || stdout.trim();
-  if (code === 4 || /\bHTTP 401\b/.test(stderr)) return new ForgeError('loggedOut', detail);
+  if (code === 4 || /\bHTTP 401\b/.test(stderr)) return new GithubFailure('loggedOut', detail);
   if (
     /\bHTTP 404\b/.test(stderr) ||
     /"type"\s*:\s*"NOT_FOUND"/.test(stdout + stderr) ||
     /^GraphQL: Could not resolve to a Repository\b/m.test(stderr)
   )
-    return new ForgeError('inaccessible', detail);
-  return new ForgeError('transient', detail);
+    return new GithubFailure('inaccessible', detail);
+  return new GithubFailure('transient', detail);
 }
 
 export async function graphql<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
@@ -115,7 +136,7 @@ const onlyMissingItems = (output: string) => parseJsonText(output, missingItemsS
 
 function graphqlData<T>(output: string, schema: z.ZodType<T>): T {
   const parsed = parseJsonText(output, z.object({ data: schema }));
-  if (!parsed.success) throw new ForgeError('transient', output.trim());
+  if (!parsed.success) throw new GithubFailure('transient', output.trim());
   return parsed.data.data;
 }
 

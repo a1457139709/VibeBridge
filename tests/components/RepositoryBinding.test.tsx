@@ -6,7 +6,7 @@ import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
 import type { ProjectEditRequest, ProjectView } from '../../app/shared/model';
-import type { RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeRepository, testForgeView } from './support/forge';
 import { t } from './support/localization';
@@ -15,12 +15,13 @@ afterEach(cleanup);
 
 const projectName = 'Project';
 const atTestForge = (path: string) => testForgeRepository(path);
-const listed = async (directory: string): Promise<RepositoryChoices> => ({
+const listed = async (directory: string): Promise<ForgeResult<RepositoryChoices>> => ({
   ok: true,
-  forge: testForge,
-  account: 'ada',
-  origin: atTestForge(directory === '/work/moved' ? 'acme/forge' : 'ada/vibebridge'),
-  repositories: ['ada/tools', 'ada/vibebridge', 'acme/forge'].map(atTestForge),
+  value: {
+    account: 'ada',
+    origin: atTestForge(directory === '/work/moved' ? 'acme/forge' : 'ada/vibebridge'),
+    repositories: ['ada/tools', 'ada/vibebridge', 'acme/forge'].map(atTestForge),
+  },
 });
 
 function editor(repository: RepositoryReference | null, choices = listed) {
@@ -120,7 +121,7 @@ test('a moved directory whose origin points elsewhere than the binding says so a
 test('a moved directory whose repositories cannot be listed still saves', async () => {
   const { edits } = editor(atTestForge('ada/tools'), async () => ({
     ok: false,
-    failure: { kind: 'notInstalled', detail: '', forge: testForge },
+    error: { kind: 'notInstalled' },
   }));
   const user = await openEditor();
   await moveDirectory(user);

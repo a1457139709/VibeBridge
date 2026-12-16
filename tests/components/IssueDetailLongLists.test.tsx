@@ -31,7 +31,7 @@ test('the comments show the latest two below the body until the earlier ones are
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, { body: '<p>The body.</p>', commentCount: 5, comments: comments(5) }),
+    value: detail(7, { body: '<p>The body.</p>', commentCount: 5, comments: comments(5) }),
   });
   const timeline = await within(pane()).findByRole('region', { name: t('issueComments') });
   assert.deepEqual(commentTexts(timeline), ['Comment 3.', 'Comment 4.']);
@@ -50,7 +50,7 @@ test('an issue with more comments than read links the earlier ones on the forge 
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, { body: '<p>The body.</p>', commentCount: 120, comments: comments(100) }),
+    value: detail(7, { body: '<p>The body.</p>', commentCount: 120, comments: comments(100) }),
   });
   const timeline = await within(pane()).findByRole('region', { name: t('issueComments') });
   const earlierName = t('earlierEntries', { count: 20, forge: testForge.name });
@@ -71,7 +71,7 @@ test("an issue with more sub-issues than listed shows the forge's progress and l
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       subIssues: Array.from({ length: 50 }, (_, index) => subIssue(100 + index)),
       subIssueProgress: { closed: 3, total: 55 },
     }),

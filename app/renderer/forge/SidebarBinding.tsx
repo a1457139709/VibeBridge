@@ -10,17 +10,17 @@ import { RepositoryList } from './RepositoryList';
 import { errorMessage } from '../../shared/caught-error';
 import './sidebar-binding.css';
 
-function useShownRepositoryChoices({ id: projectId, forge }: ProjectView) {
+function useShownRepositoryChoices({ id: projectId }: ProjectView) {
   const [choices, setChoices] = useState<ShownRepositoryChoices>(null);
   const failed = (error: unknown) =>
-    setChoices({ ok: false, failure: { kind: 'transient', detail: errorMessage(error), forge } });
+    setChoices({ ok: false, error: { kind: 'transient', detail: errorMessage(error) } });
   useMainProcessEvents(event => {
     if (event.kind === 'repositoryChoices' && event.projectId === projectId) setChoices(event.choices);
   });
   useRepositoryChoicesShown(projectId, failed);
   return {
     choices,
-    listed: choices?.ok ? choices : undefined,
+    listed: choices?.ok ? choices.value : undefined,
     retry: () => void window.workbench.showRepositoryChoices(projectId).catch(failed),
   };
 }
@@ -110,6 +110,7 @@ export function UnboundRepository({ project }: { project: ProjectView }) {
         </button>
       )}
       <RepositoryList
+        forge={project.forge}
         choices={choices}
         retry={retry}
         boundRepository={null}
@@ -165,6 +166,7 @@ export function ChangeBinding({
         <b>{boundRepository.path}</b>
       </div>
       <RepositoryList
+        forge={project.forge}
         choices={choices}
         retry={retry}
         boundRepository={boundRepository}

@@ -3,10 +3,10 @@ import {
   itemNumberSchema,
   itemsPerRead,
   sameFilter,
-  type ItemsByNumber,
+  type ForgeResult,
   type ListFilter,
+  type ListPage,
   type ListQuery,
-  type Page,
   type RepositoryChoices,
   type RepositoryReference,
 } from '../../shared/forge/forge';
@@ -16,7 +16,6 @@ import {
   detailItemSchema,
   forgeListViewSchema,
   forgeSidebarPresenceSchema,
-  detailIn,
   sameItem,
   sameState,
   type DetailItem,
@@ -44,21 +43,16 @@ import {
 } from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
-import type { ForgeAccess } from './forge-access';
+import type { Forges } from './forges';
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
-
-export type SidebarForgeAccess = Pick<
-  ForgeAccess,
-  'issuePage' | 'pullRequestPage' | 'issuesByNumber' | 'pullRequestsByNumber' | 'issueDetail' | 'pullRequestDetail'
->;
 
 export interface SidebarProjects {
   boundRepository(projectId: string): RepositoryReference | null;
-  repositoryChoices(projectId: string): Promise<RepositoryChoices>;
+  repositoryChoices(projectId: string): Promise<ForgeResult<RepositoryChoices>>;
 }
 
 const projectsCached = 5;
-type ListedItemsRereader = () => Promise<ItemsByNumber<ForgeListItems[ForgeListTab]> | null>;
+type ListedItemsRereader = () => Promise<ForgeResult<ForgeListItems[ForgeListTab][]> | null>;
 const noListedItemNumbersRereading: readonly number[] = [];
 
 interface CachedTab<T extends ForgeListTab = ForgeListTab> {
@@ -86,21 +80,21 @@ const listedItemNumbersAmong = (loaded: LoadedList<{ number: number }> | null, n
 const tabOf = (item: DetailItem): ForgeListTab =>
   item.kind === DetailItemKind.issue ? ForgeListTab.issues : ForgeListTab.pullRequests;
 interface TabReads<T extends ForgeListTab> {
-  page(repository: RepositoryReference, query: ListQuery): Promise<Page<ForgeListItems[T]>>;
-  byNumber(repository: RepositoryReference, numbers: number[]): Promise<ItemsByNumber<ForgeListItems[T]>>;
+  page(repository: RepositoryReference, query: ListQuery): Promise<ForgeResult<ListPage<ForgeListItems[T]>>>;
+  byNumber(repository: RepositoryReference, numbers: number[]): Promise<ForgeResult<ForgeListItems[T][]>>;
   detail(repository: RepositoryReference, number: number): Promise<DetailResult>;
 }
 type ReadsByTab = { [K in ForgeListTab]: TabReads<K> };
-const readsByTab = (access: SidebarForgeAccess): ReadsByTab => ({
+const readsByTab = (forges: Forges): ReadsByTab => ({
   issues: {
-    page: (repository, query) => access.issuePage(repository, query),
-    byNumber: (repository, numbers) => access.issuesByNumber(repository, numbers),
-    detail: (repository, number) => access.issueDetail(repository, number),
+    page: (repository, query) => forges[repository.forge].issues(repository, query),
+    byNumber: (repository, numbers) => forges[repository.forge].issuesByNumber(repository, numbers),
+    detail: (repository, number) => forges[repository.forge].issue(repository, number),
   },
   pullRequests: {
-    page: (repository, query) => access.pullRequestPage(repository, query),
-    byNumber: (repository, numbers) => access.pullRequestsByNumber(repository, numbers),
-    detail: (repository, number) => access.pullRequestDetail(repository, number),
+    page: (repository, query) => forges[repository.forge].pullRequests(repository, query),
+    byNumber: (repository, numbers) => forges[repository.forge].pullRequestsByNumber(repository, numbers),
+    detail: (repository, number) => forges[repository.forge].pullRequest(repository, number),
   },
 });
 function tabReads<T extends ForgeListTab>(reads: ReadsByTab, tab: T): TabReads<T> {
@@ -123,11 +117,11 @@ export class ForgeSidebarData {
   private rowRest = new RowRest();
   private reads: ReadsByTab;
   constructor(
-    private access: SidebarForgeAccess,
+    forges: Forges,
     private projects: SidebarProjects,
     private emit: (event: ForgeSidebarEvent) => void,
   ) {
-    this.reads = readsByTab(access);
+    this.reads = readsByTab(forges);
   }
 
   async reportPresence(presence: ForgeSidebarPresence) {
@@ -273,7 +267,7 @@ export class ForgeSidebarData {
     const { loaded } = shown.lists[tab];
     if (!listedItemsRead || !loaded) return;
     if (!listedItemsRead.ok) return this.storeFailure(cachedTab, listedItemsRead);
-    const items = replacedInPlace<ForgeListItems[ForgeListTab]>(loaded.items, listedItemsRead.items);
+    const items = replacedInPlace<ForgeListItems[ForgeListTab]>(loaded.items, listedItemsRead.value);
     this.settle(projectId, shown, { ...shown.lists, [tab]: { ...shown.lists[tab], loaded: { ...loaded, items } } });
   }
   private rereadListedItems({ projectId, shown, tab }: CachedTab, numbers: number[]) {
@@ -282,7 +276,7 @@ export class ForgeSidebarData {
       const asked = listedItemNumbersAmong(before, numbers);
       if (!before || !asked.length) return null;
       const binding = this.bindings.get(projectId);
-      const read: ItemsByNumber<ForgeListItems[ForgeListTab]> = await this.reads[tab].byNumber(repository, asked);
+      const read: ForgeResult<ForgeListItems[ForgeListTab][]> = await this.reads[tab].byNumber(repository, asked);
       const loaded = shown.lists[tab].loaded;
       if (this.lists.get(projectId) !== shown || this.bindings.get(projectId) !== binding) return null;
       if (!loaded || !sameFilter(loaded.filter, before.filter)) return null;
@@ -340,16 +334,16 @@ export class ForgeSidebarData {
     for (;;) {
       if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return;
       if (!page.ok) break;
-      labels ??= page.labels;
-      items.push(...page.items);
+      labels ??= page.value.labels;
+      items.push(...page.value.items);
       fetchedPageEnds.push(items.length);
-      if (!(cursor = page.nextCursor) || --pagesLeft < 1) break;
+      if (!(cursor = page.value.nextCursor) || --pagesLeft < 1) break;
       page = await tabReads(this.reads, tab).page(repository, { filter, cursor });
     }
     const listedItemsRead = listedItemsReading && (await listedItemsReading);
     if (!shown.request.isLatest(ticket) || this.lists.get(projectId) !== shown) return;
     shown.request.finish(ticket);
-    const last = page.ok && labels ? { ...page, labels } : page;
+    const last = page.ok && labels ? { ...page, value: { ...page.value, labels } } : page;
     const joined = joinedPages(
       { tabList: tabList(shown.lists, tab), pageEnds: shown.pageEnds[tab] },
       { filter, joining, last, items, fetchedPageEnds },
@@ -392,7 +386,7 @@ export class ForgeSidebarData {
     if (this.openDetails.get(projectId) !== open) return null;
     const cached = result.ok ? undefined : this.details.use(projectId, item);
     const detail: ShownDetail =
-      cached && !result.ok ? { item, result: cached, failed: result.failure } : { item, result, failed: null };
+      cached && !result.ok ? { item, result: cached, failed: result.error } : { item, result, failed: null };
     this.emit({ kind: 'forgeDetail', projectId, detail });
     return result;
   }
@@ -405,7 +399,7 @@ export class ForgeSidebarData {
     const tab = tabOf(item);
     if (!shown || shown.view.tab !== tab) return;
     const row = tabList(shown.lists, tab).loaded?.items.find(listed => listed.number === item.number);
-    if (!row || sameState(row, detailIn(result))) return;
+    if (!row || sameState(row, result.value)) return;
     await this.loadByNumber({ projectId, shown, tab }, [item.number]);
   }
 

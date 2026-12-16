@@ -119,7 +119,7 @@ test('reopening the sidebar or bringing the window to the front shows the cached
   assert.deepEqual(inFront.query, { filter: openNoFilter, cursor: null });
   assert.equal(refresh().getAttribute('aria-busy'), 'true', 'the refresh icon spins while the update runs');
   assert.ok(loadMore().hasAttribute('disabled'), 'Load more waits for the update');
-  inFront.answer(failed('transient', 'HTTP 502'));
+  inFront.answer(failed({ kind: 'transient', detail: 'HTTP 502' }));
   await waitFor(() => assert.ok(statusMessages().includes(t('dataMayBeStale'))));
   assert.deepEqual(rows(), ['Issue 2', 'Issue 1'], 'the rows stay beside the notice');
   assert.ok(!loadMore().hasAttribute('disabled'), 'Load more is available again');

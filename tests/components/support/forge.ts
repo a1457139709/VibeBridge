@@ -6,7 +6,7 @@ import type {
   RepositoryReference,
 } from '../../../app/shared/forge/forge';
 
-const testForgeId: ForgeId = fromAny('test-forge');
+export const testForgeId: ForgeId = fromAny('test-forge');
 export const testForgeHost = 'forge.test';
 export const testForgeUrl = `https://${testForgeHost}`;
 

@@ -91,17 +91,17 @@ test('a read ahead that fails shows nothing; opening the item then asks the forg
   const count = events.length;
   const rested = data.reportRestingOn('alpha', three);
   context.mock.timers.tick(150);
-  lastOf(reads).answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
+  lastOf(reads).answer({ ok: false, error: { kind: 'transient', detail: 'gh exited' } });
   await rested;
   assert.deepEqual(events.slice(count), [], 'nothing is pushed');
   const before = reads.length;
   const opened = data.showDetail('alpha', three);
   assert.deepEqual(reads[before]?.item, three, 'opening asks the forge');
-  reads[before].answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited again', forge } });
+  reads[before].answer({ ok: false, error: { kind: 'transient', detail: 'gh exited again' } });
   await opened;
   assert.deepEqual(shownDetail()?.result, {
     ok: false,
-    failure: { kind: 'transient', detail: 'gh exited again', forge },
+    error: { kind: 'transient', detail: 'gh exited again' },
   });
 });
 
@@ -122,7 +122,7 @@ test('an issue read ahead opens without a gh call', async context => {
     await rested;
     assert.equal((await double.calls()).length, 1, 'the rest reads the issue');
     const shown = await issueDetail(f.workbench, f.projectId, 3);
-    assert.deepEqual([shown.ok && shown.issue.title, await double.calls()], ['Read ahead', []]);
+    assert.deepEqual([shown.ok && shown.value.title, await double.calls()], ['Read ahead', []]);
   } finally {
     await f.close();
   }

@@ -7,13 +7,13 @@ import type { ProjectView, Snapshot, WorkbenchEvent } from '../../../app/shared/
 import type { DesktopAPI } from '../../../app/shared/api';
 import type {
   ForgeCapabilities,
+  ForgeError,
+  ForgeResult,
+  ListPage,
   ListQuery,
-  IssuePage,
   IssueSummary,
   ListedIssue,
-  ForgeFailure,
   PullRequestSummary,
-  Page,
 } from '../../../app/shared/forge/forge';
 import { deferred, provideWorkbench } from './workbench';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
@@ -60,18 +60,14 @@ export const issue = (number: number, extra: Partial<ListedIssue> = {}): ListedI
   subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
   ...extra,
 });
-export const page = <Item = ListedIssue,>(items: Item[], cursor: string | null = null): Page<Item> => ({
+export const page = <Item = ListedIssue,>(
+  items: Item[],
+  cursor: string | null = null,
+): ForgeResult<ListPage<Item>> => ({
   ok: true,
-  items,
-  nextCursor: cursor,
-  labels: [bug, docs],
-  counts: { open: 7, closed: 2 },
+  value: { items, nextCursor: cursor, labels: [bug, docs], counts: { open: 7, closed: 2 } },
 });
-export const failed = (kind: ForgeFailure['kind'], detail = '', account: string | null = null): Page<never> => ({
-  ok: false,
-  failure: { kind, detail, forge: testForge },
-  account,
-});
+export const failed = (error: ForgeError): ForgeResult<never> => ({ ok: false, error });
 
 export const listGeometry = { viewport: 10_000, row: 40 };
 const scrollTops = new WeakMap<Element, number>();
@@ -114,8 +110,7 @@ interface Request {
   list: 'issues' | 'pullRequests';
   projectId: string;
   query: ListQuery;
-  answer(page: IssuePage | Page<PullRequestSummary>): void;
-  fail(error: Error): void;
+  answer(page: ForgeResult<ListPage<ListedIssue>> | ForgeResult<ListPage<PullRequestSummary>>): void;
 }
 
 export function renderWorkbench(capabilities = testForgeCapabilities, api: Partial<DesktopAPI> & ForgeAnswers = {}) {
@@ -135,13 +130,13 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
     for (const listener of listeners) listener({ kind: 'snapshot', snapshot: structuredClone(snapshot) });
   };
   const requests: Request[] = [];
-  const listRequest = <ListPage extends IssuePage | Page<PullRequestSummary>>(
+  const listRequest = <Answer extends ForgeResult<ListPage<ListedIssue>> | ForgeResult<ListPage<PullRequestSummary>>>(
     list: Request['list'],
     projectId: string,
     query: ListQuery,
   ) => {
-    const answer = deferred<ListPage>();
-    requests.push({ list, projectId, query: structuredClone(query), answer: answer.resolve, fail: answer.reject });
+    const answer = deferred<Answer>();
+    requests.push({ list, projectId, query: structuredClone(query), answer: answer.resolve });
     return answer.promise;
   };
   const {
@@ -157,15 +152,15 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
       repositoryChoices ??
       (async () => ({
         ok: true,
-        forge: testForge,
-        account: 'ada',
-        origin: null,
-        repositories: [testForgeRepository('ada/alpha')],
+        value: { account: 'ada', origin: null, repositories: [testForgeRepository('ada/alpha')] },
       })),
-    issuePage: issuePage ?? ((projectId, query) => listRequest<IssuePage>('issues', projectId, query)),
+    issuePage:
+      issuePage ?? ((projectId, query) => listRequest<ForgeResult<ListPage<ListedIssue>>>('issues', projectId, query)),
     pullRequestPage:
       pullRequestPage ??
-      ((projectId, query) => listRequest<Page<PullRequestSummary>>('pullRequests', projectId, query)),
+      ((projectId, query) => listRequest<ForgeResult<ListPage<PullRequestSummary>>>('pullRequests', projectId, query)),
+    issuesByNumber: async () => ({ ok: true, value: [] }),
+    pullRequestsByNumber: async () => ({ ok: true, value: [] }),
     issueDetail,
     pullRequestDetail,
   };

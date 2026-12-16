@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { errorDetail } from '../app/shared/forge/forge';
 import assert from 'node:assert/strict';
 import { ghDouble, type GhPullRequest } from './support/gh-double';
 import { boundWorkbench, day, forgeAccount, pullRequestDetail } from './support/bound-workbench';
@@ -36,7 +37,7 @@ test('a pull request detail carries its branches, labels, the issues it closes o
   try {
     const result = await pullRequestDetail(f.workbench, f.projectId, 12);
     assert.ok(result.ok);
-    const { pullRequest } = result;
+    const { value: pullRequest } = result;
     assert.deepEqual(
       {
         number: pullRequest.number,
@@ -118,7 +119,7 @@ test('a pull request timeline holds comments and review summaries in time order,
     const result = await pullRequestDetail(f.workbench, f.projectId, 12);
     assert.ok(result.ok);
     assert.deepEqual(
-      result.pullRequest.timeline,
+      result.value.timeline,
       [
         { author: 'mona', createdAt: day(13), html: '<p>Handle the draft row.</p>', verdict: 'changesRequested' },
         { author: 'hubot', createdAt: day(14), html: '<p>Rebased.</p>', verdict: null },
@@ -128,7 +129,7 @@ test('a pull request timeline holds comments and review summaries in time order,
       ],
       'a review without a summary and an unsubmitted review are left out',
     );
-    assert.equal(result.pullRequest.earlierEntries, 0, 'nothing is older than the timeline');
+    assert.equal(result.value.earlierEntries, 0, 'nothing is older than the timeline');
   } finally {
     await f.close();
   }
@@ -168,7 +169,7 @@ test('a long pull request timeline holds the latest 100 comments and reviews, an
   const detail = async (number: number) => {
     const result = await pullRequestDetail(f.workbench, f.projectId, number);
     assert.ok(result.ok);
-    return result.pullRequest;
+    return result.value;
   };
   try {
     const long = await detail(12);
@@ -213,7 +214,7 @@ test("a pull request detail carries GitHub's merge state, review decision, and h
   const detail = async (number: number) => {
     const result = await pullRequestDetail(f.workbench, f.projectId, number);
     assert.ok(result.ok);
-    const { state, mergeState, reviewDecision, mergeOptions } = result.pullRequest;
+    const { state, mergeState, reviewDecision, mergeOptions } = result.value;
     return { state, mergeState, reviewDecision, mergeOptions };
   };
   try {
@@ -281,7 +282,7 @@ test('a pull request detail lists each check in the order GitHub returns it, wit
   const detail = async (number: number) => {
     const result = await pullRequestDetail(f.workbench, f.projectId, number);
     assert.ok(result.ok);
-    return result.pullRequest;
+    return result.value;
   };
   try {
     const run = (number: number) => `${repositoryUrl}/runs/${number}`;
@@ -374,7 +375,7 @@ test('a pull request with more than 100 checks lists the first 100 and still cou
   try {
     const result = await pullRequestDetail(f.workbench, f.projectId, 12);
     assert.ok(result.ok);
-    const { checks } = result.pullRequest;
+    const { checks } = result.value;
     assert.deepEqual(
       [checks.state, checks.counts, checks.total, checks.listed.length, checks.listed.at(-1)?.name],
       [
@@ -411,7 +412,7 @@ test('a check state GitHub reports that the sidebar does not know reads as its r
   try {
     const result = await pullRequestDetail(f.workbench, f.projectId, 12);
     assert.ok(result.ok);
-    const { checks } = result.pullRequest;
+    const { checks } = result.value;
     const unrecognized = (raw: string) => ({ outcome: 'unrecognized', raw, tone: 'neutral' });
     assert.deepEqual(
       [
@@ -446,7 +447,7 @@ test('a missing pull request and forge CLI failures come back as forge failures 
     const missing = await detail(99);
     assert.ok(!missing.ok);
     assert.deepEqual(
-      [missing.failure.kind, missing.failure.detail],
+      [missing.error.kind, errorDetail(missing.error)],
       ['inaccessible', 'GraphQL: Could not resolve to a PullRequest with the number of 99. (repository.pullRequest)'],
     );
     await double.set({
@@ -455,7 +456,7 @@ test('a missing pull request and forge CLI failures come back as forge failures 
     });
     const loggedOut = await detail(1);
     assert.ok(!loggedOut.ok);
-    assert.equal(loggedOut.failure.kind, 'loggedOut');
+    assert.equal(loggedOut.error.kind, 'loggedOut');
     await assert.rejects(pullRequestDetail(f.workbench, f.projectId, 0), 'only a positive number is asked for');
   } finally {
     await f.close();

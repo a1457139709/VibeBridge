@@ -288,7 +288,7 @@ test('a pull request that closes an issue opens in the sidebar from the issue de
   const issue = await request(1);
   issue.answer({
     ok: true,
-    issue: {
+    value: {
       ...listedIssue(3, { title: listedIssueTitle }),
       url: `${repositoryUrl}/issues/3`,
       author: 'lin',
@@ -319,7 +319,7 @@ test('a pull request that closes an issue opens in the sidebar from the issue de
   await user.click(same);
   const opened = await request(2);
   assert.deepEqual([opened.kind, opened.number], ['pullRequest', 12]);
-  opened.answer({ ok: true, pullRequest: detail(12, { title: 'Change 12' }) });
+  opened.answer({ ok: true, value: detail(12, { title: 'Change 12' }) });
   await detailHeading(pane(), 'Change 12', 12);
   assert.ok(pane().contains(document.activeElement), 'focus moves to the detail of the opened item');
 });

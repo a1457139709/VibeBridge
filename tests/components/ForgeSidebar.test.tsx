@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
 import { nestedMessage, message } from '../../app/shared/messages';
 import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeRepository } from './support/forge';
@@ -112,15 +112,19 @@ test('a narrower window draws the sidebar narrower without changing its remember
   assert.deepEqual(saved, []);
 });
 
-const listed = (origin: string | null, paths = ['ada/tools', 'ada/unbound', 'acme/forge']): RepositoryChoices => ({
+const listed = (
+  origin: string | null,
+  paths = ['ada/tools', 'ada/unbound', 'acme/forge'],
+): ForgeResult<RepositoryChoices> => ({
   ok: true,
-  forge: testForge,
-  account: 'ada',
-  origin: origin === null ? null : testForgeRepository(origin),
-  repositories: paths.map(path => testForgeRepository(path)),
+  value: {
+    account: 'ada',
+    origin: origin === null ? null : testForgeRepository(origin),
+    repositories: paths.map(path => testForgeRepository(path)),
+  },
 });
 
-async function unboundSidebar(choices: () => Promise<RepositoryChoices>, bind?: () => Promise<void>) {
+async function unboundSidebar(choices: () => Promise<ForgeResult<RepositoryChoices>>, bind?: () => Promise<void>) {
   const binds: [string, RepositoryReference][] = [];
   const rendered = renderWorkbench(
     { visible: true, width: 380 },
@@ -254,9 +258,9 @@ test('without an origin on the list, the list shows with nothing picked and Bind
 });
 
 test('a list that fails after a pick binds nothing: Bind is unavailable until the list shows again', async () => {
-  const answers: RepositoryChoices[] = [
+  const answers: ForgeResult<RepositoryChoices>[] = [
     listed(null),
-    { ok: false, failure: { kind: 'transient', detail: 'HTTP 502', forge: testForge } },
+    { ok: false, error: { kind: 'transient', detail: 'HTTP 502' } },
   ];
   const { user, binds, opened, snapshot, publish } = await unboundSidebar(async () =>
     requireValue(answers.shift(), 'a repository list answer'),
@@ -274,10 +278,10 @@ test('a list that fails after a pick binds nothing: Bind is unavailable until th
 });
 
 test('a forge failure takes the place of the list with its reason and Retry, and nothing can be bound', async () => {
-  const answers: RepositoryChoices[] = [
-    { ok: false, failure: { kind: 'notInstalled', detail: '', forge: testForge } },
-    { ok: false, failure: { kind: 'loggedOut', detail: testForge.loginCommand, forge: testForge } },
-    { ok: false, failure: { kind: 'transient', detail: 'HTTP 502', forge: testForge } },
+  const answers: ForgeResult<RepositoryChoices>[] = [
+    { ok: false, error: { kind: 'notInstalled' } },
+    { ok: false, error: { kind: 'loggedOut', detail: testForge.loginCommand } },
+    { ok: false, error: { kind: 'transient', detail: 'HTTP 502' } },
     listed(null),
   ];
   const { user, opened } = await unboundSidebar(async () => requireValue(answers.shift(), 'a repository list answer'));

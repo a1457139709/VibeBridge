@@ -1,6 +1,8 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
 import type { ListQuery, RepositoryReference } from '../app/shared/forge/forge';
+import type { Forge } from '../app/main/forge/forge';
 import { createForges } from '../app/main/forge/forges';
 import { ghDouble } from './support/gh-double';
 
@@ -18,9 +20,12 @@ test('the repositories to bind carry the account, every listed repository, and t
   await ghDouble(context, listed);
   const { github: forge } = createForges();
   assert.deepEqual(await forge.repositoryChoices('github.com', 'git@github.com:octo/vibebridge.git'), {
-    account: 'octo',
-    repositories: [github('octo/tools', '7001'), github('Octo/VibeBridge', '7002')],
-    origin: github('Octo/VibeBridge', '7002'),
+    ok: true,
+    value: {
+      account: 'octo',
+      repositories: [github('octo/tools', '7001'), github('Octo/VibeBridge', '7002')],
+      origin: github('Octo/VibeBridge', '7002'),
+    },
   });
 });
 
@@ -32,15 +37,19 @@ for (const [where, originUrl] of [
   test(`the repositories to bind offer no origin when ${where}`, async context => {
     await ghDouble(context, listed);
     const choices = await createForges().github.repositoryChoices('github.com', originUrl);
-    assert.equal(choices.origin, null);
+    assert.ok(choices.ok);
+    assert.equal(choices.value.origin, null);
   });
 }
 
 test('a listed repository is found by its ID at its listed path, and an unlisted one is null', async context => {
   await ghDouble(context, listed);
   const { github: forge } = createForges();
-  assert.deepEqual(await forge.listedRepository(github('someone/else', '7001')), github('octo/tools', '7001'));
-  assert.equal(await forge.listedRepository(github('octo/tools', '9999')), null);
+  assert.deepEqual(await forge.listedRepository(github('someone/else', '7001')), {
+    ok: true,
+    value: github('octo/tools', '7001'),
+  });
+  assert.deepEqual(await forge.listedRepository(github('octo/tools', '9999')), { ok: true, value: null });
 });
 
 test("a repository's current path in memory is known once a read located it, asking gh nothing more", async context => {
@@ -72,4 +81,64 @@ test("a forge's description names it and declares its capabilities", () => {
       mergeMethods: ['merge', 'squash', 'rebase'],
     },
   });
+});
+
+const gone = github('octo/gone', '9001');
+const notResolved = "GraphQL: Could not resolve to a Repository with the name 'octo/gone'. (repository)";
+const notFoundById = 'gh: Not Found (HTTP 404)\nHTTP 404: Not Found (https://api.github.com/repositories/9001)';
+const calls: [string, (forge: Forge) => Promise<unknown>, string][] = [
+  ['an issue page', forge => forge.issues(gone, listQuery), notResolved],
+  ['a pull request page', forge => forge.pullRequests(gone, listQuery), notResolved],
+  ['issues by number', forge => forge.issuesByNumber(gone, [3]), notResolved],
+  ['pull requests by number', forge => forge.pullRequestsByNumber(gone, [4]), notResolved],
+  ['an issue', forge => forge.issue(gone, 3), notResolved],
+  ['a pull request', forge => forge.pullRequest(gone, 4), notResolved],
+  ['a direct action', forge => forge.act(gone, { kind: 'reopenIssue', number: 3 }), notFoundById],
+];
+for (const [call, ask, detail] of calls) {
+  test(`${call} of an inaccessible repository carries the signed-in account`, async context => {
+    await ghDouble(context, listed);
+    assert.deepEqual(await ask(createForges().github), {
+      ok: false,
+      error: { kind: 'inaccessible', detail, account: 'octo' },
+    });
+  });
+}
+
+test('an inaccessible repository whose account gh cannot name carries no account', async context => {
+  await ghDouble(context, { ...listed, failure: { code: 1, stderr: 'HTTP 404: Not Found\n' } });
+  assert.deepEqual(await createForges().github.issues(gone, listQuery), {
+    ok: false,
+    error: { kind: 'inaccessible', detail: 'HTTP 404: Not Found', account: null },
+  });
+});
+
+test('a forge CLI that is not installed fails with no detail', async context => {
+  const double = await ghDouble(context, listed);
+  double.uninstall();
+  assert.deepEqual(await createForges().github.issues(gone, listQuery), {
+    ok: false,
+    error: { kind: 'notInstalled' },
+  });
+});
+
+const programBug = new TypeError('a program bug');
+const breakGh = (context: TestContext, asked: (args: readonly string[]) => boolean) => {
+  const run = childProcess.execFile;
+  context.mock.method(childProcess, 'execFile', (...call: Parameters<typeof run>) => {
+    if (asked(call[1] ?? [])) throw programBug;
+    return run(...call);
+  });
+};
+
+test('an error gh does not name rejects the read instead of passing as a failure', async context => {
+  await ghDouble(context, listed);
+  breakGh(context, () => true);
+  await assert.rejects(createForges().github.issues(gone, listQuery), programBug);
+});
+
+test('an error gh does not name while looking up the account rejects the read', async context => {
+  await ghDouble(context, listed);
+  breakGh(context, args => args.includes('user'));
+  await assert.rejects(createForges().github.issue(gone, 3), programBug);
 });

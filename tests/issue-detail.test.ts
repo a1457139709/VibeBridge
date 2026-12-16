@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { errorDetail } from '../app/shared/forge/forge';
 import assert from 'node:assert/strict';
 import { ghDouble, type GhIssue } from './support/gh-double';
 import { boundWorkbench, day, forgeAccount, issueDetail } from './support/bound-workbench';
@@ -38,7 +39,7 @@ test('an issue detail carries the forge-rendered body and comments with their au
   try {
     const result = await issueDetail(f.workbench, f.projectId, 7);
     assert.ok(result.ok);
-    const { issue } = result;
+    const { value: issue } = result;
     assert.deepEqual(
       {
         ...issue,
@@ -128,7 +129,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
       url: issueUrl(number),
     });
     assert.deepEqual(
-      result.issue.parent,
+      result.value.parent,
       {
         ...ref(1, 'Spec'),
         progress: { closed: 0, total: 2 },
@@ -153,7 +154,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
       },
       "the parent carries its own sub-issue progress and its sub-issues in the forge's order with their blockers",
     );
-    assert.deepEqual(result.issue.subIssues, [
+    assert.deepEqual(result.value.subIssues, [
       { ...ref(9, 'Later sub-issue'), path: null, blockedBy: [], unlistedBlockers: 0 },
       {
         ...ref(6, 'Earlier sub-issue'),
@@ -166,7 +167,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
         unlistedBlockers: 0,
       },
     ]);
-    assert.deepEqual(result.issue.blockedBy, [
+    assert.deepEqual(result.value.blockedBy, [
       { ...ref(2, 'Blocker'), path: null },
       { ...ref(3, 'Closed blocker', 'notPlanned'), path: null },
       {
@@ -178,16 +179,16 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
         path: 'octo/other',
       },
     ]);
-    assert.deepEqual(result.issue.blocking, [
+    assert.deepEqual(result.value.blocking, [
       { ...ref(6, 'Earlier sub-issue'), path: null },
       { ...ref(4, 'Sibling'), path: null },
     ]);
-    assert.deepEqual([result.issue.blockedByTotal, result.issue.blockingTotal], [3, 2]);
+    assert.deepEqual([result.value.blockedByTotal, result.value.blockingTotal], [3, 2]);
     const pull = (reference: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
       ...reference,
       url: `https://github.com/octo/tools/pull/${reference.number}`,
     });
-    assert.deepEqual(result.issue.closingPullRequests, [
+    assert.deepEqual(result.value.closingPullRequests, [
       pull({ number: 40, title: 'Open with checks', state: 'open', checks: 'passed' }),
       pull({ number: 41, title: 'Draft, checks running', state: 'draft', checks: 'pending' }),
       pull({ number: 42, title: 'Merged, checks failed', state: 'merged', checks: 'failed' }),
@@ -195,8 +196,8 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
     ]);
     const root = await issueDetail(f.workbench, f.projectId, 1);
     assert.ok(root.ok);
-    assert.equal(root.issue.parent, null);
-    assert.deepEqual(root.issue.closingPullRequests, []);
+    assert.equal(root.value.parent, null);
+    assert.deepEqual(root.value.closingPullRequests, []);
   } finally {
     await f.close();
   }
@@ -243,7 +244,7 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
     const result = await issueDetail(f.workbench, f.projectId, 1);
     assert.ok(result.ok);
     const { comments, commentCount, subIssues, subIssueProgress, blockedBy, blockedByTotal, blocking, blockingTotal } =
-      result.issue;
+      result.value;
     assert.deepEqual(
       [blockedBy.length, blockedByTotal, blocking.length, blockingTotal],
       [50, 53, 50, 55],
@@ -263,7 +264,7 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
     const sibling = await issueDetail(f.workbench, f.projectId, 200);
     assert.ok(sibling.ok);
     assert.deepEqual(
-      [sibling.issue.parent?.subIssues.length, sibling.issue.parent?.progress],
+      [sibling.value.parent?.subIssues.length, sibling.value.parent?.progress],
       [50, { closed: 11, total: 56 }],
       'the parent lists its first 50 sub-issues and counts them all',
     );
@@ -280,7 +281,7 @@ test('a missing issue and forge CLI failures come back as forge failures with th
     const missing = await detail(99);
     assert.ok(!missing.ok);
     assert.deepEqual(
-      [missing.failure.kind, missing.failure.detail],
+      [missing.error.kind, errorDetail(missing.error)],
       ['inaccessible', 'GraphQL: Could not resolve to an Issue with the number of 99. (repository.issue)'],
     );
     await double.set({
@@ -289,11 +290,11 @@ test('a missing issue and forge CLI failures come back as forge failures with th
     });
     const loggedOut = await detail(1);
     assert.ok(!loggedOut.ok);
-    assert.equal(loggedOut.failure.kind, 'loggedOut');
+    assert.equal(loggedOut.error.kind, 'loggedOut');
     double.uninstall();
     const missingCli = await detail(1);
     assert.ok(!missingCli.ok);
-    assert.equal(missingCli.failure.kind, 'notInstalled');
+    assert.equal(missingCli.error.kind, 'notInstalled');
     await assert.rejects(issueDetail(f.workbench, f.projectId, 0), 'only a positive issue number is asked for');
   } finally {
     await f.close();

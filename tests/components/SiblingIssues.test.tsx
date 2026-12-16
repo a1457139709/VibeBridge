@@ -35,7 +35,7 @@ const child = (extra: Partial<IssueDetail> = {}) => detail(5, { title: 'View', p
 async function openChild(issue: IssueDetail, capabilities: Partial<ForgeCapabilities> = {}) {
   const shown = renderWorkbench([summary(5)], testForgeCapabilitiesWith(capabilities));
   await shown.user.click(await row('Issue 5'));
-  (await shown.request(1)).answer({ ok: true, issue });
+  (await shown.request(1)).answer({ ok: true, value: issue });
   await detailHeading(pane(), issue.title, issue.number);
   return shown;
 }

@@ -1,28 +1,7 @@
-import { ForgeId, type RepositoryReference } from '../../../shared/forge/forge';
+import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../../../shared/forge/forge';
 import { message } from '../../../shared/messages';
-import type { BindableRepositories } from '../forge';
-import { ForgeError, gh, type Answered, type RepositoryAt } from './client';
+import { accountQuery, GithubFailure, gh, settled, type Answered, type RepositoryAt } from './client';
 import { samePath } from './fields';
-
-const accountQuery = ['api', 'user', '--jq', '.login'];
-
-async function accountIfKnown(host: string) {
-  try {
-    return (await gh(host, accountQuery)).trim();
-  } catch (error) {
-    if (error instanceof ForgeError) return null;
-    throw error;
-  }
-}
-
-export async function withAccount<T>(host: string, read: () => Promise<T>): Promise<T> {
-  try {
-    return await read();
-  } catch (error) {
-    if (!(error instanceof ForgeError) || error.kind !== 'inaccessible') throw error;
-    throw new ForgeError(error.kind, error.detail, await accountIfKnown(host));
-  }
-}
 
 async function repositories(host: string): Promise<RepositoryReference[]> {
   const output = await gh(host, [
@@ -59,18 +38,20 @@ function matchListedPath(path: string, listed: RepositoryReference[]) {
   return listed.find(repository => samePath(repository.path, path)) ?? null;
 }
 
-export async function repositoryChoices(host: string, originUrl: string | null): Promise<BindableRepositories> {
-  const [login, listed] = await Promise.all([gh(host, accountQuery), repositories(host)]);
-  const originPath = originUrl === null ? null : remotePath(host, originUrl);
-  return {
-    account: login.trim(),
-    repositories: listed,
-    origin: originPath === null ? null : matchListedPath(originPath, listed),
-  };
+export function repositoryChoices(host: string, originUrl: string | null) {
+  return settled(host, async (): Promise<RepositoryChoices> => {
+    const [login, listed] = await Promise.all([gh(host, accountQuery), repositories(host)]);
+    const originPath = originUrl === null ? null : remotePath(host, originUrl);
+    return {
+      account: login.trim(),
+      repositories: listed,
+      origin: originPath === null ? null : matchListedPath(originPath, listed),
+    };
+  });
 }
 
-export async function listedRepository({ host, id }: RepositoryReference) {
-  return (await repositories(host)).find(repository => repository.id === id) ?? null;
+export function listedRepository({ host, id }: RepositoryReference) {
+  return settled(host, async () => (await repositories(host)).find(repository => repository.id === id) ?? null);
 }
 
 const keyOf = ({ host, id }: RepositoryReference) => `${host}/${id}`;
@@ -91,7 +72,7 @@ export class RepositoryLocations {
   }
 
   private async locate(repository: RepositoryReference) {
-    if (!/^\d+$/.test(repository.id)) throw new ForgeError('inaccessible', '');
+    if (!/^\d+$/.test(repository.id)) throw new GithubFailure('inaccessible', '');
     const path = (await gh(repository.host, ['api', `repositories/${repository.id}`, '--jq', '.full_name'])).trim();
     this.currentPaths.set(keyOf(repository), path);
     return path;
@@ -107,21 +88,21 @@ export class RepositoryLocations {
   async readLocated<T>(repository: RepositoryReference, read: (at: RepositoryAt) => Promise<Answered<T>>): Promise<T> {
     const { host } = repository;
     const path = this.currentPath(repository);
-    let notAtPath: ForgeError | null = null;
+    let notAtPath: GithubFailure | null = null;
     const answered = await read({ host, path }).catch((error: unknown) => {
-      if (!(error instanceof ForgeError) || error.kind !== 'inaccessible') throw error;
+      if (!(error instanceof GithubFailure) || error.kind !== 'inaccessible') throw error;
       notAtPath = error;
       return null;
     });
     if (answered && this.acceptAndRecordPath(repository, answered, path)) return answered.data;
     const located = await this.locate(repository).catch((error: unknown) => {
-      throw error instanceof ForgeError && error.kind === 'inaccessible' ? (notAtPath ?? error) : error;
+      throw error instanceof GithubFailure && error.kind === 'inaccessible' ? (notAtPath ?? error) : error;
     });
     if (located === path)
-      throw notAtPath ?? new ForgeError('inaccessible', message('otherRepositoryAnswers', { path }));
+      throw notAtPath ?? new GithubFailure('inaccessible', message('otherRepositoryAnswers', { path }));
     const again = await read({ host, path: located });
     if (!this.acceptAndRecordPath(repository, again, located))
-      throw new ForgeError('inaccessible', message('otherRepositoryAnswers', { path: located }));
+      throw new GithubFailure('inaccessible', message('otherRepositoryAnswers', { path: located }));
     return again.data;
   }
 

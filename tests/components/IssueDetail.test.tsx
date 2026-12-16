@@ -46,7 +46,7 @@ test('clicking a row opens its detail beside the list, with the author, comment 
   assert.deepEqual(statusMessages(pane()), [t('loadingDetail', { number: 7 })]);
   first.answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       title: 'Issue detail',
       state: 'closed',
       closedAs: 'completed',
@@ -104,7 +104,7 @@ test('the body and comments pass the HTML filter, same-repository issue links op
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       body: `<p onclick="steal()">See <a class="issue-link" href="${testForgeUrl}/Ada/Alpha/issues/3">${linkText.sameRepository}</a>, <a href="https://example.com/doc">${linkText.externalDocument}</a>
       and <a href="javascript:steal()">${linkText.script}</a>.</p><script>steal()</script><style>p { display: none }</style>
       <img src="http://example.com/shot.png" alt="Screenshot">
@@ -172,10 +172,10 @@ test('the body and comments pass the HTML filter, same-repository issue links op
   await user.click(within(pane()).getByRole('link', { name: linkText.sameRepository }));
   const linked = await request(2);
   assert.equal(linked.number, 3, 'a same-repository issue link opens in the sidebar, whatever the case of its path');
-  linked.answer({ ok: true, issue: detail(3, { title: 'Linked issue' }) });
+  linked.answer({ ok: true, value: detail(3, { title: 'Linked issue' }) });
   await detailHeading(pane(), 'Linked issue', 3);
   await user.click(within(pane()).getByRole('button', { name: t('detailBack') }));
-  (await request(3)).answer({ ok: true, issue: detail(7) });
+  (await request(3)).answer({ ok: true, value: detail(7) });
   await detailHeading(pane(), 'Issue 7', 7);
   assert.ok(
     within(pane()).getByRole<HTMLButtonElement>('button', { name: t('detailBack') }).disabled,
@@ -188,7 +188,7 @@ test('the HTML filter keeps table cell alignment and spans, a numbered list star
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       body: `<table><tbody><tr><td align="right" colspan="2" rowspan="3" width="9">Cell</td></tr></tbody></table><ol start="4" reversed=""><li>Item</li></ol><details open=""><summary>More</summary></details>`,
     }),
   });
@@ -204,7 +204,7 @@ test('a highlighted code block in the body and comments keeps its language and t
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       body: highlightedTypeScriptBlock,
       comments: [{ author: 'kai', createdAt: hoursAgo(1), html: highlightedTypeScriptBlock }],
     }),
@@ -225,7 +225,7 @@ test('inline and display maths in the body and comments render as formulas, and 
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, { body: forgeMath, comments: [{ author: 'kai', createdAt: hoursAgo(1), html: forgeMath }] }),
+    value: detail(7, { body: forgeMath, comments: [{ author: 'kai', createdAt: hoursAgo(1), html: forgeMath }] }),
   });
   const posts = await waitFor(() => {
     const found = within(pane()).getAllByRole('article');
@@ -244,7 +244,7 @@ test('rich blocks in the body and comments never show the forge loading placehol
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       body: forgeRichBlocks,
       comments: [{ author: 'kai', createdAt: hoursAgo(1), html: forgeRichBlocks }],
     }),
@@ -269,7 +269,7 @@ test('rich blocks in the body and comments never show the forge loading placehol
 test('each alert in the body keeps its type and shows the app icon for that type instead of the forge svg', async () => {
   const { user, request } = renderWorkbench([summary(7)]);
   await user.click(await row('Issue 7'));
-  (await request(1)).answer({ ok: true, issue: detail(7, { body: alertTypes.map(forgeAlert).join('') }) });
+  (await request(1)).answer({ ok: true, value: detail(7, { body: alertTypes.map(forgeAlert).join('') }) });
   const markdown = await waitFor(() => selectElement('.forge-markdown', pane()));
   assert.deepEqual(
     [...markdown.children].map(alert => [
@@ -290,7 +290,7 @@ test('an https image shows inline with its inline style and no referrer, and a c
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       body: `${attachedImage}<p><img src="${unlinkedImageUrl}" alt="Diagram"></p>`,
       comments: [{ author: 'kai', createdAt: hoursAgo(1), html: attachedImage }],
     }),
@@ -321,7 +321,7 @@ test('an https video shows inline with controls and its inline style, loading on
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       body: attachedVideo,
       comments: [
         { author: 'kai', createdAt: hoursAgo(1), html: `<video src="${attachedVideoUrl}" autoplay loop></video>` },
@@ -356,7 +356,7 @@ test('an image or video that fails to load becomes a link to its original addres
   await user.click(await row('Issue 7'));
   (await request(1)).answer({
     ok: true,
-    issue: detail(7, {
+    value: detail(7, {
       body: `${attachedImage}<p><a href="https://example.com/page"><img src="${pageImageUrl}" alt="Page"></a></p><p><img src="${unlinkedImageUrl}" alt="Unlinked"></p>`,
       comments: [{ author: 'kai', createdAt: hoursAgo(1), html: `${attachedVideo}${sourcedVideo}` }],
     }),
@@ -396,7 +396,7 @@ test('an overlaying detail leaves the layout area as it was, and a squeezing one
     const issue = await row('Issue 7');
     const before = layoutArea();
     await user.click(issue);
-    (await request(1)).answer({ ok: true, issue: detail(7) });
+    (await request(1)).answer({ ok: true, value: detail(7) });
     await detailHeading(pane(), 'Issue 7', 7);
     if (detailCoexistence === 'overlay')
       assert.deepEqual(layoutArea(), before, 'overlay changes nothing the layout area lays out by');
@@ -411,7 +411,7 @@ test('leaving the lists closes a squeezing detail, and the lists come back witho
   const { user, request } = renderWorkbench([summary(7)], testForgeCapabilities, { detailCoexistence: 'squeeze' });
   const squeezed = () => selectElement('.app-body').className.includes('forge-detail-squeeze');
   await user.click(await row('Issue 7'));
-  (await request(1)).answer({ ok: true, issue: detail(7) });
+  (await request(1)).answer({ ok: true, value: detail(7) });
   await detailHeading(pane(), 'Issue 7', 7);
   assert.ok(squeezed(), 'the open detail narrows the layout area');
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('changeBinding') }));
@@ -427,7 +427,7 @@ test('a detail that fails to load says why and Retry asks again', async () => {
   await user.click(await row('Issue 5'));
   (await request(1)).answer({
     ok: false,
-    failure: { kind: 'transient', detail: 'HTTP 502: Bad Gateway', forge: testForge },
+    error: { kind: 'transient', detail: 'HTTP 502: Bad Gateway' },
   });
   const loadFailure = () => alertMessages(pane());
   await waitFor(() =>
@@ -436,26 +436,24 @@ test('a detail that fails to load says why and Retry asks again', async () => {
   await user.click(within(pane()).getByRole('button', { name: t('retry') }));
   const again = await request(2);
   assert.equal(again.number, 5);
-  again.fail(new Error('Connection reset'));
-  await waitFor(() =>
-    assert.deepEqual(loadFailure(), [t('detailLoadFailed', { number: 5, reason: 'Connection reset' })]),
-  );
+  again.answer({ ok: true, value: detail(5) });
+  await detailHeading(pane(), 'Issue 5', 5);
 });
 
 test('a refresh of a shown detail that fails keeps it showing with a stale notice, and Retry asks again', async () => {
   const { user, request } = renderWorkbench([summary(5)]);
   await user.click(await row('Issue 5'));
-  (await request(1)).answer({ ok: true, issue: detail(5) });
+  (await request(1)).answer({ ok: true, value: detail(5) });
   await detailHeading(pane(), 'Issue 5', 5);
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('refresh') }));
   (await request(2)).answer({
     ok: false,
-    failure: { kind: 'transient', detail: 'HTTP 502: Bad Gateway', forge: testForge },
+    error: { kind: 'transient', detail: 'HTTP 502: Bad Gateway' },
   });
   await waitFor(() => assert.deepEqual(statusMessages(pane()), [t('dataMayBeStale')]));
   assert.ok(await detailHeading(pane(), 'Issue 5', 5), 'the shown detail stays');
   await user.click(staleRetry(pane()));
-  (await request(3)).answer({ ok: true, issue: detail(5, { title: 'Renamed' }) });
+  (await request(3)).answer({ ok: true, value: detail(5, { title: 'Renamed' }) });
   await detailHeading(pane(), 'Renamed', 5);
   assert.deepEqual(statusMessages(pane()), [], 'the new answer clears the notice');
 });

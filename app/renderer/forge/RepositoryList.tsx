@@ -1,11 +1,17 @@
 import { useId, useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { nestedMessage } from '../../shared/messages';
-import { sameRepository, type RepositoryReference } from '../../shared/forge/forge';
+import {
+  errorDetail,
+  sameRepository,
+  type ForgePresentation,
+  type RepositoryReference,
+} from '../../shared/forge/forge';
 import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
 import './repository-list.css';
 
 interface Props {
+  forge: ForgePresentation;
   choices: ShownRepositoryChoices;
   retry(): void;
   boundRepository: RepositoryReference | null;
@@ -16,6 +22,7 @@ interface Props {
 }
 
 export function RepositoryList({
+  forge,
   choices,
   retry,
   boundRepository,
@@ -36,21 +43,20 @@ export function RepositoryList({
   );
   if (!choices) return <span className="muted">{t('loadingRepositories')}</span>;
   if (!choices.ok) {
-    const { failure } = choices;
-    const reason = failure.detail ? nestedMessage(failure.detail) : failure.kind;
+    const { error } = choices;
+    const detail = errorDetail(error);
+    const reason = detail ? nestedMessage(detail) : error.kind;
     return (
       <div className="repository-error">
-        {failure.kind === 'notInstalled' ? (
+        {error.kind === 'notInstalled' ? (
           <>
-            <span role="alert">{t('forgeNotInstalled', { cli: failure.forge.cli })}</span>
-            <a href={failure.forge.installUrl} target="_blank" rel="noreferrer">
+            <span role="alert">{t('forgeNotInstalled', { cli: forge.cli })}</span>
+            <a href={forge.installUrl} target="_blank" rel="noreferrer">
               {t('installInstructions')}
             </a>
           </>
-        ) : failure.kind === 'loggedOut' ? (
-          <span role="alert">
-            {t('forgeLoggedOut', { cli: failure.forge.cli, command: failure.forge.loginCommand })}
-          </span>
+        ) : error.kind === 'loggedOut' ? (
+          <span role="alert">{t('forgeLoggedOut', { cli: forge.cli, command: forge.loginCommand })}</span>
         ) : (
           <span role="alert">{t('repositoryListFailed', { reason })}</span>
         )}
@@ -58,11 +64,11 @@ export function RepositoryList({
       </div>
     );
   }
-  const { origin } = choices;
+  const { origin, repositories: offered } = choices.value;
   const listed =
-    boundRepository && !choices.repositories.some(item => sameRepository(item, boundRepository))
-      ? [boundRepository, ...choices.repositories]
-      : choices.repositories;
+    boundRepository && !offered.some(item => sameRepository(item, boundRepository))
+      ? [boundRepository, ...offered]
+      : offered;
   const repositories = origin
     ? [...listed.filter(item => sameRepository(item, origin)), ...listed.filter(item => !sameRepository(item, origin))]
     : listed;
@@ -139,7 +145,7 @@ export function RepositoryList({
         ))}
         {!shown.length && <span className="muted repository-empty">{t('noRepositories')}</span>}
       </div>
-      <span className="muted repository-source">{t('repositoryListSource', { cli: choices.forge.cli })}</span>
+      <span className="muted repository-source">{t('repositoryListSource', { cli: forge.cli })}</span>
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ProjectRepositories } from '../app/main/projects/project-repositories';
-import { execFileSync } from 'node:child_process';
-import { ForgeAccess } from '../app/main/forge/forge-access';
+import childProcess, { execFileSync } from 'node:child_process';
 import { createForges } from '../app/main/forge/forges';
+import { message, nestedMessage } from '../app/shared/messages';
 import { SerialQueue } from '../app/main/serial-queue';
 import type { RepositoryReference } from '../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
@@ -46,7 +46,7 @@ async function projectRepositories(
   const events: ForgeSidebarEvent[] = [];
   let changes = 0;
   const repositories = new ProjectRepositories({
-    forgeAccess: new ForgeAccess(createForges()),
+    forges: createForges(),
     stored,
     store: {
       bind: async (id, repository) => void written.push(['bind', id, repository]),
@@ -83,16 +83,44 @@ test('binding a repository the fresh list shows stores it at its listed path, dr
   assert.equal(await f.filterShownFromCache(), undefined, 'no rows of the repository bound before show');
 });
 
-for (const [check, state, failure] of [
+const programBug = new TypeError('a program bug');
+for (const [check, state, breakGh, failure] of [
   [
     'the list cannot be read',
     { ...account, failure: { code: 1, stderr: 'HTTP 502: Bad Gateway\n' } },
-    /bindListFailed/,
+    () => undefined,
+    new Error(message('bindListFailed', { reason: nestedMessage('HTTP 502: Bad Gateway') })),
   ],
-  ['the list does not show the repository', { ...account, repositories: ['octo/tools'] }, /repositoryNotListed/],
-] satisfies [string, GhState, RegExp][]) {
+  [
+    'the forge CLI is not installed',
+    account,
+    (f: Awaited<ReturnType<typeof projectRepositories>>) => f.double.uninstall(),
+    new Error(message('bindListFailed', { reason: nestedMessage(message('forgeNotInstalled', { cli: 'gh' })) })),
+  ],
+  [
+    'the list does not show the repository',
+    { ...account, repositories: ['octo/tools'] },
+    () => undefined,
+    new Error(message('repositoryNotListed')),
+  ],
+  [
+    'reading the list hits an error gh does not name',
+    account,
+    (_f: unknown, context: test.TestContext) =>
+      context.mock.method(childProcess, 'execFile', () => {
+        throw programBug;
+      }),
+    programBug,
+  ],
+] satisfies [
+  string,
+  GhState,
+  (f: Awaited<ReturnType<typeof projectRepositories>>, context: test.TestContext) => unknown,
+  Error,
+][]) {
   test(`binding throws and leaves the binding as it was when ${check}`, async context => {
     const f = await projectRepositories(context, { [projectId]: tools }, state);
+    breakGh(f, context);
     await assert.rejects(f.repositories.bind(projectId, forge), failure);
     assert.deepEqual(f.written, []);
     assert.deepEqual(f.repositories.view(projectId), { repository: tools, ...githubView });
@@ -121,7 +149,7 @@ for (const [where, directoryOf, offered] of [
     execFileSync('git', ['-C', f.directory, 'remote', 'add', 'origin', 'https://github.com/octo/tools.git']);
     const choices = await f.repositories.repositoryChoices(projectId, await directoryOf(context));
     assert.ok(choices.ok);
-    assert.deepEqual(choices.origin, offered);
+    assert.deepEqual(choices.value.origin, offered);
   });
 }
 

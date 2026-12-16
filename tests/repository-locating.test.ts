@@ -160,7 +160,7 @@ test('a bound repository moved away from a path another repository took is read 
     await double.calls();
     const detail = await issueDetail(f.workbench, projectId, 3);
     assert.ok(detail.ok);
-    assert.equal(detail.issue.url, 'https://github.com/octo/tools-moved/issues/3', 'the detail read at the new path');
+    assert.equal(detail.value.url, 'https://github.com/octo/tools-moved/issues/3', 'the detail read at the new path');
     assert.deepEqual(asked(await double.calls()), [
       'graphql octo/tools',
       `api repositories/${id}`,
@@ -177,14 +177,19 @@ test('a deleted bound repository is inaccessible to reads and writes alike, and 
   try {
     await double.set({ ...account, ...toolsItems, repositories: ['acme/forge'] });
     const { failed } = (await showList(f.workbench, projectId)).issues;
-    assert.equal(failed?.failure.kind, 'inaccessible');
-    assert.equal(failed?.account, 'octo');
+    assert.equal(failed?.error.kind, 'inaccessible');
+    assert.equal(failed?.error.account, 'octo');
     const detail = await issueDetail(f.workbench, projectId, 3);
-    assert.equal(!detail.ok && detail.failure.kind, 'inaccessible');
+    assert.equal(!detail.ok && detail.error.kind, 'inaccessible');
     await double.calls();
     const written = await f.workbench.performDirectAction(projectId, { kind: 'reopenIssue', number: 3 });
-    assert.equal(!written.ok && written.failure.kind, 'inaccessible');
-    assert.deepEqual(asked(await double.calls()), [`api repositories/${id}`], 'nothing is written');
+    assert.equal(!written.ok && written.error.kind, 'inaccessible');
+    assert.deepEqual(
+      asked(await double.calls()),
+      [`api repositories/${id}`, 'api user'],
+      'nothing is written; the account is looked up',
+    );
+    assert.equal(!written.ok && written.error.kind === 'inaccessible' && written.error.account, 'octo');
     assert.deepEqual(bound(), github('octo/tools', id));
   } finally {
     await f.close();
@@ -196,8 +201,8 @@ test("a new repository at a deleted bound repository's path is not the bound one
   try {
     await double.set({ ...account, repositories: [{ id: Number(id) + 1, path: 'octo/tools' }] });
     const { failed } = (await showList(f.workbench, projectId)).issues;
-    assert.equal(failed?.failure.kind, 'inaccessible');
-    assert.equal(failed?.account, 'octo');
+    assert.equal(failed?.error.kind, 'inaccessible');
+    assert.equal(failed?.error.account, 'octo');
     assert.deepEqual(bound(), github('octo/tools', id));
   } finally {
     await f.close();
