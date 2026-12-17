@@ -21,9 +21,11 @@ export const toSubIssueKey = (issue: Pick<PrerequisiteReference, 'path' | 'numbe
 
 export function presentSubIssueRows(
   subIssues: SubIssue[],
-  { highlighted, blocking }: { highlighted: string | null; blocking: boolean },
+  { highlighted, withPrerequisites }: { highlighted: string | null; withPrerequisites: boolean },
 ): SubIssueRow[] {
-  const highlightedIssue = blocking ? subIssues.find(issue => toSubIssueKey(issue) === highlighted) : undefined;
+  const highlightedIssue = withPrerequisites
+    ? subIssues.find(issue => toSubIssueKey(issue) === highlighted)
+    : undefined;
   const highlightedPrerequisites = new Set(highlightedIssue?.prerequisites.map(toSubIssueKey));
   const relationOf = (issue: SubIssue, key: string): SubIssueRelation | null => {
     if (!highlightedIssue) return null;
@@ -36,7 +38,7 @@ export function presentSubIssueRows(
   return subIssues.map(issue => {
     const key = toSubIssueKey(issue);
     const openPrerequisites =
-      blocking && issue.state === ListState.open
+      withPrerequisites && issue.state === ListState.open
         ? issue.prerequisites.filter(prerequisite => prerequisite.state === ListState.open)
         : [];
     return {

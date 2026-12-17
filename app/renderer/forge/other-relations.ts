@@ -11,9 +11,9 @@ export interface OtherRelationRows {
 
 export function presentOtherRelationRows(
   issue: Pick<IssueDetail, 'prerequisites' | 'prerequisiteTotal' | 'followUps' | 'followUpTotal'>,
-  { siblings, blocking }: { siblings: Pick<IssueReference, 'url'>[] | null; blocking: boolean },
+  { siblings, withPrerequisites }: { siblings: Pick<IssueReference, 'url'>[] | null; withPrerequisites: boolean },
 ): OtherRelationRows {
-  if (!blocking) return { prerequisites: null, followUps: null };
+  if (!withPrerequisites) return { prerequisites: null, followUps: null };
   const listed = new Set(siblings?.map(sibling => sibling.url));
   const shown = (issues: RelatedIssue[], total: number): RelatedIssues | null => {
     const related = {

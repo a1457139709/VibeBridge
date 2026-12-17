@@ -177,7 +177,7 @@ test('an issue that lists its own sub-issues keeps every relation, though it has
 });
 
 test('a forge without blocking shows neither the prerequisites nor the unlocks row, but still the pull request row', async () => {
-  await openIssue(detail(5, { prerequisites: [related(2)], followUps: [related(8)] }), { blocking: false });
+  await openIssue(detail(5, { prerequisites: [related(2)], followUps: [related(8)] }), { prerequisites: false });
   assert.equal(relationRow('prerequisites'), null);
   assert.equal(relationRow('followUps'), null);
   assert.ok(shownRow('pullRequestAbbreviation'));

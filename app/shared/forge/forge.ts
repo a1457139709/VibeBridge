@@ -30,7 +30,7 @@ export const findOriginElsewhereThanBinding = (
 
 export interface ForgeCapabilities {
   subIssues: boolean;
-  blocking: boolean;
+  prerequisites: boolean;
   requiredChecks: boolean;
   mergeQueue: boolean;
   mergeMethods: readonly MergeMethod[];

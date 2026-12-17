@@ -152,7 +152,7 @@ test('a forge without sub-issues shows no list, and one without blocking marks n
   await openSpec(spec(), { subIssues: false });
   assert.equal(within(pane()).queryByRole('region', { name: t('subIssues') }), null);
   cleanup();
-  const { user } = await openSpec(spec(), { blocking: false });
+  const { user } = await openSpec(spec(), { prerequisites: false });
   await user.hover(subIssueRow('View'));
   assert.deepEqual(relations(), [[], [], [], [], []]);
   assert.deepEqual(listImages(), [t('subIssueProgress', { closed: 1, total: 5 })]);
