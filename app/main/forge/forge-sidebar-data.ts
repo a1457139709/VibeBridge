@@ -73,7 +73,7 @@ interface OpenDetail {
   reading: Promise<DetailResult | null> | null;
 }
 
-const filterListedItemNumbers = (loaded: LoadedList<{ number: number }> | null, numbers: number[]) => {
+const pickListedItemNumbersToRead = (loaded: LoadedList<{ number: number }> | null, numbers: number[]) => {
   const held = new Set(loaded?.items.map(row => row.number));
   return numbers.filter(number => held.has(number)).slice(0, itemsPerRead);
 };
@@ -86,17 +86,17 @@ interface TabFetches<T extends ForgeListTab> {
 }
 type FetchesByTab = { [K in ForgeListTab]: TabFetches<K> };
 function createFetchesByTab(forges: Forges): FetchesByTab {
-  const forgeOf = (repository: RepositoryReference) => forges[repository.forge];
+  const chooseForge = (repository: RepositoryReference) => forges[repository.forge];
   return {
     issues: {
-      fetchPage: (repository, query) => forgeOf(repository).fetchIssuePage(repository, query),
-      fetchByNumber: (repository, numbers) => forgeOf(repository).fetchIssuesByNumber(repository, numbers),
-      fetchDetail: (repository, number) => forgeOf(repository).fetchIssueDetail(repository, number),
+      fetchPage: (repository, query) => chooseForge(repository).fetchIssuePage(repository, query),
+      fetchByNumber: (repository, numbers) => chooseForge(repository).fetchIssuesByNumber(repository, numbers),
+      fetchDetail: (repository, number) => chooseForge(repository).fetchIssueDetail(repository, number),
     },
     pullRequests: {
-      fetchPage: (repository, query) => forgeOf(repository).fetchPullRequestPage(repository, query),
-      fetchByNumber: (repository, numbers) => forgeOf(repository).fetchPullRequestsByNumber(repository, numbers),
-      fetchDetail: (repository, number) => forgeOf(repository).fetchPullRequestDetail(repository, number),
+      fetchPage: (repository, query) => chooseForge(repository).fetchPullRequestPage(repository, query),
+      fetchByNumber: (repository, numbers) => chooseForge(repository).fetchPullRequestsByNumber(repository, numbers),
+      fetchDetail: (repository, number) => chooseForge(repository).fetchPullRequestDetail(repository, number),
     },
   };
 }
@@ -183,10 +183,10 @@ export class ForgeSidebarData {
     }
     const requested = detailItemSchema.parse(item);
     await this.callWithBoundRepository(projectId, async () => {
-      const cached = this.details.findAndMarkRecent(projectId, requested);
-      if (cached)
-        this.emit({ kind: 'forgeDetail', projectId, detail: { item: requested, result: cached, failed: null } });
-      if (cached && this.details.markOpenedIfUnopened(projectId, requested)) {
+      const cachedDetail = this.details.findAndMarkRecent(projectId, requested);
+      if (cachedDetail)
+        this.emit({ kind: 'forgeDetail', projectId, detail: { item: requested, result: cachedDetail, failed: null } });
+      if (cachedDetail && this.details.markOpenedIfUnopened(projectId, requested)) {
         this.openDetails.set(projectId, { item: requested, reading: null });
         return;
       }
@@ -237,7 +237,7 @@ export class ForgeSidebarData {
     const cached = this.findListsAndMarkRecent(projectId);
     const updating = cached && !cached.request.pending ? cached : null;
     const listedItemNumbersRefetching = updating
-      ? filterListedItemNumbers(updating.lists[updating.view.tab].loaded, updating.inView)
+      ? pickListedItemNumbersToRead(updating.lists[updating.view.tab].loaded, updating.inView)
       : [];
     await Promise.all([
       cached && (updating ? this.updateList(projectId, updating) : cached.latestFetch),
@@ -275,7 +275,7 @@ export class ForgeSidebarData {
   private fetchListedItemsByNumber({ projectId, cached, tab }: CachedTab, numbers: number[]) {
     return this.callWithBoundRepository(projectId, async repository => {
       const before = cached.lists[tab].loaded;
-      const asked = filterListedItemNumbers(before, numbers);
+      const asked = pickListedItemNumbersToRead(before, numbers);
       if (!before || !asked.length) return null;
       const generation = this.bindingGenerations.get(projectId);
       const read: ForgeResult<ForgeListItems[ForgeListTab][]> = await this.fetches[tab].fetchByNumber(
@@ -396,9 +396,11 @@ export class ForgeSidebarData {
     if (result.ok && this.bindingGenerations.get(projectId) === generation)
       this.details.storeEvictingOldest(projectId, item, result);
     if (this.openDetails.get(projectId) !== open) return null;
-    const cached = result.ok ? undefined : this.details.findAndMarkRecent(projectId, item);
+    const cachedDetail = result.ok ? undefined : this.details.findAndMarkRecent(projectId, item);
     const detail: ShownDetail =
-      cached && !result.ok ? { item, result: cached, failed: result.error } : { item, result, failed: null };
+      cachedDetail && !result.ok
+        ? { item, result: cachedDetail, failed: result.error }
+        : { item, result, failed: null };
     this.emit({ kind: 'forgeDetail', projectId, detail });
     return result;
   }
