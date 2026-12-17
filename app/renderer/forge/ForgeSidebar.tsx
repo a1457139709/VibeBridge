@@ -7,7 +7,7 @@ import { type ProjectView, type Snapshot, Coexistence, Sidebar } from '../../sha
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import { focusAfterUpdate } from '../common/focus';
 import { BindingChangePane, UnboundProjectPane } from './SidebarBinding';
-import { ForgeLists, openListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
+import { ForgeLists, defaultListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
 import type { DispatchPanel } from '../../shared/dispatch';
 import { capturePointer } from '../common/pointer-capture';
@@ -92,7 +92,9 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   const runIssueShortcut = (action: IssueShortcutAction) =>
     !!element.current?.contains(document.activeElement) && (listsActions.current?.runIssueShortcut(action) ?? false);
   const label = project
-    ? t(preferences.visible ? 'closeForgeSidebar' : 'openForgeSidebar', { forge: project.forge.name })
+    ? t(preferences.visible ? 'closeForgeSidebar' : 'openForgeSidebar', {
+        forge: project.forge.name,
+      })
     : t('toggleForgeSidebar');
   const toggleShortcut = snapshot?.settings.shortcuts.toggleForgeSidebar;
   const overlay = snapshot?.settings.sidebarCoexistence === Coexistence.overlay;
@@ -150,7 +152,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
           <ForgeLists
             ref={listsActions}
             key={bindingKey}
-            view={listsViews.get(bindingKey) ?? openListsView}
+            view={listsViews.get(bindingKey) ?? defaultListsView}
             rememberView={view => setListsViews(views => new Map(views).set(bindingKey, view))}
             project={{ ...project, repository: project.repository }}
             changeBinding={() => setChangingBindingOf(bindingKey)}
@@ -160,7 +162,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
               openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
               lastDispatchPanels,
               locate: host.locatePanel,
-              locateBinding: snapshot.settings.shortcuts.locateDispatchedPanel,
+              locateShortcut: snapshot.settings.shortcuts.locateDispatchedPanel,
               report: host.report,
               rememberLastDispatchPanel: (command, dispatchPanel) =>
                 setLastDispatchPanels(panels => new Map(panels).set(command, dispatchPanel)),
