@@ -4,7 +4,7 @@ import test, { afterEach, before } from 'node:test';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
-import { defaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { PanelView, ProjectView, Snapshot, WorkbenchEvent } from '../../app/shared/model';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { stubLayoutApis } from './support/no-layout';
@@ -47,7 +47,7 @@ function renderWorkbench(change: (snapshot: Snapshot) => void = () => {}) {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: false, width: 380 },
     activeProjectId: 'project',
-    settings: defaultSettings(),
+    settings: buildDefaultSettings(),
     settingsConflicts: [],
     startupTheme: 'light',
     resolvedTheme: 'light',

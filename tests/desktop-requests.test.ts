@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { desktopRequests } from '../app/shared/api';
-import { defaultSettings } from '../app/shared/settings/settings';
+import { buildDefaultSettings } from '../app/shared/settings/settings';
 
 test('settings whose values a save rejects still reach the save, which reports each field', () => {
-  const { launchCommands, shortcuts } = defaultSettings();
+  const { launchCommands, shortcuts } = buildDefaultSettings();
   const patch = {
     launchCommands: { ...launchCommands, codex: { command: ' ', args: [] } },
     shortcuts: { ...shortcuts, settings: 'Q' },
@@ -13,7 +13,7 @@ test('settings whose values a save rejects still reach the save, which reports e
 });
 
 test('settings keys outside the current settings pass through, as reading settings keeps them', () => {
-  const { workflows } = defaultSettings();
+  const { workflows } = buildDefaultSettings();
   const patch = { workflows: { ...workflows, retired: { enabled: true, commands: {} } }, sound: 'on' };
   assert.deepEqual(desktopRequests.saveSettings.arguments.parse([patch]), [patch]);
 });

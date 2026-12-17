@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { DispatchMethod } from './dispatch-method';
 
 export interface DispatchDeclaration {
-  writeSkillInvocation(skill: string, args: string): string;
+  buildSkillInvocation(skill: string, args: string): string;
   initialInstructionOption?: string | undefined;
   methods: { new: readonly DispatchMethod[]; existing: readonly DispatchMethod[] };
 }
@@ -29,7 +29,7 @@ const claudeDefinition = {
   },
   reportsStatus: true,
   dispatch: {
-    writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+    buildSkillInvocation: (skill, args) => `/${skill} ${args}`,
     methods: submitOrFillAnywhere,
   },
 } as const satisfies PanelTypeDefinition;
@@ -46,7 +46,7 @@ const codexDefinition = {
   },
   reportsStatus: true,
   dispatch: {
-    writeSkillInvocation: (skill, args) => `$${skill} ${args}`,
+    buildSkillInvocation: (skill, args) => `$${skill} ${args}`,
     methods: submitOrFillAnywhere,
   },
 } as const satisfies PanelTypeDefinition;
@@ -67,7 +67,7 @@ const piDefinition = {
   },
   reportsStatus: true,
   dispatch: {
-    writeSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
+    buildSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
     methods: submitOrFillAnywhere,
   },
 } as const satisfies PanelTypeDefinition;
@@ -83,7 +83,7 @@ const openCodeDefinition = {
   },
   reportsStatus: true,
   dispatch: {
-    writeSkillInvocation: (skill, args) => `@${skill} ${args}`,
+    buildSkillInvocation: (skill, args) => `@${skill} ${args}`,
     initialInstructionOption: '--prompt',
     methods: submitOrFillAnywhere,
   },
@@ -99,7 +99,7 @@ const copilotDefinition = {
   },
   reportsStatus: true,
   dispatch: {
-    writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+    buildSkillInvocation: (skill, args) => `/${skill} ${args}`,
     initialInstructionOption: '-i',
     methods: { new: [DispatchMethod.submit], existing: [DispatchMethod.submit, DispatchMethod.fill] },
   },
@@ -111,7 +111,7 @@ const antigravityDefinition = {
   title: () => undefined,
   reportsStatus: true,
   dispatch: {
-    writeSkillInvocation: (skill, args) => `/${skill} ${args}`,
+    buildSkillInvocation: (skill, args) => `/${skill} ${args}`,
     initialInstructionOption: '-i',
     methods: { new: [DispatchMethod.submit], existing: [DispatchMethod.submit, DispatchMethod.fill] },
   },

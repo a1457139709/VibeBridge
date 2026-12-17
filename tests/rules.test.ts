@@ -12,10 +12,10 @@ import {
 } from '../app/shared/model';
 import { buildLayoutBoxes } from '../app/shared/layout';
 import {
-  defaultShortcuts,
-  shortcutConflicts,
-  shortcutFromEvent,
-  shortcutFormatError,
+  buildDefaultShortcuts,
+  findShortcutConflicts,
+  toShortcutBinding,
+  findShortcutFormatError,
 } from '../app/shared/settings/shortcuts';
 import { panelCounts } from './support/panel-counts';
 
@@ -115,15 +115,15 @@ test('nested layout coordinates preserve spatial relationships and invalid saves
 
 test('shortcut recording uses physical keys, ignores composition and distinguishes conflicts from invalid formats', () => {
   const key = { code: 'BracketLeft', metaKey: true, ctrlKey: false, altKey: false, shiftKey: true, isComposing: false };
-  assert.equal(shortcutFromEvent(key), 'Command+Shift+[');
-  assert.equal(shortcutFromEvent({ ...key, isComposing: true }), undefined);
-  assert.equal(shortcutFromEvent({ ...key, metaKey: false }), undefined);
-  assert.equal(shortcutFormatError('Command+Shift+['), undefined);
+  assert.equal(toShortcutBinding(key), 'Command+Shift+[');
+  assert.equal(toShortcutBinding({ ...key, isComposing: true }), undefined);
+  assert.equal(toShortcutBinding({ ...key, metaKey: false }), undefined);
+  assert.equal(findShortcutFormatError('Command+Shift+['), undefined);
   for (const binding of ['Shift+W', 'Shift+Command+W', 'Command+Command+W', 'Command+Escape', 'Command+k'])
-    assert.ok(shortcutFormatError(binding));
+    assert.ok(findShortcutFormatError(binding));
   assert.deepEqual(
-    shortcutConflicts({
-      ...defaultShortcuts(),
+    findShortcutConflicts({
+      ...buildDefaultShortcuts(),
       previousPanel: 'Command+K',
       nextPanel: 'Command+K',
       addPanel: 'Command+C',

@@ -5,7 +5,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
 import { Localization } from '../../app/renderer/common/Localization';
-import { defaultSettings } from '../../app/main/persistence/settings';
+import { buildDefaultSettings } from '../../app/main/persistence/settings';
 import type { PanelView, Snapshot } from '../../app/shared/model';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { provideWorkbench } from './support/workbench';
@@ -32,7 +32,7 @@ const snapshot = (): Snapshot => ({
   navigation: { visible: true, width: 212 },
   forgeSidebar: { visible: false, width: 380 },
   activeProjectId: 'current',
-  settings: defaultSettings(),
+  settings: buildDefaultSettings(),
   settingsConflicts: [],
   startupTheme: 'light',
   resolvedTheme: 'light',

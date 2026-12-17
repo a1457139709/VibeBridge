@@ -2,7 +2,7 @@ import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, mock } from 'node:test';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { defaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { Settings } from '../../app/shared/model';
 import { provideWorkbench } from './support/workbench';
 import { requireInstance, selectElement } from './support/elements';
@@ -20,7 +20,7 @@ test('switching category shows the new category from the top', async () => {
 });
 
 test('Keyboard shortcuts lists toggling the forge sidebar at Command+Alt+B, and a new binding for it is saved', async () => {
-  const saved = defaultSettings();
+  const saved = buildDefaultSettings();
   const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({
     ok: true as const,
     settings: { ...saved, ...patch },
@@ -36,7 +36,7 @@ test('Keyboard shortcuts lists toggling the forge sidebar at Command+Alt+B, and 
 });
 
 test('Keyboard shortcuts lists opening the dispatch menu at Command+D and locating the dispatched panel at Command+L, with conflict checks', async () => {
-  const saved = defaultSettings();
+  const saved = buildDefaultSettings();
   provideWorkbench({});
   const { user } = renderSettings(saved);
   await click(user, t('shortcuts'));
@@ -53,7 +53,7 @@ test('Keyboard shortcuts lists opening the dispatch menu at Command+D and locati
 });
 
 test('Keyboard shortcuts lists expanding the ephemeral panel at Command+J, with conflict checks, and a new binding for it is saved', async () => {
-  const saved = defaultSettings();
+  const saved = buildDefaultSettings();
   const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({
     ok: true as const,
     settings: { ...saved, ...patch },
@@ -76,7 +76,7 @@ test('Keyboard shortcuts lists expanding the ephemeral panel at Command+J, with 
 });
 
 test("Workflows sits between Agent and Appearance, and saves the workflow switch and each command's dispatch method", async () => {
-  const saved = defaultSettings();
+  const saved = buildDefaultSettings();
   const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({
     ok: true as const,
     settings: { ...saved, ...patch },

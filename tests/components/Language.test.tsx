@@ -5,7 +5,7 @@ import { createRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
-import { defaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
+import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
 import { deferred, provideWorkbench } from './support/workbench';
 import { message } from '../../app/shared/messages';
 import type { Settings } from '../../app/shared/model';
@@ -22,7 +22,7 @@ test('language is a category draft until save, and ordinary save preserves other
   const ref = createRef<SettingsPageActions>();
   const notices: string[] = [];
   function Harness() {
-    const [settings, setSettings] = useState(defaultSettings);
+    const [settings, setSettings] = useState(buildDefaultSettings);
     provideWorkbench({
       saveSettings: async patch => {
         const next = { ...settings, ...patch };
@@ -64,7 +64,7 @@ test('discard, restore defaults and cancel leave preserve the effective language
   const ref = createRef<SettingsPageActions>();
   const pending = deferred<SettingsSaveResult>();
   const patches: Partial<Settings>[] = [];
-  const saved = { ...defaultSettings(), language: 'zh-CN' as const };
+  const saved = { ...buildDefaultSettings(), language: 'zh-CN' as const };
   provideWorkbench({
     saveSettings: patch => {
       patches.push(patch);
@@ -121,7 +121,7 @@ test('discard, restore defaults and cancel leave preserve the effective language
 test('validation keeps language drafts, translates command checks and conflicts, and applies all categories only on retry', async () => {
   const ref = createRef<SettingsPageActions>();
   const reports: string[] = [];
-  let effective = defaultSettings();
+  let effective = buildDefaultSettings();
   let attempts = 0;
   function Harness() {
     const [saved, setSaved] = useState(effective);

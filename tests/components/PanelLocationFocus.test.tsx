@@ -4,7 +4,7 @@ import test, { afterEach, before, beforeEach } from 'node:test';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
-import { defaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/shared/model';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
@@ -93,7 +93,7 @@ async function renderWorkbench() {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: false, width: 380 },
     activeProjectId: 'project',
-    settings: defaultSettings(),
+    settings: buildDefaultSettings(),
     settingsConflicts: [],
     startupTheme: 'light',
     resolvedTheme: 'light',

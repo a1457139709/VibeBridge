@@ -5,7 +5,7 @@ import { createRef } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
-import { defaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
+import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
 import type { CommandCheck, Settings } from '../../app/shared/model';
 import { message } from '../../app/shared/messages';
 import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
@@ -18,7 +18,7 @@ import { click, command, renderSettings, startsWith } from './support/settings-p
 afterEach(cleanup);
 
 test('category drafts survive switching, and ordinary save submits only the current category', async () => {
-  const saved = defaultSettings();
+  const saved = buildDefaultSettings();
   const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({
     ok: true as const,
     settings: { ...saved, ...patch },
@@ -68,7 +68,7 @@ test('settings from a newer snapshot become the saved settings that drafts are c
   provideWorkbench({});
   const ref = createRef<SettingsPageActions>();
   const props = { initialCategory: 'launchCommands' as const, ref, back: () => {}, report: () => {} };
-  const settings = defaultSettings();
+  const settings = buildDefaultSettings();
   const { rerender } = render(<SettingsPage {...props} settings={settings} startupTheme={settings.theme} />);
   const user = userEvent.setup();
   const newer = {
@@ -88,7 +88,7 @@ test('settings from a newer snapshot become the saved settings that drafts are c
 });
 
 test('save and leave submits all changed categories together and allows leaving only after success', async () => {
-  const saved = defaultSettings(),
+  const saved = buildDefaultSettings(),
     pending = deferred<SettingsSaveResult>();
   const saveSettings = mock.fn((_patch: Partial<Settings>) => pending.promise);
   provideWorkbench({ saveSettings });
@@ -128,7 +128,7 @@ test('save and leave submits all changed categories together and allows leaving 
 });
 
 test('validation failure reveals field errors, retains every draft and blocks leaving until corrected', async () => {
-  const saved = defaultSettings();
+  const saved = buildDefaultSettings();
   const saveSettings = mock.fn(async (_patch: Partial<Settings>): Promise<SettingsSaveResult> => ({
     ok: false,
     kind: 'validation',
@@ -169,7 +169,7 @@ test('validation failure reveals field errors, retains every draft and blocks le
 
 test('storage and unavailable failures keep drafts and block leaving, then allow a successful retry', async () => {
   for (const kind of ['storage', 'unavailable'] as const) {
-    const saved = defaultSettings();
+    const saved = buildDefaultSettings();
     const failure = message('settingsWriteFailed');
     provideWorkbench({ saveSettings: async () => ({ ok: false, kind, message: failure }) });
     const { user, ref, report } = renderSettings(saved);
@@ -205,7 +205,7 @@ test('storage and unavailable failures keep drafts and block leaving, then allow
 });
 
 test('a pending ordinary save blocks repeated submissions and draft mutation', async () => {
-  const saved = defaultSettings(),
+  const saved = buildDefaultSettings(),
     pending = deferred<SettingsSaveResult>();
   const saveSettings = mock.fn((_patch: Partial<Settings>) => pending.promise);
   provideWorkbench({ saveSettings });
@@ -287,7 +287,7 @@ test('late command checks cannot replace feedback for a newer or discarded draft
 });
 
 function shortcutConflictSettings(): Settings {
-  const settings = defaultSettings();
+  const settings = buildDefaultSettings();
   return { ...settings, shortcuts: { ...settings.shortcuts, nextPanel: settings.shortcuts.closePanel } };
 }
 

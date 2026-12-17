@@ -18,7 +18,7 @@ import {
   RelativeTime,
 } from './ForgeDisplay';
 import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
-import { withoutShortcutModifier } from '../../shared/settings/shortcuts';
+import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
 import { requireClosest, requireValue } from '../common/required';
 
@@ -52,7 +52,7 @@ export function findListRowOf(element: Element) {
 
 const findKeyedRowTitle = (event: React.KeyboardEvent) => {
   const { target } = event;
-  return target instanceof HTMLElement && target.matches(rowTitleSelector) && withoutShortcutModifier(event)
+  return target instanceof HTMLElement && target.matches(rowTitleSelector) && hasNoShortcutModifier(event)
     ? target
     : null;
 };

@@ -15,25 +15,25 @@ export interface Workflow {
   commands: readonly WorkflowCommand[];
 }
 
-const issueCommand = (skill: string, args = '{url}') => ({ id: skill, skill, args });
+const buildIssueCommand = (skill: string, args = '{url}') => ({ id: skill, skill, args });
 
 const matt = {
   id: 'matt',
   name: 'workflowMatt',
   enabledByDefault: true,
   commands: [
-    issueCommand('grill-with-docs'),
-    issueCommand('to-spec'),
-    issueCommand('to-tickets'),
-    issueCommand('implement'),
-    issueCommand('implement-spec'),
-    issueCommand('wayfinder'),
-    issueCommand('triage', 'look at {url}'),
-    { ...issueCommand('diagnosing-bugs'), separatorBefore: true },
-    issueCommand('tdd'),
-    issueCommand('prototype'),
-    issueCommand('research'),
-    issueCommand('grill-me'),
+    buildIssueCommand('grill-with-docs'),
+    buildIssueCommand('to-spec'),
+    buildIssueCommand('to-tickets'),
+    buildIssueCommand('implement'),
+    buildIssueCommand('implement-spec'),
+    buildIssueCommand('wayfinder'),
+    buildIssueCommand('triage', 'look at {url}'),
+    { ...buildIssueCommand('diagnosing-bugs'), separatorBefore: true },
+    buildIssueCommand('tdd'),
+    buildIssueCommand('prototype'),
+    buildIssueCommand('research'),
+    buildIssueCommand('grill-me'),
   ],
 } as const satisfies Workflow;
 
@@ -45,22 +45,22 @@ export type WorkflowSettings = {
   commands: Record<string, { method: DispatchMethod }>;
 };
 
-const workflowDefaults = (workflow: Workflow): WorkflowSettings => ({
+const buildDefaultSettingsForWorkflow = (workflow: Workflow): WorkflowSettings => ({
   enabled: workflow.enabledByDefault,
   commands: Object.fromEntries(workflow.commands.map(command => [command.id, { method: defaultDispatchMethod }])),
 });
-export const defaultWorkflowSettings = (): Record<WorkflowId, WorkflowSettings> => ({
-  matt: workflowDefaults(workflowsById.matt),
+export const buildDefaultWorkflowSettings = (): Record<WorkflowId, WorkflowSettings> => ({
+  matt: buildDefaultSettingsForWorkflow(workflowsById.matt),
 });
 const isWorkflowId = (id: string): id is WorkflowId => workflows.some(workflow => workflow.id === id);
 
-export const workflowCommand = (workflowId: string, commandId: string) => {
+export const findWorkflowCommand = (workflowId: string, commandId: string) => {
   const workflow = workflows.find(workflow => workflow.id === workflowId);
   const command: WorkflowCommand | undefined = workflow?.commands.find(command => command.id === commandId);
   return workflow && command && { workflow, command };
 };
 
-export const commandDispatchMethod = (
+export const chooseCommandDispatchMethod = (
   settings: Record<WorkflowId, WorkflowSettings>,
   workflowId: string,
   commandId: string,
@@ -73,7 +73,11 @@ export interface CommandValues {
   title: string;
 }
 
-export function commandText(panelType: DispatchableType, command: WorkflowCommand, values: CommandValues): string {
+export function buildCommandInstruction(
+  panelType: DispatchableType,
+  command: WorkflowCommand,
+  values: CommandValues,
+): string {
   const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof CommandValues) => String(values[key]));
-  return panelTypeDefinitions[panelType].dispatch.writeSkillInvocation(command.skill, args);
+  return panelTypeDefinitions[panelType].dispatch.buildSkillInvocation(command.skill, args);
 }

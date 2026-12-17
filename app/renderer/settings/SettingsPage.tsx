@@ -13,12 +13,12 @@ import { GeneralSettings } from './GeneralSettings';
 import { ShortcutSettings } from './ShortcutSettings';
 import { WorkflowSettings } from './WorkflowSettings';
 import {
-  defaultSettings,
-  dirtySettingsCategories,
+  buildDefaultSettings,
+  listDirtySettingsCategories,
   settingsCategories,
-  settingsConflicts,
-  settingsIssues,
-  settingsPatch,
+  findSettingsConflicts,
+  validateSettings,
+  buildSettingsPatch,
   type SettingsCategory,
   type SettingsIssue,
 } from '../../shared/settings/settings';
@@ -52,7 +52,7 @@ function SettingsEditor({
   const { saved } = stored;
   const { launchCommands, shortcuts } = draft;
   const [submittedIssues, setSubmittedIssues] = useState<SettingsIssue[]>([]);
-  const issues = [...submittedIssues, ...settingsIssues(draft)];
+  const issues = [...submittedIssues, ...validateSettings(draft)];
   const formatFieldError = (field: string) => text(issues.find(issue => issue.field === field)?.message ?? '');
   function changeDraft(patch: Partial<Settings>) {
     setDraft(previous => ({ ...previous, ...patch }));
@@ -72,8 +72,8 @@ function SettingsEditor({
   }
   const [leaving, setLeaving] = useState<SettingsCategory[]>();
   const leaveDecision = useRef<(leave: boolean) => void>(undefined);
-  const dirty = dirtySettingsCategories(draft, saved);
-  const savedConflicts = settingsConflicts(saved);
+  const dirty = listDirtySettingsCategories(draft, saved);
+  const savedConflicts = findSettingsConflicts(saved);
   const conflicting = settingsCategories
     .filter(category => savedConflicts.some(issue => issue.category === category.id))
     .map(category => category.id);
@@ -101,7 +101,7 @@ function SettingsEditor({
   }
   function resetCategoryDraft(values: Settings) {
     setError('');
-    changeDraft(settingsPatch(values, [currentCategory]));
+    changeDraft(buildSettingsPatch(values, [currentCategory]));
     setLaunchCommandsRevision(value => value + 1);
     setRecording(undefined);
   }
@@ -112,7 +112,7 @@ function SettingsEditor({
     setError('');
     let problem: SettingsIssue | undefined;
     try {
-      const patch = settingsPatch(draft, categories);
+      const patch = buildSettingsPatch(draft, categories);
       const result = await window.workbench.saveSettings(patch);
       if (result.ok) {
         setStored(previous => ({ ...previous, saved: result.settings }));
@@ -193,7 +193,7 @@ function SettingsEditor({
                     ''
                   )}
                 </span>
-                <button disabled={saving} onClick={() => resetCategoryDraft(defaultSettings())}>
+                <button disabled={saving} onClick={() => resetCategoryDraft(buildDefaultSettings())}>
                   {t('restoreDefaults')}
                 </button>
                 <button disabled={saving} onClick={() => resetCategoryDraft(saved)}>

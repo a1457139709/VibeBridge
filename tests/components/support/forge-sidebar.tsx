@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
-import { defaultSettings } from '../../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../../app/shared/settings/settings';
 import type { SidebarPreferences, ProjectView, Snapshot, WorkbenchEvent } from '../../../app/shared/model';
 import type { ForgeResult, RepositoryChoices } from '../../../app/shared/forge/forge';
 import type { DesktopAPI } from '../../../app/shared/api';
@@ -39,7 +39,7 @@ export function renderWorkbench(
     navigation: { visible: true, width: 212 },
     forgeSidebar,
     activeProjectId: 'bound',
-    settings: defaultSettings(),
+    settings: buildDefaultSettings(),
     settingsConflicts: [],
     startupTheme: 'light',
     resolvedTheme: 'light',
@@ -108,3 +108,9 @@ export const openedSidebar = () => requireValue(queryForgeSidebar(), 'the opened
 export const toggle = () => requireInstance(selectElement('.system-bar').lastElementChild, HTMLButtonElement);
 export const bindButton = (root: HTMLElement) =>
   requireInstance(within(root).getByRole('button', { name: t('bind') }), HTMLButtonElement);
+
+export async function editProject(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name: t('projectMenu', { name }) }));
+  await user.click(screen.getByRole('menuitem', { name: t('editProject') }));
+  return screen.getByRole('dialog', { name: t('editProject') });
+}

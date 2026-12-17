@@ -18,7 +18,7 @@ import { idleActionState, type Actions, type ActionState } from './DirectActions
 import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
 import { StaleNotice } from './StaleNotice';
-import { withoutShortcutModifier } from '../../shared/settings/shortcuts';
+import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
 import { toErrorMessage } from '../../shared/caught-error';
 
 interface Props {
@@ -75,7 +75,7 @@ export function ForgeDetailPane({
         event.target.closest('input, textarea, select, [contenteditable="true"], [role="menu"], [role="listbox"]'))
     )
       return;
-    if (event.key === 'Escape' || (event.key === 'ArrowRight' && withoutShortcutModifier(event))) {
+    if (event.key === 'Escape' || (event.key === 'ArrowRight' && hasNoShortcutModifier(event))) {
       event.preventDefault();
       close();
     }

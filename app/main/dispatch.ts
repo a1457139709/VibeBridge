@@ -9,9 +9,9 @@ import {
   type DispatchRequest,
 } from '../shared/dispatch';
 import {
-  commandDispatchMethod,
-  commandText,
-  workflowCommand,
+  chooseCommandDispatchMethod,
+  buildCommandInstruction,
+  findWorkflowCommand,
   type WorkflowId,
   type WorkflowSettings,
 } from '../shared/settings/workflows';
@@ -125,13 +125,13 @@ export class Dispatches {
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
     const { issue, workflowId, commandId, dispatchPanel, invertMethod: invert } = dispatchRequestSchema.parse(request);
-    const found = workflowCommand(workflowId, commandId);
+    const found = findWorkflowCommand(workflowId, commandId);
     const settings = found && workflows[found.workflow.id];
     if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
-    const configured = commandDispatchMethod(workflows, workflowId, commandId);
+    const configured = chooseCommandDispatchMethod(workflows, workflowId, commandId);
     const method: DispatchMethod = invert ? invertedDispatchMethod(configured) : configured;
     const dispatchContent = (panelType: DispatchableType): DispatchContent => {
-      const text = commandText(panelType, found.command, {
+      const text = buildCommandInstruction(panelType, found.command, {
         url: issueUrl(issue.number),
         ...issue,
       });

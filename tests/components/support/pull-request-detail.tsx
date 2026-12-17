@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
-import { defaultSettings } from '../../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../../app/shared/settings/settings';
 import type { ProjectView, Snapshot } from '../../../app/shared/model';
 import type {
   Check,
@@ -110,7 +110,7 @@ export function renderWorkbench({
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: true, width: 380 },
     activeProjectId: 'alpha',
-    settings: defaultSettings(),
+    settings: buildDefaultSettings(),
     settingsConflicts: [],
     startupTheme: 'light',
     resolvedTheme: 'light',

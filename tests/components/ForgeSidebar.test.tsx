@@ -14,6 +14,7 @@ import { issue, page } from './support/forge-lists';
 import {
   bindButton,
   boundProject,
+  editProject,
   hideSidebar,
   openedSidebar,
   renderWorkbench,
@@ -331,12 +332,6 @@ test('a bind whose list check fails writes nothing, says why in place, and can b
   await waitFor(() => assert.equal(repositoryTitle(), 'ada/unbound'));
   assert.equal(binds.length, 2);
 });
-
-async function editProject(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(await screen.findByRole('button', { name: t('projectMenu', { name }) }));
-  await user.click(screen.getByRole('menuitem', { name: t('editProject') }));
-  return screen.getByRole('dialog', { name: t('editProject') });
-}
 
 test("Edit project's link on a bound project closes the dialog and opens the sidebar on its change-binding page", async () => {
   const { user } = renderWorkbench();
