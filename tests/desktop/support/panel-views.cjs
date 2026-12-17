@@ -1,5 +1,5 @@
-const projectPanels = project => [...project.residentPanels, ...project.ephemeralPanels];
-const panelViews = snapshot => snapshot.projects.flatMap(projectPanels);
+const listProjectPanels = project => [...project.residentPanels, ...project.ephemeralPanels];
+const panelViews = snapshot => snapshot.projects.flatMap(listProjectPanels);
 const runsOf = snapshot => panelViews(snapshot).flatMap(panel => panel.run ?? []);
 const storedProjects = snapshot =>
   snapshot.projects.map(({ ephemeralPanels, ...project }) => ({
@@ -9,7 +9,7 @@ const storedProjects = snapshot =>
 const statusOf = (snapshot, runId) => panelViews(snapshot).find(panel => panel.run?.id === runId)?.status;
 const showing = (snapshot, projectId, state) => {
   const project = snapshot.projects.find(project => project.id === projectId);
-  return (project ? projectPanels(project) : []).flatMap(panel =>
+  return (project ? listProjectPanels(project) : []).flatMap(panel =>
     panel.status === state ? [[panel.id, panel.run.id]] : [],
   );
 };

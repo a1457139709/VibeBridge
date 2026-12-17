@@ -11,18 +11,18 @@ export type RelationRowName = 'prerequisites' | 'followUps' | 'pullRequestAbbrev
 export function OtherRelations({
   issue,
   siblings,
-  blocking,
+  withPrerequisites,
   forge,
   open,
 }: {
   issue: IssueDetail;
   siblings: SubIssue[] | null;
-  blocking: boolean;
+  withPrerequisites: boolean;
   forge: string;
   open(item: DetailItem): void;
 }) {
   const { t } = useLocalization();
-  const { prerequisites, followUps } = presentOtherRelationRows(issue, { siblings, blocking });
+  const { prerequisites, followUps } = presentOtherRelationRows(issue, { siblings, withPrerequisites });
   const prerequisitesNote = ({ unresolved, allResolved }: { unresolved: number; allResolved: boolean }) => {
     if (unresolved) return t('unresolvedPrerequisites', { count: unresolved });
     return allResolved ? t('prerequisitesResolved') : undefined;

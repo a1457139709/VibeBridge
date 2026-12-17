@@ -12,7 +12,7 @@ import {
   Language,
 } from '../model';
 import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
-import { buildDefaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
+import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
   buildDefaultShortcuts,
@@ -31,7 +31,7 @@ export const buildDefaultSettings = (): Settings => ({
   detailCoexistence: Coexistence.overlay,
   shortcuts: buildDefaultShortcuts(),
   launchCommands: buildPanelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
-  workflows: buildDefaultWorkflowSettings(),
+  workflows: buildDefaultSettingsByWorkflow(),
 });
 
 interface FieldIssue {
@@ -242,7 +242,7 @@ export function findSettingsConflicts(settings: Settings): SettingsIssue[] {
   );
 }
 
-export function validateSettings(settings: Settings): SettingsIssue[] {
+export function findSettingsIssues(settings: Settings): SettingsIssue[] {
   const fields = new Map<string, SettingsIssue>();
   for (const issue of saveSchema.safeParse(settings).error?.issues ?? []) {
     const field = issue.path.filter(segment => typeof segment === 'string').join('.');

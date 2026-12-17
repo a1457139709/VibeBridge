@@ -1,5 +1,5 @@
 import ts from '@typescript/typescript6';
-import { toLineNumber, groupLinesByFile, listTests, createProgram, reportLines } from './source-files.mjs';
+import { toLineNumber, groupLinesByFile, listTests, createSyntaxProgram, reportLines } from './source-files.mjs';
 
 const textQuery = /^(?:get|query|find)(?:All)?ByText$/;
 const labelQuery = /^(?:get|query|find)(?:All)?By(?:LabelText|PlaceholderText|AltText|Title|DisplayValue)$/;
@@ -100,7 +100,7 @@ function findWordingQueryLines(checker, tree) {
 
 async function findWordingQueries() {
   const files = await listTests(/\.tsx?$/);
-  const program = createProgram(files);
+  const program = createSyntaxProgram(files);
   const checker = program.getTypeChecker();
   return groupLinesByFile(
     files.flatMap(file => {

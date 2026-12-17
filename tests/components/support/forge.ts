@@ -18,7 +18,7 @@ export const testForge: ForgePresentation = {
 };
 export const testForgeCapabilities: ForgeCapabilities = {
   subIssues: true,
-  blocking: true,
+  prerequisites: true,
   requiredChecks: true,
   mergeQueue: true,
   mergeMethods: ['merge', 'squash', 'rebase'],

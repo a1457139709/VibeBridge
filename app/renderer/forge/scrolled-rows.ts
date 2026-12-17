@@ -58,7 +58,7 @@ export function useScrolledRows(projectId: string, failed: (error: unknown) => v
       virtualRows.current?.restoreReadingPosition(readingPosition.current);
       readingPosition.current = null;
     },
-    revealRowTitle(item: DetailItem, tab: ForgeListTab) {
+    findOrRevealRowTitle(item: DetailItem, tab: ForgeListTab) {
       const title = findRowTitleOf(scrollArea, item);
       if (title || (item.kind === DetailItemKind.issue) !== (tab === ForgeListTab.issues)) return title;
       return virtualRows.current?.revealRow(item.number) ? findRowTitleOf(scrollArea, item) : undefined;

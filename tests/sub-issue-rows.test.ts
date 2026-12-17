@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { presentSubIssueRows, toSubIssueKey } from '../app/renderer/forge/sub-issue-rows';
 import type { RelatedPrerequisite, SubIssue } from '../app/shared/forge/forge';
 
-const blocker = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({
+const prerequisite = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({
   path: null,
   number,
   title: `Issue ${number}`,
@@ -23,15 +23,15 @@ const sub = (number: number, extra: Partial<SubIssue> = {}): SubIssue => ({
 });
 const subIssues = [
   sub(1),
-  sub(2, { prerequisites: [blocker(1), blocker(3, { state: 'closed' })] }),
+  sub(2, { prerequisites: [prerequisite(1), prerequisite(3, { state: 'closed' })] }),
   sub(3, { state: 'closed', closedAs: 'completed' }),
-  sub(4, { prerequisites: [blocker(2)] }),
-  sub(5, { prerequisites: [blocker(2, { path: 'ada/other' })] }),
+  sub(4, { prerequisites: [prerequisite(2)] }),
+  sub(5, { prerequisites: [prerequisite(2, { path: 'ada/other' })] }),
 ];
-const relations = (highlighted: number | null, blocking = true) =>
+const relations = (highlighted: number | null, withPrerequisites = true) =>
   presentSubIssueRows(subIssues, {
     highlighted: highlighted === null ? null : toSubIssueKey(sub(highlighted)),
-    blocking,
+    withPrerequisites,
   }).map(row => [row.issue.number, row.relation]);
 
 test('with no row highlighted, no row carries a relation', () => {
@@ -46,10 +46,10 @@ test('with no row highlighted, no row carries a relation', () => {
 
 test("a highlighted row's direct blockers in the list block it, the rows it blocks are blocked by it, and the rest are unrelated", () => {
   assert.deepEqual(relations(2), [
-    [1, 'blocksHighlighted'],
+    [1, 'prerequisiteOfHighlighted'],
     [2, 'highlighted'],
-    [3, 'blocksHighlighted'],
-    [4, 'blockedByHighlighted'],
+    [3, 'prerequisiteOfHighlighted'],
+    [4, 'followUpOfHighlighted'],
     [5, 'unrelated'],
   ]);
 });
@@ -57,7 +57,7 @@ test("a highlighted row's direct blockers in the list block it, the rows it bloc
 test('only direct relations are highlighted, and a blocker in another repository with the same number highlights nothing', () => {
   assert.deepEqual(relations(1), [
     [1, 'highlighted'],
-    [2, 'blockedByHighlighted'],
+    [2, 'followUpOfHighlighted'],
     [3, 'unrelated'],
     [4, 'unrelated'],
     [5, 'unrelated'],
@@ -67,11 +67,11 @@ test('only direct relations are highlighted, and a blocker in another repository
 test('an open row blocked by an open issue carries its open blockers, and a closed row carries none', () => {
   const rows = presentSubIssueRows(
     [
-      sub(1, { prerequisites: [blocker(7), blocker(8, { state: 'closed' })], unlistedOpenPrerequisites: 2 }),
-      sub(2, { state: 'closed', closedAs: 'completed', prerequisites: [blocker(7)] }),
-      sub(3, { prerequisites: [blocker(8, { state: 'closed' })] }),
+      sub(1, { prerequisites: [prerequisite(7), prerequisite(8, { state: 'closed' })], unlistedOpenPrerequisites: 2 }),
+      sub(2, { state: 'closed', closedAs: 'completed', prerequisites: [prerequisite(7)] }),
+      sub(3, { prerequisites: [prerequisite(8, { state: 'closed' })] }),
     ],
-    { highlighted: null, blocking: true },
+    { highlighted: null, withPrerequisites: true },
   );
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.openPrerequisites.map(open => open.number), row.unlistedOpenPrerequisites]),
@@ -91,15 +91,15 @@ test('a forge without blocking highlights no relation and marks no row blocked',
     [4, null],
     [5, null],
   ]);
-  const [blocked] = presentSubIssueRows([sub(1, { prerequisites: [blocker(7)], unlistedOpenPrerequisites: 1 })], {
+  const [blocked] = presentSubIssueRows([sub(1, { prerequisites: [prerequisite(7)], unlistedOpenPrerequisites: 1 })], {
     highlighted: null,
-    blocking: false,
+    withPrerequisites: false,
   });
   assert.deepEqual([blocked.openPrerequisites, blocked.unlistedOpenPrerequisites], [[], 0]);
 });
 
 test('only open rows of this repository can be dispatched, the highlighted row included', () => {
-  const rows = presentSubIssueRows(subIssues, { highlighted: toSubIssueKey(sub(4)), blocking: true });
+  const rows = presentSubIssueRows(subIssues, { highlighted: toSubIssueKey(sub(4)), withPrerequisites: true });
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.dispatchable]),
     [
@@ -112,7 +112,7 @@ test('only open rows of this repository can be dispatched, the highlighted row i
   );
   const [outside] = presentSubIssueRows([sub(6, { path: 'ada/other' })], {
     highlighted: null,
-    blocking: true,
+    withPrerequisites: true,
   });
   assert.equal(outside.dispatchable, false);
 });

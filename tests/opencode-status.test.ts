@@ -262,7 +262,11 @@ async function fallbackLaunch(user: UserConfiguration) {
   return prepareWith(user, async directory => {
     const processing = new ProcessingStatus(() => {}, directory, { opencode: openCodeStatusAdapter });
     try {
-      return await processing.startObservingRun('fallback', { panelType: 'opencode', command: launch, directory });
+      return await processing.observeRunAndPrepareLaunch('fallback', {
+        panelType: 'opencode',
+        command: launch,
+        directory,
+      });
     } finally {
       await processing.close();
     }
@@ -346,7 +350,11 @@ test('a cli.json that exists but cannot be read launches the original command wi
     const processing = new ProcessingStatus(() => {}, directory, { opencode: openCodeStatusAdapter });
     try {
       assert.deepEqual(
-        await processing.startObservingRun('unreadable', { panelType: 'opencode', command: launch, directory }),
+        await processing.observeRunAndPrepareLaunch('unreadable', {
+          panelType: 'opencode',
+          command: launch,
+          directory,
+        }),
         originalLaunch,
       );
     } finally {

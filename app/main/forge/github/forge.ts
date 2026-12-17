@@ -28,7 +28,7 @@ export function createGithubForge(): Forge {
       forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
       capabilities: {
         subIssues: true,
-        blocking: true,
+        prerequisites: true,
         requiredChecks: true,
         mergeQueue: true,
         mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],

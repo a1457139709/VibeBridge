@@ -140,7 +140,7 @@ export class RunSupervision {
     const id = randomUUID();
     this.expectedRuns.set(panel.id, { runId: id, panelType: panel.type });
     try {
-      const launch = await this.processing.startObservingRun(id, {
+      const launch = await this.processing.observeRunAndPrepareLaunch(id, {
         panelType: panel.type,
         command,
         directory: project.directory,

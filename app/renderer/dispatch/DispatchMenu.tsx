@@ -54,15 +54,12 @@ function placeMenu(button: HTMLElement, menu: HTMLElement) {
     below + menu.offsetHeight <= height - margin ? below : Math.max(margin, anchor.top - gap - menu.offsetHeight);
   const right = width - anchor.right;
   Object.assign(menu.style, { top: `${top}px`, right: `${right}px` });
-  const dispatchPanels = menu.querySelector<HTMLElement>('.dispatch-panels'),
+  const panelsMenu = menu.querySelector<HTMLElement>('.dispatch-panels'),
     command = menu.querySelector<HTMLElement>('[role=menuitem].expanded');
-  if (!dispatchPanels || !command) return;
-  const fitted = Math.min(command.offsetTop - gap, height - margin - top - dispatchPanels.offsetHeight);
-  dispatchPanels.style.top = `${Math.max(margin - top, fitted)}px`;
-  dispatchPanels.classList.toggle(
-    'rightwards',
-    width - right - menu.offsetWidth - gap - dispatchPanels.offsetWidth < margin,
-  );
+  if (!panelsMenu || !command) return;
+  const fitted = Math.min(command.offsetTop - gap, height - margin - top - panelsMenu.offsetHeight);
+  panelsMenu.style.top = `${Math.max(margin - top, fitted)}px`;
+  panelsMenu.classList.toggle('rightwards', width - right - menu.offsetWidth - gap - panelsMenu.offsetWidth < margin);
 }
 
 function watchProjectPanels(project: ProjectView) {

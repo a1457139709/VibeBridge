@@ -11,7 +11,7 @@ import {
   listed,
   menu,
   record,
-  targetsMenu,
+  panelsMenu,
   trayTitle,
 } from './support/dispatch';
 import { testForgeUrl } from './support/forge';
@@ -89,7 +89,7 @@ test("an open sub-issue row dispatches from its own Dispatch, with the sidebar r
   await menuOpensOn(subIssues, 10, 'the menu opens on the row');
   await f.user.hover(within(menu(10)).getByRole('menuitem', commandNamed('implement', ['submit'])));
   await f.user.click(
-    within(await waitFor(() => targetsMenu('implement'))).getByRole('menuitem', { name: nameIncluding(trayTitle) }),
+    within(await waitFor(() => panelsMenu('implement'))).getByRole('menuitem', { name: nameIncluding(trayTitle) }),
   );
   await waitFor(() =>
     assert.deepEqual(f.dispatches, [

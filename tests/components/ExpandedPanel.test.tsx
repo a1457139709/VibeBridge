@@ -11,7 +11,7 @@ import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
 import { expandedCards, tray } from './support/panel-tray';
-import { inputTarget, residentActions } from './support/layout-area';
+import { readInputPanelId, residentActions } from './support/layout-area';
 import { nameIncluding, summaryEntryName } from './support/accessible-names';
 
 afterEach(cleanup);
@@ -164,7 +164,7 @@ test('the expand shortcut collapses the expanded tray panel and returns input to
   await user.click(card('first-ephemeral'));
   await user.keyboard(toggleExpandShortcut);
   assert.deepEqual(expandedCards(), []);
-  assert.equal(inputTarget(), 'right');
+  assert.equal(readInputPanelId(), 'right');
 });
 
 test('the expand shortcut expands the tray panel expanded last while it is still in the tray', async () => {
@@ -174,7 +174,7 @@ test('the expand shortcut expands the tray panel expanded last while it is still
   await user.click(screen.getByRole('button', { name: t('collapsePanel') }));
   await user.keyboard(toggleExpandShortcut);
   assert.deepEqual(expandedCards(), ['first-ephemeral']);
-  assert.equal(inputTarget(), 'first-ephemeral');
+  assert.equal(readInputPanelId(), 'first-ephemeral');
 });
 
 test('the expand shortcut expands the rightmost tray panel once the panel expanded last has left the tray', async () => {
@@ -201,6 +201,6 @@ test('the expand shortcut is taken and leaves the workspace unchanged when the t
   assert.equal(fireEvent.keyDown(document.body, { key: 'j', code: 'KeyJ', metaKey: true }), false);
   assert.equal(screen.queryByRole('button', { name: t('collapsePanel') }), null);
   assert.equal(screen.queryByRole('alert'), null);
-  assert.equal(inputTarget(), 'left');
+  assert.equal(readInputPanelId(), 'left');
   assert.deepEqual(user.savedLayouts, []);
 });

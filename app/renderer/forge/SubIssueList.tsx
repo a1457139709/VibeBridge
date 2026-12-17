@@ -7,8 +7,8 @@ import './sub-issue-list.css';
 
 const relationMessages = {
   highlighted: 'subIssueHighlighted',
-  blocksHighlighted: 'subIssueBlocksHighlighted',
-  blockedByHighlighted: 'subIssueBlockedByHighlighted',
+  prerequisiteOfHighlighted: 'subIssuePrerequisiteOfHighlighted',
+  followUpOfHighlighted: 'subIssueFollowUpOfHighlighted',
   unrelated: 'subIssueUnrelated',
 } as const satisfies Record<SubIssueRelation, string>;
 export function findRelatedIssueRow(element: Element | null | undefined) {
@@ -29,7 +29,7 @@ export function SubIssueList({
   subIssues,
   progress,
   list,
-  blocking,
+  withPrerequisites,
   forge,
   dispatch,
   open,
@@ -38,7 +38,7 @@ export function SubIssueList({
   subIssues: SubIssue[];
   progress: SubIssueProgress;
   list: SubIssueListKind;
-  blocking: boolean;
+  withPrerequisites: boolean;
   forge: string;
   dispatch: RelatedDispatch;
   open(reference: IssueReference): void;
@@ -48,7 +48,7 @@ export function SubIssueList({
   const [pointed, setPointed] = useState<string | null>(null);
   const descriptionId = useId();
   const currentKey = list.kind === 'siblings' ? toSubIssueKey({ path: null, number: list.current }) : null;
-  const rows = presentSubIssueRows(subIssues, { highlighted: pointed ?? currentKey, blocking });
+  const rows = presentSubIssueRows(subIssues, { highlighted: pointed ?? currentKey, withPrerequisites });
   const unlisted = progress.total - subIssues.length;
   const heading = t(list.kind === 'subIssues' ? 'subIssues' : 'siblingIssues');
   return (

@@ -81,7 +81,7 @@ function PanelSlot({
   panel,
   position,
   focused,
-  inputTarget,
+  isInputPanel,
   slotRole,
   actions,
   selectPanel,
@@ -92,7 +92,7 @@ function PanelSlot({
   panel: PanelView;
   position: CSSProperties;
   focused: boolean;
-  inputTarget: boolean;
+  isInputPanel: boolean;
   slotRole: SlotRole;
   actions: ReactNode;
   selectPanel(): void;
@@ -113,7 +113,7 @@ function PanelSlot({
     <section
       ref={expanded ? growExpandedPanel : undefined}
       data-panel-id={panel.id}
-      data-input-target={inputTarget || undefined}
+      data-input-panel={isInputPanel || undefined}
       className={`panel-slot ${panel.type} ${expanded ? 'expanded' : ''} ${covered ? 'covered' : ''}`}
       style={position}
     >
@@ -282,7 +282,7 @@ export function Workspace({
       panel={panel}
       position={position}
       focused={isFocused}
-      inputTarget={panel.id === inputPanelId}
+      isInputPanel={panel.id === inputPanelId}
       selectPanel={() => panelLocation.selectPanel(panel.id)}
       selectFocusedPanel={() => panelLocation.selectFocusedPanel(panel.id)}
       focusPanel={() => panelLocation.focusPanel(panel.id)}

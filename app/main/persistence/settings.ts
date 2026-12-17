@@ -7,7 +7,7 @@ import {
   buildDefaultSettings,
   parseStoredSettings,
   settingsCategories,
-  validateSettings,
+  findSettingsIssues,
   type SettingsSaveResult,
 } from '../../shared/settings/settings';
 import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../../shared/caught-error';
@@ -37,7 +37,7 @@ export class SettingsFile {
     const saving = settingsCategories
       .filter(category => category.keys.some(key => key in patch))
       .map(category => category.id);
-    const issues = validateSettings(settings).filter(issue => saving.includes(issue.category));
+    const issues = findSettingsIssues(settings).filter(issue => saving.includes(issue.category));
     if (issues.length) return { ok: false, kind: 'validation', issues };
     try {
       await this.write(settings);

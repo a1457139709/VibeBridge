@@ -12,6 +12,7 @@ const workspaceView = evaluate =>
     };
   })()`);
 
-const sameView = (actual, expected) => actual.expanded === expected.expanded && actual.maximized === expected.maximized;
+const isSameView = (actual, expected) =>
+  actual.expanded === expected.expanded && actual.maximized === expected.maximized;
 
-module.exports = { workspaceView, sameView };
+module.exports = { workspaceView, isSameView };

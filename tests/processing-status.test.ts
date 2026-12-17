@@ -221,7 +221,7 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
     statusAdapters,
   );
   try {
-    const { extraEnvironment } = await processing.startObservingRun('silent', {
+    const { extraEnvironment } = await processing.observeRunAndPrepareLaunch('silent', {
       panelType: 'pi',
       command: { command: 'pi', args: [] },
       directory,
@@ -261,10 +261,13 @@ test('a panel type without a status reporter launches unchanged and has no proce
   const processing = new ProcessingStatus(() => {}, directory, { pi: statusAdapters.pi });
   t.after(() => processing.close());
   const command = { command: 'claude', args: ['--resume'] };
-  assert.deepEqual(await processing.startObservingRun('unreported', { panelType: 'claude', command, directory }), {
-    command,
-    extraEnvironment: {},
-  });
+  assert.deepEqual(
+    await processing.observeRunAndPrepareLaunch('unreported', { panelType: 'claude', command, directory }),
+    {
+      command,
+      extraEnvironment: {},
+    },
+  );
   const unreported: Run = { id: 'unreported', projectId: 'project', panelId: 'one', state: 'running' };
   processing.trackRunState(unreported);
   assert.equal(processing.findProcessingState(unreported, 'claude'), undefined);
@@ -277,7 +280,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
     false,
   );
 
-  const { extraEnvironment } = await processing.startObservingRun('reported', {
+  const { extraEnvironment } = await processing.observeRunAndPrepareLaunch('reported', {
     panelType: 'pi',
     command: { command: 'pi', args: [] },
     directory,

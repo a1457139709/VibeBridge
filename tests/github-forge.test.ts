@@ -75,7 +75,7 @@ test("a forge's description names it and declares its capabilities", () => {
     forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
     capabilities: {
       subIssues: true,
-      blocking: true,
+      prerequisites: true,
       requiredChecks: true,
       mergeQueue: true,
       mergeMethods: ['merge', 'squash', 'rebase'],

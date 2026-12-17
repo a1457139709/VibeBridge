@@ -1,14 +1,17 @@
 import type { PanelView, Project, ProjectView, Run, Snapshot } from '../../app/shared/model';
 import type { ProcessingState } from '../../app/shared/processing-status';
 
-const projectPanels = (project: ProjectView): PanelView[] => [...project.residentPanels, ...project.ephemeralPanels];
-export const panelViews = (snapshot: Snapshot): PanelView[] => snapshot.projects.flatMap(projectPanels);
+const listProjectPanels = (project: ProjectView): PanelView[] => [
+  ...project.residentPanels,
+  ...project.ephemeralPanels,
+];
+export const panelViews = (snapshot: Snapshot): PanelView[] => snapshot.projects.flatMap(listProjectPanels);
 export const runsOf = (snapshot: Snapshot): Run[] => panelViews(snapshot).flatMap(panel => panel.run ?? []);
 export const statusOf = (snapshot: Snapshot, runId: string) =>
   panelViews(snapshot).find(panel => panel.run?.id === runId)?.status;
 export const showing = (snapshot: Snapshot, projectId: string, state: ProcessingState) => {
   const project = snapshot.projects.find(project => project.id === projectId);
-  return (project ? projectPanels(project) : []).flatMap(panel =>
+  return (project ? listProjectPanels(project) : []).flatMap(panel =>
     panel.status === state && panel.run ? [[panel.id, panel.run.id]] : [],
   );
 };

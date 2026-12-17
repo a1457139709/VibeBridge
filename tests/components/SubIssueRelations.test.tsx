@@ -18,7 +18,7 @@ before(() => {
   window.HTMLElement.prototype.checkVisibility = () => true;
 });
 
-const blocker = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({
+const prerequisite = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({
   path: null,
   number,
   title: `Issue ${number}`,
@@ -32,13 +32,13 @@ const spec = (extra: Partial<IssueDetail> = {}) =>
     body: '<p>The spec body.</p>',
     subIssues: [
       subIssue(8, { title: 'Model' }),
-      subIssue(6, { title: 'View', prerequisites: [blocker(8, { title: 'Model' })] }),
+      subIssue(6, { title: 'View', prerequisites: [prerequisite(8, { title: 'Model' })] }),
       subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed' }),
       subIssue(9, {
         title: 'Wiring',
-        prerequisites: [blocker(6, { title: 'View' }), blocker(7, { title: 'Docs', state: 'closed' })],
+        prerequisites: [prerequisite(6, { title: 'View' }), prerequisite(7, { title: 'Docs', state: 'closed' })],
       }),
-      subIssue(10, { title: 'Release', prerequisites: [blocker(6, { path: 'ada/other', title: 'Elsewhere' })] }),
+      subIssue(10, { title: 'Release', prerequisites: [prerequisite(6, { path: 'ada/other', title: 'Elsewhere' })] }),
     ],
     subIssueProgress: { closed: 1, total: 5 },
     ...extra,
@@ -81,10 +81,10 @@ test('hovering a row marks it, the rows that block it, the rows it blocks and th
   await user.hover(subIssueRow('View'));
   await waitFor(() =>
     assert.deepEqual(relations(), [
-      [t('subIssueBlocksHighlighted')],
+      [t('subIssuePrerequisiteOfHighlighted')],
       [t('subIssueHighlighted')],
       [t('subIssueUnrelated')],
-      [t('subIssueBlockedByHighlighted')],
+      [t('subIssueFollowUpOfHighlighted')],
       [t('subIssueUnrelated')],
     ]),
   );
@@ -94,7 +94,7 @@ test('hovering a row marks it, the rows that block it, the rows it blocks and th
       [t('subIssueUnrelated')],
       [t('subIssueUnrelated')],
       [t('subIssueHighlighted')],
-      [t('subIssueBlockedByHighlighted')],
+      [t('subIssueFollowUpOfHighlighted')],
       [t('subIssueUnrelated')],
     ]),
   );
@@ -106,10 +106,14 @@ test('only an open row blocked by an open issue carries a blocked mark, listing 
   await openSpec(
     spec({
       subIssues: [
-        subIssue(6, { title: 'View', prerequisites: [blocker(8, { title: 'Model' })], unlistedOpenPrerequisites: 2 }),
-        subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed', prerequisites: [blocker(8)] }),
-        subIssue(9, { title: 'Wiring', prerequisites: [blocker(7, { state: 'closed' })] }),
-        subIssue(10, { title: 'Release', prerequisites: [blocker(3, { path: 'ada/other' })] }),
+        subIssue(6, {
+          title: 'View',
+          prerequisites: [prerequisite(8, { title: 'Model' })],
+          unlistedOpenPrerequisites: 2,
+        }),
+        subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed', prerequisites: [prerequisite(8)] }),
+        subIssue(9, { title: 'Wiring', prerequisites: [prerequisite(7, { state: 'closed' })] }),
+        subIssue(10, { title: 'Release', prerequisites: [prerequisite(3, { path: 'ada/other' })] }),
       ],
     }),
   );
@@ -148,7 +152,7 @@ test('a forge without sub-issues shows no list, and one without blocking marks n
   await openSpec(spec(), { subIssues: false });
   assert.equal(within(pane()).queryByRole('region', { name: t('subIssues') }), null);
   cleanup();
-  const { user } = await openSpec(spec(), { blocking: false });
+  const { user } = await openSpec(spec(), { prerequisites: false });
   await user.hover(subIssueRow('View'));
   assert.deepEqual(relations(), [[], [], [], [], []]);
   assert.deepEqual(listImages(), [t('subIssueProgress', { closed: 1, total: 5 })]);

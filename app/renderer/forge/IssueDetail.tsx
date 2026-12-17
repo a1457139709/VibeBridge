@@ -71,7 +71,7 @@ export function IssueDocument({ project, issue, open, openLinkInSidebar, actions
           subIssues={issue.subIssues}
           progress={issue.subIssueProgress}
           list={{ kind: 'subIssues' }}
-          blocking={capabilities.blocking}
+          withPrerequisites={capabilities.prerequisites}
           forge={project.forge.name}
           dispatch={dispatch.related}
           open={openReference}
@@ -84,7 +84,7 @@ export function IssueDocument({ project, issue, open, openLinkInSidebar, actions
           subIssues={parent.subIssues}
           progress={parent.progress}
           list={{ kind: 'siblings', current: issue.number }}
-          blocking={capabilities.blocking}
+          withPrerequisites={capabilities.prerequisites}
           forge={project.forge.name}
           dispatch={dispatch.related}
           open={openReference}
@@ -93,7 +93,7 @@ export function IssueDocument({ project, issue, open, openLinkInSidebar, actions
       <OtherRelations
         issue={issue}
         siblings={parent?.subIssues ?? null}
-        blocking={capabilities.blocking}
+        withPrerequisites={capabilities.prerequisites}
         forge={project.forge.name}
         open={open}
       />
