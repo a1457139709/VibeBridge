@@ -285,7 +285,7 @@ export class Workbench {
         {
           projectId,
           ...this.repositories.requireDispatchRepository(projectId),
-          dispatchPanels: this.panels.createDispatchPanels(project),
+          projectPanelAccess: this.panels.createProjectPanelAccess(project),
         },
         request,
         this.state.settings.workflows,
