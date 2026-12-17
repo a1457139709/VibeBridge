@@ -7,7 +7,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilitiesWith } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, RelatedBlocker } from '../../app/shared/forge/forge';
+import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/shared/forge/forge';
 import { detail, pane, reference, renderWorkbench, row, subIssue, summary } from './support/issue-detail';
 import { detailHeading } from './support/sidebar-queries';
 
@@ -18,15 +18,15 @@ before(() => {
   window.HTMLElement.prototype.checkVisibility = () => true;
 });
 
-const blocker = (number: number, title: string): RelatedBlocker => ({ path: null, number, title, state: 'open' });
+const blocker = (number: number, title: string): RelatedPrerequisite => ({ path: null, number, title, state: 'open' });
 
 const parent = {
   ...reference(1, { title: 'Spec' }),
   progress: { closed: 1, total: 4 },
   subIssues: [
     subIssue(4, { title: 'Model' }),
-    subIssue(5, { title: 'View', blockedBy: [blocker(4, 'Model')] }),
-    subIssue(6, { title: 'Wiring', blockedBy: [blocker(5, 'View')] }),
+    subIssue(5, { title: 'View', prerequisites: [blocker(4, 'Model')] }),
+    subIssue(6, { title: 'Wiring', prerequisites: [blocker(5, 'View')] }),
     subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed' }),
   ],
 };

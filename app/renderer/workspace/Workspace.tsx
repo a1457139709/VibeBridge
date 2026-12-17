@@ -77,7 +77,7 @@ function RevealedSegment({ panel, reveal }: { panel: PanelView; reveal(): void }
   return <button className="revealed-segment" aria-label={panelTitle(t, panel)} onClick={reveal} />;
 }
 
-function AgentPanel({
+function PanelSlot({
   panel,
   position,
   focused,
@@ -263,7 +263,7 @@ export function Workspace({
     void window.workbench.closePanel(project.id, panelId).catch(error => report(errorMessage(error)));
   };
   const inputPanelId = inputTarget(panelLocation);
-  const renderAgentPanel = ({
+  const renderPanelSlot = ({
     panel,
     position,
     isFocused,
@@ -276,7 +276,7 @@ export function Workspace({
     action: ReactNode;
     slotRole: SlotRole;
   }) => (
-    <AgentPanel
+    <PanelSlot
       key={panel.id}
       slotRole={slotRole}
       panel={panel}
@@ -379,7 +379,7 @@ export function Workspace({
             visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
           };
           const slot = residentSlot(panel.id, box, { maximized, ephemeralPanelExpanded: !!expandedPanel });
-          return renderAgentPanel({
+          return renderPanelSlot({
             panel,
             position,
             isFocused: !expandedPanel && focused === panel.id,
@@ -403,7 +403,7 @@ export function Workspace({
           });
         })}
         {expandedPanel &&
-          renderAgentPanel({
+          renderPanelSlot({
             panel: expandedPanel,
             position: {},
             isFocused: true,

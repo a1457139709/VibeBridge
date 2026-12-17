@@ -40,8 +40,8 @@ export const related = (number: number, extra: Partial<RelatedIssue> = {}): Rela
 export const subIssue = (number: number, extra: Partial<SubIssue> = {}): SubIssue => ({
   ...reference(number),
   path: null,
-  blockedBy: [],
-  unlistedBlockers: 0,
+  prerequisites: [],
+  unlistedOpenPrerequisites: 0,
   ...extra,
 });
 export const detail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => ({
@@ -55,10 +55,10 @@ export const detail = (number: number, extra: Partial<IssueDetail> = {}): IssueD
   parent: null,
   subIssues: [],
   subIssueProgress: { closed: 0, total: 0 },
-  blockedBy: [],
-  blockedByTotal: extra.blockedBy?.length ?? 0,
-  blocking: [],
-  blockingTotal: extra.blocking?.length ?? 0,
+  prerequisites: [],
+  prerequisiteTotal: extra.prerequisites?.length ?? 0,
+  followUps: [],
+  followUpTotal: extra.followUps?.length ?? 0,
   closingPullRequests: [],
   links: { issuePrefix: `${repositoryUrl}/issues/`, pullRequestPrefix: `${repositoryUrl}/pull/` },
   canWrite: true,

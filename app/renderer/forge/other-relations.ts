@@ -6,14 +6,14 @@ interface RelatedIssues {
 }
 export interface OtherRelations {
   prerequisites: (RelatedIssues & { unresolved: number; allResolved: boolean }) | null;
-  unlocks: RelatedIssues | null;
+  followUps: RelatedIssues | null;
 }
 
 export function presentOtherRelations(
-  issue: Pick<IssueDetail, 'blockedBy' | 'blockedByTotal' | 'blocking' | 'blockingTotal'>,
+  issue: Pick<IssueDetail, 'prerequisites' | 'prerequisiteTotal' | 'followUps' | 'followUpTotal'>,
   { siblings, blocking }: { siblings: Pick<IssueReference, 'url'>[] | null; blocking: boolean },
 ): OtherRelations {
-  if (!blocking) return { prerequisites: null, unlocks: null };
+  if (!blocking) return { prerequisites: null, followUps: null };
   const listed = new Set(siblings?.map(sibling => sibling.url));
   const shown = (issues: RelatedIssue[], total: number): RelatedIssues | null => {
     const related = {
@@ -22,7 +22,7 @@ export function presentOtherRelations(
     };
     return related.issues.length || related.unlisted ? related : null;
   };
-  const prerequisites = shown(issue.blockedBy, issue.blockedByTotal);
+  const prerequisites = shown(issue.prerequisites, issue.prerequisiteTotal);
   const unresolved = prerequisites?.issues.filter(prerequisite => prerequisite.state === ListState.open).length ?? 0;
   return {
     prerequisites: prerequisites && {
@@ -30,6 +30,6 @@ export function presentOtherRelations(
       unresolved,
       allResolved: !unresolved && !prerequisites.unlisted,
     },
-    unlocks: shown(issue.blocking, issue.blockingTotal),
+    followUps: shown(issue.followUps, issue.followUpTotal),
   };
 }

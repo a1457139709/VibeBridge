@@ -42,7 +42,7 @@ function refuseUndeclared(panelType: DispatchableType, panelKind: DispatchPanelK
 
 const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
-export interface DispatchTargets {
+export interface DispatchPanels {
   panel(panelId: string): PanelView | undefined;
   add(panelType: DispatchableType, initialInstruction: string | undefined): Promise<PanelCreation>;
 }
@@ -72,7 +72,7 @@ interface DispatchingProject {
   projectId: string;
   repository: RepositoryReference;
   issueUrl: (number: number) => string;
-  targets: DispatchTargets;
+  dispatchPanels: DispatchPanels;
 }
 
 export class Dispatches {
@@ -120,7 +120,7 @@ export class Dispatches {
   }
 
   async dispatch(
-    { projectId, repository, issueUrl, targets }: DispatchingProject,
+    { projectId, repository, issueUrl, dispatchPanels }: DispatchingProject,
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
@@ -146,15 +146,15 @@ export class Dispatches {
     };
     const panelId =
       dispatchPanel.kind === 'new'
-        ? await this.toNewPanel(dispatchContent(dispatchPanel.panelType), method, targets)
-        : await this.toPanel(targets.panel(dispatchPanel.panelId), dispatchContent, method);
+        ? await this.toNewPanel(dispatchContent(dispatchPanel.panelType), method, dispatchPanels)
+        : await this.toPanel(dispatchPanels.panel(dispatchPanel.panelId), dispatchContent, method);
     return { method, panelId };
   }
 
-  private async toNewPanel(content: DispatchContent, method: DispatchMethod, targets: DispatchTargets) {
+  private async toNewPanel(content: DispatchContent, method: DispatchMethod, dispatchPanels: DispatchPanels) {
     refuseUndeclared(content.panelType, 'new', method);
     const dispatch = sentNow(content);
-    const { panel, launch } = await targets.add(
+    const { panel, launch } = await dispatchPanels.add(
       dispatch.panelType,
       method === DispatchMethod.submit ? dispatch.text : undefined,
     );
@@ -192,7 +192,7 @@ export class Dispatches {
     method: DispatchMethod,
   ) {
     if (!panel) throw new Error(message('panelMissing'));
-    if (!canReceiveDispatch(panel)) throw new Error(message('dispatchTargetUnavailable'));
+    if (!canReceiveDispatch(panel)) throw new Error(message('dispatchPanelUnavailable'));
     refuseUndeclared(panel.type, 'existing', method);
     const run = panel.run;
     let session: string | undefined;
@@ -200,7 +200,7 @@ export class Dispatches {
       session = sessionId;
     };
     if (!this.dependencies.supervision.awaitFirstSession(run.id, sessionId => onSessionKnown(sessionId)))
-      throw new Error(message('dispatchTargetUnavailable'));
+      throw new Error(message('dispatchPanelUnavailable'));
     const content = dispatchContent(panel.type);
     await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
     if (method === DispatchMethod.submit) await this.dependencies.supervision.input(run.id, '\r');

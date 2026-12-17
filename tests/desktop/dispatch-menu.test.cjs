@@ -7,7 +7,7 @@ const drawnWhole = selector => `(() => {
   return [[box.left + inset, box.top + inset], [box.right - inset, box.top + inset], [box.left + inset, box.bottom - inset], [box.right - inset, box.bottom - inset]]
     .every(([x, y]) => x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight && element.contains(document.elementFromPoint(x, y)));
 })()`;
-const highlighted = `[...document.querySelectorAll('.dispatch-targets [role=menuitem]')]
+const highlighted = `[...document.querySelectorAll('.dispatch-panels [role=menuitem]')]
   .flatMap((item, index) => getComputedStyle(item).backgroundColor === 'rgba(0, 0, 0, 0)' ? []
     : [[index, [...item.querySelector('.agent-mark').classList].find(name => name !== 'agent-mark')]])`;
 const typeMarkSetSize = 13;
@@ -71,13 +71,13 @@ module.exports = {
       await until(
         () =>
           evaluate(`document.querySelector('.dispatch-menu > [role=menuitem]:last-of-type').getAttribute('aria-expanded') === 'true'
-            && !!document.querySelector('.dispatch-targets')`),
+            && !!document.querySelector('.dispatch-panels')`),
         `targets of the last command shown from the ${place}`,
       );
     };
     const targetCursor = () =>
       evaluate(
-        '[...document.querySelectorAll(".dispatch-targets [role=menuitem]")].findIndex(item => item.classList.contains("cursor"))',
+        '[...document.querySelectorAll(".dispatch-panels [role=menuitem]")].findIndex(item => item.classList.contains("cursor"))',
       );
 
     for (const [place, scope] of [
@@ -108,7 +108,7 @@ module.exports = {
           `commands drawn whole from the ${place} in a ${height ? `${height}px` : 'tall'} window`,
         );
         await until(
-          () => evaluate(drawnWhole('.dispatch-targets')),
+          () => evaluate(drawnWhole('.dispatch-panels')),
           `targets drawn whole from the ${place} in a ${height ? `${height}px` : 'tall'} window`,
         );
         key('Escape');
@@ -135,7 +135,7 @@ module.exports = {
       "only the cursor's target, a new pi panel, highlighted",
     );
 
-    const colors = await evaluate(`[...document.querySelectorAll('.dispatch-targets [role=menuitem]')].slice(0, 3)
+    const colors = await evaluate(`[...document.querySelectorAll('.dispatch-panels [role=menuitem]')].slice(0, 3)
       .map(item => getComputedStyle(item.querySelector('.agent-mark')).color)`);
     const panelColor = await evaluate(
       'getComputedStyle(document.querySelector(".canvas .agent-title .agent-mark")).color',
@@ -143,10 +143,10 @@ module.exports = {
     assert.equal(new Set(colors).size, 3, `the three Agent types have their own colors: ${colors}`);
     assert.equal(colors[1], panelColor, "the new Codex target has the Codex panel's type color");
 
-    const copilotRow = `document.querySelectorAll('.dispatch-targets [role=menuitem]')[${dispatchableTypes.indexOf('copilot')}]`;
+    const copilotRow = `document.querySelectorAll('.dispatch-panels [role=menuitem]')[${dispatchableTypes.indexOf('copilot')}]`;
     const copilotShown = () =>
       evaluate(`(() => {
-        const row = ${copilotRow}, small = document.querySelector('.dispatch-targets [role=menuitem] small');
+        const row = ${copilotRow}, small = document.querySelector('.dispatch-panels [role=menuitem] small');
         return {
           cursor: row.classList.contains('cursor'),
           disabled: row.getAttribute('aria-disabled'),
@@ -163,7 +163,7 @@ module.exports = {
         () => evaluate('!!document.querySelector(".dispatch-menu .dispatch-method.fill")'),
         'holding ⌥ shows Fill',
       );
-      await point(`.dispatch-targets [role=menuitem]:nth-of-type(${dispatchableTypes.indexOf('copilot') + 1})`);
+      await point(`.dispatch-panels [role=menuitem]:nth-of-type(${dispatchableTypes.indexOf('copilot') + 1})`);
       await until(
         () =>
           settledAs({
@@ -177,7 +177,7 @@ module.exports = {
                 method: t('methodFill'),
                 target: t('dispatchToNewPanel'),
               }),
-              t('unavailableTargetHint'),
+              t('unavailablePanelHint'),
             ],
           }),
         `in ${windowShape}, the pointed new Copilot panel is greyed out under Fill, keeps the cursor, and the preview says why`,

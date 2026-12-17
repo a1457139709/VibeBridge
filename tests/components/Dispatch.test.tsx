@@ -262,7 +262,7 @@ test('an issue row shows a latest dispatch whose session no panel is on as grey 
   );
 });
 
-const last = (target: string[]) => [...target, t('lastTarget')];
+const last = (target: string[]) => [...target, t('lastDispatchPanel')];
 
 test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets, → goes back, Space dispatches, and Enter does nothing', async () => {
   const f = await listed();
@@ -275,7 +275,7 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   assert.ok(targetsMenu(implement));
   assert.deepEqual(cursor(), newTarget('claude'));
   await f.user.keyboard('{ArrowDown}{ArrowRight}');
-  assert.equal(screen.queryByRole('menu', { name: t('dispatchTargets', { command: implement }) }), null);
+  assert.equal(screen.queryByRole('menu', { name: t('dispatchPanels', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
   await f.user.keyboard(` ${'{ArrowDown}'.repeat(dispatchableTypes.length + 1)}`);
   assert.deepEqual(cursor(), panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }));
@@ -378,7 +378,7 @@ test('the targets mark the one a command last went to and start the cursor there
   await f.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowLeft}');
   const targets = within(targetsMenu(implement)).getAllByRole('menuitem').map(shownTextParts);
   assert.deepEqual(
-    targets.filter(target => target.at(-1) === t('lastTarget')),
+    targets.filter(target => target.at(-1) === t('lastDispatchPanel')),
     [last(panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }))],
   );
   assert.deepEqual(

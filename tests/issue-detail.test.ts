@@ -45,10 +45,10 @@ test('an issue detail carries the forge-rendered body and comments with their au
         parent: undefined,
         subIssues: undefined,
         subIssueProgress: undefined,
-        blockedBy: undefined,
-        blockedByTotal: undefined,
-        blocking: undefined,
-        blockingTotal: undefined,
+        prerequisites: undefined,
+        prerequisiteTotal: undefined,
+        followUps: undefined,
+        followUpTotal: undefined,
         closingPullRequests: undefined,
         canWrite: undefined,
       },
@@ -75,10 +75,10 @@ test('an issue detail carries the forge-rendered body and comments with their au
         parent: undefined,
         subIssues: undefined,
         subIssueProgress: undefined,
-        blockedBy: undefined,
-        blockedByTotal: undefined,
-        blocking: undefined,
-        blockingTotal: undefined,
+        prerequisites: undefined,
+        prerequisiteTotal: undefined,
+        followUps: undefined,
+        followUpTotal: undefined,
         closingPullRequests: undefined,
         canWrite: undefined,
       },
@@ -136,37 +136,37 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
           {
             ...ref(4, 'Sibling'),
             path: null,
-            blockedBy: [{ path: null, number: 5, title: 'Detail', state: 'open' }],
-            unlistedBlockers: 0,
+            prerequisites: [{ path: null, number: 5, title: 'Detail', state: 'open' }],
+            unlistedOpenPrerequisites: 0,
           },
           {
             ...ref(5, 'Detail'),
             path: null,
-            blockedBy: [
+            prerequisites: [
               { path: null, number: 2, title: 'Blocker', state: 'open' },
               { path: null, number: 3, title: 'Closed blocker', state: 'closed' },
               { path: 'octo/other', number: 9, title: 'Elsewhere', state: 'open' },
             ],
-            unlistedBlockers: 0,
+            unlistedOpenPrerequisites: 0,
           },
         ],
       },
       "the parent carries its own sub-issue progress and its sub-issues in the forge's order with their blockers",
     );
     assert.deepEqual(result.value.subIssues, [
-      { ...ref(9, 'Later sub-issue'), path: null, blockedBy: [], unlistedBlockers: 0 },
+      { ...ref(9, 'Later sub-issue'), path: null, prerequisites: [], unlistedOpenPrerequisites: 0 },
       {
         ...ref(6, 'Earlier sub-issue'),
         path: null,
-        blockedBy: [
+        prerequisites: [
           { path: null, number: 5, title: 'Detail', state: 'open' },
           { path: null, number: 3, title: 'Closed blocker', state: 'closed' },
           { path: 'octo/other', number: 9, title: 'Elsewhere', state: 'open' },
         ],
-        unlistedBlockers: 0,
+        unlistedOpenPrerequisites: 0,
       },
     ]);
-    assert.deepEqual(result.value.blockedBy, [
+    assert.deepEqual(result.value.prerequisites, [
       { ...ref(2, 'Blocker'), path: null },
       { ...ref(3, 'Closed blocker', 'notPlanned'), path: null },
       {
@@ -178,11 +178,11 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
         path: 'octo/other',
       },
     ]);
-    assert.deepEqual(result.value.blocking, [
+    assert.deepEqual(result.value.followUps, [
       { ...ref(6, 'Earlier sub-issue'), path: null },
       { ...ref(4, 'Sibling'), path: null },
     ]);
-    assert.deepEqual([result.value.blockedByTotal, result.value.blockingTotal], [3, 2]);
+    assert.deepEqual([result.value.prerequisiteTotal, result.value.followUpTotal], [3, 2]);
     const pull = (reference: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
       ...reference,
       url: `https://github.com/octo/tools/pull/${reference.number}`,
@@ -242,10 +242,18 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
   try {
     const result = await issueDetail(f.workbench, f.projectId, 1);
     assert.ok(result.ok);
-    const { comments, commentCount, subIssues, subIssueProgress, blockedBy, blockedByTotal, blocking, blockingTotal } =
-      result.value;
+    const {
+      comments,
+      commentCount,
+      subIssues,
+      subIssueProgress,
+      prerequisites,
+      prerequisiteTotal,
+      followUps,
+      followUpTotal,
+    } = result.value;
     assert.deepEqual(
-      [blockedBy.length, blockedByTotal, blocking.length, blockingTotal],
+      [prerequisites.length, prerequisiteTotal, followUps.length, followUpTotal],
       [50, 53, 50, 55],
       'its blockers and the issues it blocks are listed to 50, with the forge totals',
     );
@@ -256,7 +264,7 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
     assert.deepEqual([subIssues.length, subIssueProgress], [50, { closed: 11, total: 56 }]);
     const crowded = subIssues.find(sub => sub.number === 200);
     assert.deepEqual(
-      [crowded?.blockedBy.length, crowded?.unlistedBlockers],
+      [crowded?.prerequisites.length, crowded?.unlistedOpenPrerequisites],
       [50, 1],
       'as on list rows, only the open blockers past the listed ones count as unlisted',
     );

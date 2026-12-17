@@ -245,16 +245,25 @@ export function MoreOnForge({
   );
 }
 
-export function BlockedMark({ by, unlisted = 0 }: { by: { reference: string; title: string }[]; unlisted?: number }) {
+export function PrerequisiteMark({
+  prerequisites,
+  unlisted = 0,
+}: {
+  prerequisites: { reference: string; title: string }[];
+  unlisted?: number;
+}) {
   const { t } = useLocalization();
-  const more = unlisted ? [t('moreBlockers', { count: unlisted })] : [];
-  const names = [...by.map(blocker => blocker.reference), ...more].join(', ');
+  const more = unlisted ? [t('morePrerequisites', { count: unlisted })] : [];
+  const names = [...prerequisites.map(prerequisite => prerequisite.reference), ...more].join(', ');
   return (
     <span
       className="forge-blocked"
       role="img"
       aria-label={t('blockedBy', { issues: names })}
-      data-hint={[...by.map(blocker => `${blocker.reference} ${blocker.title}`), ...more].join('\n')}
+      data-hint={[
+        ...prerequisites.map(prerequisite => `${prerequisite.reference} ${prerequisite.title}`),
+        ...more,
+      ].join('\n')}
     >
       <BlockedIcon size={12} />
       {names}

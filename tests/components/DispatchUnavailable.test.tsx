@@ -24,7 +24,7 @@ const fillRefusalDescription = [
     method: t('methodFill'),
     target: t('dispatchToNewPanel'),
   }),
-  t('unavailableTargetHint'),
+  t('unavailablePanelHint'),
 ];
 const fillingImplement = (snapshot: Snapshot) => {
   snapshot.settings.workflows.matt.commands[implement] = { method: 'fill' };
@@ -71,7 +71,7 @@ test('the cursor returns to a last target that is unavailable under Fill', async
   assert.deepEqual(shownTextParts(newCopilotTargetItem()), [
     newTargetName('copilot'),
     t('fillUnsupported'),
-    t('lastTarget'),
+    t('lastDispatchPanel'),
   ]);
   assert.deepEqual(descriptionParts(newCopilotTargetItem()), fillRefusalDescription);
 });

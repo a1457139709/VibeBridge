@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import ts from '@typescript/typescript6';
 
-const slashed = path => path.replaceAll('\\', '/');
+const toForwardSlashes = path => path.replaceAll('\\', '/');
 
 async function listFiles(directory, pattern, skippedDirectories) {
   let entries;
@@ -13,7 +13,7 @@ async function listFiles(directory, pattern, skippedDirectories) {
   }
   const files = [];
   for (const entry of entries) {
-    const path = `${slashed(directory)}/${entry.name}`;
+    const path = `${toForwardSlashes(directory)}/${entry.name}`;
     if (entry.isDirectory() && !skippedDirectories.includes(entry.name))
       files.push(...(await listFiles(path, pattern, skippedDirectories)));
     else if (entry.isFile() && pattern.test(entry.name)) files.push(path);
@@ -28,17 +28,17 @@ export async function listSources(roots, pattern) {
   return listed.flat().sort();
 }
 
-const scriptKind = file => (/\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+const toScriptKind = file => (/\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
 export const parseSource = (file, text) =>
-  ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKind(file));
+  ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, toScriptKind(file));
 
 export const readSource = async file => parseSource(file, await readFile(file, 'utf8'));
 
-export const programOf = files =>
+export const createProgram = files =>
   ts.createProgram(files, { noResolve: true, noLib: true, types: [], jsx: ts.JsxEmit.Preserve });
 
-export const lineOf = (tree, position) => tree.getLineAndCharacterOfPosition(position).line + 1;
+export const toLineNumber = (tree, position) => tree.getLineAndCharacterOfPosition(position).line + 1;
 
 export function reportLines({ found, counted, explanation }) {
   if (!found.size) return;
@@ -47,10 +47,10 @@ export function reportLines({ found, counted, explanation }) {
   process.exitCode = 1;
 }
 
-export function linesByFile(found) {
+export function groupLinesByFile(found) {
   const lines = new Map();
   for (const [file, line] of found) {
-    const key = slashed(file);
+    const key = toForwardSlashes(file);
     lines.set(key, [...(lines.get(key) ?? []), line]);
   }
   return lines;

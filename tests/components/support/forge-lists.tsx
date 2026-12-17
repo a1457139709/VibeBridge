@@ -49,8 +49,8 @@ export const summary = (number: number, extra: Partial<IssueSummary> = {}): Issu
   closedAs: null,
   createdAt: new Date(Date.now() - 3 * 3600e3).toISOString(),
   labels: [],
-  blockedBy: [],
-  unlistedBlockers: 0,
+  openPrerequisites: [],
+  unlistedOpenPrerequisites: 0,
   ...extra,
 });
 export const issue = (number: number, extra: Partial<ListedIssue> = {}): ListedIssue => ({
