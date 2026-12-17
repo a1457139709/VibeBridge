@@ -17,12 +17,12 @@ import './project-management.css';
 export function ProjectNavigationItem({
   project,
   openProject,
-  openBinding,
+  openBindingPane,
   children,
 }: {
   project: ProjectView;
   openProject(id: string): void;
-  openBinding(project: ProjectView): void;
+  openBindingPane(project: ProjectView): void;
   children: ReactNode;
 }) {
   const { t } = useLocalization();
@@ -94,9 +94,9 @@ export function ProjectNavigationItem({
             setAction(undefined);
             openProject(id);
           }}
-          openBinding={() => {
+          openBindingPane={() => {
             setAction(undefined);
-            openBinding(project);
+            openBindingPane(project);
           }}
         />
       )}
@@ -109,12 +109,12 @@ export function ProjectEditor({
   project,
   close,
   openProject,
-  openBinding,
+  openBindingPane,
 }: {
   project: ProjectView;
   close(): void;
   openProject(id: string): void;
-  openBinding(): void;
+  openBindingPane(): void;
 }) {
   const { t, localizeText, translate } = useLocalization();
   const [original] = useState(project);
@@ -286,7 +286,7 @@ export function ProjectEditor({
                   type="button"
                   className="text-link"
                   disabled={busy}
-                  onClick={openBinding}
+                  onClick={openBindingPane}
                   aria-describedby={repositoryPath}
                 >
                   {t(boundRepository ? 'changeBindingInSidebar' : 'bindInSidebar', { forge: project.forge.name })}

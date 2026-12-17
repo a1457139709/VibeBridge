@@ -246,7 +246,7 @@ function prepareWith<T>({ cliJson, variable }: UserConfiguration, prepare: (dire
 
 async function configurationBeforeReporter(user: UserConfiguration) {
   const prepared = await prepareWith(user, directory =>
-    openCodeStatusAdapter.installStatusReporter({ command: launch, directory, resourceDirectory: directory }),
+    openCodeStatusAdapter.addStatusReporter({ command: launch, directory, resourceDirectory: directory }),
   );
   assert.deepEqual(prepared.command, launch);
   const content = prepared.extraEnvironment?.OPENCODE_CLI_CONFIG_CONTENT;
@@ -364,7 +364,7 @@ test('without OPENCODE_CONFIG_DIR, cli.json is read from the opencode directory 
     try {
       await mkdir(join(directory, 'opencode'));
       await writeFile(join(directory, 'opencode', 'cli.json'), '{ "plugins": ["./xdg-plugin"] }');
-      const prepared = await openCodeStatusAdapter.installStatusReporter({
+      const prepared = await openCodeStatusAdapter.addStatusReporter({
         command: launch,
         directory,
         resourceDirectory: directory,

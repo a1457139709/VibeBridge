@@ -155,7 +155,7 @@ test('Antigravity launches with the command unchanged, since its plugin is insta
   const command = { command: 'agy', args: ['--model', 'user-model', '--', '--literal'] };
   const directory = resolve('work');
   assert.deepEqual(
-    await antigravityStatusAdapter.installStatusReporter({
+    await antigravityStatusAdapter.addStatusReporter({
       command,
       directory,
       resourceDirectory: resolve('work/missing'),

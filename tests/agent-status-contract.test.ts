@@ -170,7 +170,7 @@ for (const [agent, contract] of Object.entries(contracts)) {
       await mkdir(resources);
       for (const before of [[], contract.configured]) {
         const command = { command: 'cli', args: [...before, '--', 'literal --settings'] };
-        const prepared = await contract.adapter.installStatusReporter({
+        const prepared = await contract.adapter.addStatusReporter({
           command,
           directory,
           resourceDirectory: resources,
@@ -189,7 +189,7 @@ for (const [agent, contract] of Object.entries(contracts)) {
       }
       if (contract.unsafe)
         await assert.rejects(
-          contract.adapter.installStatusReporter({
+          contract.adapter.addStatusReporter({
             command: { command: 'cli', args: contract.unsafe },
             directory,
             resourceDirectory: resources,

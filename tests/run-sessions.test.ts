@@ -32,7 +32,7 @@ test('a session is not located once its run has ended or its panel is released',
   await f.enter(released.id, 'released');
   f.terminal.event({ kind: 'exit', runId: exiting.id });
   assert.equal(f.supervision.findPanelLocation('exiting'), undefined);
-  f.supervision.releasePanels([released.panelId]);
+  f.supervision.discardPanelRuns([released.panelId]);
   assert.equal(f.supervision.findPanelLocation('released'), undefined);
 });
 
@@ -104,7 +104,7 @@ test('a pending dispatch is dropped when its run ends before reporting a session
   await f.enter(next.id, 'next');
   const { run: released } = await f.start(f.project.residentPanels[1]);
   assert.equal(hold(released.id), true);
-  f.supervision.releasePanels([released.panelId]);
+  f.supervision.discardPanelRuns([released.panelId]);
   f.terminal.answer = 'failed';
   const { run: failed } = await f.start(f.project.residentPanels[0]);
   assert.equal(hold(failed.id), false, 'a run that failed to launch can never report a session');
@@ -194,7 +194,7 @@ test('a pending dispatch tells its holder when it is dropped', async context => 
     session => events.push(`handed:${session}`),
     () => events.push('released'),
   );
-  f.supervision.releasePanels([released.panelId]);
+  f.supervision.discardPanelRuns([released.panelId]);
   const { run: handed } = await f.start(f.project.residentPanels[0]);
   f.supervision.registerFirstSessionCallback(
     handed.id,

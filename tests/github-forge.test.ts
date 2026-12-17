@@ -56,10 +56,10 @@ test("a repository's current path in memory is known once a read located it, ask
   const moved = github('octo/moved', '8001');
   const double = await ghDouble(context, { account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] });
   const { github: forge } = createForges();
-  assert.deepEqual(forge.toCurrentRepository(moved), moved, 'the bound path stands before a read');
+  assert.deepEqual(forge.chooseCurrentRepository(moved), moved, 'the bound path stands before a read');
   await forge.fetchIssuePage(moved, listQuery);
   await double.calls();
-  assert.deepEqual(forge.toCurrentRepository(moved), { ...moved, path: 'octo/moved-x' });
+  assert.deepEqual(forge.chooseCurrentRepository(moved), { ...moved, path: 'octo/moved-x' });
   assert.deepEqual(await double.calls(), []);
 });
 
@@ -67,7 +67,7 @@ test('a current path one Forges table located is unknown to another, which reads
   const moved = github('octo/moved', '8001');
   await ghDouble(context, { account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] });
   await createForges().github.fetchIssuePage(moved, listQuery);
-  assert.deepEqual(createForges().github.toCurrentRepository(moved), moved);
+  assert.deepEqual(createForges().github.chooseCurrentRepository(moved), moved);
 });
 
 test("a forge's description names it and declares its capabilities", () => {

@@ -53,7 +53,7 @@ export function findReadingPositionAt(keys: number[], heights: number[], scrollT
   };
 }
 
-export function locateReadingPosition(position: ReadingPosition, keys: number[], heights: number[]) {
+export function toScrollTop(position: ReadingPosition, keys: number[], heights: number[]) {
   if (!keys.length) return 0;
   const found = keys.indexOf(position.key);
   const index = found >= 0 ? found : Math.min(position.index, keys.length - 1);

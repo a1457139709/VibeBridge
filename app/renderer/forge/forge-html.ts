@@ -109,7 +109,7 @@ let drawnDiagrams = 0;
 let mermaidLoad: Promise<typeof import('mermaid').default> | undefined;
 let mermaidLook: string | undefined;
 
-export function rewriteForgeHtml(html: string, item: ItemOnForge, t: Translate): string {
+export function sanitizeForgeHtml(html: string, item: ItemOnForge, t: Translate): string {
   const container = document.createElement('template');
   container.innerHTML = purify.sanitize(html, {
     ALLOWED_TAGS: Object.keys(attributesByTag),

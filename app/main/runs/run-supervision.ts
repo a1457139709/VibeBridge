@@ -200,7 +200,7 @@ export class RunSupervision {
       throw error;
     }
   }
-  releasePanels(panelIds: string[]) {
+  discardPanelRuns(panelIds: string[]) {
     for (const id of panelIds) this.expectedRuns.delete(id);
     for (const run of this.runs) if (panelIds.includes(run.panelId)) this.processing.stopObservingRun(run.id);
     this.runs = this.runs.filter(r => !panelIds.includes(r.panelId));

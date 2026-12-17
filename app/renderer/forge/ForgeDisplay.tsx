@@ -10,7 +10,7 @@ import {
   SkipIcon,
 } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
-import { rewriteForgeHtml, attachForgeMarkdownRendering, type ItemOnForge } from './forge-html';
+import { sanitizeForgeHtml, attachForgeMarkdownRendering, type ItemOnForge } from './forge-html';
 import './forge-code.css';
 import './forge-alert.css';
 import './forge-math.css';
@@ -78,22 +78,22 @@ export function formatWithElements(
     .map((part, index) => (index % 2 ? <span key={index}>{slots[part]}</span> : part));
 }
 
-export function ForgeMarkdown({ rewrittenHtml }: { rewrittenHtml: string }) {
+export function ForgeMarkdown({ sanitizedHtml }: { sanitizedHtml: string }) {
   const { t } = useLocalization();
   const attachRendering = useCallback((markdown: HTMLDivElement) => attachForgeMarkdownRendering(markdown, t), [t]);
   return (
     <div
-      key={rewrittenHtml}
+      key={sanitizedHtml}
       className="forge-markdown"
       ref={attachRendering}
-      dangerouslySetInnerHTML={{ __html: rewrittenHtml }}
+      dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
   );
 }
 
-export function useRewrittenForgeHtml(html: string, { url, forge }: ItemOnForge) {
+export function useSanitizedForgeHtml(html: string, { url, forge }: ItemOnForge) {
   const { t } = useLocalization();
-  return useMemo(() => rewriteForgeHtml(html, { url, forge }, t), [html, url, forge, t]);
+  return useMemo(() => sanitizeForgeHtml(html, { url, forge }, t), [html, url, forge, t]);
 }
 
 export function Post({
@@ -110,15 +110,15 @@ export function Post({
   item: ItemOnForge;
 }) {
   const { t } = useLocalization();
-  const rewritten = useRewrittenForgeHtml(html, item);
+  const sanitized = useSanitizedForgeHtml(html, item);
   return (
     <article className="forge-card">
       <header>
         <b>{author ?? t('deletedAccount')}</b> {verdict && <>{verdict} </>}
         <RelativeTime iso={createdAt} />
       </header>
-      {rewritten.trim() ? (
-        <ForgeMarkdown rewrittenHtml={rewritten} />
+      {sanitized.trim() ? (
+        <ForgeMarkdown sanitizedHtml={sanitized} />
       ) : (
         <p className="forge-markdown-empty">{t('noDescription')}</p>
       )}

@@ -109,7 +109,7 @@ test("navigation reads each panel view's state, exposes all five states to keybo
       page: 'workbench',
       view: () => ({ selected: 'done' }),
       openProject: () => {},
-      openBinding: () => {},
+      openBindingPane: () => {},
       locatePanel: (_project, panel) => located.push(panel),
       openSetup: () => {},
       toggleSettings: () => {},
