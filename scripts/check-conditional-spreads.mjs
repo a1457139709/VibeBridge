@@ -4,20 +4,22 @@ import ts from '@typescript/typescript6';
 
 const failures = [];
 
-const unwrapped = node => (ts.isParenthesizedExpression(node) ? unwrapped(node.expression) : node);
-const isEmptyObject = node => ts.isObjectLiteralExpression(unwrapped(node)) && unwrapped(node).properties.length === 0;
+const unwrapParentheses = node => (ts.isParenthesizedExpression(node) ? unwrapParentheses(node.expression) : node);
+const isEmptyObject = node =>
+  ts.isObjectLiteralExpression(unwrapParentheses(node)) && unwrapParentheses(node).properties.length === 0;
 const isConditionalProperty = expression =>
   (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) ||
   (ts.isConditionalExpression(expression) &&
     (isEmptyObject(expression.whenTrue) || isEmptyObject(expression.whenFalse)));
 const isConditionalSpread = node =>
-  (ts.isSpreadAssignment(node) || ts.isJsxSpreadAttribute(node)) && isConditionalProperty(unwrapped(node.expression));
+  (ts.isSpreadAssignment(node) || ts.isJsxSpreadAttribute(node)) &&
+  isConditionalProperty(unwrapParentheses(node.expression));
 
-async function checkDirectory(directory) {
+async function checkConditionalSpreads(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const file = join(directory, entry.name);
     if (entry.isDirectory()) {
-      await checkDirectory(file);
+      await checkConditionalSpreads(file);
     } else if (entry.isFile() && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(entry.name)) {
       const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = node => {
@@ -33,7 +35,7 @@ async function checkDirectory(directory) {
 }
 
 try {
-  for (const directory of ['app', 'tests', 'scripts']) await checkDirectory(directory);
+  for (const directory of ['app', 'tests', 'scripts']) await checkConditionalSpreads(directory);
   if (failures.length) {
     console.error(`A property is written as a plain property, not spread from \`a && { … }\` or \`c ? { … } : {}\`:\n${failures.join('\n')}
 

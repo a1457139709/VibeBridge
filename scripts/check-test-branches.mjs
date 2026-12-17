@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
-import { holdToBaseline } from './ratchet.mjs';
-import { lineOf, linesByFile, listTests, readSource } from './source-files.mjs';
+import { ratchetBaseline } from './ratchet.mjs';
+import { toLineNumber, groupLinesByFile, listTests, readSource } from './source-files.mjs';
 
 const baselineFile = join('scripts', 'test-branch-baseline.json');
 
-const unwrapped = node => (ts.isParenthesizedExpression(node) ? unwrapped(node.expression) : node);
+const unwrapParentheses = node => (ts.isParenthesizedExpression(node) ? unwrapParentheses(node.expression) : node);
 
 const isTestCallback = node => {
   const call = node.parent;
@@ -46,7 +46,7 @@ const isStringLiteralComparison = node => {
   const operator = node.operatorToken.kind;
   if (operator !== ts.SyntaxKind.EqualsEqualsEqualsToken && operator !== ts.SyntaxKind.ExclamationEqualsEqualsToken)
     return false;
-  return [node.left, node.right].some(side => ts.isStringLiteralLike(unwrapped(side)));
+  return [node.left, node.right].some(side => ts.isStringLiteralLike(unwrapParentheses(side)));
 };
 
 const comparesWithStringLiteral = condition =>
@@ -56,10 +56,10 @@ const isStringLiteralBranch = node =>
   (ts.isIfStatement(node) && comparesWithStringLiteral(node.expression)) ||
   (ts.isConditionalExpression(node) && comparesWithStringLiteral(node.condition));
 
-function branchLines(source) {
+function findBranchLines(source) {
   const lines = [];
   const visit = (node, inTest) => {
-    if (inTest && isStringLiteralBranch(node)) lines.push(lineOf(source, node.getStart(source)));
+    if (inTest && isStringLiteralBranch(node)) lines.push(toLineNumber(source, node.getStart(source)));
     ts.forEachChild(node, child => visit(child, inTest || isTestBody(child)));
   };
   visit(source, false);
@@ -69,11 +69,11 @@ function branchLines(source) {
 async function findBranches() {
   const files = await listTests(/\.(?:[cm]?[jt]s|[jt]sx)$/);
   const sources = await Promise.all(files.map(readSource));
-  return linesByFile(sources.flatMap(source => branchLines(source).map(line => [source.fileName, line])));
+  return groupLinesByFile(sources.flatMap(source => findBranchLines(source).map(line => [source.fileName, line])));
 }
 
 try {
-  await holdToBaseline({
+  await ratchetBaseline({
     baselineFile,
     found: await findBranches(),
     counted: 'string-literal branches',

@@ -4,7 +4,7 @@ import ts from '@typescript/typescript6';
 
 const fixedWait = /new Promise\(\s*\(?\s*[A-Za-z_$][\w$]*\s*\)?\s*=>\s*\{?\s*(?:setTimeout|requestAnimationFrame)\(/;
 const failures = [];
-const insideUntil = node => {
+const isInsideUntil = node => {
   for (let scope = node.parent; scope; scope = scope.parent) {
     if (!ts.isFunctionLike(scope)) continue;
     const name =
@@ -24,7 +24,7 @@ async function checkTestWaits(directory) {
       const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = node => {
         const candidate = ts.isNewExpression(node) || ts.isStringLiteralLike(node) || ts.isTemplateExpression(node);
-        if (candidate && !insideUntil(node) && fixedWait.test(node.getText(source))) {
+        if (candidate && !isInsideUntil(node) && fixedWait.test(node.getText(source))) {
           const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
           failures.push(`${file}:${line + 1}:${character + 1}`);
           return;

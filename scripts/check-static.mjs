@@ -1,3 +1,3 @@
-import { reportFailedChecks, staticChecks } from './static-checks.mjs';
+import { runChecksAndReportFailures, staticChecks } from './static-checks.mjs';
 
-if (await reportFailedChecks(staticChecks)) process.exitCode = 1;
+if (await runChecksAndReportFailures(staticChecks)) process.exitCode = 1;

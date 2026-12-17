@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { linesByFile, reportLines } from './source-files.mjs';
+import { groupLinesByFile, reportLines } from './source-files.mjs';
 
 const maxParamsRule = 'eslint(max-params)';
 
-function lint() {
+function runOxlint() {
   const run = spawnSync('oxlint', ['--format', 'json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (run.error) throw run.error;
   try {
@@ -13,19 +13,19 @@ function lint() {
   }
 }
 
-const position = diagnostic => {
+const formatPosition = diagnostic => {
   const span = diagnostic.labels[0]?.span;
   return span ? `${diagnostic.filename}:${span.line}:${span.column}` : diagnostic.filename;
 };
 
 try {
-  const diagnostics = lint();
+  const diagnostics = runOxlint();
   const others = diagnostics.filter(diagnostic => diagnostic.code !== maxParamsRule);
   for (const diagnostic of others)
-    console.error(`${position(diagnostic)}: ${diagnostic.severity} ${diagnostic.code}: ${diagnostic.message}`);
+    console.error(`${formatPosition(diagnostic)}: ${diagnostic.severity} ${diagnostic.code}: ${diagnostic.message}`);
   if (others.some(diagnostic => diagnostic.severity === 'error')) process.exitCode = 1;
 
-  const found = linesByFile(
+  const found = groupLinesByFile(
     diagnostics
       .filter(diagnostic => diagnostic.code === maxParamsRule)
       .map(diagnostic => [diagnostic.filename, diagnostic.labels[0]?.span.line]),

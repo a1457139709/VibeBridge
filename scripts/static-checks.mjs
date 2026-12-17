@@ -31,7 +31,7 @@ function runCheck(name) {
   });
 }
 
-export async function reportFailedChecks(names) {
+export async function runChecksAndReportFailures(names) {
   const results = await Promise.all(names.map(runCheck));
   const failures = results.filter(result => result.code !== 0);
   for (const { name, output } of failures) console.error(`\n✖ npm run ${name}\n${output.trimEnd()}`);

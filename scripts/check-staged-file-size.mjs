@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 
 const maxBytes = 5000 * 4;
 
-function checkStagedFiles() {
+function checkStagedFileSizes() {
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trimEnd();
   const git = (args, input) =>
     execFileSync('git', args, {
@@ -70,7 +70,7 @@ linguist-generated or linguist-vendored in .gitattributes and stage that file to
 }
 
 try {
-  checkStagedFiles();
+  checkStagedFileSizes();
 } catch (error) {
   console.error(`Staged file-size check failed: ${error.message}`);
   process.exitCode = 1;
