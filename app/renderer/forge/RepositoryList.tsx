@@ -3,7 +3,7 @@ import { useLocalization } from '../common/Localization';
 import { nestedMessage } from '../../shared/messages';
 import {
   forgeErrorText,
-  sameRepository,
+  isSameRepository,
   type ForgePresentation,
   type RepositoryReference,
 } from '../../shared/forge/forge';
@@ -75,11 +75,14 @@ export function RepositoryList({
   }
   const { origin, repositories: offered } = choices.value;
   const listed =
-    boundRepository && !offered.some(item => sameRepository(item, boundRepository))
+    boundRepository && !offered.some(item => isSameRepository(item, boundRepository))
       ? [boundRepository, ...offered]
       : offered;
   const repositories = origin
-    ? [...listed.filter(item => sameRepository(item, origin)), ...listed.filter(item => !sameRepository(item, origin))]
+    ? [
+        ...listed.filter(item => isSameRepository(item, origin)),
+        ...listed.filter(item => !isSameRepository(item, origin)),
+      ]
     : listed;
   const term = query.trim().toLowerCase();
   const shown = repositories.filter(item => item.path.toLowerCase().includes(term));
@@ -132,8 +135,8 @@ export function RepositoryList({
             aria-labelledby={`${optionId(item.path)}-path`}
             aria-describedby={`${optionId(item.path)}-origin ${optionId(item.path)}-current`}
             data-path={item.path}
-            aria-selected={sameRepository(item, selection)}
-            className={[sameRepository(item, selection) && 'on', item.path === highlightedPath && 'reached']
+            aria-selected={isSameRepository(item, selection)}
+            className={[isSameRepository(item, selection) && 'on', item.path === highlightedPath && 'reached']
               .filter(Boolean)
               .join(' ')}
             disabled={disabled}
@@ -144,10 +147,10 @@ export function RepositoryList({
             <span className="repository-path" id={`${optionId(item.path)}-path`}>
               {item.path}
             </span>
-            {sameRepository(item, origin) && (
+            {isSameRepository(item, origin) && (
               <small id={`${optionId(item.path)}-origin`}>{t('repositoryOrigin')}</small>
             )}
-            {sameRepository(item, boundRepository) && (
+            {isSameRepository(item, boundRepository) && (
               <small id={`${optionId(item.path)}-current`}>{t('repositoryCurrent')}</small>
             )}
           </button>

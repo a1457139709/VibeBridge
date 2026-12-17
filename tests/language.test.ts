@@ -10,19 +10,19 @@ test('new and legacy settings default to English, while saved Chinese survives r
   const directory = await testDirectory(context, 'language-persistence');
   let workbench = await Workbench.open(directory);
   try {
-    assert.equal(workbench.snapshot().settings.language, 'en');
-    const { language: _language, ...legacy } = workbench.snapshot().settings;
+    assert.equal(workbench.buildSnapshot().settings.language, 'en');
+    const { language: _language, ...legacy } = workbench.buildSnapshot().settings;
     await workbench.quit();
     legacy.theme = 'dark';
     legacy.launchCommands.codex = { command: '/custom-codex', args: ['--custom'] };
     await writeFile(`${directory}/settings.json`, JSON.stringify(legacy));
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().settings, { ...legacy, language: 'en' });
+    assert.deepEqual(workbench.buildSnapshot().settings, { ...legacy, language: 'en' });
     assert.equal((await workbench.saveSettings({ language: 'zh-CN' })).ok, true);
-    assert.equal(workbench.snapshot().settings.language, 'zh-CN');
+    assert.equal(workbench.buildSnapshot().settings.language, 'zh-CN');
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().settings, { ...legacy, language: 'zh-CN' });
+    assert.deepEqual(workbench.buildSnapshot().settings, { ...legacy, language: 'zh-CN' });
   } finally {
     await workbench.quit();
   }
@@ -32,14 +32,14 @@ test('a rejected whole settings submission retains the saved language and report
   const directory = await testDirectory(context, 'language-validation');
   const workbench = await Workbench.open(directory);
   try {
-    const before = workbench.snapshot().settings;
+    const before = workbench.buildSnapshot().settings;
     const result = await workbench.saveSettings({
       language: 'zh-CN',
       theme: 'dark',
       launchCommands: { ...before.launchCommands, codex: { command: '', args: [] } },
     });
     assert.ok(!result.ok && result.kind === 'validation');
-    assert.deepEqual(workbench.snapshot().settings, before);
+    assert.deepEqual(workbench.buildSnapshot().settings, before);
     for (const language of languageSchema.options) {
       assert.equal(localize(language).text(result.issues[0].message), localize(language).t('commandRequired'));
     }

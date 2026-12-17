@@ -27,7 +27,7 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
       total: 1,
       counts: panelCounts({ [panelTypes[0]]: 1 }),
     });
-    const trayPanelIds = () => workbench.snapshot().projects[0].ephemeralPanels.map(panel => panel.id);
+    const trayPanelIds = () => workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id);
     for (const type of panelTypes) {
       await workbench.saveSettings({ launchCommands: panelTypeRecord(() => missingCommand) });
       const failed = await workbench.addPanel(project.id, type);

@@ -47,7 +47,7 @@ test('showing the list loads one page of 25 issues, newest first, and Load more 
     });
     assert.ok(first.loaded.nextCursor);
     const { issues: all } = await shownLists(f.workbench, f.projectId, () =>
-      f.workbench.repositories.sidebar.loadMore(f.projectId),
+      f.workbench.repositories.sidebar.fetchNextPage(f.projectId),
     );
     assert.deepEqual(
       all.loaded?.items.map(issue => issue.number),
@@ -156,7 +156,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
   const f = await boundWorkbench('issue-tree');
   try {
     assert.deepEqual(
-      f.workbench.snapshot().projects.find(project => project.id === f.projectId)?.capabilities,
+      f.workbench.buildSnapshot().projects.find(project => project.id === f.projectId)?.capabilities,
       {
         subIssues: true,
         blocking: true,
@@ -383,7 +383,7 @@ test('Load more reads no later label page and keeps every label, and a refresh r
     await showList(f.workbench, f.projectId);
     await double.calls();
     const more = await shownLists(f.workbench, f.projectId, () =>
-      f.workbench.repositories.sidebar.loadMore(f.projectId),
+      f.workbench.repositories.sidebar.fetchNextPage(f.projectId),
     );
     assert.deepEqual(
       [more.issues.loaded?.items.length, more.issues.loaded?.labels, labelPageReads(await double.calls())],

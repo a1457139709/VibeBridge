@@ -24,14 +24,14 @@ async function writeShortcutConflict(directory: string) {
 }
 const storedSettings = async (directory: string) => JSON.parse(await readFile(`${directory}/settings.json`, 'utf8'));
 const conflictFields = (workbench: Workbench) =>
-  workbench.snapshot().settingsConflicts.map(issue => [issue.category, issue.field]);
+  workbench.buildSnapshot().settingsConflicts.map(issue => [issue.category, issue.field]);
 
 test('a settings conflict takes effect at startup, and quitting writes it back for the next startup to report again', async context => {
   const directory = await testDirectory(context, 'settings-conflict-startup');
   await writeShortcutConflict(directory);
   let workbench = await Workbench.open(directory);
   try {
-    const { settings, errors } = workbench.snapshot();
+    const { settings, errors } = workbench.buildSnapshot();
     assert.equal(settings.shortcuts.closePanel, 'Command+Shift+W');
     assert.equal(settings.shortcuts.nextPanel, 'Command+Shift+W');
     assert.equal(settings.launchCommands.codex.command, 'custom-codex');
@@ -58,10 +58,10 @@ test('a settings conflict blocks saving its own category but not the others', as
   let workbench = await Workbench.open(directory);
   try {
     assert.ok((await workbench.saveSettings({ theme: 'light' })).ok);
-    assert.equal(workbench.snapshot().settings.theme, 'light');
+    assert.equal(workbench.buildSnapshot().settings.theme, 'light');
     assert.equal((await storedSettings(directory)).theme, 'light');
-    assert.equal(workbench.snapshot().settingsConflicts.length, 2);
-    const unresolved = await workbench.saveSettings({ shortcuts: workbench.snapshot().settings.shortcuts });
+    assert.equal(workbench.buildSnapshot().settingsConflicts.length, 2);
+    const unresolved = await workbench.saveSettings({ shortcuts: workbench.buildSnapshot().settings.shortcuts });
     assert.ok(!unresolved.ok && unresolved.kind === 'validation');
     assert.deepEqual(
       unresolved.issues.map(issue => [issue.field, issue.code]),
@@ -72,8 +72,8 @@ test('a settings conflict blocks saving its own category but not the others', as
     );
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.equal(workbench.snapshot().settingsConflicts.length, 2);
-    assert.equal(workbench.snapshot().settings.theme, 'light');
+    assert.equal(workbench.buildSnapshot().settingsConflicts.length, 2);
+    assert.equal(workbench.buildSnapshot().settings.theme, 'light');
   } finally {
     await workbench.quit();
   }
@@ -84,15 +84,15 @@ test('saving settings that resolve a settings conflict clears it', async context
   await writeShortcutConflict(directory);
   let workbench = await Workbench.open(directory);
   try {
-    const shortcuts = { ...workbench.snapshot().settings.shortcuts, nextPanel: 'Command+K' };
+    const shortcuts = { ...workbench.buildSnapshot().settings.shortcuts, nextPanel: 'Command+K' };
     assert.ok((await workbench.saveSettings({ shortcuts })).ok);
-    assert.deepEqual(workbench.snapshot().settingsConflicts, []);
+    assert.deepEqual(workbench.buildSnapshot().settingsConflicts, []);
     assert.deepEqual((await storedSettings(directory)).shortcuts, shortcuts);
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().settingsConflicts, []);
-    assert.deepEqual(workbench.snapshot().settings.shortcuts, shortcuts);
-    assert.equal(workbench.snapshot().settings.theme, 'dark');
+    assert.deepEqual(workbench.buildSnapshot().settingsConflicts, []);
+    assert.deepEqual(workbench.buildSnapshot().settings.shortcuts, shortcuts);
+    assert.equal(workbench.buildSnapshot().settings.theme, 'dark');
   } finally {
     await workbench.quit();
   }
@@ -102,7 +102,7 @@ test('empty Agent commands return field errors while failed partial saves retain
   const directory = await testDirectory(context, 'settings-drafts-validation');
   const workbench = await Workbench.open(directory);
   try {
-    const before = workbench.snapshot().settings;
+    const before = workbench.buildSnapshot().settings;
     assert.deepEqual(
       await workbench.saveSettings({
         launchCommands: { ...before.launchCommands, codex: { command: '  ', args: [] } },
@@ -124,16 +124,16 @@ test('empty Agent commands return field errors while failed partial saves retain
     assert.ok(!invalid.ok && invalid.kind === 'validation');
     assert.equal(invalid.issues[0].field, 'shortcuts.closePanel');
     assert.equal(invalid.issues[0].code, 'invalid');
-    assert.deepEqual(workbench.snapshot().settings, before);
+    assert.deepEqual(workbench.buildSnapshot().settings, before);
     await workbench.saveSettings({ theme: 'light', defaultLayout: 'column' });
     await workbench.saveSettings({ shortcuts: { ...before.shortcuts, closePanel: 'Command+K' } });
-    assert.deepEqual(workbench.snapshot().settings, {
+    assert.deepEqual(workbench.buildSnapshot().settings, {
       ...before,
       theme: 'light',
       defaultLayout: 'column',
       shortcuts: { ...before.shortcuts, closePanel: 'Command+K' },
     });
-    const saved = workbench.snapshot().settings;
+    const saved = workbench.buildSnapshot().settings;
     await rm(`${directory}/settings.json`);
     await mkdir(`${directory}/settings.json`);
     const validCommand = { command: '/not-installed-but-valid', args: [] };
@@ -142,7 +142,7 @@ test('empty Agent commands return field errors while failed partial saves retain
       kind: 'storage',
       message: message('settingsWriteFailed'),
     });
-    assert.deepEqual(workbench.snapshot().settings, saved);
+    assert.deepEqual(workbench.buildSnapshot().settings, saved);
     await rm(`${directory}/settings.json`, { recursive: true });
   } finally {
     await workbench.quit();

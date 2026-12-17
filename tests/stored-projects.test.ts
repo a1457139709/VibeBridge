@@ -53,7 +53,7 @@ test('projects without panels and navigation that was never saved reopen as stor
   const directory = await testDirectory(context, 'stored-current-format');
   let workbench = await Workbench.open(directory);
   try {
-    const launchCommands = workbench.snapshot().settings.launchCommands;
+    const launchCommands = workbench.buildSnapshot().settings.launchCommands;
     launchCommands.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
     await workbench.saveSettings({ launchCommands });
     await workbench.createProject({ name: 'Arranged', directory, total: 2, counts: panelCounts({ codex: 2 }) });
@@ -65,13 +65,13 @@ test('projects without panels and navigation that was never saved reopen as stor
       counts: panelCounts({ codex: 1 }),
     });
     await workbench.closePanel(empty.id, empty.residentPanels[0].id);
-    const stored = storedProjects(workbench.snapshot());
+    const stored = storedProjects(workbench.buildSnapshot());
     assert.equal(stored[1].layout, null);
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.deepEqual(storedProjects(workbench.snapshot()), stored);
-    assert.equal(workbench.snapshot().activeProjectId, empty.id);
-    assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 212 });
+    assert.deepEqual(storedProjects(workbench.buildSnapshot()), stored);
+    assert.equal(workbench.buildSnapshot().activeProjectId, empty.id);
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 212 });
   } finally {
     await workbench.quit();
   }
@@ -86,7 +86,7 @@ test('stored panels and dispatch records read back with their panel types', asyn
   );
   const workbench = await Workbench.open(directory);
   try {
-    const [stored] = workbench.snapshot().projects;
+    const [stored] = workbench.buildSnapshot().projects;
     assert.deepEqual(stored.residentPanels, [
       { id: 'panel-a', type: 'codex' },
       { id: 'panel-b', type: 'claude' },
@@ -186,7 +186,7 @@ test('a stored Repository Binding with a nested repository path reopens as store
   );
   const workbench = await Workbench.open(directory);
   try {
-    assert.deepEqual(workbench.snapshot().projects[0].repository, {
+    assert.deepEqual(workbench.buildSnapshot().projects[0].repository, {
       forge: 'github',
       host: 'github.com',
       id: '42',
@@ -210,7 +210,7 @@ test('dispatch records an earlier version stored without their skill are dropped
   );
   const workbench = await Workbench.open(directory);
   try {
-    const [stored] = workbench.snapshot().projects;
+    const [stored] = workbench.buildSnapshot().projects;
     assert.deepEqual([stored.name, stored.repository, stored.dispatches], [project.name, repository, []]);
   } finally {
     await workbench.quit();
@@ -234,7 +234,7 @@ test('dispatch records of a project an earlier version deleted are not read', as
   );
   const workbench = await Workbench.open(directory);
   try {
-    const [stored] = workbench.snapshot().projects;
+    const [stored] = workbench.buildSnapshot().projects;
     assert.deepEqual([stored.name, stored.dispatches], [project.name, []]);
   } finally {
     await workbench.quit();
@@ -252,12 +252,12 @@ test('bindings and dispatches stored without the repository ID are dropped: the 
   );
   let workbench = await Workbench.open(directory);
   try {
-    const [stored] = workbench.snapshot().projects;
+    const [stored] = workbench.buildSnapshot().projects;
     assert.deepEqual([stored.name, stored.repository, stored.dispatches], [project.name, null, []]);
     await workbench.deleteProject(project.id);
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().projects, []);
+    assert.deepEqual(workbench.buildSnapshot().projects, []);
   } finally {
     await workbench.quit();
   }

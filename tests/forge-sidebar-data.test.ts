@@ -26,13 +26,13 @@ test('a failure after rows keeps them beside it, and the next page that loads cl
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([1]));
   await shown;
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   assert.deepEqual(reads[1].query, { filter: openNoFilter, cursor: null });
   reads[1].answer({ ok: false, error: { kind: 'transient', detail: 'HTTP 502' } });
   await refreshed;
   assert.deepEqual(numbers(lists()), [1]);
   assert.deepEqual(lists()?.issues.failed?.error, { kind: 'transient', detail: 'HTTP 502' });
-  const again = data.refresh('alpha');
+  const again = data.refetchListAndOpenDetail('alpha');
   reads[2].answer(page([2]));
   await again;
   assert.deepEqual(numbers(lists()), [2]);
@@ -43,7 +43,7 @@ test('an unbound project gets no lists or detail and the forge is asked nothing'
   const { data, reads, lists, shownDetail } = sidebarData({ unbound: ['alpha'] });
   await data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   await data.showDetail('alpha', { kind: 'issue', number: 3 });
-  await data.refresh('alpha');
+  await data.refetchListAndOpenDetail('alpha');
   assert.deepEqual(reads, []);
   assert.equal(lists(), undefined);
   assert.equal(shownDetail(), undefined);
@@ -71,12 +71,12 @@ test('Load more continues the filter of the rows shown, and the cache holds rows
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([9], 'next'));
   await shown;
-  const more = data.loadMore('alpha');
+  const more = data.fetchNextPage('alpha');
   assert.deepEqual(reads[1].query, { filter: openNoFilter, cursor: 'next' });
   reads[1].answer(page([8]));
   await more;
   assert.deepEqual(numbers(lists()), [9, 8]);
-  await data.loadMore('alpha');
+  await data.fetchNextPage('alpha');
   assert.equal(reads.length, 2, 'the last page has no more to load');
   const pullRequests = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
   reads[2].answer(page([]));
@@ -110,14 +110,14 @@ test('forgetting a project, as a binding change does, drops its lists and choice
   const { data, reads, events } = sidebarData();
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   const choices = data.showRepositoryChoices('alpha');
-  data.forget('alpha');
+  data.discardProject('alpha');
   const count = events.length;
   reads[0].answer(page([1]));
   reads[1].answer({ ok: true, value: { account: 'octo', repositories: [], origin: null } });
   await Promise.all([shown, choices]);
   assert.equal(events.length, count, 'nothing is pushed for a forgotten project');
-  await data.refresh('alpha');
-  await data.loadMore('alpha');
+  await data.refetchListAndOpenDetail('alpha');
+  await data.fetchNextPage('alpha');
   assert.equal(reads.length, 2, 'a list not shown is not read');
 });
 
@@ -141,7 +141,7 @@ test('the detail pushes the answer for the item declared, and only the latest de
   reads[2].answer(detail(4));
   await closed;
   assert.equal(shownDetail()?.item.kind, 'pullRequest', 'nothing is pushed for a closed detail');
-  await data.refresh('alpha');
+  await data.refetchListAndOpenDetail('alpha');
   assert.equal(reads.length, 3, 'a closed detail is not reloaded');
   await assert.rejects(data.showDetail('alpha', { kind: 'issue', number: 0 }), 'only a positive number is shown');
 });
@@ -154,7 +154,7 @@ test('a refresh reloads the first page and the open detail', async () => {
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   reads[1].answer(detail(3, 'Before'));
   await opened;
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   assert.deepEqual(
     reads.slice(2).map(({ query, item }) => query ?? item),
     [
@@ -172,7 +172,7 @@ test('a refresh reloads the first page and the open detail', async () => {
 test('hiding the lists or forgetting the project drops the detail with its answer still on its way', async () => {
   const drops = {
     hidden: (data: ForgeSidebarData) => data.reportPresence({ visible: false, foreground: true, projectId: 'alpha' }),
-    forgotten: (data: ForgeSidebarData) => data.forget('alpha'),
+    forgotten: (data: ForgeSidebarData) => data.discardProject('alpha'),
   };
   for (const [name, drop] of Object.entries(drops)) {
     const { data, reads, events } = sidebarData();
@@ -182,7 +182,7 @@ test('hiding the lists or forgetting the project drops the detail with its answe
     reads[0].answer(detail(3));
     await opened;
     assert.equal(events.length, count, `nothing is pushed for a detail ${name}`);
-    await data.refresh('alpha');
+    await data.refetchListAndOpenDetail('alpha');
     assert.equal(reads.length, 1, `a detail ${name} is not reloaded`);
   }
 });
@@ -196,12 +196,12 @@ test('a refresh reloads every page from the first through the one holding the la
     [1, [3, 4], 'p3'],
     [2, [5, 6], null],
   ] as const) {
-    const more = data.loadMore('alpha');
+    const more = data.fetchNextPage('alpha');
     reads[index].answer(page([...numbers], cursor));
     await more;
   }
-  await data.showItems('alpha', [3, 4]);
-  const refreshed = data.refresh('alpha');
+  await data.recordItemsInView('alpha', [3, 4]);
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   assert.deepEqual(reads[3].query, { filter: openNoFilter, cursor: null });
   reads[3].answer(page([1, 2], 'p2'));
   const second = await readNumber(5);
@@ -227,15 +227,15 @@ test('after a background update adds rows, a refresh still reloads through the p
     [1, [3, 4], 'p3'],
     [2, [5, 6], null],
   ] as const) {
-    const more = data.loadMore('alpha');
+    const more = data.fetchNextPage('alpha');
     reads[index].answer(page([...numbers], cursor));
     await more;
   }
   const updated = data.reportPresence({ ...behind, foreground: true });
   reads[3].answer(page([8, 7], 'p2'));
   await updated;
-  await data.showItems('alpha', [5, 6]);
-  const refreshed = data.refresh('alpha');
+  await data.recordItemsInView('alpha', [5, 6]);
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   for (const [count, cursor, answer] of [
     [5, null, page([8, 7], 'p2')],
     [6, 'p2', page([1, 2], 'p3')],
@@ -255,10 +255,10 @@ test('with no rows shown a refresh reloads the first page only', async () => {
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([1], 'p2'));
   await shown;
-  const more = data.loadMore('alpha');
+  const more = data.fetchNextPage('alpha');
   reads[1].answer(page([2]));
   await more;
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   reads[2].answer(page([1], 'p2'));
   await refreshed;
   assert.equal(reads.length, 3);
@@ -281,8 +281,8 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
   reads[1].answer(detail(3, 'Before'));
   await opened;
   const rereads = {
-    refresh: () => data.refresh('alpha'),
-    'direct action': () => data.reloadChanged('alpha', item),
+    refresh: () => data.refetchListAndOpenDetail('alpha'),
+    'direct action': () => data.refetchChangedItem('alpha', item),
     'reopening the cached detail': () => data.showDetail('alpha', item),
   };
   for (const [reread, start] of Object.entries(rereads)) {
@@ -295,7 +295,7 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
       `after a failed ${reread} the shown answer stays, and may be stale`,
     );
   }
-  const updated = data.refresh('alpha');
+  const updated = data.refetchListAndOpenDetail('alpha');
   lastOf(reads).answer(detail(3, 'After'));
   await updated;
   assert.deepEqual(shownDetail(), { item, result: detail(3, 'After'), failed: null }, 'the next answer clears it');

@@ -4,7 +4,7 @@ import { focusAfterUpdate } from '../common/focus';
 import { useMainProcessEvents } from '../common/main-process';
 import { useRepositoryChoicesShown } from './sidebar-reports';
 import type { ProjectView } from '../../shared/model';
-import { sameRepository, type RepositoryReference } from '../../shared/forge/forge';
+import { isSameRepository, type RepositoryReference } from '../../shared/forge/forge';
 import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
 import { RepositoryList } from './RepositoryList';
 import { errorMessage } from '../../shared/caught-error';
@@ -147,7 +147,7 @@ export function ChangeBinding({
   const [unbinding, setUnbinding] = useState(false);
   const call = useBindingCall();
   const unbindChoice = useRef<HTMLButtonElement>(null);
-  const rebindTarget = listed && picked && !sameRepository(picked, boundRepository) ? picked : undefined;
+  const rebindTarget = listed && picked && !isSameRepository(picked, boundRepository) ? picked : undefined;
   let consequence: ReactNode = null;
   const consequenceId = useId();
   const describedByConsequence = `${consequenceId}-what ${consequenceId}-impact`;

@@ -32,7 +32,7 @@ async function dispatching(context: test.TestContext, configured: string[] = [])
     const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
     return text;
   };
-  const records = () => f.workbench.snapshot().projects[0].dispatches;
+  const records = () => f.workbench.buildSnapshot().projects[0].dispatches;
   const dispatch = (
     dispatchPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'antigravity' },
     invert = false,
@@ -85,7 +85,7 @@ test('filling a new Antigravity panel, a dispatch method Antigravity does not de
         target: nestedMessage(message('dispatchToNewPanel')),
       }),
     });
-    assert.deepEqual(f.workbench.snapshot().projects[0].ephemeralPanels, []);
+    assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(f.records(), []);
   } finally {
     await f.close();
@@ -104,7 +104,7 @@ for (const [configured, before, after] of [
     const f = await dispatching(context, [...configured]);
     try {
       const { panelId } = await f.dispatch({ kind: 'new', panelType: 'antigravity' });
-      const run = f.workbench.snapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
+      const run = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
       assert.ok(run, 'the new panel is in the tray with a run');
       await until(() => f.output(run.id).includes('CLI-DOUBLE-READY'));
       assert.equal(JSON.parse(firstCapture(f.output(run.id), /INSTRUCTION:([^\r\n]+)/)), invocation);

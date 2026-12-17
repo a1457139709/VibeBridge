@@ -15,7 +15,7 @@ test('Codex loads the session hooks and its reporter projects a native terminal 
     assert.equal(f.state(run.id), 'busy');
     await f.send(run.id, { hook_event_name: 'Stop', turn_id: 'turn-1', stop_hook_active: false });
     assert.equal(f.state(run.id), 'done');
-    assert.deepEqual(showing(f.workbench.snapshot(), project.id, 'done'), [[run.panelId, run.id]]);
+    assert.deepEqual(showing(f.workbench.buildSnapshot(), project.id, 'done'), [[run.panelId, run.id]]);
     assert.ok(f.output(run.id).includes('ACK:2'), 'native terminal input remains available');
   } finally {
     await f.close();
@@ -37,7 +37,7 @@ test('Codex keeps existing hook commands and user launch settings beside the rep
     assert.ok(f.output(run.id).includes('USER-HOOK-RAN'));
     assert.equal(f.state(run.id), 'busy');
     assert.deepEqual(
-      f.workbench.snapshot().settings.launchCommands.codex.args.slice(1),
+      f.workbench.buildSnapshot().settings.launchCommands.codex.args.slice(1),
       args,
       'launch additions are never saved into settings',
     );

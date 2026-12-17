@@ -10,7 +10,7 @@ import { panelCounts } from '../support/panel-counts';
 void (async () => {
   const directory = process.argv[2];
   const workbench = await Workbench.open(directory);
-  const settings = workbench.snapshot().settings;
+  const settings = workbench.buildSnapshot().settings;
   settings.launchCommands.codex = {
     command: testNode,
     args: [resolve('tests/fixtures/interactive.cjs')],
@@ -29,7 +29,7 @@ void (async () => {
     total: 1,
     counts: panelCounts({ codex: 1 }),
   });
-  const run = runsOf(workbench.snapshot())[0];
+  const run = runsOf(workbench.buildSnapshot())[0];
   await workbench.runs.sendInput(run.id, 'host orphan');
   const deadline = Date.now() + 5000;
   while (!/ORPHAN:(\d+)/.test(output)) {
@@ -38,7 +38,7 @@ void (async () => {
   }
   assert.ok(process.send, 'the fixture runs as a forked child');
   process.send({
-    snapshot: workbench.snapshot(),
+    snapshot: workbench.buildSnapshot(),
     host: Number(firstCapture(output, /HOST:(\d+)/)),
     orphan: Number(firstCapture(output, /ORPHAN:(\d+)/)),
   });

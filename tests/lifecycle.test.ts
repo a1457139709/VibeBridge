@@ -69,9 +69,9 @@ test('a surviving terminal manager cleans all projects after main-process SIGKIL
     assert.match(await readFile(join(directory, 'last-failure.json'), 'utf8'), /mainDisconnected/);
     const reopened = await Workbench.open(directory);
     try {
-      assert.deepEqual(storedProjects(reopened.snapshot()), storedProjects(snapshot));
-      assert.equal(reopened.snapshot().activeProjectId, snapshot.activeProjectId);
-      assert.deepEqual(runsOf(reopened.snapshot()), []);
+      assert.deepEqual(storedProjects(reopened.buildSnapshot()), storedProjects(snapshot));
+      assert.equal(reopened.buildSnapshot().activeProjectId, snapshot.activeProjectId);
+      assert.deepEqual(runsOf(reopened.buildSnapshot()), []);
     } finally {
       await reopened.quit();
     }
@@ -91,7 +91,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
     if (event.kind === 'output') output += event.data;
   });
   try {
-    const settings = workbench.snapshot().settings;
+    const settings = workbench.buildSnapshot().settings;
     const terminationFile = join(directory, 'termination.txt');
     settings.launchCommands.codex = {
       command: testNode,
@@ -104,7 +104,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
       total: 1,
       counts: panelCounts({ codex: 1 }),
     });
-    const run = runsOf(workbench.snapshot())[0];
+    const run = runsOf(workbench.buildSnapshot())[0];
     await until(() => output.includes('READY:'));
     await workbench.runs.sendInput(run.id, 'resist stream');
     await until(() => output.length >= 128 * 1024);
@@ -117,7 +117,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
     assert.equal(alive(pidOf(run)), false);
     const reopened = await Workbench.open(directory);
     try {
-      assert.deepEqual(storedProjects(reopened.snapshot()), [project]);
+      assert.deepEqual(storedProjects(reopened.buildSnapshot()), [project]);
     } finally {
       await reopened.quit();
     }

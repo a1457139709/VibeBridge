@@ -78,7 +78,7 @@ test('a direct action reported on an issue reloads its detail, and its row shows
       item,
       declare: async () => {
         lists = await shownLists(f.workbench, f.projectId, () =>
-          f.workbench.repositories.sidebar.reloadChanged(f.projectId, item),
+          f.workbench.repositories.sidebar.refetchChangedItem(f.projectId, item),
         );
       },
     });

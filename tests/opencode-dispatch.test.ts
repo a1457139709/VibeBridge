@@ -24,7 +24,7 @@ async function dispatching(context: test.TestContext, args: string[] = []) {
     const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
     return text;
   };
-  const records = () => f.workbench.snapshot().projects[0].dispatches;
+  const records = () => f.workbench.buildSnapshot().projects[0].dispatches;
   const enterSession = async (runId: string, sessionID: string) => {
     await f.send(runId, undefined, { session: { id: sessionID, title: 'Implement issue 7' } });
     await f.send(runId, undefined, { route: { type: 'session', sessionID } });
@@ -70,7 +70,7 @@ test('filling a new OpenCode panel pastes the skill once its home route reports 
   const f = await dispatching(context);
   try {
     const { panelId } = await f.dispatch({ kind: 'new', panelType: 'opencode' }, true);
-    const panel = f.workbench.snapshot().projects[0].ephemeralPanels.find(item => item.id === panelId);
+    const panel = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(item => item.id === panelId);
     assert.ok(panel?.run, 'the new panel is in the tray with a run');
     const { run } = panel;
     await until(() => f.output(run.id).includes('CLI-DOUBLE-READY'));
@@ -97,7 +97,7 @@ for (const [configured, launched] of [
     const f = await dispatching(context, [...configured]);
     try {
       const { panelId } = await f.dispatch({ kind: 'new', panelType: 'opencode' });
-      const run = f.workbench.snapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
+      const run = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
       assert.ok(run, 'the new panel is in the tray with a run');
       await until(() => f.output(run.id).includes('CLI-DOUBLE-READY'));
       await f.send(run.id, undefined, { arguments: true });

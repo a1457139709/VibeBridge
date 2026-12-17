@@ -17,14 +17,14 @@ export const repositoryReferenceSchema = z.object({
   id: z.string().min(1),
   path: z.string().min(1),
 });
-export const sameRepository = (a: RepositoryReference | null, b: RepositoryReference | null) =>
+export const isSameRepository = (a: RepositoryReference | null, b: RepositoryReference | null) =>
   a === b || (!!a && !!b && a.forge === b.forge && a.host === b.host && a.id === b.id);
 
-export const originElsewhereThanBinding = (
+export const findOriginElsewhereThanBinding = (
   bound: RepositoryReference | null,
   choices: ForgeResult<RepositoryChoices> | null | undefined,
 ) =>
-  bound && choices?.ok && choices.value.origin && !sameRepository(choices.value.origin, bound)
+  bound && choices?.ok && choices.value.origin && !isSameRepository(choices.value.origin, bound)
     ? choices.value.origin
     : null;
 
@@ -120,7 +120,7 @@ export const listQuerySchema = z.object({
 });
 export type ListQuery = z.infer<typeof listQuerySchema>;
 export type ListFilter = ListQuery['filter'];
-export const sameFilter = (a: ListFilter, b: ListFilter) =>
+export const isSameFilter = (a: ListFilter, b: ListFilter) =>
   a.search === b.search && a.state === b.state && a.labels.join('\n') === b.labels.join('\n');
 
 export interface ListPage<Item> {

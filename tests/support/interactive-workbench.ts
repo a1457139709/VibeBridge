@@ -27,7 +27,7 @@ export async function interactiveWorkbench(scope: string) {
   const workbench = await Workbench.open(directory);
   const events: WorkbenchEvent[] = [];
   workbench.subscribe(event => events.push(event));
-  const settings = workbench.snapshot().settings;
+  const settings = workbench.buildSnapshot().settings;
   for (const agent of panelTypes)
     settings.launchCommands[agent] = {
       command: testNode,

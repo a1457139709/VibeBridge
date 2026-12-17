@@ -50,7 +50,7 @@ export async function fixture(agent: PanelType, args: string[] = []) {
   };
   try {
     await workbench.saveSettings({
-      launchCommands: { ...workbench.snapshot().settings.launchCommands, [agent]: command },
+      launchCommands: { ...workbench.buildSnapshot().settings.launchCommands, [agent]: command },
     });
   } catch (error) {
     await close();
@@ -62,7 +62,7 @@ export async function fixture(agent: PanelType, args: string[] = []) {
     directory,
     events,
     output,
-    state: (runId: string) => statusOf(workbench.snapshot(), runId),
+    state: (runId: string) => statusOf(workbench.buildSnapshot(), runId),
     async create(total = 1) {
       const created = await workbench.createProject({
         name: `${agent} reporter`,
