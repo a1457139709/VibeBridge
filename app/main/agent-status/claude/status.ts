@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
-  reporterCommand,
+  buildReporterCommand,
   type Launch,
   type Outcome,
   type Payload,
@@ -29,7 +29,7 @@ const events = [
   'ElicitationResult',
 ];
 
-async function prepare({ command, directory, resourceDirectory }: Launch): Promise<PreparedLaunch> {
+async function installStatusReporter({ command, directory, resourceDirectory }: Launch): Promise<PreparedLaunch> {
   const boundary = command.args.indexOf('--');
   const args = command.args.slice(0, boundary < 0 ? undefined : boundary);
   let settings: Record<string, unknown> = {};
@@ -50,7 +50,7 @@ async function prepare({ command, directory, resourceDirectory }: Launch): Promi
   const existing = settings.hooks ?? {};
   if (typeof existing !== 'object' || Array.isArray(existing)) throw new Error('Invalid Claude hooks');
   const hooks: Record<string, unknown> = { ...existing };
-  const reporter = reporterCommand('claude-reporter.cjs');
+  const reporter = buildReporterCommand('claude-reporter.cjs');
   for (const event of events) {
     const handlers = hooks[event] ?? [];
     if (!Array.isArray(handlers)) throw new Error('Invalid Claude hook handlers');
@@ -93,21 +93,21 @@ class ClaudeInterpreter implements StatusInterpreter {
   private permissions = new Set<string>();
   private elicitations = new Set<string>();
 
-  accept(event: Payload): Outcome {
+  interpretFact(event: Payload): Outcome {
     if (event.agent_id || event.hook_event_name === 'SubagentStart' || event.hook_event_name === 'SubagentStop')
       return 'discard';
     const session = event.session_id;
     if (typeof session !== 'string' || !session) return 'error';
     const admitted = this.admitEvent(event, session);
-    return admitted ? this.classify(admitted) : 'discard';
+    return admitted ? this.classifyAndTrackWaits(admitted) : 'discard';
   }
 
-  discardEvidence() {
+  clearOutcomeState() {
     this.clearWaits();
     this.activeTools.clear();
   }
 
-  sessionId() {
+  findSessionId() {
     return this.currentSession;
   }
 
@@ -195,7 +195,7 @@ class ClaudeInterpreter implements StatusInterpreter {
     return event;
   }
 
-  private classify(event: Payload): Transition {
+  private classifyAndTrackWaits(event: Payload): Transition {
     const name = event.hook_event_name;
     const tool = typeof event.tool_use_id === 'string' ? event.tool_use_id : '';
     const permission = tool
@@ -249,4 +249,7 @@ class ClaudeInterpreter implements StatusInterpreter {
   }
 }
 
-export const claudeStatusAdapter: StatusAdapter = { prepare, createInterpreter: () => new ClaudeInterpreter() };
+export const claudeStatusAdapter: StatusAdapter = {
+  installStatusReporter,
+  createInterpreter: () => new ClaudeInterpreter(),
+};

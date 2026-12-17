@@ -15,11 +15,11 @@ class PiInterpreter implements StatusInterpreter {
   private evidence: Evidence = {};
   private currentSession: string | undefined;
 
-  private keepStopReason(reason: unknown) {
+  private recordStopReason(reason: unknown) {
     if (typeof reason === 'string') this.evidence.stopReason = reason;
     else delete this.evidence.stopReason;
   }
-  accept(event: Payload): Outcome {
+  interpretFact(event: Payload): Outcome {
     if (typeof event.sessionId === 'string' && event.sessionId) this.currentSession = event.sessionId;
     switch (event.type) {
       case 'session_start':
@@ -76,7 +76,7 @@ class PiInterpreter implements StatusInterpreter {
       case 'message_end': {
         const message = event.message;
         if (message && typeof message === 'object' && 'role' in message && message.role === 'assistant') {
-          this.keepStopReason('stopReason' in message ? message.stopReason : undefined);
+          this.recordStopReason('stopReason' in message ? message.stopReason : undefined);
           delete this.evidence.compactionFailed;
         }
         return 'keep';
@@ -102,7 +102,7 @@ class PiInterpreter implements StatusInterpreter {
         break;
       }
       case 'agent_end':
-        if ('finalStopReason' in event) this.keepStopReason(event.finalStopReason);
+        if ('finalStopReason' in event) this.recordStopReason(event.finalStopReason);
         return 'keep';
       case 'turn_start':
       case 'turn_end':
@@ -118,17 +118,17 @@ class PiInterpreter implements StatusInterpreter {
     return this.evidence.waiting ? 'needs-input' : (this.evidence.state ?? 'error');
   }
 
-  discardEvidence() {
+  clearOutcomeState() {
     this.evidence = {};
   }
 
-  sessionId() {
+  findSessionId() {
     return this.currentSession;
   }
 }
 
 export const piStatusAdapter: StatusAdapter = {
-  async prepare({ command }) {
+  async installStatusReporter({ command }) {
     return {
       command: {
         ...command,

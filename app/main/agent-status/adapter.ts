@@ -17,17 +17,17 @@ export interface PreparedLaunch {
 }
 
 export interface StatusAdapter {
-  prepare(launch: Launch): Promise<PreparedLaunch>;
+  installStatusReporter(launch: Launch): Promise<PreparedLaunch>;
   createInterpreter(): StatusInterpreter;
 }
 
 export interface StatusInterpreter {
-  accept(payload: Payload): Outcome;
-  discardEvidence(): void;
-  sessionId(): string | undefined;
+  interpretFact(payload: Payload): Outcome;
+  clearOutcomeState(): void;
+  findSessionId(): string | undefined;
 }
 
-const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+const quoteShellArgument = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 
-export const reporterCommand = (file: string, ...args: string[]) =>
-  ['ELECTRON_RUN_AS_NODE=1', ...[process.execPath, join(__dirname, file), ...args].map(quote)].join(' ');
+export const buildReporterCommand = (file: string, ...args: string[]) =>
+  ['ELECTRON_RUN_AS_NODE=1', ...[process.execPath, join(__dirname, file), ...args].map(quoteShellArgument)].join(' ');

@@ -11,16 +11,16 @@ interface Wait {
   sessionID: string;
 }
 
-const nonEmptyString = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+const toNonEmptyString = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
 class OpenCodeInterpreter implements StatusInterpreter {
   private currentSession: string | undefined;
   private state: ProcessingState | undefined;
   private waits = new Map<string, Wait>();
 
-  accept(fact: Payload): Outcome {
-    if (fact.type === 'session.current') return this.acceptCurrentSession(fact);
-    const sessionID = nonEmptyString(fact.sessionID);
+  interpretFact(fact: Payload): Outcome {
+    if (fact.type === 'session.current') return this.interpretCurrentSessionFact(fact);
+    const sessionID = toNonEmptyString(fact.sessionID);
     if (!sessionID) return 'error';
     switch (fact.type) {
       case 'session.execution.started':
@@ -43,7 +43,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
         return 'error';
       case 'permission.asked':
       case 'form.created': {
-        const waitID = nonEmptyString(fact.waitID);
+        const waitID = toNonEmptyString(fact.waitID);
         if (!waitID) return 'error';
         this.waits.set(waitID, { kind: fact.type === 'permission.asked' ? 'permission' : 'form', sessionID });
         this.state = 'busy';
@@ -52,7 +52,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       case 'permission.replied':
       case 'form.replied':
       case 'form.cancelled': {
-        const waitID = nonEmptyString(fact.waitID);
+        const waitID = toNonEmptyString(fact.waitID);
         if (!waitID) return 'error';
         if (!this.waits.delete(waitID)) return 'keep';
         break;
@@ -60,31 +60,31 @@ class OpenCodeInterpreter implements StatusInterpreter {
       default:
         return 'error';
     }
-    return this.projection();
+    return this.toOutcome();
   }
 
-  discardEvidence() {
+  clearOutcomeState() {
     this.state = undefined;
     this.waits.clear();
   }
 
-  sessionId() {
+  findSessionId() {
     return this.currentSession;
   }
 
-  private acceptCurrentSession(fact: Payload): Outcome {
+  private interpretCurrentSessionFact(fact: Payload): Outcome {
     if (fact.currentSessionID === null) {
       this.currentSession = undefined;
       this.waits.clear();
       this.state = 'ready';
-      return this.projection();
+      return this.toOutcome();
     }
-    const sessionID = nonEmptyString(fact.currentSessionID);
+    const sessionID = toNonEmptyString(fact.currentSessionID);
     if (!sessionID || (fact.status !== 'idle' && fact.status !== 'running')) return 'error';
     if (sessionID !== this.currentSession) this.waits.clear();
     this.currentSession = sessionID;
     this.state = fact.status === 'running' ? 'busy' : 'ready';
-    return this.projection();
+    return this.toOutcome();
   }
 
   private clearPermissionWaits(sessionID: string) {
@@ -92,7 +92,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       if (wait.kind === 'permission' && wait.sessionID === sessionID) this.waits.delete(id);
   }
 
-  private projection(): Outcome {
+  private toOutcome(): Outcome {
     if (this.state === 'busy' && this.waits.size) return 'needs-input';
     return this.state ?? 'error';
   }
@@ -108,19 +108,19 @@ function parseConfiguration(text: string) {
   return value;
 }
 
-const configDirectory = () =>
+const readConfigDirectory = () =>
   process.env.OPENCODE_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode');
 
 async function readCliJson() {
   try {
-    return parseConfiguration(await readFile(join(configDirectory(), 'cli.json'), 'utf8'));
+    return parseConfiguration(await readFile(join(readConfigDirectory(), 'cli.json'), 'utf8'));
   } catch (error) {
     if (errorCode(error) === 'ENOENT') return {};
     throw error;
   }
 }
 
-async function prepare({ command }: Launch): Promise<PreparedLaunch> {
+async function installStatusReporter({ command }: Launch): Promise<PreparedLaunch> {
   const userConfigurationText = process.env.OPENCODE_CLI_CONFIG_CONTENT;
   const userConfiguration = userConfigurationText ? parseConfiguration(userConfigurationText) : {};
   const existingPlugins =
@@ -137,6 +137,6 @@ async function prepare({ command }: Launch): Promise<PreparedLaunch> {
 const longestEnvironmentValue = 32_767;
 
 export const openCodeStatusAdapter: StatusAdapter = {
-  prepare,
+  installStatusReporter,
   createInterpreter: () => new OpenCodeInterpreter(),
 };

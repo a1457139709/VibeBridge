@@ -247,7 +247,7 @@ test('Claude launch preparation keeps invocation settings, existing hooks and fi
     await writeFile(file, JSON.stringify(original));
     for (const option of [['--settings', JSON.stringify(original)], ['--settings=./settings with spaces.json']]) {
       const args = [...option, '--', '--settings=literal-prompt'];
-      const prepared = await claudeStatusAdapter.prepare({
+      const prepared = await claudeStatusAdapter.installStatusReporter({
         command: { command: 'claude', args },
         directory,
         resourceDirectory: resources,
@@ -266,7 +266,7 @@ test('Claude launch preparation keeps invocation settings, existing hooks and fi
     }
     for (const value of ['{"hooks":{"Stop":42}}', './missing-settings.json']) {
       await assert.rejects(
-        claudeStatusAdapter.prepare({
+        claudeStatusAdapter.installStatusReporter({
           command: { command: 'claude', args: ['--settings', value] },
           directory,
           resourceDirectory: resources,

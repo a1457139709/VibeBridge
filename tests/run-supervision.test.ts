@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { message } from '../app/shared/messages';
 import type { TerminalEvent } from '../app/shared/model';
-import { statusReporters } from '../app/main/agent-status/status-reporters';
+import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('a confirmed launch is running and observed, and announces itself', async context => {
@@ -19,7 +19,7 @@ test('a confirmed launch is running and observed, and announces itself', async c
 });
 
 test('a panel type without a status reporter launches as started and shows no processing status', async context => {
-  const f = await fixture(context, { pi: statusReporters.pi });
+  const f = await fixture(context, { pi: statusAdapters.pi });
   const launch = await f.start();
   assert.equal(launch.outcome, 'started');
   assert.equal(f.run(launch.run.id)?.state, 'running');
@@ -29,7 +29,7 @@ test('a panel type without a status reporter launches as started and shows no pr
 test('a reporting panel type whose observation could not be set up launches as started and shows Error', async context => {
   const f = await fixture(context, {
     codex: {
-      ...statusReporters.codex,
+      ...statusAdapters.codex,
       createInterpreter: () => {
         throw new Error('interpreter unavailable');
       },

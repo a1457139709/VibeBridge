@@ -1,19 +1,26 @@
 import { ForgeId, MergeMethod, type DirectAction, type RepositoryReference } from '../../../shared/forge/forge';
 import type { Forge } from '../forge';
-import { ghOutput, settled, type Answered, type RepositoryAt } from './client';
-import { issueActionArgs, issueDetail, issuePage, issuesByNumber } from './issues';
-import { fetchPullRequestDetail, pullRequestActionArgs, pullRequestPage, pullRequestsByNumber } from './pull-requests';
-import { listedRepository, repositoryChoices, RepositoryLocations } from './repositories';
+import { runGhForStdoutAndStderr, fetchAsForgeResult, type RepositoryResponse, type RepositoryAt } from './client';
+import { buildIssueActionArgs, fetchIssueDetail, fetchIssuePage, fetchIssuesByNumber } from './issues';
+import {
+  fetchPullRequestDetail,
+  buildPullRequestActionArgs,
+  fetchPullRequestPage,
+  fetchPullRequestsByNumber,
+} from './pull-requests';
+import { fetchListedRepository, fetchRepositoryChoices, RepositoryLocations } from './repositories';
 
-const actionArgs = (action: DirectAction) =>
+const buildActionArgs = (action: DirectAction) =>
   action.kind === 'closeIssue' || action.kind === 'reopenIssue'
-    ? issueActionArgs(action)
-    : pullRequestActionArgs(action);
+    ? buildIssueActionArgs(action)
+    : buildPullRequestActionArgs(action);
 
-export function createGithub(): Forge {
+export function createGithubForge(): Forge {
   const locations = new RepositoryLocations();
-  const readSettled = <T>(repository: RepositoryReference, read: (at: RepositoryAt) => Promise<Answered<T>>) =>
-    settled(repository.host, () => locations.readLocated(repository, read));
+  const fetchLocatingAsForgeResult = <T>(
+    repository: RepositoryReference,
+    read: (at: RepositoryAt) => Promise<RepositoryResponse<T>>,
+  ) => fetchAsForgeResult(repository.host, () => locations.fetchLocatingRepository(repository, read));
   return {
     id: ForgeId.github,
     defaultHost: 'github.com',
@@ -27,40 +34,40 @@ export function createGithub(): Forge {
         mergeMethods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
       },
     },
-    repositoryChoices(host, originUrl) {
-      return settled(host, () => repositoryChoices(host, originUrl));
+    fetchRepositoryChoices(host, originUrl) {
+      return fetchAsForgeResult(host, () => fetchRepositoryChoices(host, originUrl));
     },
-    listedRepository(repository) {
-      return settled(repository.host, () => listedRepository(repository));
+    fetchListedRepository(repository) {
+      return fetchAsForgeResult(repository.host, () => fetchListedRepository(repository));
     },
-    currentRepository(repository) {
-      return locations.currentRepository(repository);
+    toCurrentRepository(repository) {
+      return locations.toCurrentRepository(repository);
     },
-    issueUrl(repository, number) {
-      return `https://${repository.host}/${locations.currentRepository(repository).path}/issues/${number}`;
+    buildIssueUrl(repository, number) {
+      return `https://${repository.host}/${locations.toCurrentRepository(repository).path}/issues/${number}`;
     },
-    issues(repository, query) {
-      return readSettled(repository, at => issuePage(at, query));
+    fetchIssuePage(repository, query) {
+      return fetchLocatingAsForgeResult(repository, at => fetchIssuePage(at, query));
     },
-    pullRequests(repository, query) {
-      return readSettled(repository, at => pullRequestPage(at, query));
+    fetchPullRequestPage(repository, query) {
+      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestPage(at, query));
     },
-    issuesByNumber(repository, numbers) {
-      return readSettled(repository, at => issuesByNumber(at, numbers));
+    fetchIssuesByNumber(repository, numbers) {
+      return fetchLocatingAsForgeResult(repository, at => fetchIssuesByNumber(at, numbers));
     },
-    pullRequestsByNumber(repository, numbers) {
-      return readSettled(repository, at => pullRequestsByNumber(at, numbers));
+    fetchPullRequestsByNumber(repository, numbers) {
+      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestsByNumber(at, numbers));
     },
-    issue(repository, number) {
-      return readSettled(repository, at => issueDetail(at, number));
+    fetchIssueDetail(repository, number) {
+      return fetchLocatingAsForgeResult(repository, at => fetchIssueDetail(at, number));
     },
-    pullRequest(repository, number) {
-      return readSettled(repository, at => fetchPullRequestDetail(at, number));
+    fetchPullRequestDetail(repository, number) {
+      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestDetail(at, number));
     },
-    act(repository, action) {
-      return settled(repository.host, () =>
-        locations.writeLocated(repository, async ({ host, path }) => {
-          const { stdout, stderr } = await ghOutput(host, [...actionArgs(action), '--repo', path]);
+    runDirectAction(repository, action) {
+      return fetchAsForgeResult(repository.host, () =>
+        locations.writeLocatingRepository(repository, async ({ host, path }) => {
+          const { stdout, stderr } = await runGhForStdoutAndStderr(host, [...buildActionArgs(action), '--repo', path]);
           return [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');
         }),
       );

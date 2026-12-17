@@ -154,8 +154,8 @@ const progress = new Map<LaunchConfiguredType, (id: string) => Payload>([
 function observe(adapter: StatusAdapter) {
   const interpreter = adapter.createInterpreter();
   const accept = (payload: Payload): Outcome => {
-    const outcome = interpreter.accept(payload);
-    if (outcome === 'error') interpreter.discardEvidence();
+    const outcome = interpreter.interpretFact(payload);
+    if (outcome === 'error') interpreter.clearOutcomeState();
     return outcome;
   };
   return { interpreter, accept, feed: (facts: Payload[]) => facts.map(accept).at(-1) };
@@ -170,7 +170,11 @@ for (const [agent, contract] of Object.entries(contracts)) {
       await mkdir(resources);
       for (const before of [[], contract.configured]) {
         const command = { command: 'cli', args: [...before, '--', 'literal --settings'] };
-        const prepared = await contract.adapter.prepare({ command, directory, resourceDirectory: resources });
+        const prepared = await contract.adapter.installStatusReporter({
+          command,
+          directory,
+          resourceDirectory: resources,
+        });
         assert.equal(prepared.command.command, 'cli');
         assert.deepEqual(prepared.command.args.slice(0, before.length), before);
         assert.deepEqual(prepared.command.args.slice(-2), ['--', 'literal --settings']);
@@ -185,7 +189,7 @@ for (const [agent, contract] of Object.entries(contracts)) {
       }
       if (contract.unsafe)
         await assert.rejects(
-          contract.adapter.prepare({
+          contract.adapter.installStatusReporter({
             command: { command: 'cli', args: contract.unsafe },
             directory,
             resourceDirectory: resources,
@@ -211,18 +215,18 @@ for (const [agent, contract] of Object.entries(contracts)) {
 
   test(`${agent}: the ready sample reports its session ID, which discarding evidence keeps`, () => {
     const run = observe(contract.adapter);
-    assert.equal(run.interpreter.sessionId(), undefined);
+    assert.equal(run.interpreter.findSessionId(), undefined);
     run.feed(contract.ready);
-    assert.equal(run.interpreter.sessionId(), 'session');
-    run.interpreter.discardEvidence();
-    assert.equal(run.interpreter.sessionId(), 'session');
+    assert.equal(run.interpreter.findSessionId(), 'session');
+    run.interpreter.clearOutcomeState();
+    assert.equal(run.interpreter.findSessionId(), 'session');
   });
 
   test(`${agent}: interpreters of two runs keep their sessions apart`, () => {
     const reporting = observe(contract.adapter),
       silent = observe(contract.adapter);
     reporting.feed(contract.ready);
-    assert.equal(silent.interpreter.sessionId(), undefined);
+    assert.equal(silent.interpreter.findSessionId(), undefined);
   });
 }
 
@@ -230,7 +234,7 @@ for (const [agent, { endSession, fromEndedSession }] of retirements) {
   test(`${agent}: discarding evidence keeps an ended session retired`, () => {
     const retired = observe(contracts[agent].adapter);
     retired.feed(endSession);
-    retired.interpreter.discardEvidence();
+    retired.interpreter.clearOutcomeState();
     assert.equal(retired.accept(fromEndedSession), 'discard');
   });
 }
@@ -242,7 +246,7 @@ for (const [agent, progressFact] of progress) {
     const waiting = observe(contract.adapter);
     waiting.feed(contract.waiting);
     assert.equal(waiting.accept(progressFact('first')), 'needs-input', 'a wait outlives progress');
-    waiting.interpreter.discardEvidence();
+    waiting.interpreter.clearOutcomeState();
     assert.equal(waiting.accept(progressFact('second')), 'busy');
   });
 
