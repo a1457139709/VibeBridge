@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import type { PanelView } from '../../shared/model';
-import { panelTitle, sessionTitle } from '../panels/panel-title';
+import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useId, type PointerEvent, type Ref } from 'react';
 
@@ -11,8 +11,8 @@ export function PanelTray({
   landedPanelId,
   expand,
   collapse,
-  landingEnded,
-  cardPointerDown,
+  clearLandedPanel,
+  startDrag,
   ref,
 }: {
   ephemeralPanels: PanelView[];
@@ -20,8 +20,8 @@ export function PanelTray({
   landedPanelId: string | undefined;
   expand(panelId: string): void;
   collapse(): void;
-  landingEnded?(): void;
-  cardPointerDown?(event: PointerEvent<HTMLButtonElement>, panelId: string): void;
+  clearLandedPanel?(): void;
+  startDrag?(event: PointerEvent<HTMLButtonElement>, panelId: string): void;
   ref?: Ref<HTMLElement>;
 }) {
   const { t } = useLocalization();
@@ -34,7 +34,7 @@ export function PanelTray({
       aria-describedby={ephemeralPanels.length ? undefined : hintId}
     >
       {ephemeralPanels.map(panel => {
-        const title = sessionTitle(t, panel);
+        const title = formatSessionTitle(t, panel);
         const expanded = panel.id === expandedPanelId;
         return (
           <button
@@ -42,11 +42,11 @@ export function PanelTray({
             data-tray-panel-id={panel.id}
             className={`tray-card ${panel.type} ${panel.id === landedPanelId ? 'landed' : ''}`}
             aria-pressed={expanded}
-            data-hint={panelTitle(t, panel)}
-            onPointerDown={event => cardPointerDown?.(event, panel.id)}
+            data-hint={formatPanelTitle(t, panel)}
+            onPointerDown={event => startDrag?.(event, panel.id)}
             onClick={() => (expanded ? collapse() : expand(panel.id))}
             onAnimationEnd={event => {
-              if (event.target === event.currentTarget && panel.id === landedPanelId) landingEnded?.();
+              if (event.target === event.currentTarget && panel.id === landedPanelId) clearLandedPanel?.();
             }}
           >
             <span className="tray-card-symbols">

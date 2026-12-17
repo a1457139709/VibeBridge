@@ -182,7 +182,7 @@ export function Setup({
             pastedName.clear();
             changeDraft({ ...draft, name: event.target.value });
           }}
-          onPaste={pastedName.checkPaste}
+          onPaste={pastedName.blockPasteWithControls}
           autoComplete="off"
         />
         <div id="project-name-status" className="field-status" hidden={!nameMessage} aria-live="polite">

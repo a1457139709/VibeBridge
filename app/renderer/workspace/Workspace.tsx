@@ -25,25 +25,25 @@ import { layoutBoxes } from '../../shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';
 import { createPanelGestures, type PanelGestureContext } from '../panels/panel-interactions';
-import { fitPanel } from '../panels/panel-measurement';
+import { updateCompactLayout } from '../panels/panel-measurement';
 import { useResizeObserver } from '../common/resize-observer';
 import { useWindowEvent } from '../common/window-events';
 import { useDocumentEvent } from '../common/document-events';
 import { requireValue } from '../common/required';
 import { ShortcutAction } from '../../shared/settings/shortcuts';
 import { errorMessage } from '../../shared/caught-error';
-import { inputTarget, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
-import { panelTitle, sessionTitle } from '../panels/panel-title';
+import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
+import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { PanelTray } from './PanelTray';
 import { LayoutThumbnail } from './LayoutThumbnail';
-import { residentSlot } from './layout-slots';
+import { chooseResidentSlot } from './layout-slots';
 import { growExpandedPanel, useTrayFlight } from './tray-flight';
 import { ProjectSummary, type ProjectSummaryActions } from './ProjectSummary';
 
 export interface WorkspaceActions {
   runShortcut(action: ShortcutAction): boolean;
-  snapshotArrived(snapshot: Snapshot): void;
+  applySnapshot(snapshot: Snapshot): void;
 }
 
 function TerminalView({ run }: { run: Run | undefined }) {
@@ -74,7 +74,7 @@ type SlotRole = { kind: 'shown' } | { kind: 'covered' } | { kind: 'revealed'; re
 
 function RevealedSegment({ panel, reveal }: { panel: PanelView; reveal(): void }) {
   const { t } = useLocalization();
-  return <button className="revealed-segment" aria-label={panelTitle(t, panel)} onClick={reveal} />;
+  return <button className="revealed-segment" aria-label={formatPanelTitle(t, panel)} onClick={reveal} />;
 }
 
 function PanelSlot({
@@ -84,10 +84,10 @@ function PanelSlot({
   inputTarget,
   slotRole,
   actions,
-  select,
-  focusChanged,
-  headerPointerDown,
-  headerClick,
+  selectPanel,
+  selectFocusedPanel,
+  startDrag,
+  focusPanel,
 }: {
   panel: PanelView;
   position: CSSProperties;
@@ -95,19 +95,19 @@ function PanelSlot({
   inputTarget: boolean;
   slotRole: SlotRole;
   actions: ReactNode;
-  select(): void;
-  focusChanged(): void;
-  headerPointerDown?(event: PointerEvent<HTMLElement>): void;
-  headerClick(): void;
+  selectPanel(): void;
+  selectFocusedPanel(): void;
+  startDrag?(event: PointerEvent<HTMLElement>): void;
+  focusPanel(): void;
 }) {
   const { t } = useLocalization();
-  const title = sessionTitle(t, panel);
+  const title = formatSessionTitle(t, panel);
   const runId = panel.run?.id;
   const expanded = slotRole.kind === 'expanded';
   const covered = slotRole.kind === 'covered' || slotRole.kind === 'revealed';
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   useResizeObserver(element, () => {
-    if (element && !expanded) fitPanel(element, runId);
+    if (element && !expanded) updateCompactLayout(element, runId);
   });
   return (
     <section
@@ -120,20 +120,20 @@ function PanelSlot({
       <div
         ref={setElement}
         inert={covered}
-        className={`agent-panel ${focused ? 'focused' : ''}`}
+        className={`panel-frame ${focused ? 'focused' : ''}`}
         onMouseDown={event => {
-          if (!(event.target instanceof Element && event.target.closest('.panel-header'))) select();
+          if (!(event.target instanceof Element && event.target.closest('.panel-header'))) selectPanel();
         }}
-        onFocusCapture={focusChanged}
+        onFocusCapture={selectFocusedPanel}
       >
         <header
           ref={header => {
-            const agentPanel = header?.parentElement;
-            if (agentPanel && !expanded) fitPanel(agentPanel, runId);
+            const frame = header?.parentElement;
+            if (frame && !expanded) updateCompactLayout(frame, runId);
           }}
           className="panel-header"
-          onPointerDown={headerPointerDown}
-          onClick={headerClick}
+          onPointerDown={startDrag}
+          onClick={focusPanel}
         >
           <span className="agent-title" data-hint={title}>
             <span className="agent-symbols">
@@ -203,7 +203,7 @@ export function Workspace({
   const [trayElement, setTrayElement] = useState<HTMLElement | null>(null);
   const positions = layoutBoxes(layout);
   const panelLocation = useWorkspacePanelLocation(location, project, [...positions.panels.keys()]);
-  const { selected: focused, maximized } = panelLocation;
+  const { selected, maximized } = panelLocation;
   const expandedPanel = project.ephemeralPanels.find(panel => panel.id === panelLocation.expanded);
   const atPanelLimit = panelLimitReached(project);
   const docked = project.residentPanels.length > 0 || project.ephemeralPanels.length > 0;
@@ -246,7 +246,7 @@ export function Workspace({
     visible,
     maximizedPanelId: maximized,
     expandedPanelId: expandedPanel?.id,
-    present: next => setShown(previous => ({ ...previous, layout: next })),
+    showLayout: next => setShown(previous => ({ ...previous, layout: next })),
     holdShownLayout: base => setShown(previous => ({ ...previous, base })),
     commitLayout: saveLayout,
     placeInLayout,
@@ -254,15 +254,15 @@ export function Workspace({
   });
   useWindowEvent('blur', gestures.cancel);
   useWindowEvent('resize', gestures.cancel);
-  useWindowEvent('keydown', gestures.escape, { capture: true });
+  useWindowEvent('keydown', gestures.cancelOnEscape, { capture: true });
   useDocumentEvent('visibilitychange', () => {
     if (document.hidden) gestures.cancel();
   });
-  useDocumentEvent('click', gestures.click, { capture: true });
+  useDocumentEvent('click', gestures.suppressClickAfterDrag, { capture: true });
   const close = (panelId: string) => {
     void window.workbench.closePanel(project.id, panelId).catch(error => report(errorMessage(error)));
   };
-  const inputPanelId = inputTarget(panelLocation);
+  const inputPanelId = findInputPanelId(panelLocation);
   const renderPanelSlot = ({
     panel,
     position,
@@ -283,10 +283,10 @@ export function Workspace({
       position={position}
       focused={isFocused}
       inputTarget={panel.id === inputPanelId}
-      select={() => panelLocation.select(panel.id)}
-      focusChanged={() => panelLocation.selectFocusedPanel(panel.id)}
-      headerClick={() => panelLocation.focus(panel.id)}
-      headerPointerDown={event =>
+      selectPanel={() => panelLocation.selectPanel(panel.id)}
+      selectFocusedPanel={() => panelLocation.selectFocusedPanel(panel.id)}
+      focusPanel={() => panelLocation.focusPanel(panel.id)}
+      startDrag={event =>
         gestures.startDrag(gestureContext(), { event: event.nativeEvent, handle: event.currentTarget }, panel.id)
       }
       actions={
@@ -313,8 +313,8 @@ export function Workspace({
       }
       if (action === ShortcutAction.maximizePanel) {
         if (expandedPanel) return true;
-        if (focused) panelLocation.toggleMaximize(focused);
-        return !!focused;
+        if (selected) panelLocation.toggleMaximize(selected);
+        return !!selected;
       }
       if (action === ShortcutAction.expandPanel) {
         if (expandedPanel) {
@@ -326,13 +326,13 @@ export function Workspace({
         return true;
       }
       if (action === ShortcutAction.nextPanel || action === ShortcutAction.previousPanel) {
-        return panelLocation.move(action === ShortcutAction.nextPanel ? 1 : -1);
+        return panelLocation.locateAdjacentPanel(action === ShortcutAction.nextPanel ? 1 : -1);
       }
       return false;
     },
-    snapshotArrived(snapshot) {
-      gestures.snapshotArrived(snapshot.projects.find(item => item.id === project.id));
-      summary.current?.membersChanged();
+    applySnapshot(snapshot) {
+      gestures.cancelStaleGesture(snapshot.projects.find(item => item.id === project.id));
+      summary.current?.restoreListFocus();
     },
   }));
   return (
@@ -378,11 +378,11 @@ export function Workspace({
                 }),
             visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
           };
-          const slot = residentSlot(panel.id, box, { maximized, ephemeralPanelExpanded: !!expandedPanel });
+          const slot = chooseResidentSlot(panel.id, box, { maximized, ephemeralPanelExpanded: !!expandedPanel });
           return renderPanelSlot({
             panel,
             position,
-            isFocused: !expandedPanel && focused === panel.id,
+            isFocused: !expandedPanel && selected === panel.id,
             action: (
               <>
                 <PanelAction label={t('moveToTray')} perform={() => moveToTray(panel.id)}>
@@ -460,7 +460,7 @@ export function Workspace({
                 layout={project.layout}
                 residentPanels={project.residentPanels}
                 canvas={canvas}
-                selectedPanelId={expandedPanel ? undefined : focused}
+                selectedPanelId={expandedPanel ? undefined : selected}
                 maximizedPanelId={maximized}
                 locate={panelId => location.locatePanel(project.id, panelId)}
               />
@@ -474,8 +474,8 @@ export function Workspace({
             landedPanelId={flight.landedPanelId}
             expand={panelLocation.expand}
             collapse={flight.collapseIntoCard}
-            landingEnded={flight.landingEnded}
-            cardPointerDown={(event, panelId) =>
+            clearLandedPanel={flight.clearLandedPanel}
+            startDrag={(event, panelId) =>
               gestures.startDrag(gestureContext(), { event: event.nativeEvent, handle: event.currentTarget }, panelId)
             }
           />

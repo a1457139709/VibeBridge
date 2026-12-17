@@ -7,7 +7,7 @@ export interface RegionFit {
   widest: number;
 }
 export type WidestOnResize = (region: Region) => number;
-export const draggedWidth = (width: number, narrowest: number, widest: number) =>
+export const clampRegionWidth = (width: number, narrowest: number, widest: number) =>
   Math.round(Math.max(narrowest, Math.min(widest, width)));
 
 export function fitRegions(

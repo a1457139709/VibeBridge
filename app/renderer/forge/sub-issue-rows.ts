@@ -16,25 +16,25 @@ export interface SubIssueRow {
   dispatchable: boolean;
 }
 
-export const subIssueKey = (issue: Pick<PrerequisiteReference, 'path' | 'number'>) =>
+export const toSubIssueKey = (issue: Pick<PrerequisiteReference, 'path' | 'number'>) =>
   `${issue.path ?? ''}#${issue.number}`;
 
 export function presentSubIssueRows(
   subIssues: SubIssue[],
   { highlighted, blocking }: { highlighted: string | null; blocking: boolean },
 ): SubIssueRow[] {
-  const highlightedIssue = blocking ? subIssues.find(issue => subIssueKey(issue) === highlighted) : undefined;
-  const highlightedPrerequisites = new Set(highlightedIssue?.prerequisites.map(subIssueKey));
+  const highlightedIssue = blocking ? subIssues.find(issue => toSubIssueKey(issue) === highlighted) : undefined;
+  const highlightedPrerequisites = new Set(highlightedIssue?.prerequisites.map(toSubIssueKey));
   const relationOf = (issue: SubIssue, key: string): SubIssueRelation | null => {
     if (!highlightedIssue) return null;
     if (key === highlighted) return 'highlighted';
     if (highlightedPrerequisites.has(key)) return 'blocksHighlighted';
-    if (issue.prerequisites.some(prerequisite => subIssueKey(prerequisite) === highlighted))
+    if (issue.prerequisites.some(prerequisite => toSubIssueKey(prerequisite) === highlighted))
       return 'blockedByHighlighted';
     return 'unrelated';
   };
   return subIssues.map(issue => {
-    const key = subIssueKey(issue);
+    const key = toSubIssueKey(issue);
     const openPrerequisites =
       blocking && issue.state === ListState.open
         ? issue.prerequisites.filter(prerequisite => prerequisite.state === ListState.open)

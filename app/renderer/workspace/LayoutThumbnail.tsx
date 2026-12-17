@@ -5,7 +5,7 @@ import { requireValue } from '../common/required';
 import type { Layout, PanelView } from '../../shared/model';
 import { layoutBoxes } from '../../shared/layout';
 import { attentionStateSchema } from '../../shared/processing-status';
-import { panelTitle, sessionTitle } from '../panels/panel-title';
+import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 
 const thumbnailHeight = 30;
 const narrowest = 36;
@@ -46,13 +46,13 @@ export function LayoutThumbnail({
           residentPanels.find(item => item.id === panelId),
           'the resident panel a layout tile stands for',
         );
-        const title = sessionTitle(t, panel);
+        const title = formatSessionTitle(t, panel);
         const attention = attentionStateSchema.options.find(state => state === panel.status);
         return (
           <button
             key={panelId}
             className={`thumbnail-tile ${panel.type} ${maximizedPanelId && maximizedPanelId !== panelId ? 'hidden-behind' : ''}`}
-            aria-label={panelTitle(t, panel)}
+            aria-label={formatPanelTitle(t, panel)}
             aria-current={panelId === selectedPanelId || undefined}
             data-hint={title}
             style={{

@@ -60,30 +60,30 @@ function WorkbenchView({
     if (next.settings.language !== snapshot?.settings.language) applyLanguage(next.settings.language);
   };
   useMainProcessConnection({
-    connected(initial) {
+    onConnected(initial) {
       const dark = initial.resolvedTheme === 'dark';
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       configureTerminals(dark, report);
       setSnapshot(initial);
-      location.received(initial);
+      location.applySnapshot(initial);
       if (!initial.projects.length) location.leaveWorkbench(() => setSetupOpen(true));
       initial.errors.forEach(message => report(message));
       reconcileTerminals(initial.projects);
       adoptLanguage(initial);
     },
-    received(event) {
+    onEventReceived(event) {
       if (event.kind === 'snapshot') {
         reconcileTerminals(event.snapshot.projects);
         adoptLanguage(event.snapshot);
         flushSync(() => {
           setSnapshot(event.snapshot);
-          location.received(event.snapshot);
+          location.applySnapshot(event.snapshot);
         });
-        workspace.current?.snapshotArrived(event.snapshot);
+        workspace.current?.applySnapshot(event.snapshot);
       } else if (event.kind === 'error') report(event.message);
       applyTerminalEvent(event);
     },
-    failed: error => report(errorMessage(error)),
+    onFailed: error => report(errorMessage(error)),
   });
   async function leaveSettings(action: () => void = () => {}) {
     if (leavingSettings.current) return;
@@ -136,7 +136,7 @@ function WorkbenchView({
     openBinding: project =>
       navigate(() => {
         if (snapshot?.activeProjectId !== project.id) location.openProject(project.id);
-        forgeSidebar.openBinding(project);
+        forgeSidebar.openBindingPane(project);
       }),
     locatePanel,
     openSetup: openSetup,

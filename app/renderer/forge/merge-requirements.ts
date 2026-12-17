@@ -8,7 +8,7 @@ import type {
 } from '../../shared/forge/forge';
 import type { Translate } from '../../shared/localization/localization';
 
-export const checkTones: Record<CheckTone, { mark: string; tone: string }> = {
+export const checkToneMarks: Record<CheckTone, { mark: string; tone: string }> = {
   passed: { mark: '✓', tone: 'open' },
   failed: { mark: '✗', tone: 'failed' },
   pending: { mark: '●', tone: 'pending' },
@@ -20,7 +20,7 @@ export type CheckDuration =
   | { unit: 'minutes'; minutes: number; seconds: number }
   | { unit: 'hours'; hours: number; minutes: number };
 
-export function checkDuration({
+export function measureCheckDuration({
   startedAt,
   completedAt,
 }: Pick<Check, 'startedAt' | 'completedAt'>): CheckDuration | null {
@@ -34,7 +34,7 @@ export function checkDuration({
   return { unit: 'seconds', seconds };
 }
 
-export const unlistedChecks = ({ checks }: Pick<PullRequestDetail, 'checks'>) =>
+export const countUnlistedChecks = ({ checks }: Pick<PullRequestDetail, 'checks'>) =>
   Math.max(0, checks.total - checks.listed.length);
 
 interface MergeContext {
@@ -79,7 +79,7 @@ export const mergeStates: Record<MergeState, MergeStateView> = {
   },
 };
 
-export function mergeBlockedReasons(
+export function formatMergeBlockedReasons(
   { state, mergeState, base }: Pick<PullRequestDetail, 'state' | 'mergeState' | 'base'>,
   forge: string,
   t: Translate,
@@ -94,10 +94,10 @@ export function mergeBlockedReasons(
 export interface MergeMethodChoice {
   methods: MergeMethod[];
   method: MergeMethod | null;
-  chooser: boolean;
+  hasChoice: boolean;
 }
 
-export function mergeMethodChoice(
+export function chooseMergeMethod(
   { mergeOptions }: Pick<PullRequestDetail, 'mergeOptions'>,
   { mergeMethods }: Pick<ForgeCapabilities, 'mergeMethods'>,
   chosen: MergeMethod,
@@ -106,6 +106,6 @@ export function mergeMethodChoice(
   return {
     methods,
     method: methods.includes(chosen) ? chosen : (methods[0] ?? null),
-    chooser: methods.length > 1,
+    hasChoice: methods.length > 1,
   };
 }

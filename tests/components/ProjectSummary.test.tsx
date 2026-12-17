@@ -136,7 +136,7 @@ function fixture() {
       await act(() => {
         for (const listener of listeners) listener({ kind: 'snapshot', snapshot: structuredClone(snapshot) });
       });
-      act(() => summary.current?.membersChanged());
+      act(() => summary.current?.restoreListFocus());
     },
   };
 }

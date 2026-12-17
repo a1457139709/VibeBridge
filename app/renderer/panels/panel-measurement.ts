@@ -1,7 +1,7 @@
-import { terminalCellSize } from './terminals';
+import { measureTerminalCell } from './terminals';
 import { requireClosest, requireElement } from '../common/required';
 
-function panelMetrics(panel: HTMLElement) {
+function measurePanel(panel: HTMLElement) {
   const header = requireElement(panel, '.panel-header');
   const title = requireElement(header, '.session-title');
   const textStyle = getComputedStyle(title),
@@ -51,16 +51,16 @@ function panelMetrics(panel: HTMLElement) {
   };
 }
 
-export function panelMinimumSize(panel: HTMLElement) {
-  return panelMetrics(panel).minimum;
+export function measurePanelMinimumSize(panel: HTMLElement) {
+  return measurePanel(panel).minimum;
 }
 
 function applyCompactLayout(container: HTMLElement, runId?: string) {
-  const panel = requireClosest(container, '.agent-panel');
+  const panel = requireClosest(container, '.panel-frame');
   if (!panel.getClientRects().length) return;
-  const cell = terminalCellSize(runId);
+  const cell = measureTerminalCell(runId);
   const terminal = getComputedStyle(container);
-  const metrics = panelMetrics(panel);
+  const metrics = measurePanel(panel);
   const normalHeight =
     metrics.headerHeight +
     cell.height * 2 +
@@ -78,7 +78,7 @@ function applyCompactLayout(container: HTMLElement, runId?: string) {
   else delete panel.dataset.compactLayout;
 }
 
-export function fitPanel(panel: HTMLElement, runId?: string) {
+export function updateCompactLayout(panel: HTMLElement, runId?: string) {
   if (panel.closest('.dragging')) return;
   applyCompactLayout(requireElement(panel, '.terminal-container'), runId);
 }

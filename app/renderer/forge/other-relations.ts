@@ -4,15 +4,15 @@ interface RelatedIssues {
   issues: RelatedIssue[];
   unlisted: number;
 }
-export interface OtherRelations {
+export interface OtherRelationRows {
   prerequisites: (RelatedIssues & { unresolved: number; allResolved: boolean }) | null;
   followUps: RelatedIssues | null;
 }
 
-export function presentOtherRelations(
+export function presentOtherRelationRows(
   issue: Pick<IssueDetail, 'prerequisites' | 'prerequisiteTotal' | 'followUps' | 'followUpTotal'>,
   { siblings, blocking }: { siblings: Pick<IssueReference, 'url'>[] | null; blocking: boolean },
-): OtherRelations {
+): OtherRelationRows {
   if (!blocking) return { prerequisites: null, followUps: null };
   const listed = new Set(siblings?.map(sibling => sibling.url));
   const shown = (issues: RelatedIssue[], total: number): RelatedIssues | null => {
