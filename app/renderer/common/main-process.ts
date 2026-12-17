@@ -2,15 +2,15 @@ import { useEffect, useEffectEvent } from 'react';
 import type { Snapshot, WorkbenchEvent } from '../../shared/model';
 
 interface Connection {
-  connected(initial: Snapshot): void;
-  received(event: WorkbenchEvent): void;
-  failed(error: unknown): void;
+  onConnected(initial: Snapshot): void;
+  onEventReceived(event: WorkbenchEvent): void;
+  onFailed(error: unknown): void;
 }
 
 export function useMainProcessConnection(connection: Connection) {
-  const connected = useEffectEvent(connection.connected);
-  const received = useEffectEvent(connection.received);
-  const failed = useEffectEvent(connection.failed);
+  const connected = useEffectEvent(connection.onConnected);
+  const received = useEffectEvent(connection.onEventReceived);
+  const failed = useEffectEvent(connection.onFailed);
   useEffect(() => {
     let open = true;
     let unsubscribe = () => {};

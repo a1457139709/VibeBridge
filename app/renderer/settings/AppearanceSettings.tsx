@@ -5,14 +5,14 @@ export function AppearanceSettings({
   draft,
   savedTheme,
   startupTheme,
-  fieldError,
+  formatFieldError,
   changeDraft,
   submit,
 }: {
   draft: Settings;
   savedTheme: Settings['theme'];
   startupTheme: Settings['theme'];
-  fieldError(field: string): string;
+  formatFieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
   submit(): void;
 }) {
@@ -33,8 +33,8 @@ export function AppearanceSettings({
         aria-label={t('theme')}
         data-settings-field="theme"
         tabIndex={-1}
-        aria-invalid={!!fieldError('theme') || undefined}
-        aria-describedby={fieldError('theme') ? 'theme-error' : undefined}
+        aria-invalid={!!formatFieldError('theme') || undefined}
+        aria-describedby={formatFieldError('theme') ? 'theme-error' : undefined}
       >
         {themeSchema.options.map(option => (
           <label key={option}>
@@ -49,9 +49,9 @@ export function AppearanceSettings({
           </label>
         ))}
       </div>
-      {fieldError('theme') && (
+      {formatFieldError('theme') && (
         <p id="theme-error" className="error-text" role="alert">
-          {fieldError('theme')}
+          {formatFieldError('theme')}
         </p>
       )}
       {savedTheme !== startupTheme && (
@@ -64,8 +64,8 @@ export function AppearanceSettings({
       <select
         id="default-layout"
         data-settings-field="defaultLayout"
-        aria-invalid={!!fieldError('defaultLayout') || undefined}
-        aria-describedby={fieldError('defaultLayout') ? 'layout-error' : undefined}
+        aria-invalid={!!formatFieldError('defaultLayout') || undefined}
+        aria-describedby={formatFieldError('defaultLayout') ? 'layout-error' : undefined}
         value={defaultLayout}
         onChange={event => {
           const chosen = defaultLayoutSchema.options.find(layout => layout === event.target.value);
@@ -76,9 +76,9 @@ export function AppearanceSettings({
         <option value="row">{t('layoutRow')}</option>
         <option value="column">{t('layoutColumn')}</option>
       </select>
-      {fieldError('defaultLayout') && (
+      {formatFieldError('defaultLayout') && (
         <p id="layout-error" className="error-text" role="alert">
-          {fieldError('defaultLayout')}
+          {formatFieldError('defaultLayout')}
         </p>
       )}
       <p className="muted">{t('layoutHelp')}</p>
@@ -90,8 +90,8 @@ export function AppearanceSettings({
         aria-labelledby="sidebar-coexistence"
         data-settings-field="sidebarCoexistence"
         tabIndex={-1}
-        aria-invalid={!!fieldError('sidebarCoexistence') || undefined}
-        aria-describedby={fieldError('sidebarCoexistence') ? 'sidebar-coexistence-error' : undefined}
+        aria-invalid={!!formatFieldError('sidebarCoexistence') || undefined}
+        aria-describedby={formatFieldError('sidebarCoexistence') ? 'sidebar-coexistence-error' : undefined}
       >
         {coexistenceSchema.options.map(option => (
           <label key={option}>
@@ -109,9 +109,9 @@ export function AppearanceSettings({
           </label>
         ))}
       </div>
-      {fieldError('sidebarCoexistence') && (
+      {formatFieldError('sidebarCoexistence') && (
         <p id="sidebar-coexistence-error" className="error-text" role="alert">
-          {fieldError('sidebarCoexistence')}
+          {formatFieldError('sidebarCoexistence')}
         </p>
       )}
       <hr />
@@ -122,8 +122,8 @@ export function AppearanceSettings({
         aria-labelledby="detail-coexistence"
         data-settings-field="detailCoexistence"
         tabIndex={-1}
-        aria-invalid={!!fieldError('detailCoexistence') || undefined}
-        aria-describedby={fieldError('detailCoexistence') ? 'detail-coexistence-error' : undefined}
+        aria-invalid={!!formatFieldError('detailCoexistence') || undefined}
+        aria-describedby={formatFieldError('detailCoexistence') ? 'detail-coexistence-error' : undefined}
       >
         {[Coexistence.overlay, Coexistence.squeeze].map(option => (
           <label key={option}>
@@ -141,9 +141,9 @@ export function AppearanceSettings({
           </label>
         ))}
       </div>
-      {fieldError('detailCoexistence') && (
+      {formatFieldError('detailCoexistence') && (
         <p id="detail-coexistence-error" className="error-text" role="alert">
-          {fieldError('detailCoexistence')}
+          {formatFieldError('detailCoexistence')}
         </p>
       )}
       <p className="muted">{t('detailCoexistenceNote')}</p>

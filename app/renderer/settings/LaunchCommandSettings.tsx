@@ -100,13 +100,13 @@ function LaunchCommandFields({
 export function LaunchCommandSettings({
   launchCommands,
   launchCommandsRevision,
-  fieldError,
+  formatFieldError,
   changeDraft,
   submit,
 }: {
   launchCommands: Settings['launchCommands'];
   launchCommandsRevision: number;
-  fieldError(field: string): string;
+  formatFieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
   submit(): void;
 }) {
@@ -124,8 +124,8 @@ export function LaunchCommandSettings({
           key={`${type}-${launchCommandsRevision}`}
           type={type}
           value={launchCommands[type]}
-          error={fieldError(`launchCommands.${type}.command`)}
-          argsError={fieldError(`launchCommands.${type}.args`)}
+          error={formatFieldError(`launchCommands.${type}.command`)}
+          argsError={formatFieldError(`launchCommands.${type}.args`)}
           change={value => changeDraft({ launchCommands: { ...launchCommands, [type]: value } })}
         />
       ))}

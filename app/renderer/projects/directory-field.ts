@@ -18,7 +18,7 @@ export interface DirectoryField {
   canSave: boolean;
 }
 
-const blocked = (problem: DirectoryFieldProblem | null, checking = false): DirectoryField => ({
+const buildBlockedField = (problem: DirectoryFieldProblem | null, checking = false): DirectoryField => ({
   directory: null,
   checking,
   problem,
@@ -27,19 +27,20 @@ const blocked = (problem: DirectoryFieldProblem | null, checking = false): Direc
 });
 
 export function presentDirectoryField({ input, touched, checked, editing }: DirectoryFieldInput): DirectoryField {
-  const usable = (directory: string): DirectoryField => ({
+  const buildUsableField = (directory: string): DirectoryField => ({
     directory,
     checking: false,
     problem: null,
     changed: editing !== undefined && directory !== editing.directory,
     canSave: true,
   });
-  if (!input) return blocked(touched ? { kind: 'required' } : null);
+  if (!input) return buildBlockedField(touched ? { kind: 'required' } : null);
   const check = checked?.input === input ? checked.check : undefined;
-  if (!check) return editing && input === editing.directory ? usable(editing.directory) : blocked(null, true);
-  if (check.ok) return usable(check.directory);
+  if (!check)
+    return editing && input === editing.directory ? buildUsableField(editing.directory) : buildBlockedField(null, true);
+  if (check.ok) return buildUsableField(check.directory);
   const { problem } = check;
   if (editing && problem.kind === 'duplicate' && problem.projectId === editing.projectId)
-    return usable(editing.directory);
-  return blocked(problem);
+    return buildUsableField(editing.directory);
+  return buildBlockedField(problem);
 }

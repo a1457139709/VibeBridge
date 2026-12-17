@@ -5,7 +5,7 @@ import { errorMessage } from '../../shared/caught-error';
 import { capturePointer } from './pointer-capture';
 import { requireValue } from './required';
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
-import { draggedWidth, type WidestOnResize } from './region-widths';
+import { clampRegionWidth, type WidestOnResize } from './region-widths';
 
 interface Options {
   sidebar: Sidebar;
@@ -59,7 +59,7 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
     if (!snapshot || event.button !== 0) return;
     event.preventDefault();
     const widest = widestOnResize(sidebar);
-    const bounded = (width: number) => draggedWidth(width, minWidth, widest);
+    const bounded = (width: number) => clampRegionWidth(width, minWidth, widest);
     const operation = replaceOperation();
     const base = stored.preferences;
     const element = event.currentTarget,

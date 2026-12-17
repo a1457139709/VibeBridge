@@ -53,7 +53,7 @@ function SettingsEditor({
   const { launchCommands, shortcuts } = draft;
   const [submittedIssues, setSubmittedIssues] = useState<SettingsIssue[]>([]);
   const issues = [...submittedIssues, ...settingsIssues(draft)];
-  const fieldError = (field: string) => text(issues.find(issue => issue.field === field)?.message ?? '');
+  const formatFieldError = (field: string) => text(issues.find(issue => issue.field === field)?.message ?? '');
   function changeDraft(patch: Partial<Settings>) {
     setDraft(previous => ({ ...previous, ...patch }));
     setSubmittedIssues(previous => previous.filter(issue => !(issue.field.split('.')[0] in patch)));
@@ -207,13 +207,17 @@ function SettingsEditor({
             <div key={currentCategory} className="settings-scroll" ref={scroll}>
               <fieldset disabled={saving}>
                 {currentCategory === 'general' && (
-                  <GeneralSettings language={draft.language} fieldError={fieldError} changeDraft={changeDraft} />
+                  <GeneralSettings
+                    language={draft.language}
+                    formatFieldError={formatFieldError}
+                    changeDraft={changeDraft}
+                  />
                 )}
                 {currentCategory === 'launchCommands' && (
                   <LaunchCommandSettings
                     launchCommands={launchCommands}
                     launchCommandsRevision={launchCommandsRevision}
-                    fieldError={fieldError}
+                    formatFieldError={formatFieldError}
                     changeDraft={changeDraft}
                     submit={() => void save([currentCategory])}
                   />
@@ -226,7 +230,7 @@ function SettingsEditor({
                     draft={draft}
                     savedTheme={settings.theme}
                     startupTheme={startupTheme}
-                    fieldError={fieldError}
+                    formatFieldError={formatFieldError}
                     changeDraft={changeDraft}
                     submit={() => void save([currentCategory])}
                   />
@@ -238,7 +242,7 @@ function SettingsEditor({
                     setSearch={setSearch}
                     recording={recording}
                     setRecording={setRecording}
-                    fieldError={fieldError}
+                    formatFieldError={formatFieldError}
                     changeDraft={changeDraft}
                   />
                 )}

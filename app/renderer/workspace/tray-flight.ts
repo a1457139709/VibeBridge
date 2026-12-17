@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import type { FlyIntoTrayCard } from '../panels/panel-location';
 import { errorMessage } from '../../shared/caught-error';
-import { playToEnd, type AnimationOutcome } from '../common/animation-outcome';
+import { awaitAnimationEnd, type AnimationOutcome } from '../common/animation-outcome';
 
 export const canFly = (panel: Element | null | undefined): panel is Element =>
   !!panel && typeof panel.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const inPlace: Keyframe = { transform: 'none', opacity: 1, transformOrigin: '0 0' };
 
-function overCard(panel: Element, card: Element): Keyframe {
+function buildOverCardFrame(panel: Element, card: Element): Keyframe {
   const from = panel.getBoundingClientRect(),
     to = card.getBoundingClientRect();
   return {
@@ -19,12 +19,12 @@ function overCard(panel: Element, card: Element): Keyframe {
 }
 
 export function growFromCard(panel: Element, card: Element) {
-  panel.animate([overCard(panel, card), inPlace], { duration: 260, easing: 'cubic-bezier(.2,0,.2,1)' });
+  panel.animate([buildOverCardFrame(panel, card), inPlace], { duration: 260, easing: 'cubic-bezier(.2,0,.2,1)' });
 }
 
 export async function flyIntoCard(panel: Element, card: Element): Promise<AnimationOutcome> {
-  return playToEnd(
-    panel.animate([inPlace, overCard(panel, card)], {
+  return awaitAnimationEnd(
+    panel.animate([inPlace, buildOverCardFrame(panel, card)], {
       duration: 260,
       easing: 'cubic-bezier(.4,0,.7,1)',
       fill: 'forwards',
@@ -32,13 +32,13 @@ export async function flyIntoCard(panel: Element, card: Element): Promise<Animat
   );
 }
 
-const cardOf = (inside: Element, panelId: string) =>
+const findTrayCard = (inside: Element, panelId: string) =>
   inside.closest('.workspace')?.querySelector(`[data-tray-panel-id="${CSS.escape(panelId)}"]`);
 
 export function growExpandedPanel(slot: HTMLElement | null) {
   const panelId = slot?.dataset.panelId;
   if (!slot || !panelId) return;
-  const card = cardOf(slot, panelId);
+  const card = findTrayCard(slot, panelId);
   if (card && canFly(slot)) growFromCard(slot, card);
 }
 
@@ -58,7 +58,7 @@ export function useTrayFlight({
     const flying = new Set<string>();
     const fly: FlyIntoTrayCard = async (canvasElement, panelId, stillWanted) => {
       const slot = canvasElement.querySelector(`[data-panel-id="${CSS.escape(panelId)}"]`),
-        card = cardOf(canvasElement, panelId);
+        card = findTrayCard(canvasElement, panelId);
       if (flying.has(panelId)) return 'inFlight';
       if (!card || !canFly(slot)) return 'notFlown';
       flying.add(panelId);
@@ -89,5 +89,5 @@ export function useTrayFlight({
       })
       .catch(error => report(errorMessage(error)));
   };
-  return { landedPanelId, landingEnded: () => setLandedPanelId(undefined), collapseIntoCard, flyIntoTrayCard };
+  return { landedPanelId, clearLandedPanel: () => setLandedPanelId(undefined), collapseIntoCard, flyIntoTrayCard };
 }

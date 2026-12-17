@@ -13,7 +13,7 @@ import type { DispatchPanel } from '../../shared/dispatch';
 import { capturePointer } from '../common/pointer-capture';
 import { requireValue } from '../common/required';
 import type { ReportNotice } from '../common/Notices';
-import { draggedWidth, type WidestOnResize } from '../common/region-widths';
+import { clampRegionWidth, type WidestOnResize } from '../common/region-widths';
 import './forge-sidebar.css';
 
 interface Host {
@@ -57,7 +57,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
         from = requireValue(event.currentTarget.parentElement, 'the issue detail').getBoundingClientRect().width,
         widest = host.widestOnResize('detail');
       capturePointer(event.currentTarget, event.pointerId, {
-        move: pointer => setWidth(draggedWidth(from - (pointer.clientX - start), detailWidth.min, widest)),
+        move: pointer => setWidth(clampRegionWidth(from - (pointer.clientX - start), detailWidth.min, widest)),
         finish: () => {},
       });
     },

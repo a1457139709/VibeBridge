@@ -2,7 +2,7 @@ import type { Language, Layout, ProjectView } from '../../shared/model';
 import type { Divider } from '../../shared/layout';
 import { capturePointer } from '../common/pointer-capture';
 import { createDragPreview } from './panel-drag';
-import { fitPanel } from './panel-measurement';
+import { updateCompactLayout } from './panel-measurement';
 import { createResizePreview } from './panel-resize';
 
 export interface PanelGestureContext {
@@ -14,14 +14,14 @@ export interface PanelGestureContext {
   visible: boolean;
   maximizedPanelId: string | undefined;
   expandedPanelId: string | undefined;
-  present(layout: Layout | null): void;
+  showLayout(layout: Layout | null): void;
   holdShownLayout(base: string | undefined): void;
   commitLayout(layout: Layout): void;
   placeInLayout(panelId: string, layout: Layout): void;
   moveToTray(panelId: string): void;
 }
 
-interface Saved {
+interface SavedState {
   layoutKey: string;
   layout: Layout | null;
   residentPanelsKey: string;
@@ -37,7 +37,7 @@ interface PointerGrab {
 
 interface GesturePreview<T> {
   move(event: PointerEvent): void;
-  result(event: PointerEvent): T | undefined;
+  finishMove(event: PointerEvent): T | undefined;
   dispose(): void;
 }
 
@@ -54,26 +54,26 @@ interface Gesture {
   context: PanelGestureContext;
   base: string;
   bounds: DOMRect;
-  saved: Saved;
+  saved: SavedState;
   frame: number | undefined;
   cancel(): void;
 }
 
-const savedOf = (project: ProjectView): Saved => ({
+const toSavedState = (project: ProjectView): SavedState => ({
   layoutKey: JSON.stringify(project.layout),
   layout: project.layout,
   residentPanelsKey: JSON.stringify(project.residentPanels.map(panel => [panel.id, panel.type])),
   ephemeralPanelsKey: JSON.stringify(project.ephemeralPanels.map(panel => panel.id)),
 });
 
-function fitResidentPanels({ canvas, project }: PanelGestureContext) {
+function updateResidentCompactLayouts({ canvas, project }: PanelGestureContext) {
   for (const panel of project.residentPanels) {
-    const element = canvas.querySelector<HTMLElement>(`[data-panel-id="${CSS.escape(panel.id)}"] .agent-panel`);
-    if (element) fitPanel(element, panel.run?.id);
+    const element = canvas.querySelector<HTMLElement>(`[data-panel-id="${CSS.escape(panel.id)}"] .panel-frame`);
+    if (element) updateCompactLayout(element, panel.run?.id);
   }
 }
 
-function areaChanged({ context: { canvas, maximizedPanelId, expandedPanelId }, bounds }: Gesture) {
+function hasAreaChanged({ context: { canvas, maximizedPanelId, expandedPanelId }, bounds }: Gesture) {
   const after = canvas.getBoundingClientRect();
   return (
     !canvas.isConnected ||
@@ -97,7 +97,7 @@ export function createPanelGestures() {
     pointerAvailable(context, event) && !context.maximizedPanelId && !context.expandedPanelId && !!context.shownLayout;
   const watch = (gesture: Gesture) => {
     gesture.frame = undefined;
-    if (areaChanged(gesture)) gesture.cancel();
+    if (hasAreaChanged(gesture)) gesture.cancel();
     if (active === gesture) gesture.frame = requestAnimationFrame(() => watch(gesture));
   };
   const track = <T>({ kind, context, grab: { event, handle }, preview, commit }: TrackedGesture<T>) => {
@@ -108,16 +108,16 @@ export function createPanelGestures() {
       base,
       bounds: context.canvas.getBoundingClientRect(),
       frame: undefined,
-      saved: savedOf(context.project),
+      saved: toSavedState(context.project),
       cancel: () => {},
     };
     gesture.cancel = capturePointer(handle, event.pointerId, {
       move(pointer) {
-        if (areaChanged(gesture)) gesture.cancel();
+        if (hasAreaChanged(gesture)) gesture.cancel();
         else preview.move(pointer);
       },
       finish(committed, release) {
-        const next = committed && release && !areaChanged(gesture) ? preview.result(release) : undefined;
+        const next = committed && release && !hasAreaChanged(gesture) ? preview.finishMove(release) : undefined;
         active = undefined;
         if (gesture.frame !== undefined) cancelAnimationFrame(gesture.frame);
         gesture.frame = undefined;
@@ -125,8 +125,8 @@ export function createPanelGestures() {
         context.canvas.classList.remove('resizing');
         context.holdShownLayout(undefined);
         if (next) commit(next);
-        else if (kind === 'resize') context.present(gesture.saved.layout);
-        fitResidentPanels(context);
+        else if (kind === 'resize') context.showLayout(gesture.saved.layout);
+        updateResidentCompactLayouts(context);
       },
     });
     active = gesture;
@@ -156,7 +156,7 @@ export function createPanelGestures() {
         source: { id: source.id, type: source.type },
         residentPanels,
         layout: context.shownLayout,
-        element: resident ? undefined : (handle.closest<HTMLElement>('.agent-panel') ?? handle),
+        element: resident ? undefined : (handle.closest<HTMLElement>('.panel-frame') ?? handle),
         tray: context.trayElement,
         language: context.language,
         onDragStart: () => {
@@ -171,7 +171,7 @@ export function createPanelGestures() {
         commit: result => {
           if (result.kind === 'tray') context.moveToTray(panelId);
           else if (resident) {
-            context.present(result.layout);
+            context.showLayout(result.layout);
             context.commitLayout(result.layout);
           } else context.placeInLayout(panelId, result.layout);
         },
@@ -182,7 +182,13 @@ export function createPanelGestures() {
       const layout = context.shownLayout;
       if (!available(context, event) || !layout) return;
       event.preventDefault();
-      const preview = createResizePreview({ event, canvas: context.canvas, layout, divider, present: context.present });
+      const preview = createResizePreview({
+        event,
+        canvas: context.canvas,
+        layout,
+        divider,
+        showLayout: context.showLayout,
+      });
       if (preview)
         track({
           kind: 'resize',
@@ -190,19 +196,19 @@ export function createPanelGestures() {
           grab,
           preview,
           commit: next => {
-            context.present(next);
+            context.showLayout(next);
             context.commitLayout(next);
           },
         });
     },
-    snapshotArrived(project: ProjectView | undefined) {
+    cancelStaleGesture(project: ProjectView | undefined) {
       const gesture = active;
       if (!gesture) return;
       if (!project) {
         gesture.cancel();
         return;
       }
-      const saved = savedOf(project);
+      const saved = toSavedState(project);
       const invalidated =
         (saved.layoutKey !== gesture.saved.layoutKey && saved.layoutKey !== gesture.base) ||
         saved.residentPanelsKey !== gesture.saved.residentPanelsKey ||
@@ -210,14 +216,14 @@ export function createPanelGestures() {
       gesture.saved = saved;
       if (invalidated) gesture.cancel();
     },
-    escape(event: KeyboardEvent) {
+    cancelOnEscape(event: KeyboardEvent) {
       if (active && event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
         cancel();
       }
     },
-    click(event: MouseEvent) {
+    suppressClickAfterDrag(event: MouseEvent) {
       const target = event.target;
       if (
         suppressClick &&
