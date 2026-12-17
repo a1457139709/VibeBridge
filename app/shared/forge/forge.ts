@@ -86,11 +86,11 @@ export interface IssueSummary {
   closedAs: CloseReason | 'duplicate' | null;
   createdAt: string;
   labels: ForgeLabel[];
-  blockedBy: BlockerReference[];
-  unlistedBlockers: number;
+  openPrerequisites: PrerequisiteReference[];
+  unlistedOpenPrerequisites: number;
 }
 
-export interface BlockerReference {
+export interface PrerequisiteReference {
   path: string | null;
   number: number;
   title: string;
@@ -137,15 +137,15 @@ export interface IssueReference {
   closedAs: IssueSummary['closedAs'];
   url: string;
 }
-export interface RelatedBlocker extends BlockerReference {
+export interface RelatedPrerequisite extends PrerequisiteReference {
   state: IssueState;
 }
 export interface RelatedIssue extends IssueReference {
   path: string | null;
 }
 export interface SubIssue extends RelatedIssue {
-  blockedBy: RelatedBlocker[];
-  unlistedBlockers: number;
+  prerequisites: RelatedPrerequisite[];
+  unlistedOpenPrerequisites: number;
 }
 export interface PullRequestReference {
   number: number;
@@ -168,7 +168,7 @@ export interface ForgeComment {
   html: string;
 }
 
-export interface IssueDetail extends Omit<IssueSummary, 'blockedBy' | 'unlistedBlockers'> {
+export interface IssueDetail extends Omit<IssueSummary, 'openPrerequisites' | 'unlistedOpenPrerequisites'> {
   url: string;
   author: string | null;
   assignees: string[];
@@ -178,10 +178,10 @@ export interface IssueDetail extends Omit<IssueSummary, 'blockedBy' | 'unlistedB
   parent: (IssueReference & { progress: SubIssueProgress; subIssues: SubIssue[] }) | null;
   subIssues: SubIssue[];
   subIssueProgress: SubIssueProgress;
-  blockedBy: RelatedIssue[];
-  blockedByTotal: number;
-  blocking: RelatedIssue[];
-  blockingTotal: number;
+  prerequisites: RelatedIssue[];
+  prerequisiteTotal: number;
+  followUps: RelatedIssue[];
+  followUpTotal: number;
   closingPullRequests: PullRequestReference[];
   links: ForgeLinks;
   canWrite: boolean;

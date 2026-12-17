@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   CloseReason,
   ListState,
-  type BlockerReference,
+  type PrerequisiteReference,
   type ChecksConclusion,
   type IssueState,
   type PullRequestState,
@@ -45,20 +45,23 @@ export const samePath = (a: string, b: string) => a.toLowerCase() === b.toLowerC
 export const repositorySchema = z.object({ nameWithOwner: z.string() });
 export const pathUnlessSameRepository = (repository: z.infer<typeof repositorySchema>, path: string) =>
   samePath(repository.nameWithOwner, path) ? null : repository.nameWithOwner;
-export const blockerSchema = z.object({
+export const prerequisiteSchema = z.object({
   number: z.number(),
   title: z.string(),
   state: issueStateFields.state,
   repository: repositorySchema,
 });
-export const blockerFields = 'number title state repository { nameWithOwner }';
-export const blockerReference = (blocker: z.infer<typeof blockerSchema>, path: string): BlockerReference => ({
-  path: pathUnlessSameRepository(blocker.repository, path),
-  number: blocker.number,
-  title: blocker.title,
+export const prerequisiteFields = 'number title state repository { nameWithOwner }';
+export const toPrerequisiteReference = (
+  prerequisite: z.infer<typeof prerequisiteSchema>,
+  path: string,
+): PrerequisiteReference => ({
+  path: pathUnlessSameRepository(prerequisite.repository, path),
+  number: prerequisite.number,
+  title: prerequisite.title,
 });
-export const unlistedOpenBlockers = (listed: z.infer<typeof blockerSchema>[], openTotal: number) =>
-  Math.max(0, openTotal - listed.filter(blocker => blocker.state === 'OPEN').length);
+export const countUnlistedOpenPrerequisites = (listed: z.infer<typeof prerequisiteSchema>[], openTotal: number) =>
+  Math.max(0, openTotal - listed.filter(prerequisite => prerequisite.state === 'OPEN').length);
 export const loginSchema = z.object({ login: z.string() }).nullable();
 export const issueReferenceFields = 'number title state stateReason url';
 export const issueReference = (issue: z.infer<typeof issueReferenceSchema>) => ({

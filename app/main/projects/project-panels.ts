@@ -20,7 +20,7 @@ import {
 import { launchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
 import type { ProjectStore } from '../persistence/storage';
 import type { RunSupervision } from '../runs/run-supervision';
-import type { DispatchTargets } from '../dispatch';
+import type { DispatchPanels } from '../dispatch';
 
 interface ProjectPanelsDependencies {
   store: Pick<ProjectStore, 'save'>;
@@ -97,7 +97,7 @@ export class ProjectPanels {
     if (launch.outcome === 'failed') this.removeEphemeralPanel(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
   }
-  targets(project: Project): DispatchTargets {
+  createDispatchPanels(project: Project): DispatchPanels {
     return {
       panel: id => {
         const panel = this.all(project).find(panel => panel.id === id);

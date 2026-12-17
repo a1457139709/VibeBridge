@@ -8,11 +8,11 @@ import {
   type PullRequestSummary,
 } from '../../shared/forge/forge';
 import {
-  BlockedMark,
   IssueIcon,
   Label,
   MoreOnForge,
   OpenPullRequestChecks,
+  PrerequisiteMark,
   Progress,
   PullRequestIcon,
   RelativeTime,
@@ -236,13 +236,13 @@ function IssueRow({
           <span className="forge-row-number">#{issue.number}</span>
           <RelativeTime iso={issue.createdAt} />
           {progress}
-          {blocking && !!(issue.blockedBy.length || issue.unlistedBlockers) && (
-            <BlockedMark
-              by={issue.blockedBy.map(blocker => ({
-                reference: `${blocker.path ?? ''}#${blocker.number}`,
-                title: blocker.title,
+          {blocking && !!(issue.openPrerequisites.length || issue.unlistedOpenPrerequisites) && (
+            <PrerequisiteMark
+              prerequisites={issue.openPrerequisites.map(prerequisite => ({
+                reference: `${prerequisite.path ?? ''}#${prerequisite.number}`,
+                title: prerequisite.title,
               }))}
-              unlisted={issue.unlistedBlockers}
+              unlisted={issue.unlistedOpenPrerequisites}
             />
           )}
           {issue.labels.map(label => (

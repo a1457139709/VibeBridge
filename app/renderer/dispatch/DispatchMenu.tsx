@@ -49,12 +49,15 @@ function placeMenu(button: HTMLElement, menu: HTMLElement) {
     below + menu.offsetHeight <= height - margin ? below : Math.max(margin, anchor.top - gap - menu.offsetHeight);
   const right = width - anchor.right;
   Object.assign(menu.style, { top: `${top}px`, right: `${right}px` });
-  const targets = menu.querySelector<HTMLElement>('.dispatch-targets'),
+  const dispatchPanels = menu.querySelector<HTMLElement>('.dispatch-panels'),
     command = menu.querySelector<HTMLElement>('[role=menuitem].expanded');
-  if (!targets || !command) return;
-  const fitted = Math.min(command.offsetTop - gap, height - margin - top - targets.offsetHeight);
-  targets.style.top = `${Math.max(margin - top, fitted)}px`;
-  targets.classList.toggle('rightwards', width - right - menu.offsetWidth - gap - targets.offsetWidth < margin);
+  if (!dispatchPanels || !command) return;
+  const fitted = Math.min(command.offsetTop - gap, height - margin - top - dispatchPanels.offsetHeight);
+  dispatchPanels.style.top = `${Math.max(margin - top, fitted)}px`;
+  dispatchPanels.classList.toggle(
+    'rightwards',
+    width - right - menu.offsetWidth - gap - dispatchPanels.offsetWidth < margin,
+  );
 }
 
 function watchShownPanels(project: ProjectView) {
@@ -133,9 +136,9 @@ function DispatchMenu({
   close(): void;
 }) {
   const { t, translate } = useLocalization();
-  const [level, setLevel] = useState<'commands' | 'targets'>('commands');
+  const [level, setLevel] = useState<'commands' | 'panels'>('commands');
   const [commandIndex, setCommandIndex] = useState(0);
-  const [targetIndex, setTargetIndex] = useState(0);
+  const [panelIndex, setPanelIndex] = useState(0);
   const [inverting, setInverting] = useState(false);
   const menuId = useId();
   const menu = useRef<HTMLDivElement>(null);
@@ -174,11 +177,11 @@ function DispatchMenu({
     return inverted ? invertedDispatchMethod(configured) : configured;
   };
   const shownMethod = (command: MenuCommand) => effectiveMethod(command, inverting);
-  const lastTargetOf = (command: MenuCommand) => host.lastDispatchPanels.get(commandKey(command));
+  const findLastDispatchPanel = (command: MenuCommand) => host.lastDispatchPanels.get(commandKey(command));
   const panels = projectPanels(project).filter(canReceiveDispatch);
   const resident = (panel: PanelView) => project.residentPanels.includes(panel);
-  const expanded = level === 'targets' ? commands[commandIndex] : undefined;
-  const targets: {
+  const expanded = level === 'panels' ? commands[commandIndex] : undefined;
+  const dispatchPanels: {
     dispatchPanel: DispatchPanel;
     panelType: DispatchableType;
     panel?: PanelView;
@@ -194,27 +197,27 @@ function DispatchMenu({
     ...entry,
     availability: expanded && dispatchAvailability(entry.panelType, entry.dispatchPanel.kind, shownMethod(expanded)),
   }));
-  const lastTarget = expanded && lastTargetOf(expanded);
-  const lastTargetKey = lastTarget && dispatchPanelKey(lastTarget);
+  const lastDispatchPanel = expanded && findLastDispatchPanel(expanded);
+  const lastDispatchPanelKey = lastDispatchPanel && dispatchPanelKey(lastDispatchPanel);
 
-  function showTargets(index: number) {
+  function showDispatchPanels(index: number) {
     const menuCommand = commands[index];
     if (!menuCommand) return;
-    if (level === 'targets' && index === commandIndex) return;
-    const last = lastTargetOf(menuCommand),
+    if (level === 'panels' && index === commandIndex) return;
+    const last = findLastDispatchPanel(menuCommand),
       key = last && dispatchPanelKey(last);
     setCommandIndex(index);
-    setTargetIndex(
+    setPanelIndex(
       Math.max(
         0,
-        targets.findIndex(({ dispatchPanel }) => dispatchPanelKey(dispatchPanel) === key),
+        dispatchPanels.findIndex(({ dispatchPanel }) => dispatchPanelKey(dispatchPanel) === key),
       ),
     );
-    setLevel('targets');
+    setLevel('panels');
   }
   async function dispatch(index: number, invert: boolean) {
     const menuCommand = expanded,
-      entry = targets[index];
+      entry = dispatchPanels[index];
     if (!menuCommand || !entry) return;
     const { dispatchPanel, panelType } = entry;
     if (
@@ -250,21 +253,21 @@ function DispatchMenu({
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const by = event.key === 'ArrowDown' ? 1 : -1;
       if (level === 'commands') setCommandIndex(step(commands.length, by));
-      else setTargetIndex(step(targets.length, by));
+      else setPanelIndex(step(dispatchPanels.length, by));
     } else if (event.key === 'ArrowLeft') {
-      if (level === 'commands') showTargets(commandIndex);
+      if (level === 'commands') showDispatchPanels(commandIndex);
     } else if (event.key === 'ArrowRight') setLevel('commands');
     else if (event.code === 'Space') {
-      if (level === 'commands') showTargets(commandIndex);
-      else void dispatch(targetIndex, event.altKey);
+      if (level === 'commands') showDispatchPanels(commandIndex);
+      else void dispatch(panelIndex, event.altKey);
     } else if (event.key !== 'Enter') return;
     event.preventDefault();
   }
 
   const commandElementId = (index: number) => `${menuId}-command-${index}`,
-    targetElementId = (index: number) => `${menuId}-target-${index}`;
-  const cursorTarget = expanded && targets[targetIndex];
-  const cursorAvailability = cursorTarget && cursorTarget.availability;
+    panelElementId = (index: number) => `${menuId}-panel-${index}`;
+  const cursorPanel = expanded && dispatchPanels[panelIndex];
+  const cursorAvailability = cursorPanel && cursorPanel.availability;
   const unavailableReasonId = `${menuId}-unavailable-reason`,
     unavailableHintId = `${menuId}-unavailable`;
   return (
@@ -276,7 +279,7 @@ function DispatchMenu({
       aria-label={t('dispatchMenu', { number: issue.number })}
       aria-describedby={commands.length ? undefined : `${menuId}-empty`}
       aria-activedescendant={
-        commands.length ? (expanded ? targetElementId(targetIndex) : commandElementId(commandIndex)) : undefined
+        commands.length ? (expanded ? panelElementId(panelIndex) : commandElementId(commandIndex)) : undefined
       }
       onKeyDown={keydown}
       onMouseDown={event => event.preventDefault()}
@@ -312,8 +315,8 @@ function DispatchMenu({
                 .join(' ')}
               aria-haspopup="menu"
               aria-expanded={expanded === item}
-              onMouseEnter={() => showTargets(index)}
-              onClick={() => showTargets(index)}
+              onMouseEnter={() => showDispatchPanels(index)}
+              onClick={() => showDispatchPanels(index)}
             >
               <span className="dispatch-caret" aria-hidden="true">
                 ‹
@@ -326,27 +329,25 @@ function DispatchMenu({
       })}
       {expanded && (
         <div
-          className="dispatch-targets"
+          className="dispatch-panels"
           role="menu"
-          aria-label={t('dispatchTargets', { command: expanded.command.skill })}
+          aria-label={t('dispatchPanels', { command: expanded.command.skill })}
         >
-          {targets.map(({ dispatchPanel, panelType, panel, availability }, index) => {
+          {dispatchPanels.map(({ dispatchPanel, panelType, panel, availability }, index) => {
             const unavailable = availability?.kind === 'unavailable';
             return (
               <Fragment key={dispatchPanelKey(dispatchPanel)}>
                 {index === dispatchableTypes.length && <hr />}
                 <button
-                  id={targetElementId(index)}
+                  id={panelElementId(index)}
                   role="menuitem"
                   tabIndex={-1}
-                  className={[index === targetIndex && 'cursor', unavailable && 'unavailable']
-                    .filter(Boolean)
-                    .join(' ')}
+                  className={[index === panelIndex && 'cursor', unavailable && 'unavailable'].filter(Boolean).join(' ')}
                   aria-disabled={unavailable || undefined}
                   aria-describedby={
-                    unavailable && index === targetIndex ? `${unavailableReasonId} ${unavailableHintId}` : undefined
+                    unavailable && index === panelIndex ? `${unavailableReasonId} ${unavailableHintId}` : undefined
                   }
-                  onMouseMove={() => setTargetIndex(index)}
+                  onMouseMove={() => setPanelIndex(index)}
                   onClick={event => void dispatch(index, event.altKey)}
                 >
                   {panel ? (
@@ -379,8 +380,8 @@ function DispatchMenu({
                       <small>{t(unavailable ? 'fillUnsupported' : 'ephemeralPanel')}</small>
                     </>
                   )}
-                  {dispatchPanelKey(dispatchPanel) === lastTargetKey && (
-                    <span className="dispatch-last">{t('lastTarget')}</span>
+                  {dispatchPanelKey(dispatchPanel) === lastDispatchPanelKey && (
+                    <span className="dispatch-last">{t('lastDispatchPanel')}</span>
                   )}
                 </button>
               </Fragment>
@@ -391,13 +392,13 @@ function DispatchMenu({
               <span className="dispatch-unavailable-reason" id={unavailableReasonId}>
                 {translate(cursorAvailability.reason)}
               </span>
-              <span id={unavailableHintId}>{t('unavailableTargetHint')}</span>
+              <span id={unavailableHintId}>{t('unavailablePanelHint')}</span>
             </div>
           )}
-          {cursorTarget && cursorAvailability?.kind === 'available' && (
+          {cursorPanel && cursorAvailability?.kind === 'available' && (
             <div className="dispatch-preview">
               <code>
-                {commandText(cursorTarget.panelType, expanded.command, {
+                {commandText(cursorPanel.panelType, expanded.command, {
                   url: `…#${issue.number}`,
                   number: issue.number,
                   title: issue.title,

@@ -71,7 +71,7 @@ test("a blocked issue shows the blockers' numbers, names them on hover, and keep
   (await request(1)).answer(
     page([
       issue(9, {
-        blockedBy: [
+        openPrerequisites: [
           { path: null, number: 143, title: 'Sidebar shell' },
           { path: 'ada/other', number: 7, title: 'Upstream fix' },
         ],
@@ -94,15 +94,18 @@ test('an issue blocked by more open issues than the forge listed counts the rest
   const { request } = renderWorkbench();
   (await request(1)).answer(
     page([
-      issue(9, { blockedBy: [{ path: null, number: 143, title: 'Sidebar shell' }], unlistedBlockers: 2 }),
-      issue(8, { unlistedBlockers: 1 }),
+      issue(9, {
+        openPrerequisites: [{ path: null, number: 143, title: 'Sidebar shell' }],
+        unlistedOpenPrerequisites: 2,
+      }),
+      issue(8, { unlistedOpenPrerequisites: 1 }),
     ]),
   );
-  const twoMore = t('moreBlockers', { count: 2 });
+  const twoMore = t('morePrerequisites', { count: 2 });
   const mark = await within(forgeSidebar()).findByRole('img', { name: t('blockedBy', { issues: `#143, ${twoMore}` }) });
   assert.equal(mark.getAttribute('data-hint'), `#143 Sidebar shell\n${twoMore}`);
   assert.ok(
-    within(forgeSidebar()).getByRole('img', { name: t('blockedBy', { issues: t('moreBlockers', { count: 1 }) }) }),
+    within(forgeSidebar()).getByRole('img', { name: t('blockedBy', { issues: t('morePrerequisites', { count: 1 }) }) }),
     'an issue none of whose open blockers is listed is still marked',
   );
 });
@@ -166,7 +169,7 @@ for (const capabilities of [
     const { request } = renderWorkbench(testForgeCapabilitiesWith(capabilities));
     const answer = tree();
     assert.ok(answer.ok);
-    answer.value.items[0].blockedBy = [{ path: null, number: 1, title: 'Blocker' }];
+    answer.value.items[0].openPrerequisites = [{ path: null, number: 1, title: 'Blocker' }];
     (await request(1)).answer(answer);
     await waitFor(() => assert.ok(rows().includes('Issue 14')));
     assert.deepEqual(rows(), capabilities.subIssues ? ['Issue 14', 'Issue 10'] : ['Issue 14', 'Issue 12', 'Issue 10']);

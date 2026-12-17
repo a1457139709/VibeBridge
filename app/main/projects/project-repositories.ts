@@ -100,7 +100,10 @@ export class ProjectRepositories {
     const repository = this.required(projectId);
     return this.forgeOf(repository).act(repository, action);
   }
-  dispatchTarget(projectId: string): { repository: RepositoryReference; issueUrl: (number: number) => string } {
+  buildDispatchRepository(projectId: string): {
+    repository: RepositoryReference;
+    issueUrl: (number: number) => string;
+  } {
     const bound = this.required(projectId);
     const forge = this.forgeOf(bound);
     const repository = forge.currentRepository(bound);
