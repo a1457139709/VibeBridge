@@ -170,7 +170,11 @@ test('an Antigravity launch hands its hooks the reporting context and shows Erro
   const processing = new ProcessingStatus(() => {}, directory, statusAdapters);
   t.after(() => processing.close());
   const command = { command: 'agy', args: ['--model', 'user-model'] };
-  const prepared = await processing.startObservingRun('launch', { panelType: 'antigravity', command, directory });
+  const prepared = await processing.observeRunAndPrepareLaunch('launch', {
+    panelType: 'antigravity',
+    command,
+    directory,
+  });
   assert.deepEqual(prepared.command, command);
   assert.deepEqual(Object.keys(prepared.extraEnvironment), ['VIBEBRIDGE_STATUS_CONTEXT']);
   const context = JSON.parse(prepared.extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT);

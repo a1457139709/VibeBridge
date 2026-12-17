@@ -53,7 +53,7 @@ export class ProcessingStatus {
     private adapters: Partial<Record<PanelType, StatusAdapter>>,
   ) {}
 
-  async startObservingRun(
+  async observeRunAndPrepareLaunch(
     runId: string,
     { panelType, command, directory }: ObservedLaunch,
   ): Promise<{ command: LaunchCommand; extraEnvironment: Record<string, string> }> {
