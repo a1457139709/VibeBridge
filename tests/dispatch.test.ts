@@ -105,7 +105,7 @@ test('a dispatch is recorded with the path its repository was at when dispatched
     await until(() => f.records().length === 1);
     await f.workbench.quit();
     store = await ProjectStore.open(f.directory);
-    const { dispatches } = await store.load();
+    const { dispatches } = await store.readStoredContent();
     assert.deepEqual(
       dispatches.map(record => record.repository),
       [{ forge: 'github', host: 'github.com', id: String(f.toolsId), path: 'octo/tools-x' }],

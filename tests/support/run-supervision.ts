@@ -47,7 +47,7 @@ class FakeTerminal implements Terminal {
     this.event({ kind: 'stopping', runId });
     this.event({ kind: 'exit', runId });
   }
-  async input() {
+  async sendInput() {
     this.check();
   }
   async resize() {
@@ -84,7 +84,7 @@ export async function runSupervisionFixture(
       onRunExited: run => exited.push(run),
     },
     {
-      terminal: (onEvent, onFailure) => (terminal = new FakeTerminal(onEvent, onFailure, () => onShutdown())),
+      createTerminal: (onEvent, onFailure) => (terminal = new FakeTerminal(onEvent, onFailure, () => onShutdown())),
       statusAdapters: adapters,
     },
   );
@@ -121,9 +121,9 @@ export async function runSupervisionFixture(
     },
     enter: (runId: string, session: string) =>
       f.report(runId, { hook_event_name: 'SessionStart', source: 'resume', session_id: session }),
-    runs: () => project.residentPanels.flatMap(panel => supervision.panelView(panel).run ?? []),
+    runs: () => project.residentPanels.flatMap(panel => supervision.toPanelView(panel).run ?? []),
     run: (id: string) =>
-      project.residentPanels.map(panel => supervision.panelView(panel).run).find(run => run?.id === id),
+      project.residentPanels.map(panel => supervision.toPanelView(panel).run).find(run => run?.id === id),
     async report(runId: string, payload: Record<string, unknown> = {}) {
       const context = credentials.get(runId);
       assert.ok(context, `run ${runId} has no status context`);

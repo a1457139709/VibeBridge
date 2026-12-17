@@ -15,7 +15,7 @@ import {
 } from './storage-protocol';
 
 interface PendingRequest {
-  settle(result: unknown): void;
+  resolveResult(result: unknown): void;
   reject(error: Error): void;
 }
 
@@ -44,7 +44,7 @@ export class ProjectStore {
       this.pending.delete(data.id);
       if (data.kind === 'error')
         request?.reject(new Error(message('projectStorageFailed', { reason: nestedMessage(data.message) })));
-      else request?.settle(data.result);
+      else request?.resolveResult(data.result);
     });
     this.worker.on('error', failed);
     this.worker.on('exit', () => failed(new Error(message('projectStorageClosed'))));
@@ -53,50 +53,50 @@ export class ProjectStore {
     await mkdir(directory, { recursive: true });
     return new ProjectStore(directory);
   }
-  private request<T>(request: StorageRequest, result: z.ZodType<T>): Promise<T> {
+  private requestFromWorker<T>(request: StorageRequest, result: z.ZodType<T>): Promise<T> {
     if (this.failure) return Promise.reject(this.failure);
     return new Promise((resolve, reject) => {
       const id = ++this.sequence;
-      const settle = (value: unknown) => {
+      const resolveResult = (value: unknown) => {
         const parsed = result.safeParse(value);
         if (parsed.success) resolve(parsed.data);
         else reject(new Error(message('storageReplyInvalid')));
       };
-      this.pending.set(id, { settle, reject });
+      this.pending.set(id, { resolveResult, reject });
       const sent: StorageMessage = { id, request };
       this.worker.postMessage(sent);
     });
   }
-  private write(request: StorageRequest) {
-    return this.request(request, completionSchema);
+  private requestWrite(request: StorageRequest) {
+    return this.requestFromWorker(request, completionSchema);
   }
-  load() {
-    return this.request({ operation: 'load' }, storedContentSchema);
+  readStoredContent() {
+    return this.requestFromWorker({ operation: 'load' }, storedContentSchema);
   }
-  save(project: Project) {
-    return this.write({ operation: 'save', project });
+  saveProject(project: Project) {
+    return this.requestWrite({ operation: 'save', project });
   }
-  bind(projectId: string, repository: RepositoryReference) {
-    return this.write({ operation: 'bind', projectId, repository });
+  saveRepositoryBinding(projectId: string, repository: RepositoryReference) {
+    return this.requestWrite({ operation: 'bind', projectId, repository });
   }
-  unbind(projectId: string) {
-    return this.write({ operation: 'unbind', projectId });
+  deleteRepositoryBinding(projectId: string) {
+    return this.requestWrite({ operation: 'unbind', projectId });
   }
   appendDispatchRecord(record: DispatchRecord) {
-    return this.write({ operation: 'dispatch', record });
+    return this.requestWrite({ operation: 'dispatch', record });
   }
   saveSidebar(sidebar: Sidebar, preferences: SidebarPreferences) {
-    return this.write({ operation: 'sidebar', sidebar, preferences });
+    return this.requestWrite({ operation: 'sidebar', sidebar, preferences });
   }
   deleteProject(id: string, nextActiveProjectId: string | null) {
-    return this.write({ operation: 'delete', projectId: id, nextActiveProjectId });
+    return this.requestWrite({ operation: 'delete', projectId: id, nextActiveProjectId });
   }
   saveActiveProject(id: string) {
-    return this.write({ operation: 'active', projectId: id });
+    return this.requestWrite({ operation: 'active', projectId: id });
   }
   async close() {
     try {
-      await this.write({ operation: 'close' });
+      await this.requestWrite({ operation: 'close' });
     } finally {
       await this.worker.terminate();
     }

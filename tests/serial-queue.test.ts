@@ -7,12 +7,12 @@ test('actions run one at a time, in the order they were queued', async () => {
   const events: string[] = [];
   let openGate!: () => void;
   const gate = new Promise<void>(resolve => (openGate = resolve));
-  const first = queue.run(async () => {
+  const first = queue.enqueue(async () => {
     events.push('first started');
     await gate;
     events.push('first ended');
   });
-  const second = queue.run(async () => {
+  const second = queue.enqueue(async () => {
     events.push('second started');
   });
   openGate();
@@ -23,8 +23,8 @@ test('actions run one at a time, in the order they were queued', async () => {
 test('an action that fails does not stop the next one, and each caller gets its own result', async () => {
   const queue = new SerialQueue();
   const failure = new Error('disk is full');
-  const failed = queue.run(() => Promise.reject(failure));
-  const next = queue.run(() => Promise.resolve('saved'));
+  const failed = queue.enqueue(() => Promise.reject(failure));
+  const next = queue.enqueue(() => Promise.resolve('saved'));
   await assert.rejects(failed, error => error === failure);
   assert.equal(await next, 'saved');
 });
@@ -32,8 +32,8 @@ test('an action that fails does not stop the next one, and each caller gets its 
 test('the queue drains once every queued action has settled, failed ones included', async () => {
   const queue = new SerialQueue();
   const settled: string[] = [];
-  void queue.run(() => Promise.reject(new Error('disk is full'))).catch(() => settled.push('failed'));
-  void queue.run(async () => settled.push('saved'));
-  await queue.drained();
+  void queue.enqueue(() => Promise.reject(new Error('disk is full'))).catch(() => settled.push('failed'));
+  void queue.enqueue(async () => settled.push('saved'));
+  await queue.waitUntilDrained();
   assert.deepEqual(settled, ['failed', 'saved']);
 });

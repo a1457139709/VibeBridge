@@ -1,4 +1,4 @@
-const settledEitherWay = (result: Promise<unknown>): Promise<void> =>
+const ignoreOutcome = (result: Promise<unknown>): Promise<void> =>
   result.then(
     () => undefined,
     () => undefined,
@@ -6,12 +6,12 @@ const settledEitherWay = (result: Promise<unknown>): Promise<void> =>
 
 export class SerialQueue {
   private tail: Promise<void> = Promise.resolve();
-  run<T>(action: () => Promise<T>): Promise<T> {
+  enqueue<T>(action: () => Promise<T>): Promise<T> {
     const result = this.tail.then(action);
-    this.tail = settledEitherWay(result);
+    this.tail = ignoreOutcome(result);
     return result;
   }
-  drained(): Promise<void> {
+  waitUntilDrained(): Promise<void> {
     return this.tail;
   }
 }

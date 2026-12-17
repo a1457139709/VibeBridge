@@ -32,7 +32,7 @@ export class SettingsFile {
   writeUnchecked(settings: Settings): Promise<void> {
     return this.write(settings);
   }
-  async commit(current: Settings, patch: Partial<Settings>): Promise<SettingsSaveResult> {
+  async savePatch(current: Settings, patch: Partial<Settings>): Promise<SettingsSaveResult> {
     const settings = { ...current, ...patch };
     const saving = settingsCategories
       .filter(category => category.keys.some(key => key in patch))
@@ -49,7 +49,7 @@ export class SettingsFile {
   private write(settings: Settings): Promise<void> {
     if (!this.readable) return Promise.reject(new Error(message('settingsUnreadable')));
     const contents = JSON.stringify(settings, null, 2) + '\n';
-    return this.writes.run(async () => {
+    return this.writes.enqueue(async () => {
       const temporary = join(this.directory, 'settings.json.tmp');
       try {
         await mkdir(this.directory, { recursive: true });

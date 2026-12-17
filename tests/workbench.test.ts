@@ -88,7 +88,7 @@ test('confirmed projects start independent runs in the selected directory and re
         .map(e => (e.kind === 'output' ? e.data : ''))
         .join('');
     await until(() => runs.every(run => output(run.id).includes(`:${dataDirectory}`)));
-    await workbench.runs.input(runs[1].id, 'unique-target');
+    await workbench.runs.sendInput(runs[1].id, 'unique-target');
     await until(() => output(runs[1].id).includes('INPUT:unique-target'));
     assert.ok(runs.filter(run => run !== runs[1]).every(run => !output(run.id).includes('unique-target')));
     await workbench.runs.resize(runs[1].id, { cols: 93, rows: 27 });
@@ -106,9 +106,9 @@ test('confirmed projects start independent runs in the selected directory and re
       }),
       { message: envelope({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
     );
-    await workbench.runs.input(runs[1].id, 'exit');
+    await workbench.runs.sendInput(runs[1].id, 'exit');
     await until(() => workbench.snapshot().projects[0].residentPanels.length === panelTypes.length - 1);
-    await assert.rejects(workbench.runs.input(runs[1].id, 'stale'), /runInvalid/);
+    await assert.rejects(workbench.runs.sendInput(runs[1].id, 'stale'), /runInvalid/);
   } finally {
     unsubscribe();
     await workbench.quit();
@@ -135,7 +135,7 @@ test('quit cleans up runs and detached children while preserving the saved works
     });
     const oldRuns = runsOf(workbench.snapshot());
     await until(() => events.some(e => e.kind === 'output' && e.data.includes('READY:')));
-    await workbench.runs.input(oldRuns[0].id, 'child');
+    await workbench.runs.sendInput(oldRuns[0].id, 'child');
     let childPid = 0;
     await until(() => {
       const output = events
@@ -164,7 +164,7 @@ test('quit cleans up runs and detached children while preserving the saved works
     assert.deepEqual(workbench.snapshot().settings, settings);
     await workbench.activateProject(project.id);
     assert.ok(runsOf(workbench.snapshot()).every(r => !oldRuns.some(old => old.id === r.id)));
-    await assert.rejects(workbench.runs.input(oldRuns[0].id, 'old-run'), /runInvalid/);
+    await assert.rejects(workbench.runs.sendInput(oldRuns[0].id, 'old-run'), /runInvalid/);
     await workbench.closePanel(project.id, project.residentPanels[0].id);
     await workbench.quit();
     workbench = await Workbench.open(dataDirectory);
