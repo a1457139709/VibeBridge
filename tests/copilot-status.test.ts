@@ -206,10 +206,13 @@ test('a Copilot launch whose plugin cannot be written starts with the original c
   const processing = new ProcessingStatus(() => {}, join(directory, 'missing'), statusAdapters);
   t.after(() => processing.close());
   const command = { command: 'copilot', args: ['--model', 'user-model'] };
-  assert.deepEqual(await processing.startObservingRun('unprepared', { panelType: 'copilot', command, directory }), {
-    command,
-    extraEnvironment: {},
-  });
+  assert.deepEqual(
+    await processing.observeRunAndPrepareLaunch('unprepared', { panelType: 'copilot', command, directory }),
+    {
+      command,
+      extraEnvironment: {},
+    },
+  );
   const run: Run = { id: 'unprepared', projectId: 'project', panelId: 'panel', state: 'running' };
   processing.trackRunState(run);
   assert.equal(processing.findProcessingState(run, 'copilot'), 'error');

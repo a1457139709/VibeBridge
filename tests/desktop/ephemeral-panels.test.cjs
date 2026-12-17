@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { runsOf } = require('./support/panel-views.cjs');
 const { t, named } = require('./support/localization.cjs');
-const { workspaceView, sameView } = require('./support/workspace-view.cjs');
+const { workspaceView, isSameView } = require('./support/workspace-view.cjs');
 
 module.exports = {
   async run(context) {
@@ -24,7 +24,7 @@ module.exports = {
         `document.activeElement?.classList.contains('xterm-helper-textarea') ? document.activeElement.closest('[data-panel-id]')?.dataset.panelId : undefined`,
       );
     const view = () => workspaceView(evaluate);
-    const viewIs = expected => async () => sameView(await view(), expected);
+    const viewIs = expected => async () => isSameView(await view(), expected);
     const layoutShown = { expanded: null, maximized: null };
     const pressed = () =>
       evaluate(

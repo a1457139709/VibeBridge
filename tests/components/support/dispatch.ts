@@ -86,17 +86,17 @@ export const cursor = () => {
   const id = menu().getAttribute('aria-activedescendant');
   return shownTextParts(requireValue(document.getElementById(id ?? ''), 'the menu cursor'));
 };
-export const targetsMenu = (command: string) => screen.getByRole('menu', { name: t('dispatchPanels', { command }) });
+export const panelsMenu = (command: string) => screen.getByRole('menu', { name: t('dispatchPanels', { command }) });
 export const commandNamed = (skill: string, methods: DispatchMethod[] = ['submit', 'fill']) => ({
   name: (name: string) =>
     name.startsWith(skill) &&
     methods.some(method => name.slice(skill.length).trim() === t(dispatchMethodLabels[method])),
 });
-export const newTargetName = (panelType: PanelType) =>
+export const newPanelName = (panelType: PanelType) =>
   t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name });
 export const command = (skill: string, method: DispatchMethod) => [skill, t(dispatchMethodLabels[method])];
-export const newTarget = (panelType: PanelType) => [newTargetName(panelType), t('ephemeralPanel')];
-export const panelTarget = ({
+export const newPanelItemParts = (panelType: PanelType) => [newPanelName(panelType), t('ephemeralPanel')];
+export const panelItemParts = ({
   panelType,
   status,
   title,

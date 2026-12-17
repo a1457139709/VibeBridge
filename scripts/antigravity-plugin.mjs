@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 export const reporterFile = 'antigravity-reporter.cjs';
 const pluginName = 'vibebridge-status-reporter';
-const quoteForShell = value => `'${value.replaceAll("'", "'\\''")}'`;
+const quoteShellArgument = value => `'${value.replaceAll("'", "'\\''")}'`;
 const buildHookHandler = event => ({ type: 'command', command: `./report ${event}`, timeout: 3 });
 
 const hooks = {
@@ -17,8 +17,8 @@ const hooks = {
 };
 
 const buildReportScript = ({ electron, reporters }) => {
-  const executable = quoteForShell(electron);
-  const reporter = quoteForShell(join(reporters, reporterFile));
+  const executable = quoteShellArgument(electron);
+  const reporter = quoteShellArgument(join(reporters, reporterFile));
   return [
     '#!/bin/sh',
     `if [ -n "$VIBEBRIDGE_STATUS_CONTEXT" ] && [ -x ${executable} ] && [ -f ${reporter} ]; then`,

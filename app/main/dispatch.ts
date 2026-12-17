@@ -42,7 +42,7 @@ function assertDispatchAvailable(panelType: DispatchableType, panelKind: Dispatc
 
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
-export interface DispatchPanels {
+export interface ProjectPanelAccess {
   findPanel(panelId: string): PanelView | undefined;
   addPanel(panelType: DispatchableType, initialInstruction: string | undefined): Promise<PanelCreation>;
 }
@@ -72,7 +72,7 @@ interface DispatchingProject {
   projectId: string;
   repository: RepositoryReference;
   issueUrl: (number: number) => string;
-  dispatchPanels: DispatchPanels;
+  projectPanelAccess: ProjectPanelAccess;
 }
 
 export class Dispatches {
@@ -120,7 +120,7 @@ export class Dispatches {
   }
 
   async dispatch(
-    { projectId, repository, issueUrl, dispatchPanels }: DispatchingProject,
+    { projectId, repository, issueUrl, projectPanelAccess }: DispatchingProject,
     request: DispatchRequest,
     workflows: Record<WorkflowId, WorkflowSettings>,
   ) {
@@ -146,15 +146,23 @@ export class Dispatches {
     };
     const panelId =
       dispatchPanel.kind === 'new'
-        ? await this.dispatchToNewPanel(dispatchContent(dispatchPanel.panelType), method, dispatchPanels)
-        : await this.dispatchToExistingPanel(dispatchPanels.findPanel(dispatchPanel.panelId), dispatchContent, method);
+        ? await this.dispatchToNewPanel(dispatchContent(dispatchPanel.panelType), method, projectPanelAccess)
+        : await this.dispatchToExistingPanel(
+            projectPanelAccess.findPanel(dispatchPanel.panelId),
+            dispatchContent,
+            method,
+          );
     return { method, panelId };
   }
 
-  private async dispatchToNewPanel(content: DispatchContent, method: DispatchMethod, dispatchPanels: DispatchPanels) {
+  private async dispatchToNewPanel(
+    content: DispatchContent,
+    method: DispatchMethod,
+    projectPanelAccess: ProjectPanelAccess,
+  ) {
     assertDispatchAvailable(content.panelType, 'new', method);
     const dispatch = stampDispatchTime(content);
-    const { panel, launch } = await dispatchPanels.addPanel(
+    const { panel, launch } = await projectPanelAccess.addPanel(
       dispatch.panelType,
       method === DispatchMethod.submit ? dispatch.text : undefined,
     );

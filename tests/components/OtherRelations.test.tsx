@@ -74,9 +74,9 @@ test('other relations list every prerequisite and every issue this one unlocks, 
     'a prerequisite of another repository opens in the browser',
   );
   assert.ok(within(prerequisites).getByRole('button', { name: nameIncluding('Closed blocker') }));
-  const unlocks = shownRow('followUps');
-  assert.equal(within(unlocks).getAllByRole('button').length, 2);
-  assert.ok(within(unlocks).getByRole('button', { name: nameIncluding('Done after detail') }));
+  const followUps = shownRow('followUps');
+  assert.equal(within(followUps).getAllByRole('button').length, 2);
+  assert.ok(within(followUps).getByRole('button', { name: nameIncluding('Done after detail') }));
   assert.equal(
     within(pane()).queryByRole('img', { name: t('blockedBy', { issues: '#2' }) }),
     null,
@@ -102,9 +102,14 @@ test('a relation of another repository names that repository, and opens in the b
 });
 
 test('prerequisites and unlocked issues past those the forge listed are counted from its totals, with a link to the issue on the forge', async () => {
-  const listedBlockers = [related(2), related(3)];
+  const listedPrerequisites = [related(2), related(3)];
   await openIssue(
-    detail(5, { prerequisites: listedBlockers, prerequisiteTotal: 60, followUps: [related(8)], followUpTotal: 51 }),
+    detail(5, {
+      prerequisites: listedPrerequisites,
+      prerequisiteTotal: 60,
+      followUps: [related(8)],
+      followUpTotal: 51,
+    }),
   );
   for (const [row, count] of [
     ['prerequisites', 58],
@@ -172,7 +177,7 @@ test('an issue that lists its own sub-issues keeps every relation, though it has
 });
 
 test('a forge without blocking shows neither the prerequisites nor the unlocks row, but still the pull request row', async () => {
-  await openIssue(detail(5, { prerequisites: [related(2)], followUps: [related(8)] }), { blocking: false });
+  await openIssue(detail(5, { prerequisites: [related(2)], followUps: [related(8)] }), { prerequisites: false });
   assert.equal(relationRow('prerequisites'), null);
   assert.equal(relationRow('followUps'), null);
   assert.ok(shownRow('pullRequestAbbreviation'));

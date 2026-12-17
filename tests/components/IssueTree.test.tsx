@@ -161,11 +161,11 @@ test('a parent shows the progress button only when the list holds sub-issues to 
 });
 
 for (const capabilities of [
-  { subIssues: false, blocking: false },
-  { subIssues: true, blocking: false },
-  { subIssues: false, blocking: true },
+  { subIssues: false, prerequisites: false },
+  { subIssues: true, prerequisites: false },
+  { subIssues: false, prerequisites: true },
 ]) {
-  test(`a forge declaring sub-issues ${capabilities.subIssues} and blocking ${capabilities.blocking} shows only what it declares`, async () => {
+  test(`a forge declaring sub-issues ${capabilities.subIssues} and blocking ${capabilities.prerequisites} shows only what it declares`, async () => {
     const { request } = renderWorkbench(testForgeCapabilitiesWith(capabilities));
     const answer = tree();
     assert.ok(answer.ok);
@@ -180,7 +180,7 @@ for (const capabilities of [
     );
     assert.equal(
       !!within(forgeSidebar()).queryByRole('img', { name: t('blockedBy', { issues: '#1' }) }),
-      capabilities.blocking,
+      capabilities.prerequisites,
     );
   });
 }

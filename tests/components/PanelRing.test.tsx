@@ -11,7 +11,7 @@ import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
 import { expandedCards } from './support/panel-tray';
-import { inputTarget, residentActions } from './support/layout-area';
+import { readInputPanelId, residentActions } from './support/layout-area';
 
 afterEach(cleanup);
 before(() => {
@@ -68,7 +68,7 @@ function renderWorkbench(layout: Layout | null, residentPanelIds: string[], ephe
 }
 
 const shown = () => screen.findByRole('button', { name: t('addPanel') });
-const position = () => ({ inputTarget: inputTarget(), expanded: expandedCards() });
+const position = () => ({ inputPanelId: readInputPanelId(), expanded: expandedCards() });
 
 test('the next-panel shortcut walks the resident panels, then the tray left to right, then wraps to the first resident panel', async () => {
   const user = renderWorkbench(twoResidents, ['left', 'right'], ['first-ephemeral', 'second-ephemeral']);
@@ -79,10 +79,10 @@ test('the next-panel shortcut walks the resident panels, then the tray left to r
     walked.push(position());
   }
   assert.deepEqual(walked, [
-    { inputTarget: 'right', expanded: [] },
-    { inputTarget: 'first-ephemeral', expanded: ['first-ephemeral'] },
-    { inputTarget: 'second-ephemeral', expanded: ['second-ephemeral'] },
-    { inputTarget: 'left', expanded: [] },
+    { inputPanelId: 'right', expanded: [] },
+    { inputPanelId: 'first-ephemeral', expanded: ['first-ephemeral'] },
+    { inputPanelId: 'second-ephemeral', expanded: ['second-ephemeral'] },
+    { inputPanelId: 'left', expanded: [] },
   ]);
   assert.deepEqual(user.savedLayouts, []);
 });
@@ -96,11 +96,11 @@ test('the previous-panel shortcut walks the same ring backwards and wraps at bot
     walked.push(position());
   }
   assert.deepEqual(walked, [
-    { inputTarget: 'second-ephemeral', expanded: ['second-ephemeral'] },
-    { inputTarget: 'first-ephemeral', expanded: ['first-ephemeral'] },
-    { inputTarget: 'right', expanded: [] },
-    { inputTarget: 'left', expanded: [] },
-    { inputTarget: 'second-ephemeral', expanded: ['second-ephemeral'] },
+    { inputPanelId: 'second-ephemeral', expanded: ['second-ephemeral'] },
+    { inputPanelId: 'first-ephemeral', expanded: ['first-ephemeral'] },
+    { inputPanelId: 'right', expanded: [] },
+    { inputPanelId: 'left', expanded: [] },
+    { inputPanelId: 'second-ephemeral', expanded: ['second-ephemeral'] },
   ]);
 });
 
@@ -109,7 +109,7 @@ test('walking from a tray panel back to a resident panel collapses it and select
   await shown();
   await user.click(screen.getByRole('button', { name: name => name.includes('Session first-ephemeral') }));
   await user.keyboard('{Meta>}[BracketLeft]{/Meta}');
-  assert.deepEqual(position(), { inputTarget: 'right', expanded: [] });
+  assert.deepEqual(position(), { inputPanelId: 'right', expanded: [] });
   await user.keyboard('{Meta>}{Enter}{/Meta}');
   assert.ok(residentActions('right').getByRole('button', { name: t('restorePanel') }));
 });
@@ -119,7 +119,7 @@ test('walking to another resident panel moves the temporary maximize to it', asy
   await shown();
   await user.click(residentActions('left').getByRole('button', { name: t('enlargePanel') }));
   await user.keyboard('{Meta>}[BracketRight]{/Meta}');
-  assert.equal(inputTarget(), 'right');
+  assert.equal(readInputPanelId(), 'right');
   assert.ok(residentActions('right').getByRole('button', { name: t('restorePanel') }));
 });
 
@@ -128,7 +128,7 @@ test('with a single resident panel the panel shortcuts stay where they are', asy
   await shown();
   await user.keyboard('{Meta>}[BracketRight]{/Meta}');
   await user.keyboard('{Meta>}[BracketLeft]{/Meta}');
-  assert.deepEqual(position(), { inputTarget: 'only', expanded: [] });
+  assert.deepEqual(position(), { inputPanelId: 'only', expanded: [] });
 });
 
 test('with a single tray panel and no resident panels the panel shortcuts keep it expanded', async () => {
@@ -137,19 +137,19 @@ test('with a single tray panel and no resident panels the panel shortcuts keep i
   await user.click(screen.getByRole('button', { name: name => name.includes('Session only-ephemeral') }));
   await user.keyboard('{Meta>}[BracketRight]{/Meta}');
   await user.keyboard('{Meta>}[BracketLeft]{/Meta}');
-  assert.deepEqual(position(), { inputTarget: 'only-ephemeral', expanded: ['only-ephemeral'] });
+  assert.deepEqual(position(), { inputPanelId: 'only-ephemeral', expanded: ['only-ephemeral'] });
 });
 
 test('with tray panels, no resident panels and nothing expanded, the next-panel shortcut expands the first tray panel', async () => {
   const user = renderWorkbench(null, [], ['first-ephemeral', 'second-ephemeral', 'third-ephemeral']);
   await shown();
   await user.keyboard('{Meta>}[BracketRight]{/Meta}');
-  assert.deepEqual(position(), { inputTarget: 'first-ephemeral', expanded: ['first-ephemeral'] });
+  assert.deepEqual(position(), { inputPanelId: 'first-ephemeral', expanded: ['first-ephemeral'] });
 });
 
 test('with tray panels, no resident panels and nothing expanded, the previous-panel shortcut expands the last tray panel', async () => {
   const user = renderWorkbench(null, [], ['first-ephemeral', 'second-ephemeral', 'third-ephemeral']);
   await shown();
   await user.keyboard('{Meta>}[BracketLeft]{/Meta}');
-  assert.deepEqual(position(), { inputTarget: 'third-ephemeral', expanded: ['third-ephemeral'] });
+  assert.deepEqual(position(), { inputPanelId: 'third-ephemeral', expanded: ['third-ephemeral'] });
 });

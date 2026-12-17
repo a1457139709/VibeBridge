@@ -135,7 +135,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     rowsHost,
     saveReadingPosition,
     restoreReadingPosition,
-    revealRowTitle,
+    findOrRevealRowTitle,
   } = useScrolledRows(project.id, reportFailure);
   const awaitingFirstRows = useRef(true);
   const focusFirstRow = (shown: ListsData, shownTab: ForgeListTab) => {
@@ -241,7 +241,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const closeDetail = () => {
     const title = opened
       .toReversed()
-      .map(item => revealRowTitle(item, tab))
+      .map(item => findOrRevealRowTitle(item, tab))
       .find(Boolean);
     showDetailStack([]);
     (title ?? scrollArea)?.focus();

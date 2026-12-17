@@ -139,7 +139,7 @@ export function IssueTree({
           selected={issue.number === selected}
           open={() => openIssue(issue.number)}
           addLabel={addLabel}
-          blocking={capabilities.blocking}
+          withPrerequisites={capabilities.prerequisites}
           renderAction={renderAction}
           progress={
             withSubIssues && (
@@ -216,7 +216,7 @@ function IssueRow({
   selected,
   open,
   addLabel,
-  blocking,
+  withPrerequisites,
   progress,
   renderAction,
 }: {
@@ -224,7 +224,7 @@ function IssueRow({
   selected: boolean;
   open(): void;
   addLabel(name: string): void;
-  blocking: boolean;
+  withPrerequisites: boolean;
   progress: React.ReactNode;
   renderAction(issue: IssueSummary): React.ReactNode;
 }) {
@@ -243,7 +243,7 @@ function IssueRow({
           <span className="forge-row-number">#{issue.number}</span>
           <RelativeTime iso={issue.createdAt} />
           {progress}
-          {blocking && !!(issue.openPrerequisites.length || issue.unlistedOpenPrerequisites) && (
+          {withPrerequisites && !!(issue.openPrerequisites.length || issue.unlistedOpenPrerequisites) && (
             <PrerequisiteMark
               prerequisites={issue.openPrerequisites.map(prerequisite => ({
                 reference: `${prerequisite.path ?? ''}#${prerequisite.number}`,

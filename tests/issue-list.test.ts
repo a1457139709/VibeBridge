@@ -159,7 +159,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
       f.workbench.buildSnapshot().projects.find(project => project.id === f.projectId)?.capabilities,
       {
         subIssues: true,
-        blocking: true,
+        prerequisites: true,
         requiredChecks: true,
         mergeQueue: true,
         mergeMethods: ['merge', 'squash', 'rebase'],

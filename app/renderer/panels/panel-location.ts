@@ -127,7 +127,7 @@ function pruneViews(views: Record<string, View>, snapshot: Snapshot) {
 }
 
 const readInputPanelId = (canvas: HTMLElement) =>
-  canvas.querySelector<HTMLElement>('[data-input-target]')?.dataset.panelId;
+  canvas.querySelector<HTMLElement>('[data-input-panel]')?.dataset.panelId;
 
 function createLocator(showLocating: (locating: boolean) => void) {
   let snapshot: Snapshot | undefined;
@@ -211,10 +211,10 @@ function createLocator(showLocating: (locating: boolean) => void) {
       focusing = false;
     }
   }
-  function focusInputTarget(projectId: string) {
+  function focusInputPanel(projectId: string) {
     if (canvas?.dataset.projectId !== projectId) return;
-    const target = readInputPanelId(canvas);
-    if (focusPanelTerminal(projectId, target)) focusedKey = focusKey(projectId, target);
+    const inputPanelId = readInputPanelId(canvas);
+    if (focusPanelTerminal(projectId, inputPanelId)) focusedKey = focusKey(projectId, inputPanelId);
   }
   async function animate(element: HTMLElement, entering: boolean) {
     if (!element.animate) return false;
@@ -279,10 +279,10 @@ function createLocator(showLocating: (locating: boolean) => void) {
       !terminalHasFocus()
     )
       return;
-    const target = readInputPanelId(area);
-    const key = focusKey(projectId, target);
+    const inputPanelId = readInputPanelId(area);
+    const key = focusKey(projectId, inputPanelId);
     if (focusedKey !== key || (operation && !operation.focusSettled)) {
-      if (focusPanelTerminal(projectId, target)) {
+      if (focusPanelTerminal(projectId, inputPanelId)) {
         focusedKey = key;
         if (operation) operation.focusSettled = true;
       } else schedule();
@@ -374,7 +374,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     if (action === 'select') views.changeView(projectId, () => next);
     else {
       flushSync(() => views.changeView(projectId, () => next));
-      focusInputTarget(projectId);
+      focusInputPanel(projectId);
     }
     schedule();
     return true;
@@ -436,7 +436,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (!expanded) return;
       claimFocus(projectId);
       focusedKey = undefined;
-      focusInputTarget(projectId);
+      focusInputPanel(projectId);
       schedule();
     },
     expandAddedPanel(views: Views, projectId: string, panelId: string) {
