@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { projectNameFromDirectory, projectNameMessage, projectNameProblem } from '../app/shared/project-name';
 import {
-  arrange,
-  assignedPanelTypes,
+  arrangePanels,
+  listAssignedPanelTypes,
   parseLayout,
   validateDraft,
   type Layout,
   type ProjectDraft,
 } from '../app/shared/model';
-import { layoutBoxes } from '../app/shared/layout';
+import { buildLayoutBoxes } from '../app/shared/layout';
 import {
   defaultShortcuts,
   shortcutConflicts,
@@ -43,7 +43,7 @@ test('a draft with a project name problem is rejected with that problem envelope
 test('panel counts per panel type require integral bounded counts and exactly the project total', () => {
   const draft: ProjectDraft = { name: 'Example', directory: '/', total: 3, counts: panelCounts({ codex: 1, pi: 2 }) };
   assert.doesNotThrow(() => validateDraft(draft));
-  assert.deepEqual(assignedPanelTypes(draft), ['codex', 'pi', 'pi']);
+  assert.deepEqual(listAssignedPanelTypes(draft), ['codex', 'pi', 'pi']);
   for (const total of [0, 11, 1.5, NaN]) assert.throws(() => validateDraft({ ...draft, total }), /windowCountInvalid/);
   for (const count of [-1, 0.5, 11, NaN, 0, 2])
     assert.throws(() => validateDraft({ ...draft, counts: { ...draft.counts, codex: count } }), /assignmentInvalid/);
@@ -63,7 +63,7 @@ test('nested layout coordinates preserve spatial relationships and invalid saves
     },
   };
   assert.deepEqual(
-    [...layoutBoxes(layout).panels],
+    [...buildLayoutBoxes(layout).panels],
     [
       ['a', { x: 0, y: 0, width: 0.25, height: 1 }],
       ['b', { x: 0.25, y: 0, width: 0.75, height: 0.5 }],
@@ -97,15 +97,15 @@ test('nested layout coordinates preserve spatial relationships and invalid saves
   assert.throws(() => parseLayout(nested(11), nestedPanels(11)), /layoutInvalid/);
   assert.throws(() => parseLayout({ ...layout, first: { panel: 'b' } }, panels), /layoutMismatch/);
   assert.throws(() => parseLayout(null, panels), /layoutMismatch/);
-  assert.equal(arrange([]), null);
-  assert.deepEqual(arrange(['a']), { panel: 'a' });
-  assert.deepEqual(arrange(['a', 'b'], 'column'), {
+  assert.equal(arrangePanels([]), null);
+  assert.deepEqual(arrangePanels(['a']), { panel: 'a' });
+  assert.deepEqual(arrangePanels(['a', 'b'], 'column'), {
     axis: 'column',
     ratio: 0.5,
     first: { panel: 'a' },
     second: { panel: 'b' },
   });
-  assert.deepEqual(arrange(['a', 'b', 'c']), {
+  assert.deepEqual(arrangePanels(['a', 'b', 'c']), {
     axis: 'column',
     ratio: 0.58,
     first: { panel: 'a' },

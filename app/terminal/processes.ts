@@ -1,5 +1,5 @@
 import { message } from '../shared/messages';
-import { errorCode } from '../shared/caught-error';
+import { findErrorCode } from '../shared/caught-error';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -66,7 +66,7 @@ export async function stopProcesses(
       try {
         process.kill(processInfo.pid, name);
       } catch (error) {
-        if (errorCode(error) !== 'ESRCH') throw error;
+        if (findErrorCode(error) !== 'ESRCH') throw error;
       }
     }
   };

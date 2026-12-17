@@ -6,7 +6,7 @@ import type { PanelType } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
 import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
 import { message, nestedMessage } from '../../shared/messages';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 
 const report = z.looseObject({ payload: z.unknown() });
 const launchCredentials = z.looseObject({ runId: z.string(), token: z.string(), agent: z.string() });
@@ -230,7 +230,7 @@ export class ProcessingStatus {
       throw new AggregateError(
         failures,
         message('statusCleanupFailed', {
-          reasons: failures.map(error => nestedMessage(errorMessage(error))),
+          reasons: failures.map(error => nestedMessage(toErrorMessage(error))),
         }),
       );
   }

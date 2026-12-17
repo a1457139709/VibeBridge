@@ -19,7 +19,7 @@ import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
 import { StaleNotice } from './StaleNotice';
 import { withoutShortcutModifier } from '../../shared/settings/shortcuts';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 
 interface Props {
   project: ProjectView & { repository: RepositoryReference };
@@ -32,7 +32,7 @@ interface Props {
   retry(): void;
   reportChanged(item: DetailItem): void;
   showForgeError(error: ForgeError): void;
-  issueDispatch(issue: IssueDetail): IssueDispatch;
+  buildIssueDispatch(issue: IssueDetail): IssueDispatch;
 }
 
 const kindText = {
@@ -51,7 +51,7 @@ export function ForgeDetailPane({
   retry,
   reportChanged,
   showForgeError,
-  issueDispatch,
+  buildIssueDispatch,
 }: Props) {
   const { t, text } = useLocalization();
   const [loaded, setLoaded] = useState<ShownDetail | null>(null);
@@ -92,13 +92,20 @@ export function ForgeDetailPane({
       result = await window.workbench.performDirectAction(project.id, action);
     } catch (error) {
       if (performedIn?.isConnected)
-        setActionState({ performing: null, failed: { action, detail: text(errorMessage(error)) } });
+        setActionState({
+          performing: null,
+          failed: { action, detail: text(toErrorMessage(error)) },
+        });
       return;
     }
     if (!performedIn?.isConnected) return;
     if (result.ok) reportChanged(item);
     else if (result.error.kind === 'notInstalled' || result.error.kind === 'loggedOut') showForgeError(result.error);
-    else setActionState({ performing: null, failed: { action, detail: result.error.detail } });
+    else
+      setActionState({
+        performing: null,
+        failed: { action, detail: result.error.detail },
+      });
   };
   const actions: Actions = {
     ...actionState,
@@ -167,7 +174,7 @@ export function ForgeDetailPane({
             open={open}
             openLinkInSidebar={openLinkInSidebar(result.value.links)}
             actions={actions}
-            dispatch={issueDispatch(result.value)}
+            dispatch={buildIssueDispatch(result.value)}
           />
         ) : (
           <PullRequestDocument

@@ -9,8 +9,8 @@ import {
   type Sidebar,
   type SidebarPreferences,
   Theme,
-  assignedPanelTypes,
-  arrange,
+  listAssignedPanelTypes,
+  arrangePanels,
   validateDraft,
   type DirectoryInspection,
   type Layout,
@@ -34,7 +34,7 @@ import { ProjectRepositories } from './projects/project-repositories';
 import { createForges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
 import type { DispatchRequest } from '../shared/dispatch';
-import { cleanUpAfterFailure, errorMessage } from '../shared/caught-error';
+import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
 import { SerialQueue } from './serial-queue';
 
 export class WorkbenchOpenError extends Error {
@@ -42,7 +42,7 @@ export class WorkbenchOpenError extends Error {
     error: unknown,
     readonly language: Language,
   ) {
-    super(errorMessage(error), { cause: error });
+    super(toErrorMessage(error), { cause: error });
   }
 }
 
@@ -123,7 +123,7 @@ export class Workbench {
     try {
       settings = await settingsFile.read();
     } catch (error) {
-      errors.push(errorMessage(error));
+      errors.push(toErrorMessage(error));
     }
     let store: ProjectStore | undefined;
     try {
@@ -188,13 +188,13 @@ export class Workbench {
       validateDraft(draft);
       const directory = await this.inspectDirectory(draft.directory);
       if (!directory.ok) throw new Error(envelope(directoryProblemMessage(directory.problem, 'create')));
-      const residentPanels = assignedPanelTypes(draft).map(type => ({ id: randomUUID(), type }));
+      const residentPanels = listAssignedPanelTypes(draft).map(type => ({ id: randomUUID(), type }));
       const project = {
         id: randomUUID(),
         name: draft.name.trim(),
         directory: directory.directory,
         residentPanels,
-        layout: arrange(
+        layout: arrangePanels(
           residentPanels.map(p => p.id),
           this.state.settings.defaultLayout,
         ),

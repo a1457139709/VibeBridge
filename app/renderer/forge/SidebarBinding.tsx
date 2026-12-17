@@ -2,24 +2,24 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { focusAfterUpdate } from '../common/focus';
 import { useMainProcessEvents } from '../common/main-process';
-import { useRepositoryChoicesShown } from './sidebar-reports';
+import { useRepositoryChoicesShownReport } from './sidebar-reports';
 import type { ProjectView } from '../../shared/model';
 import { isSameRepository, type RepositoryReference } from '../../shared/forge/forge';
 import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
 import { RepositoryList } from './RepositoryList';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import './sidebar-binding.css';
 
 function useRepositoryChoices({ id: projectId }: ProjectView) {
   const [choices, setChoices] = useState<ShownRepositoryChoices>(null);
   const [callFailure, setCallFailure] = useState<string | null>(null);
-  const failed = (error: unknown) => setCallFailure(errorMessage(error));
+  const failed = (error: unknown) => setCallFailure(toErrorMessage(error));
   useMainProcessEvents(event => {
     if (event.kind !== 'repositoryChoices' || event.projectId !== projectId) return;
     setChoices(event.choices);
     setCallFailure(null);
   });
-  useRepositoryChoicesShown(projectId, failed);
+  useRepositoryChoicesShownReport(projectId, failed);
   return {
     choices,
     callFailure,
@@ -47,7 +47,7 @@ function useBindingCall() {
         await call();
         onSucceeded?.();
       } catch (failure) {
-        setError(errorMessage(failure));
+        setError(toErrorMessage(failure));
       } finally {
         setBusy(false);
       }

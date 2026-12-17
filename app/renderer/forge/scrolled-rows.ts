@@ -1,31 +1,34 @@
 import { useCallback, useRef, useState } from 'react';
 import { type DetailItem, ForgeListTab, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { useResizeObserver } from '../common/resize-observer';
-import { rowTitleOf } from './ForgeRows';
+import { findRowTitleOf } from './ForgeRows';
 import type { ScrollAreaView, VirtualRowsHandle, VirtualRowsHost } from './VirtualRows';
 import type { ReadingPosition } from './virtual-rows';
 
-const viewOf = (scrollArea: HTMLElement): ScrollAreaView => ({
+const readScrollAreaView = (scrollArea: HTMLElement): ScrollAreaView => ({
   scrollTop: scrollArea.scrollTop,
   viewport: scrollArea.clientHeight,
 });
-const sameView = (a: ScrollAreaView, b: ScrollAreaView) => a.scrollTop === b.scrollTop && a.viewport === b.viewport;
+const isSameView = (a: ScrollAreaView, b: ScrollAreaView) => a.scrollTop === b.scrollTop && a.viewport === b.viewport;
 
 export function useScrolledRows(projectId: string, failed: (error: unknown) => void) {
   const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
-  const [view, setView] = useState<ScrollAreaView>({ scrollTop: 0, viewport: 0 });
-  const readView = (element: HTMLElement) => {
-    const read = viewOf(element);
-    setView(last => (sameView(last, read) ? last : read));
+  const [view, setView] = useState<ScrollAreaView>({
+    scrollTop: 0,
+    viewport: 0,
+  });
+  const updateView = (element: HTMLElement) => {
+    const read = readScrollAreaView(element);
+    setView(last => (isSameView(last, read) ? last : read));
   };
-  const holdScrollArea = useCallback((element: HTMLDivElement | null) => {
+  const attachScrollArea = useCallback((element: HTMLDivElement | null) => {
     setScrollArea(element);
     if (!element) return;
-    const read = viewOf(element);
-    setView(last => (sameView(last, read) ? last : read));
+    const read = readScrollAreaView(element);
+    setView(last => (isSameView(last, read) ? last : read));
   }, []);
   useResizeObserver(scrollArea, () => {
-    if (scrollArea) readView(scrollArea);
+    if (scrollArea) updateView(scrollArea);
   });
   const virtualRows = useRef<VirtualRowsHandle>(null);
   const readingPosition = useRef<ReadingPosition | null>(null);
@@ -37,28 +40,28 @@ export function useScrolledRows(projectId: string, failed: (error: unknown) => v
     scrollTo(scrollTop) {
       if (!scrollArea) return;
       scrollArea.scrollTo({ top: scrollTop });
-      readView(scrollArea);
+      updateView(scrollArea);
     },
   };
   return {
     scrollArea,
-    holdScrollArea,
-    readScrollArea() {
-      if (scrollArea) readView(scrollArea);
+    attachScrollArea,
+    updateScrollAreaView() {
+      if (scrollArea) updateView(scrollArea);
     },
     rowsHost,
-    keepReadingPosition() {
-      readingPosition.current = virtualRows.current?.readingPosition() ?? null;
+    saveReadingPosition() {
+      readingPosition.current = virtualRows.current?.findReadingPosition() ?? null;
     },
     restoreReadingPosition() {
       if (!readingPosition.current) return;
-      virtualRows.current?.restore(readingPosition.current);
+      virtualRows.current?.restoreReadingPosition(readingPosition.current);
       readingPosition.current = null;
     },
-    rowTitle(item: DetailItem, tab: ForgeListTab) {
-      const title = rowTitleOf(scrollArea, item);
+    revealRowTitle(item: DetailItem, tab: ForgeListTab) {
+      const title = findRowTitleOf(scrollArea, item);
       if (title || (item.kind === DetailItemKind.issue) !== (tab === ForgeListTab.issues)) return title;
-      return virtualRows.current?.reveal(item.number) ? rowTitleOf(scrollArea, item) : undefined;
+      return virtualRows.current?.revealRow(item.number) ? findRowTitleOf(scrollArea, item) : undefined;
     },
   };
 }

@@ -5,7 +5,7 @@ import { type Run, type TerminalEvent, RunState } from '../shared/model';
 import { readLoginEnvironment, resolveExecutable } from './environment';
 import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
 import { recordFailure } from './failure';
-import { errorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../shared/caught-error';
 import { hostRequestSchema, findRequestId, type HostOperation, type HostReport } from './protocol';
 
 interface ManagedRun {
@@ -102,7 +102,7 @@ async function performOperation(request: HostOperation) {
     } catch (error) {
       return {
         available: false,
-        message: message('commandUnavailable', { reason: nestedMessage(errorMessage(error)) }),
+        message: message('commandUnavailable', { reason: nestedMessage(toErrorMessage(error)) }),
       };
     }
   }
@@ -199,7 +199,7 @@ process.on('message', (received: unknown) => {
     try {
       sendReport({ kind: 'reply', id: request.id, result: await performOperation(request) });
     } catch (error) {
-      sendReport({ kind: 'error', id: request.id, message: errorMessage(error) });
+      sendReport({ kind: 'error', id: request.id, message: toErrorMessage(error) });
     }
     if (request.operation === 'shutdown' && process.connected) process.disconnect?.();
   });

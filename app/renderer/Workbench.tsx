@@ -3,7 +3,7 @@ import { Localization, useLocalization } from './common/Localization';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type {} from '../shared/api';
-import { newDraft, Language, type Snapshot } from '../shared/model';
+import { buildDefaultProjectDraft, Language, type Snapshot } from '../shared/model';
 import { useProjectNavigation } from './projects/ProjectNavigation';
 import { useForgeSidebar } from './forge/ForgeSidebar';
 import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from './common/region-widths';
@@ -16,7 +16,7 @@ import { SettingsConflictDialog } from './settings/SettingsConflict';
 import { shortcutActionSchema, shortcutFromEvent, ShortcutAction } from '../shared/settings/shortcuts';
 import type { SettingsCategory } from '../shared/settings/settings';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
-import { errorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../shared/caught-error';
 import { useMainProcessConnection } from './common/main-process';
 import { useWindowEvent } from './common/window-events';
 
@@ -42,7 +42,7 @@ function WorkbenchView({
   setSnapshot(snapshot: Snapshot): void;
 }) {
   const { t } = useLocalization();
-  const [draft, setDraft] = useState(newDraft);
+  const [draft, setDraft] = useState(buildDefaultProjectDraft);
   const [setupOpen, setSetupOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [initialSettingsCategory, setInitialSettingsCategory] = useState<SettingsCategory>();
@@ -83,7 +83,7 @@ function WorkbenchView({
       } else if (event.kind === 'error') report(event.message);
       applyTerminalEvent(event);
     },
-    onFailed: error => report(errorMessage(error)),
+    onFailed: error => report(toErrorMessage(error)),
   });
   async function leaveSettings(action: () => void = () => {}) {
     if (leavingSettings.current) return;
@@ -95,7 +95,7 @@ function WorkbenchView({
         action();
       }
     } catch (error) {
-      report(errorMessage(error));
+      report(toErrorMessage(error));
     } finally {
       leavingSettings.current = false;
     }
@@ -234,7 +234,7 @@ function WorkbenchView({
                 changeDraft={setDraft}
                 cancel={() => location.returnToWorkbench(() => setSetupOpen(false))}
                 onSetupFinished={id => {
-                  setDraft(newDraft());
+                  setDraft(buildDefaultProjectDraft());
                   openProject(id);
                 }}
                 openProject={openProject}

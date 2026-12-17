@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { message } from '../../shared/messages';
 import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { showModalWhileAttached } from '../common/modal-dialog';
 
 export function PanelTypePicker({
@@ -48,7 +48,7 @@ export function PanelTypePicker({
                 setFailure({ error: message('launchFailed'), offerLaunchCommands: true });
               else setFailure({ error: launch.reason, offerLaunchCommands: false });
             } catch (error) {
-              setFailure({ error: errorMessage(error), offerLaunchCommands: false });
+              setFailure({ error: toErrorMessage(error), offerLaunchCommands: false });
             } finally {
               setBusy(false);
             }

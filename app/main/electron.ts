@@ -6,7 +6,7 @@ import { Language } from '../shared/model';
 import { localize } from '../shared/localization/localization';
 import { message } from '../shared/messages';
 import { readLoginEnvironment } from '../terminal/environment';
-import { errorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../shared/caught-error';
 import {
   desktopChannel,
   desktopRequests,
@@ -98,7 +98,7 @@ async function requestQuit() {
     await showMessageBox({
       type: 'error',
       message: t('quitError'),
-      detail: text(errorMessage(error)),
+      detail: text(toErrorMessage(error)),
     });
   }
   exiting = true;
@@ -159,7 +159,7 @@ void app.whenReady().then(async () => {
       return dialog.showMessageBox(mainWindow, {
         type: 'error',
         message: localize(language).t('workbenchReadFailed'),
-        detail: localize(language).text(errorMessage(error)),
+        detail: localize(language).text(toErrorMessage(error)),
       });
     },
   );

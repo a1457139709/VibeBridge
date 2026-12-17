@@ -1,6 +1,6 @@
 import { type Panel, type Layout, Language } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
-import { dropIntoLayout, layoutBoxes, type Drop, type Side } from '../../shared/layout';
+import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { localize } from '../../shared/localization/localization';
 import { requireElement, requireValue } from '../common/required';
 
@@ -153,7 +153,7 @@ export function createDragPreview({
   const outline = (label: string, box: { x: number; y: number; width: number; height: number }) =>
     figure(`panel-drop-preview ${source.type}`, label, box);
   const placed = (result: Layout) => {
-    const box = requireValue(layoutBoxes(result).panels.get(source.id), 'the dragged panel in the layout');
+    const box = requireValue(buildLayoutBoxes(result).panels.get(source.id), 'the dragged panel in the layout');
     return {
       x: area.x + box.x * area.width,
       y: area.y + box.y * area.height,

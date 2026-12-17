@@ -6,12 +6,12 @@ import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { DispatchRecordView } from '../../shared/dispatch';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import './dispatch.css';
 
 export interface DispatchRecordsHost {
   locate(projectId: string, panelId: string): void;
-  locateBinding: string;
+  locateShortcut: string;
   report: ReportNotice;
 }
 
@@ -29,7 +29,11 @@ function DispatchSkill({ record, host }: { record: DispatchRecordView; host: Dis
   return (
     <button
       className="dispatch-skill"
-      data-hint={t('dispatchSkillLocatable', { skill, age, shortcut: displayShortcut(host.locateBinding) })}
+      data-hint={t('dispatchSkillLocatable', {
+        skill,
+        age,
+        shortcut: displayShortcut(host.locateShortcut),
+      })}
       onClick={event => {
         event.stopPropagation();
         host.locate(location.projectId, location.panelId);
@@ -47,7 +51,7 @@ export function LatestDispatchSkill({ records, host }: { records: DispatchRecord
 
 const shownSessionIdLength = 8;
 
-function SessionId({ id, report }: { id: string; report: ReportNotice }) {
+function CopySessionIdButton({ id, report }: { id: string; report: ReportNotice }) {
   const { t } = useLocalization();
   return (
     <button
@@ -57,7 +61,7 @@ function SessionId({ id, report }: { id: string; report: ReportNotice }) {
       onClick={() =>
         void navigator.clipboard.writeText(id).then(
           () => report(t('sessionIdCopied'), 'success'),
-          error => report(errorMessage(error)),
+          error => report(toErrorMessage(error)),
         )
       }
     >
@@ -92,7 +96,7 @@ export function DispatchRecords({ records, host }: { records: DispatchRecordView
               {panelTypeIcons[record.panelType]}
             </span>
             <DispatchSkill record={record} host={host} />
-            {record.sessionId && <SessionId id={record.sessionId} report={host.report} />}
+            {record.sessionId && <CopySessionIdButton id={record.sessionId} report={host.report} />}
           </li>
         ))}
       </ul>

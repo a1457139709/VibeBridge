@@ -2,7 +2,7 @@ import { useState, type ClipboardEvent } from 'react';
 import { wait } from '../common/timer';
 import { useRequestResult } from '../common/request-result';
 import { projectNameHasControls, type ProjectNameProblem } from '../../shared/project-name';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import type { DirectoryCheck } from './directory-field';
 
 const inspectionDelay = 180;
@@ -15,7 +15,7 @@ export function useInspectedDirectory(input: string, reportFailure: (message: st
       return window.workbench.inspectDirectory(directory);
     },
     error => {
-      reportFailure(errorMessage(error));
+      reportFailure(toErrorMessage(error));
       return { ok: false, problem: { kind: 'checkFailed' } };
     },
   );

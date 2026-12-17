@@ -4,7 +4,7 @@ import test, { afterEach } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { defaultSettings } from '../../app/shared/settings/settings';
-import { newDraft } from '../../app/shared/model';
+import { buildDefaultProjectDraft } from '../../app/shared/model';
 import { message } from '../../app/shared/messages';
 import { Localization } from '../../app/renderer/common/Localization';
 import { Notices, useNotices } from '../../app/renderer/common/Notices';
@@ -23,7 +23,7 @@ test('switching language preserves project input and old notice identity and exp
   context.mock.timers.enable({ apis: ['setTimeout'] });
   function Harness() {
     const [settings, setSettings] = useState(defaultSettings);
-    const [draft, setDraft] = useState(newDraft);
+    const [draft, setDraft] = useState(buildDefaultProjectDraft);
     const { notices, report, dismiss } = useNotices();
     provideWorkbench({
       chooseDirectory: async () => {

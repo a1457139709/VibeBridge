@@ -1,8 +1,8 @@
 import { Terminal, type ITheme } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import { projectPanels, type Language, type ProjectView, type WorkbenchEvent, RunState } from '../../shared/model';
+import { listProjectPanels, type Language, type ProjectView, type WorkbenchEvent, RunState } from '../../shared/model';
 import { localize } from '../../shared/localization/localization';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 
 interface Screen {
   terminal: Terminal;
@@ -70,11 +70,11 @@ function ensureScreen(runId: string): Screen {
   screens.set(runId, screen);
   terminal.onData(data => {
     void window.workbench.sendInput(runId, data).catch(error => {
-      if (screens.get(runId) === screen) report(errorMessage(error));
+      if (screens.get(runId) === screen) report(toErrorMessage(error));
     });
   });
   terminal.onResize(size => {
-    void window.workbench.resizeRun(runId, size).catch(error => report(errorMessage(error)));
+    void window.workbench.resizeRun(runId, size).catch(error => report(toErrorMessage(error)));
   });
   terminal.attachCustomKeyEventHandler(event => {
     if (
@@ -112,7 +112,7 @@ export function applyTerminalEvent(event: WorkbenchEvent) {
 export function reconcileTerminals(projects: ProjectView[]) {
   const running = new Set(
     projects.flatMap(project =>
-      projectPanels(project).flatMap(({ run }) => (run?.state === RunState.running ? [run.id] : [])),
+      listProjectPanels(project).flatMap(({ run }) => (run?.state === RunState.running ? [run.id] : [])),
     ),
   );
   for (const id of running) ensureScreen(id);

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dropIntoLayout, layoutBoxes } from '../app/shared/layout';
+import { dropIntoLayout, buildLayoutBoxes } from '../app/shared/layout';
 import type { Layout } from '../app/shared/model';
 
-const boxes = (layout: Layout | null) => Object.fromEntries(layoutBoxes(layout).panels);
+const boxes = (layout: Layout | null) => Object.fromEntries(buildLayoutBoxes(layout).panels);
 
 test('splitting a side of a target panel halves it with the dropped panel on that side', () => {
   const layout: Layout = { axis: 'row', ratio: 0.5, first: { panel: 'a' }, second: { panel: 'b' } };
