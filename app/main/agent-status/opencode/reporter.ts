@@ -1,4 +1,4 @@
-import { orderedDelivery, reportingContext } from '../reporter';
+import { createOrderedSender, readReportingContext } from '../reporter';
 
 type Payload = Record<string, unknown>;
 type CurrentSessionID = string | null;
@@ -39,7 +39,7 @@ const globalSessionID = 'global';
 
 const isSessionRoute = (route: Route): route is { type: 'session'; sessionID: string } => route.type === 'session';
 
-function routedSession(route: Route, reportedSession: CurrentSessionID | undefined): CurrentSessionID | undefined {
+function findRoutedSession(route: Route, reportedSession: CurrentSessionID | undefined): CurrentSessionID | undefined {
   if (route.type === 'home') return null;
   if (!isSessionRoute(route)) return reportedSession;
   return route.sessionID === continuedSessionPlaceholder ? null : route.sessionID;
@@ -53,7 +53,7 @@ async function loadUnknownAncestors(data: Context['data'], sessionID: string) {
   }
 }
 
-function nativeFact({ type, data }: OpenCodeEvent): Payload {
+function toNativeFact({ type, data }: OpenCodeEvent): Payload {
   switch (type) {
     case 'permission.asked':
       return { sessionID: data.sessionID, waitID: data.id };
@@ -93,13 +93,13 @@ function hasRunningSpawnedTask(data: Context['data'], sessionID: CurrentSessionI
 }
 
 function setup(context: Context) {
-  const reporting = reportingContext('opencode');
+  const reporting = readReportingContext('opencode');
   if (!reporting) return;
-  const send = orderedDelivery(reporting);
+  const send = createOrderedSender(reporting);
   let reportedSession: CurrentSessionID | undefined;
   let reportedStatus: 'idle' | 'running' | undefined;
   const currentSession = () => {
-    const routed = routedSession(context.ui.router.current(), reportedSession);
+    const routed = findRoutedSession(context.ui.router.current(), reportedSession);
     const session = typeof routed === 'string' ? context.data.session.root(routed) : routed;
     return { session, status: typeof session === 'string' ? context.data.session.status(session) : undefined };
   };
@@ -134,7 +134,7 @@ function setup(context: Context) {
       reportedStatus = current.status;
       fact = factOfCurrentSession({
         type: event.type,
-        ...nativeFact(event),
+        ...toNativeFact(event),
         currentSessionID: reportedSession,
         hasRunningSpawnedTask: hasRunningSpawnedTask(context.data, reportedSession),
       });

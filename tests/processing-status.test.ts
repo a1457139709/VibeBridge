@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { request } from 'node:http';
 import { join, resolve } from 'node:path';
 import { ProcessingStatus } from '../app/main/runs/processing-status';
-import { statusReporters } from '../app/main/agent-status/status-reporters';
+import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { Workbench } from '../app/main/workbench';
 import type { Run, WorkbenchEvent } from '../app/shared/model';
 import { panelTypeRecord, type PanelType } from '../app/shared/panel-types';
@@ -218,7 +218,7 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
       changes++;
     },
     directory,
-    statusReporters,
+    statusAdapters,
   );
   try {
     const { extraEnvironment } = await processing.prepare('silent', {
@@ -258,7 +258,7 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
 
 test('a panel type without a status reporter launches unchanged and has no processing state', async t => {
   const directory = await testDirectory(t, 'processing-status');
-  const processing = new ProcessingStatus(() => {}, directory, { pi: statusReporters.pi });
+  const processing = new ProcessingStatus(() => {}, directory, { pi: statusAdapters.pi });
   t.after(() => processing.close());
   const command = { command: 'claude', args: ['--resume'] };
   assert.deepEqual(await processing.prepare('unreported', { panelType: 'claude', command, directory }), {

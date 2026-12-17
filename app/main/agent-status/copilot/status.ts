@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { insertBeforeOptionsEnd } from '../../../shared/panel-types';
 import {
-  reporterCommand,
+  buildReporterCommand,
   type Launch,
   type Outcome,
   type Payload,
@@ -22,14 +22,14 @@ const events = [
   'errorOccurred',
 ];
 
-async function prepare({ command, resourceDirectory }: Launch): Promise<PreparedLaunch> {
+async function installStatusReporter({ command, resourceDirectory }: Launch): Promise<PreparedLaunch> {
   const plugin = await mkdtemp(join(resolve(resourceDirectory), 'copilot-status-'));
   const cleanup = () => rm(plugin, { recursive: true, force: true });
   try {
     const hooks = Object.fromEntries(
       events.map(event => [
         event,
-        [{ type: 'command', bash: reporterCommand('copilot-reporter.cjs', event), timeoutSec: 3 }],
+        [{ type: 'command', bash: buildReporterCommand('copilot-reporter.cjs', event), timeoutSec: 3 }],
       ]),
     );
     await writeFile(join(plugin, 'plugin.json'), JSON.stringify({ name: 'vibebridge-status' }), {
@@ -52,7 +52,7 @@ const switchesCurrentSession = (fact: Payload) =>
 class CopilotInterpreter implements StatusInterpreter {
   private currentSession: string | undefined;
 
-  accept(fact: Payload): Outcome {
+  interpretFact(fact: Payload): Outcome {
     if (!events.includes(String(fact.event))) return 'error';
     if (fact.fromSubAgent === true) return 'discard';
     const session = fact.sessionId;
@@ -78,11 +78,14 @@ class CopilotInterpreter implements StatusInterpreter {
     }
   }
 
-  discardEvidence() {}
+  clearOutcomeState() {}
 
-  sessionId() {
+  findSessionId() {
     return this.currentSession;
   }
 }
 
-export const copilotStatusAdapter: StatusAdapter = { prepare, createInterpreter: () => new CopilotInterpreter() };
+export const copilotStatusAdapter: StatusAdapter = {
+  installStatusReporter,
+  createInterpreter: () => new CopilotInterpreter(),
+};

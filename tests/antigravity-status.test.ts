@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Payload } from '../app/main/agent-status/adapter';
 import { antigravityStatusAdapter } from '../app/main/agent-status/antigravity/status';
-import { statusReporters } from '../app/main/agent-status/status-reporters';
+import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { ProcessingStatus } from '../app/main/runs/processing-status';
 import type { ProcessingState } from '../app/shared/processing-status';
 import { observe } from './support/interpreter';
@@ -155,7 +155,11 @@ test('Antigravity launches with the command unchanged, since its plugin is insta
   const command = { command: 'agy', args: ['--model', 'user-model', '--', '--literal'] };
   const directory = resolve('work');
   assert.deepEqual(
-    await antigravityStatusAdapter.prepare({ command, directory, resourceDirectory: resolve('work/missing') }),
+    await antigravityStatusAdapter.installStatusReporter({
+      command,
+      directory,
+      resourceDirectory: resolve('work/missing'),
+    }),
     { command },
   );
 });
@@ -163,7 +167,7 @@ test('Antigravity launches with the command unchanged, since its plugin is insta
 test('an Antigravity launch hands its hooks the reporting context and shows Error until a hook reports', async t => {
   const directory = await mkdtemp(resolve('work/antigravity-status-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const processing = new ProcessingStatus(() => {}, directory, statusReporters);
+  const processing = new ProcessingStatus(() => {}, directory, statusAdapters);
   t.after(() => processing.close());
   const command = { command: 'agy', args: ['--model', 'user-model'] };
   const prepared = await processing.prepare('launch', { panelType: 'antigravity', command, directory });

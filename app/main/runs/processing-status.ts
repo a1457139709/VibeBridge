@@ -50,15 +50,15 @@ export class ProcessingStatus {
   constructor(
     private changed: () => void,
     private resourceDirectory: string,
-    private reporters: Partial<Record<PanelType, StatusAdapter>>,
+    private adapters: Partial<Record<PanelType, StatusAdapter>>,
   ) {}
 
   async prepare(
     runId: string,
     { panelType, command, directory }: ObservedLaunch,
   ): Promise<{ command: LaunchCommand; extraEnvironment: Record<string, string> }> {
-    const reporter = this.reporters[panelType];
-    if (!reporter) return { command, extraEnvironment: {} };
+    const adapter = this.adapters[panelType];
+    if (!adapter) return { command, extraEnvironment: {} };
     try {
       const observation: Observation = {
         panelType,
@@ -70,11 +70,11 @@ export class ProcessingStatus {
         readyWaits: [],
         sessionId: undefined,
         cleanup: undefined,
-        interpreter: reporter.createInterpreter(),
+        interpreter: adapter.createInterpreter(),
       };
       this.observations.set(runId, observation);
       const url = await (this.endpoint ??= this.listen());
-      const prepared = await reporter.prepare({
+      const prepared = await adapter.installStatusReporter({
         command,
         directory,
         resourceDirectory: this.resourceDirectory,
@@ -137,7 +137,7 @@ export class ProcessingStatus {
   }
 
   status(run: Run, panelType: PanelType): ProcessingState | undefined {
-    if (!this.reporters[panelType] || run.state !== RunState.running) return undefined;
+    if (!this.adapters[panelType] || run.state !== RunState.running) return undefined;
     return this.observations.get(run.id)?.state ?? 'error';
   }
 
@@ -173,7 +173,7 @@ export class ProcessingStatus {
         reject(error);
         for (const observation of this.observations.values()) {
           observation.state = 'error';
-          observation.interpreter.discardEvidence();
+          observation.interpreter.clearOutcomeState();
         }
         this.changed();
       });
@@ -199,11 +199,11 @@ export class ProcessingStatus {
     const parsed = reportPayload.safeParse(event.data.payload);
     if (!parsed.success) return 400;
     const payload = parsed.data;
-    const state = 'observation' in payload ? 'error' : observation.interpreter.accept(payload);
-    const session = observation.interpreter.sessionId();
+    const state = 'observation' in payload ? 'error' : observation.interpreter.interpretFact(payload);
+    const session = observation.interpreter.findSessionId();
     let visible = session !== observation.sessionId;
     observation.sessionId = session;
-    if (state === 'error') observation.interpreter.discardEvidence();
+    if (state === 'error') observation.interpreter.clearOutcomeState();
     if (state !== 'keep' && state !== 'discard' && observation.state !== state) {
       observation.state = state;
       visible = true;

@@ -1,17 +1,17 @@
 import type { Launch, Outcome, Payload, PreparedLaunch, StatusAdapter, StatusInterpreter } from '../adapter';
 
-const prepare = async ({ command }: Launch): Promise<PreparedLaunch> => ({ command });
+const installStatusReporter = async ({ command }: Launch): Promise<PreparedLaunch> => ({ command });
 
-const fromSubAgent = (fact: Payload) =>
+const isFromSubAgent = (fact: Payload) =>
   fact.rootConversationId !== undefined && fact.rootConversationId !== fact.conversationId;
 
 class AntigravityInterpreter implements StatusInterpreter {
   private currentSession: string | undefined;
   private openQuestionCalls = new Set<string>();
 
-  accept(fact: Payload): Outcome {
-    if (fromSubAgent(fact)) return 'discard';
-    if (this.outsideCurrentSession(fact)) return 'discard';
+  interpretFact(fact: Payload): Outcome {
+    if (isFromSubAgent(fact)) return 'discard';
+    if (this.isOutsideCurrentSession(fact)) return 'discard';
     switch (fact.event) {
       case 'SessionStart':
         if (typeof fact.conversationId !== 'string' || !fact.conversationId) return 'error';
@@ -37,21 +37,21 @@ class AntigravityInterpreter implements StatusInterpreter {
     }
   }
 
-  private outsideCurrentSession(fact: Payload) {
+  private isOutsideCurrentSession(fact: Payload) {
     if (fact.event === 'SessionStart' || this.currentSession === undefined) return false;
     return fact.conversationId !== this.currentSession;
   }
 
-  discardEvidence() {
+  clearOutcomeState() {
     this.openQuestionCalls.clear();
   }
 
-  sessionId() {
+  findSessionId() {
     return this.currentSession;
   }
 }
 
 export const antigravityStatusAdapter: StatusAdapter = {
-  prepare,
+  installStatusReporter,
   createInterpreter: () => new AntigravityInterpreter(),
 };
