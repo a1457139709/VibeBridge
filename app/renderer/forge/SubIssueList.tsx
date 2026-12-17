@@ -7,8 +7,8 @@ import './sub-issue-list.css';
 
 const relationMessages = {
   highlighted: 'subIssueHighlighted',
-  blocksHighlighted: 'subIssueBlocksHighlighted',
-  blockedByHighlighted: 'subIssueBlockedByHighlighted',
+  prerequisiteOfHighlighted: 'subIssuePrerequisiteOfHighlighted',
+  followUpOfHighlighted: 'subIssueFollowUpOfHighlighted',
   unrelated: 'subIssueUnrelated',
 } as const satisfies Record<SubIssueRelation, string>;
 export function findRelatedIssueRow(element: Element | null | undefined) {

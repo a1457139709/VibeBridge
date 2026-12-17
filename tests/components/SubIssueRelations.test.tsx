@@ -81,10 +81,10 @@ test('hovering a row marks it, the rows that block it, the rows it blocks and th
   await user.hover(subIssueRow('View'));
   await waitFor(() =>
     assert.deepEqual(relations(), [
-      [t('subIssueBlocksHighlighted')],
+      [t('subIssuePrerequisiteOfHighlighted')],
       [t('subIssueHighlighted')],
       [t('subIssueUnrelated')],
-      [t('subIssueBlockedByHighlighted')],
+      [t('subIssueFollowUpOfHighlighted')],
       [t('subIssueUnrelated')],
     ]),
   );
@@ -94,7 +94,7 @@ test('hovering a row marks it, the rows that block it, the rows it blocks and th
       [t('subIssueUnrelated')],
       [t('subIssueUnrelated')],
       [t('subIssueHighlighted')],
-      [t('subIssueBlockedByHighlighted')],
+      [t('subIssueFollowUpOfHighlighted')],
       [t('subIssueUnrelated')],
     ]),
   );

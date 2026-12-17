@@ -5,7 +5,7 @@ import {
   ListState,
 } from '../../shared/forge/forge';
 
-export type SubIssueRelation = 'highlighted' | 'blocksHighlighted' | 'blockedByHighlighted' | 'unrelated';
+export type SubIssueRelation = 'highlighted' | 'prerequisiteOfHighlighted' | 'followUpOfHighlighted' | 'unrelated';
 
 export interface SubIssueRow {
   key: string;
@@ -30,9 +30,9 @@ export function presentSubIssueRows(
   const relationOf = (issue: SubIssue, key: string): SubIssueRelation | null => {
     if (!highlightedIssue) return null;
     if (key === highlighted) return 'highlighted';
-    if (highlightedPrerequisites.has(key)) return 'blocksHighlighted';
+    if (highlightedPrerequisites.has(key)) return 'prerequisiteOfHighlighted';
     if (issue.prerequisites.some(prerequisite => toSubIssueKey(prerequisite) === highlighted))
-      return 'blockedByHighlighted';
+      return 'followUpOfHighlighted';
     return 'unrelated';
   };
   return subIssues.map(issue => {

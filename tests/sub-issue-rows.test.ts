@@ -46,10 +46,10 @@ test('with no row highlighted, no row carries a relation', () => {
 
 test("a highlighted row's direct blockers in the list block it, the rows it blocks are blocked by it, and the rest are unrelated", () => {
   assert.deepEqual(relations(2), [
-    [1, 'blocksHighlighted'],
+    [1, 'prerequisiteOfHighlighted'],
     [2, 'highlighted'],
-    [3, 'blocksHighlighted'],
-    [4, 'blockedByHighlighted'],
+    [3, 'prerequisiteOfHighlighted'],
+    [4, 'followUpOfHighlighted'],
     [5, 'unrelated'],
   ]);
 });
@@ -57,7 +57,7 @@ test("a highlighted row's direct blockers in the list block it, the rows it bloc
 test('only direct relations are highlighted, and a blocker in another repository with the same number highlights nothing', () => {
   assert.deepEqual(relations(1), [
     [1, 'highlighted'],
-    [2, 'blockedByHighlighted'],
+    [2, 'followUpOfHighlighted'],
     [3, 'unrelated'],
     [4, 'unrelated'],
     [5, 'unrelated'],

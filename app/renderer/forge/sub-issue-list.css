@@ -60,7 +60,7 @@
 .forge-sub-issue.closed .forge-ellipsis {
   color: var(--muted);
 }
-.forge-sub-issue[data-relation='blocksHighlighted'] {
+.forge-sub-issue[data-relation='prerequisiteOfHighlighted'] {
   --forge-relation: var(--forge-failed);
 }
 .forge-sub-issue[data-relation='highlighted'] {
@@ -68,12 +68,12 @@
   border-width: 2px;
   font-weight: 700;
 }
-.forge-sub-issue[data-relation='blockedByHighlighted'] {
+.forge-sub-issue[data-relation='followUpOfHighlighted'] {
   --forge-relation: var(--forge-pending);
 }
-.forge-sub-issue[data-relation='blocksHighlighted'],
+.forge-sub-issue[data-relation='prerequisiteOfHighlighted'],
 .forge-sub-issue[data-relation='highlighted'],
-.forge-sub-issue[data-relation='blockedByHighlighted'] {
+.forge-sub-issue[data-relation='followUpOfHighlighted'] {
   --forge-sub-issue-background: color-mix(in srgb, var(--forge-relation) 14%, var(--surface));
 }
 .forge-sub-issue[data-relation='unrelated'] {
