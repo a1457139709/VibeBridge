@@ -89,14 +89,14 @@ function readsByTab(forges: Forges): ReadsByTab {
   const forgeOf = (repository: RepositoryReference) => forges[repository.forge];
   return {
     issues: {
-      page: (repository, query) => forgeOf(repository).issues(repository, query),
-      byNumber: (repository, numbers) => forgeOf(repository).issuesByNumber(repository, numbers),
-      detail: (repository, number) => forgeOf(repository).issue(repository, number),
+      page: (repository, query) => forgeOf(repository).fetchIssuePage(repository, query),
+      byNumber: (repository, numbers) => forgeOf(repository).fetchIssuesByNumber(repository, numbers),
+      detail: (repository, number) => forgeOf(repository).fetchIssueDetail(repository, number),
     },
     pullRequests: {
-      page: (repository, query) => forgeOf(repository).pullRequests(repository, query),
-      byNumber: (repository, numbers) => forgeOf(repository).pullRequestsByNumber(repository, numbers),
-      detail: (repository, number) => forgeOf(repository).pullRequest(repository, number),
+      page: (repository, query) => forgeOf(repository).fetchPullRequestPage(repository, query),
+      byNumber: (repository, numbers) => forgeOf(repository).fetchPullRequestsByNumber(repository, numbers),
+      detail: (repository, number) => forgeOf(repository).fetchPullRequestDetail(repository, number),
     },
   };
 }

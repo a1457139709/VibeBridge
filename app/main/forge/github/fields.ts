@@ -25,10 +25,10 @@ export const issueStateFields = {
   state: githubIssueStateSchema,
   stateReason: githubIssueStateReasonSchema.nullable(),
 };
-export const openOrClosed = (state: GithubIssueState): IssueState =>
+export const toIssueState = (state: GithubIssueState): IssueState =>
   state === 'OPEN' ? ListState.open : ListState.closed;
-export const issueState = (issue: z.infer<z.ZodObject<typeof issueStateFields>>) => ({
-  state: openOrClosed(issue.state),
+export const toStateAndCloseReason = (issue: z.infer<z.ZodObject<typeof issueStateFields>>) => ({
+  state: toIssueState(issue.state),
   closedAs: issue.state === 'OPEN' || !issue.stateReason ? null : closedAs[issue.stateReason],
 });
 export const githubStatusStateSchema = z.enum(['SUCCESS', 'FAILURE', 'ERROR', 'PENDING', 'EXPECTED']);
@@ -41,10 +41,10 @@ export const issueReferenceSchema = z.object({
   url: z.string(),
   ...issueStateFields,
 });
-export const samePath = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+export const isSamePath = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export const repositorySchema = z.object({ nameWithOwner: z.string() });
-export const pathUnlessSameRepository = (repository: z.infer<typeof repositorySchema>, path: string) =>
-  samePath(repository.nameWithOwner, path) ? null : repository.nameWithOwner;
+export const toPathUnlessSameRepository = (repository: z.infer<typeof repositorySchema>, path: string) =>
+  isSamePath(repository.nameWithOwner, path) ? null : repository.nameWithOwner;
 export const prerequisiteSchema = z.object({
   number: z.number(),
   title: z.string(),
@@ -56,7 +56,7 @@ export const toPrerequisiteReference = (
   prerequisite: z.infer<typeof prerequisiteSchema>,
   path: string,
 ): PrerequisiteReference => ({
-  path: pathUnlessSameRepository(prerequisite.repository, path),
+  path: toPathUnlessSameRepository(prerequisite.repository, path),
   number: prerequisite.number,
   title: prerequisite.title,
 });
@@ -64,24 +64,27 @@ export const countUnlistedOpenPrerequisites = (listed: z.infer<typeof prerequisi
   Math.max(0, openTotal - listed.filter(prerequisite => prerequisite.state === 'OPEN').length);
 export const loginSchema = z.object({ login: z.string() }).nullable();
 export const issueReferenceFields = 'number title state stateReason url';
-export const issueReference = (issue: z.infer<typeof issueReferenceSchema>) => ({
+export const toIssueReference = (issue: z.infer<typeof issueReferenceSchema>) => ({
   number: issue.number,
   title: issue.title,
-  ...issueState(issue),
+  ...toStateAndCloseReason(issue),
   url: issue.url,
 });
 export const githubPullRequestStateSchema = z.enum(['OPEN', 'MERGED', 'CLOSED']);
 export type GithubPullRequestState = z.infer<typeof githubPullRequestStateSchema>;
 export const GithubPullRequestState = githubPullRequestStateSchema.enum;
-export const pullRequestState = (state: GithubPullRequestState, draft: boolean): PullRequestState =>
+export const toPullRequestState = (state: GithubPullRequestState, draft: boolean): PullRequestState =>
   state === 'MERGED' ? 'merged' : state === 'CLOSED' ? 'closed' : draft ? 'draft' : 'open';
 export const githubRepositoryPermissionSchema = z.enum(['ADMIN', 'MAINTAIN', 'WRITE', 'TRIAGE', 'READ']);
 export type GithubRepositoryPermission = z.infer<typeof githubRepositoryPermissionSchema>;
 export const GithubRepositoryPermission = githubRepositoryPermissionSchema.enum;
-export const viewerPermission = githubRepositoryPermissionSchema.nullable();
-export const canWrite = (permission: z.infer<typeof viewerPermission>) =>
+export const viewerPermissionSchema = githubRepositoryPermissionSchema.nullable();
+export const hasWritePermission = (permission: z.infer<typeof viewerPermissionSchema>) =>
   permission === 'ADMIN' || permission === 'MAINTAIN' || permission === 'WRITE';
-export const repositoryLinks = (url: string) => ({ issuePrefix: `${url}/issues/`, pullRequestPrefix: `${url}/pull/` });
+export const buildRepositoryLinks = (url: string) => ({
+  issuePrefix: `${url}/issues/`,
+  pullRequestPrefix: `${url}/pull/`,
+});
 
 export const statusStateResult = {
   SUCCESS: 'passed',
@@ -90,7 +93,7 @@ export const statusStateResult = {
   PENDING: 'pending',
   EXPECTED: 'pending',
 } as const satisfies Record<GithubStatusState, ChecksConclusion>;
-export const latestChecks = (commits: {
+export const toLatestChecksConclusion = (commits: {
   nodes: { commit: { statusCheckRollup: { state: GithubStatusState } | null } }[];
 }): ChecksConclusion => {
   const rollup = commits.nodes[0]?.commit.statusCheckRollup;

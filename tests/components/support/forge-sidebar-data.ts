@@ -38,15 +38,16 @@ export function forgeSidebarData(
 ) {
   const projectOf = (repository: RepositoryReference) => repository.id;
   const forge: Partial<Forge> = {
-    issues: (repository, query) => answered('issuePage', answers.issuePage?.(projectOf(repository), query)),
-    pullRequests: (repository, query) =>
+    fetchIssuePage: (repository, query) => answered('issuePage', answers.issuePage?.(projectOf(repository), query)),
+    fetchPullRequestPage: (repository, query) =>
       answered('pullRequestPage', answers.pullRequestPage?.(projectOf(repository), query)),
-    issuesByNumber: (repository, numbers) =>
+    fetchIssuesByNumber: (repository, numbers) =>
       answered('issuesByNumber', answers.issuesByNumber?.(projectOf(repository), numbers)),
-    pullRequestsByNumber: (repository, numbers) =>
+    fetchPullRequestsByNumber: (repository, numbers) =>
       answered('pullRequestsByNumber', answers.pullRequestsByNumber?.(projectOf(repository), numbers)),
-    issue: (repository, number) => answered('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
-    pullRequest: (repository, number) =>
+    fetchIssueDetail: (repository, number) =>
+      answered('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
+    fetchPullRequestDetail: (repository, number) =>
       answered('pullRequestDetail', answers.pullRequestDetail?.(projectOf(repository), number)),
   };
   const data = new ForgeSidebarData(
