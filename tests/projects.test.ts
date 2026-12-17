@@ -28,7 +28,7 @@ test('projects share a terminal host while retaining independent runs, backgroun
       .map(event => (event.kind === 'output' ? event.data : ''))
       .join('');
   try {
-    const settings = workbench.snapshot().settings;
+    const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
@@ -40,7 +40,7 @@ test('projects share a terminal host while retaining independent runs, backgroun
       workbench.createProject({ name, directory: path, total: 1, counts: panelCounts({ codex: 1 }) });
     const { project: first } = await create('First', directory);
     const { project: second } = await create('Second', secondDirectory);
-    const runs = runsOf(workbench.snapshot());
+    const runs = runsOf(workbench.buildSnapshot());
     const firstRun = runs.find(run => run.projectId === first.id);
     const secondRun = runs.find(run => run.projectId === second.id);
     assert.ok(firstRun && secondRun);
@@ -64,10 +64,13 @@ test('projects share a terminal host while retaining independent runs, backgroun
       workbench.activateProject(second.id),
       workbench.activateProject(first.id),
     ]);
-    assert.deepEqual(runsOf(workbench.snapshot()), runs);
+    assert.deepEqual(runsOf(workbench.buildSnapshot()), runs);
     await workbench.activateProject(second.id);
     await workbench.closePanel(first.id, first.residentPanels[0].id);
-    assert.deepEqual(storedProjects(workbench.snapshot()).find(project => project.id === first.id)?.residentPanels, []);
+    assert.deepEqual(
+      storedProjects(workbench.buildSnapshot()).find(project => project.id === first.id)?.residentPanels,
+      [],
+    );
     assert.throws(() => process.kill(pidOf(firstRun), 0));
     await workbench.runs.sendInput(secondRun.id, 'still-running');
     await until(() => output(secondRun.id).includes('INPUT:still-running'));

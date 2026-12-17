@@ -17,7 +17,7 @@ test('the OpenCode Status Reporter projects a turn from Ready through Needs inpu
     const {
       launches: [{ run }],
     } = await f.create();
-    const title = () => runsOf(f.workbench.snapshot()).find(item => item.id === run.id)?.title;
+    const title = () => runsOf(f.workbench.buildSnapshot()).find(item => item.id === run.id)?.title;
     const settles = (state: string) => until(() => f.state(run.id) === state);
     await settles('ready');
     await f.send(run.id, undefined, { session: { id: 'ses_root', title: 'Fix the parser' } });

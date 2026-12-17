@@ -45,7 +45,7 @@ test('missing and invalid settings values fall back to their defaults field by f
   );
   const workbench = await Workbench.open(directory);
   try {
-    const { settings, errors, settingsConflicts } = workbench.snapshot();
+    const { settings, errors, settingsConflicts } = workbench.buildSnapshot();
     assert.deepEqual(errors, []);
     assert.deepEqual(settingsConflicts, []);
     assert.deepEqual(settings, {
@@ -89,7 +89,7 @@ test('launch commands and shortcuts that are not objects fall back to their defa
   );
   const workbench = await Workbench.open(directory);
   try {
-    const { settings, errors } = workbench.snapshot();
+    const { settings, errors } = workbench.buildSnapshot();
     assert.deepEqual(errors, []);
     assert.equal(settings.theme, 'light');
     assert.equal(settings.sidebarCoexistence, 'squeeze');
@@ -115,7 +115,7 @@ test('unknown keys at every level stay in settings.json across saves', async con
   );
   let workbench = await Workbench.open(directory);
   try {
-    const { launchCommands, shortcuts } = workbench.snapshot().settings;
+    const { launchCommands, shortcuts } = workbench.buildSnapshot().settings;
     assert.ok((await workbench.saveSettings({ theme: 'dark' })).ok);
     assert.ok(
       (
@@ -134,7 +134,7 @@ test('unknown keys at every level stay in settings.json across saves', async con
     assert.equal(stored.shortcuts.oldAction, 'Command+J');
     assert.equal(stored.shortcuts.nextPanel, 'Command+K');
     workbench = await Workbench.open(directory);
-    assert.equal(workbench.snapshot().settings.theme, 'dark');
+    assert.equal(workbench.buildSnapshot().settings.theme, 'dark');
   } finally {
     await workbench.quit();
   }
@@ -148,7 +148,7 @@ test('launch commands stored under the earlier agents key are dropped on open, k
   );
   const workbench = await Workbench.open(directory);
   try {
-    const { settings } = workbench.snapshot();
+    const { settings } = workbench.buildSnapshot();
     assert.equal(settings.theme, 'dark');
     assert.equal(settings.launchCommands.codex.command, panelTypeDefinitions.codex.defaultCommand);
     assert.ok((await workbench.saveSettings({ language: 'zh-CN' })).ok);
@@ -173,7 +173,7 @@ test('dispatch methods stored under the earlier delivery key are dropped on open
   );
   const workbench = await Workbench.open(directory);
   try {
-    const { settings } = workbench.snapshot();
+    const { settings } = workbench.buildSnapshot();
     assert.equal(settings.theme, 'dark');
     assert.equal(settings.workflows.matt.enabled, false);
     assert.deepEqual(settings.workflows.matt.commands['to-spec'], { method: 'submit', pinned: true });
@@ -197,8 +197,8 @@ test('a settings file that is not a JSON object fails to read and is never overw
     await writeFile(`${directory}/settings.json`, contents);
     const workbench = await Workbench.open(directory);
     try {
-      assert.match(workbench.snapshot().errors.join('\n'), /settingsReadFailed/);
-      assert.equal(workbench.snapshot().settings.theme, 'system');
+      assert.match(workbench.buildSnapshot().errors.join('\n'), /settingsReadFailed/);
+      assert.equal(workbench.buildSnapshot().settings.theme, 'system');
       assert.deepEqual(await workbench.saveSettings({ theme: 'dark' }), {
         ok: false,
         kind: 'storage',
@@ -216,9 +216,9 @@ test('the sidebar and detail coexistence chosen in Appearance are saved and read
   const directory = await testDirectory(context, 'settings-contract-sidebar-coexistence');
   let workbench = await Workbench.open(directory);
   try {
-    assert.equal(workbench.snapshot().settings.sidebarCoexistence, 'squeeze');
+    assert.equal(workbench.buildSnapshot().settings.sidebarCoexistence, 'squeeze');
     assert.equal(
-      workbench.snapshot().settings.detailCoexistence,
+      workbench.buildSnapshot().settings.detailCoexistence,
       'overlay',
       'a detail overlays by default, so opening it resizes no terminal',
     );
@@ -228,8 +228,8 @@ test('the sidebar and detail coexistence chosen in Appearance are saved and read
     assert.equal(stored.sidebarCoexistence, 'overlay');
     assert.equal(stored.detailCoexistence, 'squeeze');
     workbench = await Workbench.open(directory);
-    assert.equal(workbench.snapshot().settings.sidebarCoexistence, 'overlay');
-    assert.equal(workbench.snapshot().settings.detailCoexistence, 'squeeze');
+    assert.equal(workbench.buildSnapshot().settings.sidebarCoexistence, 'overlay');
+    assert.equal(workbench.buildSnapshot().settings.detailCoexistence, 'squeeze');
     const invalid = await workbench.saveSettings({ sidebarCoexistence: fromAny('float') });
     assert.equal(invalid.ok, false);
     const invalidDetail = await workbench.saveSettings({ detailCoexistence: fromAny('beside') });
@@ -259,7 +259,7 @@ test('workflows turn Matt on with every command submitted, and invalid workflow 
   );
   let workbench = await Workbench.open(directory);
   try {
-    const { settings, errors } = workbench.snapshot();
+    const { settings, errors } = workbench.buildSnapshot();
     assert.deepEqual(errors, []);
     assert.deepEqual(settings.workflows, {
       matt: {
@@ -272,10 +272,10 @@ test('workflows turn Matt on with every command submitted, and invalid workflow 
       await writeFile(`${directory}/settings.json`, JSON.stringify({ workflows }));
       workbench = await Workbench.open(directory);
       assert.equal(
-        workbench.snapshot().settings.workflows.matt.enabled,
+        workbench.buildSnapshot().settings.workflows.matt.enabled,
         !('matt' in workflows && typeof workflows.matt === 'object'),
       );
-      assert.deepEqual(workbench.snapshot().settings.workflows.matt.commands, mattMethods('submit'));
+      assert.deepEqual(workbench.buildSnapshot().settings.workflows.matt.commands, mattMethods('submit'));
       await workbench.quit();
     }
   } finally {
@@ -300,7 +300,7 @@ test('workflow choices are saved and read back, unknown workflows and commands s
   );
   let workbench = await Workbench.open(directory);
   try {
-    const { workflows } = workbench.snapshot().settings;
+    const { workflows } = workbench.buildSnapshot().settings;
     const saved = {
       ...workflows,
       matt: {
@@ -317,9 +317,9 @@ test('workflow choices are saved and read back, unknown workflows and commands s
     assert.deepEqual(stored.matt.commands.retro, { method: 'fill' });
     assert.deepEqual(stored.matt.commands.tdd, { method: 'submit', pinned: true });
     workbench = await Workbench.open(directory);
-    assert.equal(workbench.snapshot().settings.workflows.matt.enabled, false);
-    assert.equal(workbench.snapshot().settings.workflows.matt.commands.wayfinder.method, 'fill');
-    assert.equal(workbench.snapshot().settings.workflows.matt.commands['to-spec'].method, 'submit');
+    assert.equal(workbench.buildSnapshot().settings.workflows.matt.enabled, false);
+    assert.equal(workbench.buildSnapshot().settings.workflows.matt.commands.wayfinder.method, 'fill');
+    assert.equal(workbench.buildSnapshot().settings.workflows.matt.commands['to-spec'].method, 'submit');
     const invalid = await workbench.saveSettings({
       workflows: {
         ...saved,
@@ -331,7 +331,7 @@ test('workflow choices are saved and read back, unknown workflows and commands s
       invalid.issues.map(issue => [issue.category, issue.field]),
       [['workflows', 'workflows.matt.commands.tdd.method']],
     );
-    assert.equal(workbench.snapshot().settings.workflows.matt.commands.tdd.method, 'submit');
+    assert.equal(workbench.buildSnapshot().settings.workflows.matt.commands.tdd.method, 'submit');
   } finally {
     await workbench.quit();
   }

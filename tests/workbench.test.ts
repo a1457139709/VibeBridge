@@ -40,7 +40,7 @@ test('project creation rejects incomplete allocation and invalid directories wit
       workbench.createProject({ ...draft, name: ' ', total: 1, counts: panelCounts({ codex: 1 }) }),
       /nameRequired|nameControls/,
     );
-    const settings = workbench.snapshot().settings;
+    const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.codex = { command: '/no-such-test-agent', args: [] };
     await workbench.saveSettings(settings);
     for (const name of ['Manual\u001bname', 'Manual\nname', 'Manual\u2028name']) {
@@ -49,8 +49,8 @@ test('project creation rejects incomplete allocation and invalid directories wit
         /nameControls/,
       );
     }
-    assert.deepEqual(storedProjects(workbench.snapshot()), []);
-    assert.deepEqual(runsOf(workbench.snapshot()), []);
+    assert.deepEqual(storedProjects(workbench.buildSnapshot()), []);
+    assert.deepEqual(runsOf(workbench.buildSnapshot()), []);
   } finally {
     await workbench.quit();
   }
@@ -62,7 +62,7 @@ test('confirmed projects start independent runs in the selected directory and re
   const events: WorkbenchEvent[] = [];
   const unsubscribe = workbench.subscribe(event => events.push(event));
   try {
-    const settings = workbench.snapshot().settings;
+    const settings = workbench.buildSnapshot().settings;
     for (const type of panelTypes)
       settings.launchCommands[type] = {
         command: testNode,
@@ -79,7 +79,7 @@ test('confirmed projects start independent runs in the selected directory and re
       project.residentPanels.map(p => p.type),
       panelTypes,
     );
-    const runs = runsOf(workbench.snapshot());
+    const runs = runsOf(workbench.buildSnapshot());
     assert.equal(runs.length, panelTypes.length);
     assert.equal(new Set(runs.map(r => r.id)).size, panelTypes.length);
     const output = (runId: string) =>
@@ -107,7 +107,7 @@ test('confirmed projects start independent runs in the selected directory and re
       { message: envelope({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
     );
     await workbench.runs.sendInput(runs[1].id, 'exit');
-    await until(() => workbench.snapshot().projects[0].residentPanels.length === panelTypes.length - 1);
+    await until(() => workbench.buildSnapshot().projects[0].residentPanels.length === panelTypes.length - 1);
     await assert.rejects(workbench.runs.sendInput(runs[1].id, 'stale'), /runInvalid/);
   } finally {
     unsubscribe();
@@ -119,7 +119,7 @@ test('quit cleans up runs and detached children while preserving the saved works
   const dataDirectory = await testDirectory(context, 'workbench-quit');
   let workbench = await Workbench.open(dataDirectory);
   try {
-    const settings = workbench.snapshot().settings;
+    const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
@@ -133,7 +133,7 @@ test('quit cleans up runs and detached children while preserving the saved works
       total: 2,
       counts: panelCounts({ codex: 2 }),
     });
-    const oldRuns = runsOf(workbench.snapshot());
+    const oldRuns = runsOf(workbench.buildSnapshot());
     await until(() => events.some(e => e.kind === 'output' && e.data.includes('READY:')));
     await workbench.runs.sendInput(oldRuns[0].id, 'child');
     let childPid = 0;
@@ -158,18 +158,18 @@ test('quit cleans up runs and detached children while preserving the saved works
     assert.ok(Date.now() - quitStarted < 1800, 'cooperative runs should not wait for the two-second force deadline');
     for (const pid of [...oldRuns.map(pidOf), childPid]) assert.throws(() => process.kill(pid, 0));
     workbench = await Workbench.open(dataDirectory);
-    assert.equal(workbench.snapshot().activeProjectId, project.id);
-    assert.deepEqual(workbench.snapshot().projects[0].layout, layout);
-    assert.deepEqual(storedProjects(workbench.snapshot())[0].residentPanels, project.residentPanels);
-    assert.deepEqual(workbench.snapshot().settings, settings);
+    assert.equal(workbench.buildSnapshot().activeProjectId, project.id);
+    assert.deepEqual(workbench.buildSnapshot().projects[0].layout, layout);
+    assert.deepEqual(storedProjects(workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
+    assert.deepEqual(workbench.buildSnapshot().settings, settings);
     await workbench.activateProject(project.id);
-    assert.ok(runsOf(workbench.snapshot()).every(r => !oldRuns.some(old => old.id === r.id)));
+    assert.ok(runsOf(workbench.buildSnapshot()).every(r => !oldRuns.some(old => old.id === r.id)));
     await assert.rejects(workbench.runs.sendInput(oldRuns[0].id, 'old-run'), /runInvalid/);
     await workbench.closePanel(project.id, project.residentPanels[0].id);
     await workbench.quit();
     workbench = await Workbench.open(dataDirectory);
     assert.deepEqual(
-      workbench.snapshot().projects[0].residentPanels.map(p => p.id),
+      workbench.buildSnapshot().projects[0].residentPanels.map(p => p.id),
       [project.residentPanels[1].id],
     );
   } finally {
@@ -181,7 +181,7 @@ test('the panel limit counts resident and tray panels together, and a failed lau
   const dataDirectory = await testDirectory(context, 'workbench-panel-limit');
   const workbench = await Workbench.open(dataDirectory);
   try {
-    const settings = workbench.snapshot().settings;
+    const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.pi = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
@@ -207,7 +207,7 @@ test('the panel limit counts resident and tray panels together, and a failed lau
     assert.ok(rejected?.status === 'rejected');
     assert.match(rejected.reason.message, /panelLimit/);
     const counts = () => {
-      const view = workbench.snapshot().projects[0];
+      const view = workbench.buildSnapshot().projects[0];
       return [view.residentPanels.length, view.ephemeralPanels.length];
     };
     assert.deepEqual(counts(), [8, 2]);
@@ -219,7 +219,7 @@ test('the panel limit counts resident and tray panels together, and a failed lau
     assert.equal(failed.launch.outcome, 'failed');
     assert.equal(failed.panel.type, 'codex');
     assert.deepEqual(counts(), [7, 2]);
-    assert.ok(workbench.snapshot().projects[0].ephemeralPanels.every(panel => panel.type === 'pi'));
+    assert.ok(workbench.buildSnapshot().projects[0].ephemeralPanels.every(panel => panel.type === 'pi'));
   } finally {
     await workbench.quit();
   }
@@ -231,8 +231,8 @@ test('damaged configuration is reported and preserved instead of being overwritt
   await writeFile(`${directory}/settings.json`, damaged);
   const workbench = await Workbench.open(directory);
   try {
-    assert.match(workbench.snapshot().errors.join('\n'), /settingsReadFailed/);
-    assert.deepEqual(await workbench.saveSettings(workbench.snapshot().settings), {
+    assert.match(workbench.buildSnapshot().errors.join('\n'), /settingsReadFailed/);
+    assert.deepEqual(await workbench.saveSettings(workbench.buildSnapshot().settings), {
       ok: false,
       kind: 'storage',
       message: message('settingsUnreadable'),

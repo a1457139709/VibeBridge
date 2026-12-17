@@ -16,7 +16,7 @@ test('editing a name or the same real directory preserves panels, layout and the
   const f = await fixture();
   try {
     const { project } = await f.create('Original');
-    const before = f.workbench.snapshot();
+    const before = f.workbench.buildSnapshot();
     const link = join(f.directory, 'alias');
     await symlink(f.directory, link);
     const edited = await f.workbench.editProject(project.id, {
@@ -25,11 +25,11 @@ test('editing a name or the same real directory preserves panels, layout and the
     });
     assert.deepEqual(edited.project, { ...project, name: 'Renamed' });
     assert.deepEqual(edited.launches, []);
-    assert.deepEqual(runsOf(f.workbench.snapshot()), runsOf(before));
+    assert.deepEqual(runsOf(f.workbench.buildSnapshot()), runsOf(before));
     await f.workbench.runs.sendInput(runsOf(before)[0].id, 'rename-survives');
     await until(() => f.output(runsOf(before)[0].id).includes('INPUT:rename-survives'));
     await f.workbench.editProject(project.id, { edit: { name: 'Renamed', directory: link }, restart: false });
-    assert.deepEqual(runsOf(f.workbench.snapshot()), runsOf(before));
+    assert.deepEqual(runsOf(f.workbench.buildSnapshot()), runsOf(before));
     for (const name of ['', '  ', 'line\nbreak', 'bad\u001bname']) {
       await assert.rejects(
         f.workbench.editProject(project.id, { edit: { name, directory: f.directory }, restart: false }),
@@ -55,7 +55,7 @@ test('editing a name or the same real directory preserves panels, layout and the
         message: envelope({ id: 'duplicateEdit', values: { name: 'Other' } }),
       },
     );
-    assert.equal(f.workbench.snapshot().projects[0].name, 'Renamed');
+    assert.equal(f.workbench.buildSnapshot().projects[0].name, 'Renamed');
   } finally {
     await f.close();
   }
@@ -77,7 +77,7 @@ test('directory restart saves first, cleans descendants and preserves project la
       second: { panel: project.residentPanels[0].id },
     };
     await f.workbench.saveLayout(project.id, layout);
-    const before = runsOf(f.workbench.snapshot()),
+    const before = runsOf(f.workbench.buildSnapshot()),
       oldRuns = before.filter(run => run.projectId === project.id);
     await until(() => oldRuns.every(run => f.output(run.id).includes('READY:')));
     await f.workbench.runs.sendInput(oldRuns[0].id, 'child');
@@ -93,16 +93,16 @@ test('directory restart saves first, cleans descendants and preserves project la
     assert.deepEqual(result.project, { ...project, name: 'New directory', directory: target, layout });
     assert.ok([...oldRuns.map(pidOf), child].every(pid => !alive(pid)));
     assert.deepEqual(
-      runsOf(f.workbench.snapshot()).filter(run => run.projectId === second.id),
+      runsOf(f.workbench.buildSnapshot()).filter(run => run.projectId === second.id),
       before.filter(run => run.projectId === second.id),
     );
     const restarted = result.launches.map(launch => launch.run);
     assert.ok(restarted.every(run => !oldRuns.some(old => old.id === run.id)));
     await until(() => restarted.every(run => f.output(run.id).includes(`:${target}`)));
-    assert.deepEqual(storedProjects(f.workbench.snapshot()).find(item => item.id === project.id)?.layout, layout);
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot()).find(item => item.id === project.id)?.layout, layout);
     await f.workbench.runs.sendInput(restarted[0].id, 'exit');
     await until(
-      () => f.workbench.snapshot().projects.find(item => item.id === project.id)?.residentPanels.length === 1,
+      () => f.workbench.buildSnapshot().projects.find(item => item.id === project.id)?.residentPanels.length === 1,
     );
   } finally {
     await f.close();
@@ -117,7 +117,7 @@ test('changing directory without restart keeps original cwd and identity and use
     await mkdir(target);
     await mkdir(other);
     const { project } = await f.create('Original');
-    const old = runsOf(f.workbench.snapshot())[0];
+    const old = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(old.id).includes(`:${f.directory}`));
     const { project: second } = await f.create('Other', other);
     await assert.rejects(
@@ -133,7 +133,7 @@ test('changing directory without restart keeps original cwd and identity and use
     await f.workbench.activateProject(second.id);
     await f.workbench.activateProject(project.id);
     assert.deepEqual(
-      runsOf(f.workbench.snapshot()).find(run => run.id === old.id),
+      runsOf(f.workbench.buildSnapshot()).find(run => run.id === old.id),
       old,
     );
     await f.workbench.runs.sendInput(old.id, 'cwd-report');
@@ -142,7 +142,7 @@ test('changing directory without restart keeps original cwd and identity and use
     await until(() => f.output(added.launch.run.id).includes(`:${target}`));
     assert.deepEqual(
       f.workbench
-        .snapshot()
+        .buildSnapshot()
         .projects.find(item => item.id === project.id)
         ?.ephemeralPanels.map(panel => panel.id),
       [added.panel.id],
@@ -154,18 +154,18 @@ test('changing directory without restart keeps original cwd and identity and use
       if (event.kind === 'output') outputs.push(event.data);
     });
     try {
-      const before = reopened.snapshot().projects.find(item => item.id === project.id);
+      const before = reopened.buildSnapshot().projects.find(item => item.id === project.id);
       assert.ok(before);
       const saved = await reopened.editProject(project.id, {
         edit: { name: 'Unvisited', directory: f.directory },
         restart: true,
       });
       assert.deepEqual(saved.launches, []);
-      assert.deepEqual(runsOf(reopened.snapshot()), []);
+      assert.deepEqual(runsOf(reopened.buildSnapshot()), []);
       assert.deepEqual(saved.project.residentPanels, before.residentPanels);
       await reopened.activateProject(project.id);
       await until(() => outputs.join('').includes(`:${f.directory}`));
-      assert.equal(runsOf(reopened.snapshot()).length, 1, 'only the resident panel returns after reopening');
+      assert.equal(runsOf(reopened.buildSnapshot()).length, 1, 'only the resident panel returns after reopening');
     } finally {
       await reopened.quit();
     }
@@ -184,7 +184,7 @@ test('deletion cleans only the target project, preserves files, persists removal
     for (let i = 0; i < paths.length; i++)
       projects.push((await f.create(['First', 'Middle', 'Last'][i], paths[i])).project);
     await f.workbench.activateProject(projects[1].id);
-    const before = runsOf(f.workbench.snapshot());
+    const before = runsOf(f.workbench.buildSnapshot());
     const target = before.find(run => run.projectId === projects[1].id);
     assert.ok(target);
     await until(() => f.output(target.id).includes('READY:'));
@@ -192,23 +192,23 @@ test('deletion cleans only the target project, preserves files, persists removal
     await until(() => /ORPHAN:(\d+)/.test(f.output(target.id)));
     const orphan = Number(firstCapture(f.output(target.id), /ORPHAN:(\d+)/));
     await f.workbench.deleteProject(projects[1].id);
-    assert.equal(f.workbench.snapshot().activeProjectId, projects[2].id);
-    assert.deepEqual(storedProjects(f.workbench.snapshot()), [projects[0], projects[2]]);
+    assert.equal(f.workbench.buildSnapshot().activeProjectId, projects[2].id);
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot()), [projects[0], projects[2]]);
     assert.deepEqual(
-      runsOf(f.workbench.snapshot()),
+      runsOf(f.workbench.buildSnapshot()),
       before.filter(run => run.projectId !== projects[1].id),
     );
     assert.equal(alive(pidOf(target)), false);
     assert.equal(alive(orphan), false);
     assert.equal(await readFile(join(paths[1], 'cli-history'), 'utf8'), 'retained history');
     await f.workbench.deleteProject(projects[2].id);
-    assert.equal(f.workbench.snapshot().activeProjectId, projects[0].id);
+    assert.equal(f.workbench.buildSnapshot().activeProjectId, projects[0].id);
     await f.workbench.deleteProject(projects[0].id);
-    assert.equal(f.workbench.snapshot().activeProjectId, null);
+    assert.equal(f.workbench.buildSnapshot().activeProjectId, null);
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
-      assert.deepEqual(storedProjects(reopened.snapshot()), []);
+      assert.deepEqual(storedProjects(reopened.buildSnapshot()), []);
       const fresh = await reopened.createProject({
         name: 'Fresh',
         directory: paths[1],
@@ -230,7 +230,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
   try {
     const target = join(f.directory, 'target');
     await mkdir(target);
-    const settings = f.workbench.snapshot().settings;
+    const settings = f.workbench.buildSnapshot().settings;
     const { project } = await f.workbench.createProject({
       name: 'Mixed',
       directory: f.directory,
@@ -251,7 +251,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
       result.launches.map(launch => launch.run.panelId),
       project.residentPanels.map(panel => panel.id),
     );
-    assert.equal(f.workbench.snapshot().projects[0].directory, target);
+    assert.equal(f.workbench.buildSnapshot().projects[0].directory, target);
     await until(() => f.output(result.launches[0].run.id).includes(`:${target}`));
     for (const panel of project.residentPanels) await f.workbench.closePanel(project.id, panel.id);
     const empty = await f.workbench.editProject(project.id, {
@@ -274,7 +274,7 @@ test('failed saves do not mutate names or stop runs and failed deletion keeps al
     const target = join(f.directory, 'target');
     await mkdir(target);
     const { project } = await f.create('Keep');
-    const run = runsOf(f.workbench.snapshot())[0];
+    const run = runsOf(f.workbench.buildSnapshot())[0];
     database = new DatabaseSync(join(f.directory, 'projects.sqlite'));
     database.exec('BEGIN IMMEDIATE');
     const unchanged = await f.workbench.editProject(project.id, {
@@ -286,12 +286,12 @@ test('failed saves do not mutate names or stop runs and failed deletion keeps al
       f.workbench.editProject(project.id, { edit: { name: 'Unsaved', directory: target }, restart: true }),
       /projectStorageFailed/,
     );
-    assert.deepEqual(storedProjects(f.workbench.snapshot()), [project]);
-    assert.deepEqual(runsOf(f.workbench.snapshot()), [run]);
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot()), [project]);
+    assert.deepEqual(runsOf(f.workbench.buildSnapshot()), [run]);
     await assert.rejects(f.workbench.deleteProject(project.id), /projectStorageFailed/);
-    assert.deepEqual(storedProjects(f.workbench.snapshot()), [project]);
-    assert.equal(f.workbench.snapshot().activeProjectId, project.id);
-    assert.equal(runsOf(f.workbench.snapshot())[0].state, 'stopped');
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot()), [project]);
+    assert.equal(f.workbench.buildSnapshot().activeProjectId, project.id);
+    assert.equal(runsOf(f.workbench.buildSnapshot())[0].state, 'stopped');
     assert.equal(alive(pidOf(run)), false);
     database.exec('ROLLBACK');
     database.close();
@@ -299,8 +299,8 @@ test('failed saves do not mutate names or stop runs and failed deletion keeps al
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
-      assert.deepEqual(storedProjects(reopened.snapshot()), [project]);
-      assert.equal(reopened.snapshot().activeProjectId, project.id);
+      assert.deepEqual(storedProjects(reopened.buildSnapshot()), [project]);
+      assert.equal(reopened.buildSnapshot().activeProjectId, project.id);
     } finally {
       await reopened.quit();
     }
@@ -320,7 +320,7 @@ test('a terminal stop timeout reports a saved edit and leaves panel records inta
     const target = join(f.directory, 'target');
     await mkdir(target);
     const { project } = await f.create('Stop failure');
-    const run = runsOf(f.workbench.snapshot())[0];
+    const run = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
     await f.workbench.runs.sendInput(run.id, 'host');
     await until(() => /HOST:(\d+)/.test(f.output(run.id)));
@@ -334,13 +334,13 @@ test('a terminal stop timeout reports a saved edit and leaves panel records inta
     assert.match(result.error, /projectRestartFailed/);
     assert.deepEqual(result.launches, []);
     assert.equal(result.project.directory, target);
-    assert.deepEqual(storedProjects(f.workbench.snapshot())[0].residentPanels, project.residentPanels);
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
     assert.equal(alive(pidOf(run)), true);
     process.kill(host, 'SIGCONT');
     host = undefined;
     await until(() => !alive(pidOf(run)));
-    await until(() => runsOf(f.workbench.snapshot())[0]?.state === 'stopped');
-    assert.deepEqual(storedProjects(f.workbench.snapshot())[0].residentPanels, project.residentPanels);
+    await until(() => runsOf(f.workbench.buildSnapshot())[0]?.state === 'stopped');
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
   } finally {
     if (host) process.kill(host, 'SIGCONT');
     await f.close();
@@ -351,15 +351,15 @@ test('deletion after a terminal manager failure does not claim cleanup succeeded
   const f = await fixture();
   try {
     const { project } = await f.create('Keep after failure');
-    const run = runsOf(f.workbench.snapshot())[0];
+    const run = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
     await f.workbench.runs.sendInput(run.id, 'host');
     await until(() => /HOST:(\d+)/.test(f.output(run.id)));
     const host = Number(firstCapture(f.output(run.id), /HOST:(\d+)/));
     process.kill(host, 'SIGKILL');
-    await until(() => runsOf(f.workbench.snapshot())[0]?.state === 'stopped');
+    await until(() => runsOf(f.workbench.buildSnapshot())[0]?.state === 'stopped');
     await assert.rejects(f.workbench.deleteProject(project.id), /projectDeleteFailed.*terminalHostExited/);
-    assert.deepEqual(storedProjects(f.workbench.snapshot()), [project]);
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot()), [project]);
     await until(() => !alive(pidOf(run)));
   } finally {
     await f.close().catch(async () => {
@@ -376,7 +376,7 @@ test('a start response timeout returns an explicit per-panel uncertain result wh
     const target = join(f.directory, 'target');
     await mkdir(target);
     const { project } = await f.create('Start timeout');
-    const old = runsOf(f.workbench.snapshot())[0];
+    const old = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(old.id).includes('READY:'));
     await f.workbench.runs.sendInput(old.id, 'host');
     await until(() => /HOST:(\d+)/.test(f.output(old.id)));
@@ -403,18 +403,18 @@ test('a start response timeout returns an explicit per-panel uncertain result wh
       assert.equal(launch.outcome, 'unconfirmed');
       assert.match(launch.outcome === 'unconfirmed' ? launch.reason : '', /launchUnconfirmed.*terminalTimeout/);
       await assert.rejects(f.workbench.deleteProject(project.id), /projectDeleteFailed.*terminalTimeout/);
-      assert.deepEqual(storedProjects(f.workbench.snapshot())[0].residentPanels, project.residentPanels);
+      assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
     } finally {
       unsubscribe();
     }
     process.kill(host, 'SIGCONT');
     host = undefined;
     await until(() =>
-      runsOf(f.workbench.snapshot()).some(
+      runsOf(f.workbench.buildSnapshot()).some(
         run => run.projectId === project.id && run.id !== old.id && run.state === 'stopped',
       ),
     );
-    assert.deepEqual(storedProjects(f.workbench.snapshot())[0].residentPanels, project.residentPanels);
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
   } finally {
     if (host) process.kill(host, 'SIGCONT');
     await f.close();
