@@ -128,7 +128,7 @@ class PiInterpreter implements StatusInterpreter {
 }
 
 export const piStatusAdapter: StatusAdapter = {
-  async installStatusReporter({ command }) {
+  async addStatusReporter({ command }) {
     return {
       command: {
         ...command,

@@ -29,7 +29,7 @@ const events = [
   'ElicitationResult',
 ];
 
-async function installStatusReporter({ command, directory, resourceDirectory }: Launch): Promise<PreparedLaunch> {
+async function addStatusReporter({ command, directory, resourceDirectory }: Launch): Promise<PreparedLaunch> {
   const boundary = command.args.indexOf('--');
   const args = command.args.slice(0, boundary < 0 ? undefined : boundary);
   let settings: Record<string, unknown> = {};
@@ -250,6 +250,6 @@ class ClaudeInterpreter implements StatusInterpreter {
 }
 
 export const claudeStatusAdapter: StatusAdapter = {
-  installStatusReporter,
+  addStatusReporter,
   createInterpreter: () => new ClaudeInterpreter(),
 };

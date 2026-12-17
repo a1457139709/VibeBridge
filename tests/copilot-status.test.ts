@@ -161,7 +161,7 @@ test('Copilot launches with a private two-file plugin before the user arguments 
     const resources = join(directory, 'resources');
     await mkdir(resources);
     const args = ['--plugin-dir', './mine', '--model', 'user-model', '--', '--plugin-dir=literal'];
-    const prepared = await copilotStatusAdapter.installStatusReporter({
+    const prepared = await copilotStatusAdapter.addStatusReporter({
       command: { command: 'copilot', args },
       directory,
       resourceDirectory: resources,

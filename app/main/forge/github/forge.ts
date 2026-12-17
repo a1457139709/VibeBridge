@@ -1,6 +1,6 @@
 import { ForgeId, MergeMethod, type DirectAction, type RepositoryReference } from '../../../shared/forge/forge';
 import type { Forge } from '../forge';
-import { runGhForStdoutAndStderr, fetchAsForgeResult, type RepositoryResponse, type RepositoryAt } from './client';
+import { runGhForStdoutAndStderr, catchAsForgeResult, type RepositoryResponse, type RepositoryAt } from './client';
 import { buildIssueActionArgs, fetchIssueDetail, fetchIssuePage, fetchIssuesByNumber } from './issues';
 import {
   fetchPullRequestDetail,
@@ -20,7 +20,7 @@ export function createGithubForge(): Forge {
   const fetchLocatingAsForgeResult = <T>(
     repository: RepositoryReference,
     read: (at: RepositoryAt) => Promise<RepositoryResponse<T>>,
-  ) => fetchAsForgeResult(repository.host, () => locations.fetchLocatingRepository(repository, read));
+  ) => catchAsForgeResult(repository.host, () => locations.fetchLocatingRepository(repository, read));
   return {
     id: ForgeId.github,
     defaultHost: 'github.com',
@@ -35,16 +35,16 @@ export function createGithubForge(): Forge {
       },
     },
     fetchRepositoryChoices(host, originUrl) {
-      return fetchAsForgeResult(host, () => fetchRepositoryChoices(host, originUrl));
+      return catchAsForgeResult(host, () => fetchRepositoryChoices(host, originUrl));
     },
     fetchListedRepository(repository) {
-      return fetchAsForgeResult(repository.host, () => fetchListedRepository(repository));
+      return catchAsForgeResult(repository.host, () => fetchListedRepository(repository));
     },
-    toCurrentRepository(repository) {
-      return locations.toCurrentRepository(repository);
+    chooseCurrentRepository(repository) {
+      return locations.chooseCurrentRepository(repository);
     },
     buildIssueUrl(repository, number) {
-      return `https://${repository.host}/${locations.toCurrentRepository(repository).path}/issues/${number}`;
+      return `https://${repository.host}/${locations.chooseCurrentRepository(repository).path}/issues/${number}`;
     },
     fetchIssuePage(repository, query) {
       return fetchLocatingAsForgeResult(repository, at => fetchIssuePage(at, query));
@@ -65,7 +65,7 @@ export function createGithubForge(): Forge {
       return fetchLocatingAsForgeResult(repository, at => fetchPullRequestDetail(at, number));
     },
     runDirectAction(repository, action) {
-      return fetchAsForgeResult(repository.host, () =>
+      return catchAsForgeResult(repository.host, () =>
         locations.writeLocatingRepository(repository, async ({ host, path }) => {
           const { stdout, stderr } = await runGhForStdoutAndStderr(host, [...buildActionArgs(action), '--repo', path]);
           return [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');

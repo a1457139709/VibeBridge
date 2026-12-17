@@ -4,7 +4,7 @@ import { useShownForgeRowsReport } from './sidebar-reports';
 import {
   sumHeightsBefore,
   findReadingPositionAt,
-  locateReadingPosition,
+  toScrollTop,
   buildRowWindow,
   type ReadingPosition,
 } from './virtual-rows';
@@ -67,7 +67,7 @@ export function VirtualRows({
     };
   useImperativeHandle(host.ref, () => ({
     findReadingPosition: () => findReadingPositionAt(keys, heights, host.view.scrollTop),
-    restoreReadingPosition: position => host.scrollTo(locateReadingPosition(position, keys, heights)),
+    restoreReadingPosition: position => host.scrollTo(toScrollTop(position, keys, heights)),
     revealRow(key) {
       const index = keys.indexOf(key);
       if (index < 0) return false;

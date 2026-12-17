@@ -253,7 +253,7 @@ export class Workbench {
           : this.state.activeProjectId;
       await this.store.deleteProject(id, nextActive);
       this.state.projects = this.state.projects.filter(item => item.id !== id);
-      this.panels.releaseProjectPanels(project);
+      this.panels.discardProjectPanels(project);
       this.repositories.discardProjectBinding(id);
       this.dispatches.discardProjectDispatches(id);
       const activateNext = this.state.activeProjectId === id;

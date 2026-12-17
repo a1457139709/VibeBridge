@@ -20,7 +20,7 @@ export class GithubFailure extends Error {
   }
 }
 
-export async function fetchAsForgeResult<T>(host: string, call: () => Promise<T>): Promise<ForgeResult<T>> {
+export async function catchAsForgeResult<T>(host: string, call: () => Promise<T>): Promise<ForgeResult<T>> {
   try {
     return { ok: true, value: await call() };
   } catch (thrown) {

@@ -121,7 +121,7 @@ export class ProjectPanels {
       projectId,
       this.listEphemeralPanels(projectId).filter(panel => panel.id !== panelId),
     );
-    this.dependencies.supervision.releasePanels([panelId]);
+    this.dependencies.supervision.discardPanelRuns([panelId]);
     this.dependencies.changed();
   }
   private async removeResidentPanels(project: Project, panelIds: string[]) {
@@ -132,7 +132,7 @@ export class ProjectPanels {
     };
     await this.dependencies.store.saveProject(next);
     Object.assign(project, next);
-    this.dependencies.supervision.releasePanels(panelIds);
+    this.dependencies.supervision.discardPanelRuns(panelIds);
     this.dependencies.changed();
   }
   async placeInLayout(project: Project, panelId: string, layout: Layout) {
@@ -180,8 +180,8 @@ export class ProjectPanels {
   stopProjectPanels(project: Project) {
     return this.dependencies.supervision.stopPanels(this.listPanels(project));
   }
-  releaseProjectPanels(project: Project) {
-    this.dependencies.supervision.releasePanels(this.listPanels(project).map(panel => panel.id));
+  discardProjectPanels(project: Project) {
+    this.dependencies.supervision.discardPanelRuns(this.listPanels(project).map(panel => panel.id));
     this.ephemeralPanelsByProject.delete(project.id);
     this.startedProjects.delete(project.id);
   }

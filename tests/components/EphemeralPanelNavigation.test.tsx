@@ -90,7 +90,7 @@ function renderNavigation(language: 'en' | 'zh-CN', state = snapshot()) {
       page: 'workbench',
       view: () => ({ selected: 'resident', expanded: 'finished' }),
       openProject: () => {},
-      openBinding: () => {},
+      openBindingPane: () => {},
       locatePanel: (project, panelId) => located.push(`${project}/${panelId}`),
       openSetup: () => {},
       toggleSettings: () => {},

@@ -127,7 +127,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const findSelectedNumber = (kind: DetailItem['kind']) => (detailItem?.kind === kind ? detailItem.number : undefined);
 
   const reportFailure = (error: unknown) => dispatchHost.report(toErrorMessage(error));
-  const catchRequestFailure = (request: Promise<void>) => void request.catch(reportFailure);
+  const reportRequestFailure = (request: Promise<void>) => void request.catch(reportFailure);
   const {
     scrollArea,
     attachScrollArea,
@@ -154,12 +154,12 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   });
   const refresh = () => {
     saveReadingPosition();
-    catchRequestFailure(window.workbench.refreshForgeList(project.id));
+    reportRequestFailure(window.workbench.refreshForgeList(project.id));
   };
   const sentDetailItem = useRef<DetailItem | null>(null);
   const showDetail = (item: DetailItem | null) => {
     sentDetailItem.current = item;
-    catchRequestFailure(window.workbench.showForgeDetail(project.id, item));
+    reportRequestFailure(window.workbench.showForgeDetail(project.id, item));
   };
   const showDetailStack = (stack: DetailItem[]) => {
     setOpened(stack);
@@ -170,10 +170,10 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const openItem = (item: DetailItem) =>
     showDetailStack(isSameItem(detailItem ?? null, item) ? opened : [...opened, item]);
   useRestingRowReport(scrollArea, item =>
-    catchRequestFailure(window.workbench.reportForgeRowResting(project.id, item)),
+    reportRequestFailure(window.workbench.reportForgeRowResting(project.id, item)),
   );
   const reportChanged = (item: DetailItem) =>
-    catchRequestFailure(window.workbench.reportForgeItemChanged(project.id, item));
+    reportRequestFailure(window.workbench.reportForgeItemChanged(project.id, item));
   const [openMenu, setOpenMenu] = useState<OpenMenu>();
   const renderDispatchButton = (issue: Pick<IssueSummary, 'number' | 'title'>, place: OpenMenu['place']) => {
     const isThisMenu = (menu?: OpenMenu) => menu?.issue === issue.number && menu.place === place;
@@ -268,7 +268,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       request: listRequest,
       searches: { ...last.searches, [tab]: filter.search },
     }));
-    catchRequestFailure(window.workbench.showForgeList(project.id, { tab, filter }));
+    reportRequestFailure(window.workbench.showForgeList(project.id, { tab, filter }));
   };
   useForgeSidebarPresenceReport(project.id, reportFailure);
 
@@ -454,7 +454,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
           <button
             className="forge-more"
             disabled={loading}
-            onClick={() => catchRequestFailure(window.workbench.loadMoreForgeList(project.id))}
+            onClick={() => reportRequestFailure(window.workbench.loadMoreForgeList(project.id))}
           >
             {t('loadMore')}
           </button>

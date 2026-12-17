@@ -133,7 +133,7 @@ function WorkbenchView({
     page: settingsOpen ? 'settings' : setupOpen ? 'setup' : 'workbench',
     view: location.view,
     openProject: openProject,
-    openBinding: project =>
+    openBindingPane: project =>
       navigate(() => {
         if (snapshot?.activeProjectId !== project.id) location.openProject(project.id);
         forgeSidebar.openBindingPane(project);

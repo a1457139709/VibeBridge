@@ -61,7 +61,7 @@ export class RepositoryLocations {
     return this.currentPaths.get(buildLocationKey(repository)) ?? null;
   }
 
-  toCurrentRepository(repository: RepositoryReference): RepositoryReference {
+  chooseCurrentRepository(repository: RepositoryReference): RepositoryReference {
     return { ...repository, path: this.chooseCurrentPath(repository) };
   }
 

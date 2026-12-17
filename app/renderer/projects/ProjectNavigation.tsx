@@ -20,7 +20,7 @@ interface Host {
   page: 'workbench' | 'setup' | 'settings';
   view: PanelLocation['view'];
   openProject(id: string): void;
-  openBinding(project: ProjectView): void;
+  openBindingPane(project: ProjectView): void;
   locatePanel(projectId: string, panelId: string): void;
   openSetup(): void;
   toggleSettings(): void;
@@ -71,7 +71,11 @@ export function useProjectNavigation(
             const count = listProjectPanels(project).length;
             return (
               <section key={project.id} className="project-group" data-project-id={project.id}>
-                <ProjectNavigationItem project={project} openProject={host.openProject} openBinding={host.openBinding}>
+                <ProjectNavigationItem
+                  project={project}
+                  openProject={host.openProject}
+                  openBindingPane={host.openBindingPane}
+                >
                   <button
                     className="project-disclosure"
                     aria-label={t(expanded ? 'collapseProject' : 'expandProject', { name: project.name })}

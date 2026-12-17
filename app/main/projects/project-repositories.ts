@@ -89,7 +89,7 @@ export class ProjectRepositories {
     return this.dependencies.enqueueProjectOperation(projectId, async () => {
       const bound = this.findBinding(projectId);
       if (!bound) return;
-      const current = this.chooseForge(bound).toCurrentRepository(bound);
+      const current = this.chooseForge(bound).chooseCurrentRepository(bound);
       if (current.path === bound.path) return;
       await this.dependencies.store.saveRepositoryBinding(projectId, current);
       this.bindings.set(projectId, current);
@@ -106,7 +106,7 @@ export class ProjectRepositories {
   } {
     const bound = this.requireBinding(projectId);
     const forge = this.chooseForge(bound);
-    const repository = forge.toCurrentRepository(bound);
+    const repository = forge.chooseCurrentRepository(bound);
     return { repository, issueUrl: number => forge.buildIssueUrl(repository, number) };
   }
   discardProjectBinding(projectId: string) {

@@ -49,7 +49,7 @@ for (const language of ['en', 'zh-CN'] as const) {
     });
     render(
       <Localization language={language}>
-        <ProjectNavigationItem project={project} openProject={() => {}} openBinding={() => {}}>
+        <ProjectNavigationItem project={project} openProject={() => {}} openBindingPane={() => {}}>
           <span>{project.name}</span>
         </ProjectNavigationItem>
       </Localization>,

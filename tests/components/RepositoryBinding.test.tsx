@@ -46,7 +46,7 @@ function editor(repository: RepositoryReference | null, choices = listed) {
   });
   render(
     <Localization language="en">
-      <ProjectNavigationItem project={project} openProject={() => {}} openBinding={() => {}}>
+      <ProjectNavigationItem project={project} openProject={() => {}} openBindingPane={() => {}}>
         <span>{project.name}</span>
       </ProjectNavigationItem>
     </Localization>,
