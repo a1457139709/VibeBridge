@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentSubIssueRows, subIssueKey } from '../app/renderer/forge/sub-issue-rows';
-import type { RelatedBlocker, SubIssue } from '../app/shared/forge/forge';
+import type { RelatedPrerequisite, SubIssue } from '../app/shared/forge/forge';
 
-const blocker = (number: number, extra: Partial<RelatedBlocker> = {}): RelatedBlocker => ({
+const blocker = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({
   path: null,
   number,
   title: `Issue ${number}`,
@@ -17,16 +17,16 @@ const sub = (number: number, extra: Partial<SubIssue> = {}): SubIssue => ({
   closedAs: null,
   url: `https://forge.test/ada/alpha/issues/${number}`,
   path: null,
-  blockedBy: [],
-  unlistedBlockers: 0,
+  prerequisites: [],
+  unlistedOpenPrerequisites: 0,
   ...extra,
 });
 const subIssues = [
   sub(1),
-  sub(2, { blockedBy: [blocker(1), blocker(3, { state: 'closed' })] }),
+  sub(2, { prerequisites: [blocker(1), blocker(3, { state: 'closed' })] }),
   sub(3, { state: 'closed', closedAs: 'completed' }),
-  sub(4, { blockedBy: [blocker(2)] }),
-  sub(5, { blockedBy: [blocker(2, { path: 'ada/other' })] }),
+  sub(4, { prerequisites: [blocker(2)] }),
+  sub(5, { prerequisites: [blocker(2, { path: 'ada/other' })] }),
 ];
 const relations = (highlighted: number | null, blocking = true) =>
   presentSubIssueRows(subIssues, {
@@ -67,14 +67,14 @@ test('only direct relations are highlighted, and a blocker in another repository
 test('an open row blocked by an open issue carries its open blockers, and a closed row carries none', () => {
   const rows = presentSubIssueRows(
     [
-      sub(1, { blockedBy: [blocker(7), blocker(8, { state: 'closed' })], unlistedBlockers: 2 }),
-      sub(2, { state: 'closed', closedAs: 'completed', blockedBy: [blocker(7)] }),
-      sub(3, { blockedBy: [blocker(8, { state: 'closed' })] }),
+      sub(1, { prerequisites: [blocker(7), blocker(8, { state: 'closed' })], unlistedOpenPrerequisites: 2 }),
+      sub(2, { state: 'closed', closedAs: 'completed', prerequisites: [blocker(7)] }),
+      sub(3, { prerequisites: [blocker(8, { state: 'closed' })] }),
     ],
     { highlighted: null, blocking: true },
   );
   assert.deepEqual(
-    rows.map(row => [row.issue.number, row.openBlockers.map(open => open.number), row.unlistedBlockers]),
+    rows.map(row => [row.issue.number, row.openPrerequisites.map(open => open.number), row.unlistedOpenPrerequisites]),
     [
       [1, [7], 2],
       [2, [], 0],
@@ -91,11 +91,11 @@ test('a forge without blocking highlights no relation and marks no row blocked',
     [4, null],
     [5, null],
   ]);
-  const [blocked] = presentSubIssueRows([sub(1, { blockedBy: [blocker(7)], unlistedBlockers: 1 })], {
+  const [blocked] = presentSubIssueRows([sub(1, { prerequisites: [blocker(7)], unlistedOpenPrerequisites: 1 })], {
     highlighted: null,
     blocking: false,
   });
-  assert.deepEqual([blocked.openBlockers, blocked.unlistedBlockers], [[], 0]);
+  assert.deepEqual([blocked.openPrerequisites, blocked.unlistedOpenPrerequisites], [[], 0]);
 });
 
 test('only open rows of this repository can be dispatched, the highlighted row included', () => {

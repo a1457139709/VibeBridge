@@ -86,7 +86,7 @@ export const cursor = () => {
   const id = menu().getAttribute('aria-activedescendant');
   return shownTextParts(requireValue(document.getElementById(id ?? ''), 'the menu cursor'));
 };
-export const targetsMenu = (command: string) => screen.getByRole('menu', { name: t('dispatchTargets', { command }) });
+export const targetsMenu = (command: string) => screen.getByRole('menu', { name: t('dispatchPanels', { command }) });
 export const commandNamed = (skill: string, methods: DispatchMethod[] = ['submit', 'fill']) => ({
   name: (name: string) =>
     name.startsWith(skill) &&
@@ -125,10 +125,10 @@ export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): I
   parent: null,
   subIssues: [],
   subIssueProgress: { closed: 0, total: 0 },
-  blockedBy: [],
-  blockedByTotal: extra.blockedBy?.length ?? 0,
-  blocking: [],
-  blockingTotal: extra.blocking?.length ?? 0,
+  prerequisites: [],
+  prerequisiteTotal: extra.prerequisites?.length ?? 0,
+  followUps: [],
+  followUpTotal: extra.followUps?.length ?? 0,
   closingPullRequests: [],
   links: {
     issuePrefix: `${testForgeUrl}/ada/alpha/issues/`,

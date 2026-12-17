@@ -23,10 +23,8 @@ import {
 } from './client';
 import {
   GithubIssueState,
-  blockerFields,
-  blockerReference,
-  blockerSchema,
   canWrite,
+  countUnlistedOpenPrerequisites,
   githubPullRequestStateSchema,
   githubStatusStateSchema,
   issueReference,
@@ -39,12 +37,14 @@ import {
   loginSchema,
   openOrClosed,
   pathUnlessSameRepository,
+  prerequisiteFields,
+  prerequisiteSchema,
   pullRequestState,
   relatedLimit,
   repositoryLinks,
   repositorySchema,
   samePath,
-  unlistedOpenBlockers,
+  toPrerequisiteReference,
   viewerPermission,
 } from './fields';
 
@@ -55,7 +55,7 @@ const issueSchema = z.object({
   createdAt: z.string(),
   labels: z.object({ nodes: z.array(labelSchema) }),
   repository: repositorySchema,
-  blockedBy: z.object({ nodes: z.array(blockerSchema) }),
+  blockedBy: z.object({ nodes: z.array(prerequisiteSchema) }),
   issueDependenciesSummary: z.object({ blockedBy: z.number() }),
 });
 const listedIssueSchema = issueSchema.extend({
@@ -66,7 +66,7 @@ const listedIssueSchema = issueSchema.extend({
 });
 const issuePageSchema = listPageSchema(listedIssueSchema);
 const issueFields = `number title state stateReason createdAt labels(first: 20) { nodes { name color } } repository { nameWithOwner }
-      blockedBy(first: 20) { nodes { ${blockerFields} } } issueDependenciesSummary { blockedBy }`;
+      blockedBy(first: 20) { nodes { ${prerequisiteFields} } } issueDependenciesSummary { blockedBy }`;
 const listedIssueFields = `${issueFields} url
       parent { number repository { nameWithOwner } }
       subIssuesSummary { total completed }
@@ -80,10 +80,13 @@ function issueSummary(issue: z.infer<typeof issueSchema>, path: string): IssueSu
     ...issueState(issue),
     createdAt: issue.createdAt,
     labels: issue.labels.nodes,
-    blockedBy: issue.blockedBy.nodes
-      .filter(blocker => blocker.state === GithubIssueState.OPEN)
-      .map(blocker => blockerReference(blocker, path)),
-    unlistedBlockers: unlistedOpenBlockers(issue.blockedBy.nodes, issue.issueDependenciesSummary.blockedBy),
+    openPrerequisites: issue.blockedBy.nodes
+      .filter(prerequisite => prerequisite.state === GithubIssueState.OPEN)
+      .map(prerequisite => toPrerequisiteReference(prerequisite, path)),
+    unlistedOpenPrerequisites: countUnlistedOpenPrerequisites(
+      issue.blockedBy.nodes,
+      issue.issueDependenciesSummary.blockedBy,
+    ),
   };
 }
 
@@ -145,11 +148,11 @@ export const issueActionArgs = (action: IssueAction): string[] => {
 const relatedIssueSchema = issueReferenceSchema.extend({ repository: repositorySchema });
 const relatedIssueFields = `${issueReferenceFields} repository { nameWithOwner }`;
 const subIssueSchema = relatedIssueSchema.extend({
-  blockedBy: z.object({ nodes: z.array(blockerSchema) }),
+  blockedBy: z.object({ nodes: z.array(prerequisiteSchema) }),
   issueDependenciesSummary: z.object({ blockedBy: z.number() }),
 });
 const subIssueFields = `${relatedIssueFields}
-      blockedBy(first: ${relatedLimit}) { nodes { ${blockerFields} } }
+      blockedBy(first: ${relatedLimit}) { nodes { ${prerequisiteFields} } }
       issueDependenciesSummary { blockedBy }`;
 const issueDetailSchema = z.object({
   repository: z.object({
@@ -231,11 +234,14 @@ const relatedIssue = (related: z.infer<typeof relatedIssueSchema>, path: string)
 function subIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue {
   return {
     ...relatedIssue(sub, path),
-    blockedBy: sub.blockedBy.nodes.map(blocker => ({
-      ...blockerReference(blocker, path),
-      state: openOrClosed(blocker.state),
+    prerequisites: sub.blockedBy.nodes.map(prerequisite => ({
+      ...toPrerequisiteReference(prerequisite, path),
+      state: openOrClosed(prerequisite.state),
     })),
-    unlistedBlockers: unlistedOpenBlockers(sub.blockedBy.nodes, sub.issueDependenciesSummary.blockedBy),
+    unlistedOpenPrerequisites: countUnlistedOpenPrerequisites(
+      sub.blockedBy.nodes,
+      sub.issueDependenciesSummary.blockedBy,
+    ),
   };
 }
 
@@ -272,10 +278,10 @@ export async function issueDetail({ host, path }: RepositoryAt, number: number):
       },
       subIssues: issue.subIssues.nodes.map(sub => subIssue(sub, path)),
       subIssueProgress: { closed: issue.subIssuesSummary.completed, total: issue.subIssuesSummary.total },
-      blockedBy: issue.blockedBy.nodes.map(related => relatedIssue(related, path)),
-      blockedByTotal: issue.issueDependenciesSummary.totalBlockedBy,
-      blocking: issue.blocking.nodes.map(related => relatedIssue(related, path)),
-      blockingTotal: issue.issueDependenciesSummary.totalBlocking,
+      prerequisites: issue.blockedBy.nodes.map(related => relatedIssue(related, path)),
+      prerequisiteTotal: issue.issueDependenciesSummary.totalBlockedBy,
+      followUps: issue.blocking.nodes.map(related => relatedIssue(related, path)),
+      followUpTotal: issue.issueDependenciesSummary.totalBlocking,
       closingPullRequests: issue.closedByPullRequestsReferences.nodes.map(pull => ({
         number: pull.number,
         title: pull.title,

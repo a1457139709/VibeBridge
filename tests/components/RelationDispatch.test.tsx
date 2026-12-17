@@ -31,8 +31,8 @@ const related = (number: number, extra: Partial<SubIssue> = {}): SubIssue => ({
   closedAs: null,
   url: `${testForgeUrl}/ada/alpha/issues/${number}`,
   path: null,
-  blockedBy: [],
-  unlistedBlockers: 0,
+  prerequisites: [],
+  unlistedOpenPrerequisites: 0,
   ...extra,
 });
 const ownSubIssues = [related(10), related(11, { state: 'closed', closedAs: 'completed' })];

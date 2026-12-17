@@ -277,7 +277,11 @@ export class Workbench {
     return this.operation(async () => {
       const project = this.project(projectId);
       return this.dispatches.dispatch(
-        { projectId, ...this.repositories.dispatchTarget(projectId), targets: this.panels.targets(project) },
+        {
+          projectId,
+          ...this.repositories.buildDispatchRepository(projectId),
+          dispatchPanels: this.panels.createDispatchPanels(project),
+        },
         request,
         this.state.settings.workflows,
       );

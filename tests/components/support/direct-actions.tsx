@@ -19,8 +19,8 @@ export const titles = { issue: 'Spec', pullRequest: 'Read-only detail' };
 const links = { issuePrefix: `${repositoryUrl}/issues/`, pullRequestPrefix: `${repositoryUrl}/pull/` };
 export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => {
   const {
-    blockedBy: _,
-    unlistedBlockers: __,
+    openPrerequisites: _,
+    unlistedOpenPrerequisites: __,
     parent: ___,
     subIssues: ____,
     ...summary
@@ -36,10 +36,10 @@ export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): I
     parent: null,
     subIssues: [],
     subIssueProgress: { closed: 0, total: 0 },
-    blockedBy: [],
-    blockedByTotal: 0,
-    blocking: [],
-    blockingTotal: 0,
+    prerequisites: [],
+    prerequisiteTotal: 0,
+    followUps: [],
+    followUpTotal: 0,
     closingPullRequests: [],
     links,
     canWrite: true,

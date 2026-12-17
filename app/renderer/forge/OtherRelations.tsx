@@ -6,7 +6,7 @@ import { IssueIcon, ItemReference, MoreOnForge, OpenPullRequestChecks, PullReque
 import { presentOtherRelations } from './other-relations';
 import './other-relations.css';
 
-export type RelationRowName = 'prerequisites' | 'unlocks' | 'pullRequestAbbreviation';
+export type RelationRowName = 'prerequisites' | 'followUps' | 'pullRequestAbbreviation';
 
 export function OtherRelations({
   issue,
@@ -22,7 +22,7 @@ export function OtherRelations({
   open(item: DetailItem): void;
 }) {
   const { t } = useLocalization();
-  const { prerequisites, unlocks } = presentOtherRelations(issue, { siblings, blocking });
+  const { prerequisites, followUps } = presentOtherRelations(issue, { siblings, blocking });
   const prerequisitesNote = ({ unresolved, allResolved }: { unresolved: number; allResolved: boolean }) => {
     if (unresolved) return t('unresolvedPrerequisites', { count: unresolved });
     return allResolved ? t('prerequisitesResolved') : undefined;
@@ -42,7 +42,7 @@ export function OtherRelations({
           {chips(prerequisites)}
         </RelationRow>
       )}
-      {unlocks && <RelationRow name="unlocks">{chips(unlocks)}</RelationRow>}
+      {followUps && <RelationRow name="followUps">{chips(followUps)}</RelationRow>}
       <RelationRow
         name="pullRequestAbbreviation"
         note={issue.closingPullRequests.length ? undefined : t('noPullRequests')}

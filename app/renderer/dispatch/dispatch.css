@@ -17,7 +17,7 @@
   background: var(--hover);
 }
 .dispatch-menu,
-.dispatch-targets {
+.dispatch-panels {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -32,12 +32,12 @@
   width: 230px;
   cursor: default;
 }
-.dispatch-targets {
+.dispatch-panels {
   position: absolute;
   right: calc(100% + 4px);
   width: 270px;
 }
-.dispatch-targets.rightwards {
+.dispatch-panels.rightwards {
   right: auto;
   left: calc(100% + 4px);
 }
@@ -103,7 +103,7 @@
   color: var(--forge-pending);
   background: color-mix(in srgb, var(--forge-pending) 16%, transparent);
 }
-.dispatch-targets small {
+.dispatch-panels small {
   margin-left: auto;
   color: var(--muted);
   font-size: 10px;
@@ -122,7 +122,7 @@
   height: 13px;
   flex-shrink: 0;
 }
-.dispatch-targets .processing-status {
+.dispatch-panels .processing-status {
   width: 11px;
   height: 11px;
   flex: 0 0 11px;
@@ -248,10 +248,10 @@ button.dispatch-skill:hover {
 .dispatch-session-id:hover {
   color: inherit;
 }
-.dispatch-targets button.unavailable {
+.dispatch-panels button.unavailable {
   color: var(--muted);
 }
-.dispatch-targets button.unavailable .agent-mark {
+.dispatch-panels button.unavailable .agent-mark {
   opacity: 0.45;
 }
 .dispatch-unavailable-reason {

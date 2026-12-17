@@ -51,12 +51,12 @@ test('other relations list every prerequisite and every issue this one unlocks, 
   const { user, request } = await openIssue(
     detail(5, {
       title: 'Detail',
-      blockedBy: [
+      prerequisites: [
         related(2, { title: 'Open blocker' }),
         related(3, { title: 'Closed blocker', ...closed }),
         elsewhere(4, 'Blocker elsewhere'),
       ],
-      blocking: [related(8, { title: 'Waits on detail' }), related(9, { title: 'Done after detail', ...closed })],
+      followUps: [related(8, { title: 'Waits on detail' }), related(9, { title: 'Done after detail', ...closed })],
     }),
   );
   const prerequisites = shownRow('prerequisites');
@@ -74,7 +74,7 @@ test('other relations list every prerequisite and every issue this one unlocks, 
     'a prerequisite of another repository opens in the browser',
   );
   assert.ok(within(prerequisites).getByRole('button', { name: nameIncluding('Closed blocker') }));
-  const unlocks = shownRow('unlocks');
+  const unlocks = shownRow('followUps');
   assert.equal(within(unlocks).getAllByRole('button').length, 2);
   assert.ok(within(unlocks).getByRole('button', { name: nameIncluding('Done after detail') }));
   assert.equal(
@@ -89,11 +89,11 @@ test('other relations list every prerequisite and every issue this one unlocks, 
 
 test('a relation of another repository names that repository, and opens in the browser', async () => {
   await openIssue(
-    detail(5, { blockedBy: [elsewhere(4, 'Blocker elsewhere')], blocking: [elsewhere(7, 'Waits elsewhere')] }),
+    detail(5, { prerequisites: [elsewhere(4, 'Blocker elsewhere')], followUps: [elsewhere(7, 'Waits elsewhere')] }),
   );
   for (const [row, title] of [
     ['prerequisites', 'Blocker elsewhere'],
-    ['unlocks', 'Waits elsewhere'],
+    ['followUps', 'Waits elsewhere'],
   ] as const) {
     const chip = within(shownRow(row)).getByRole('link', { name: nameIncluding(title) });
     assert.ok(chip.getAttribute('aria-label')?.includes('ada/other'), 'its accessible name holds the repository');
@@ -104,11 +104,11 @@ test('a relation of another repository names that repository, and opens in the b
 test('prerequisites and unlocked issues past those the forge listed are counted from its totals, with a link to the issue on the forge', async () => {
   const listedBlockers = [related(2), related(3)];
   await openIssue(
-    detail(5, { blockedBy: listedBlockers, blockedByTotal: 60, blocking: [related(8)], blockingTotal: 51 }),
+    detail(5, { prerequisites: listedBlockers, prerequisiteTotal: 60, followUps: [related(8)], followUpTotal: 51 }),
   );
   for (const [row, count] of [
     ['prerequisites', 58],
-    ['unlocks', 50],
+    ['followUps', 50],
   ] as const) {
     assert.equal(
       within(shownRow(row))
@@ -120,14 +120,14 @@ test('prerequisites and unlocked issues past those the forge listed are counted 
 });
 
 test('prerequisites that are all closed read as all resolved', async () => {
-  await openIssue(detail(5, { blockedBy: [related(3, closed)] }));
+  await openIssue(detail(5, { prerequisites: [related(3, closed)] }));
   assert.deepEqual(descriptionParts(shownRow('prerequisites')), [t('prerequisitesResolved')]);
 });
 
 test('an issue with no prerequisites and none it unlocks still shows the pull request row, saying there is none', async () => {
   await openIssue(detail(5));
   assert.equal(relationRow('prerequisites'), null);
-  assert.equal(relationRow('unlocks'), null);
+  assert.equal(relationRow('followUps'), null);
   const pullRequests = shownRow('pullRequestAbbreviation');
   assert.deepEqual(descriptionParts(pullRequests), [t('noPullRequests')]);
   assert.equal(within(pullRequests).queryAllByRole('button').length, 0);
@@ -143,14 +143,14 @@ test("on a sub-issue's page, the relations already in the sibling list are left 
     detail(5, {
       title: 'View',
       parent,
-      blockedBy: [related(4, { title: 'Model' }), elsewhere(4, 'Model elsewhere')],
-      blocking: [related(6, { title: 'Wiring' })],
+      prerequisites: [related(4, { title: 'Model' }), elsewhere(4, 'Model elsewhere')],
+      followUps: [related(6, { title: 'Wiring' })],
     }),
   );
   assert.equal(within(shownRow('prerequisites')).getAllByRole('link').length, 1);
   assert.ok(within(shownRow('prerequisites')).getByRole('link', { name: nameIncluding('Model elsewhere') }));
   assert.equal(within(shownRow('prerequisites')).queryAllByRole('button').length, 0);
-  assert.equal(relationRow('unlocks'), null);
+  assert.equal(relationRow('followUps'), null);
 });
 
 test('an issue that lists its own sub-issues keeps every relation, though it has a parent', async () => {
@@ -165,16 +165,16 @@ test('an issue that lists its own sub-issues keeps every relation, though it has
       parent,
       subIssues: [subIssue(7)],
       subIssueProgress: { closed: 0, total: 1 },
-      blockedBy: [related(4, { title: 'Model' })],
+      prerequisites: [related(4, { title: 'Model' })],
     }),
   );
   assert.equal(within(shownRow('prerequisites')).getAllByRole('button').length, 1);
 });
 
 test('a forge without blocking shows neither the prerequisites nor the unlocks row, but still the pull request row', async () => {
-  await openIssue(detail(5, { blockedBy: [related(2)], blocking: [related(8)] }), { blocking: false });
+  await openIssue(detail(5, { prerequisites: [related(2)], followUps: [related(8)] }), { blocking: false });
   assert.equal(relationRow('prerequisites'), null);
-  assert.equal(relationRow('unlocks'), null);
+  assert.equal(relationRow('followUps'), null);
   assert.ok(shownRow('pullRequestAbbreviation'));
 });
 

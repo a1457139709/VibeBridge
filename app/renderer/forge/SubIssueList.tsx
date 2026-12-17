@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { type IssueReference, type SubIssue, type SubIssueProgress, ListState } from '../../shared/forge/forge';
-import { BlockedMark, IssueIcon, MoreOnForge, Progress } from './ForgeDisplay';
+import { PrerequisiteMark, IssueIcon, MoreOnForge, Progress } from './ForgeDisplay';
 import { presentSubIssueRows, subIssueKey, type SubIssueRelation } from './sub-issue-rows';
 import './sub-issue-list.css';
 
@@ -101,10 +101,13 @@ export function SubIssueList({
                 <span className="forge-row-number">#{row.issue.number}</span>
                 <span className="forge-ellipsis">{row.issue.title}</span>
               </button>
-              {!!row.openBlockers.length && (
-                <BlockedMark
-                  by={row.openBlockers.map(blocker => ({ reference: subIssueKey(blocker), title: blocker.title }))}
-                  unlisted={row.unlistedBlockers}
+              {!!row.openPrerequisites.length && (
+                <PrerequisiteMark
+                  prerequisites={row.openPrerequisites.map(prerequisite => ({
+                    reference: subIssueKey(prerequisite),
+                    title: prerequisite.title,
+                  }))}
+                  unlisted={row.unlistedOpenPrerequisites}
                 />
               )}
               {row.dispatchable && <span className="forge-sub-issue-dispatch">{dispatch.button(row.issue)}</span>}

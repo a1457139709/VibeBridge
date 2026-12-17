@@ -7,7 +7,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilitiesWith } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, RelatedBlocker } from '../../app/shared/forge/forge';
+import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/shared/forge/forge';
 import { detail, pane, renderWorkbench, row, subIssue, summary } from './support/issue-detail';
 import { detailHeading } from './support/sidebar-queries';
 
@@ -18,7 +18,7 @@ before(() => {
   window.HTMLElement.prototype.checkVisibility = () => true;
 });
 
-const blocker = (number: number, extra: Partial<RelatedBlocker> = {}): RelatedBlocker => ({
+const blocker = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({
   path: null,
   number,
   title: `Issue ${number}`,
@@ -32,13 +32,13 @@ const spec = (extra: Partial<IssueDetail> = {}) =>
     body: '<p>The spec body.</p>',
     subIssues: [
       subIssue(8, { title: 'Model' }),
-      subIssue(6, { title: 'View', blockedBy: [blocker(8, { title: 'Model' })] }),
+      subIssue(6, { title: 'View', prerequisites: [blocker(8, { title: 'Model' })] }),
       subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed' }),
       subIssue(9, {
         title: 'Wiring',
-        blockedBy: [blocker(6, { title: 'View' }), blocker(7, { title: 'Docs', state: 'closed' })],
+        prerequisites: [blocker(6, { title: 'View' }), blocker(7, { title: 'Docs', state: 'closed' })],
       }),
-      subIssue(10, { title: 'Release', blockedBy: [blocker(6, { path: 'ada/other', title: 'Elsewhere' })] }),
+      subIssue(10, { title: 'Release', prerequisites: [blocker(6, { path: 'ada/other', title: 'Elsewhere' })] }),
     ],
     subIssueProgress: { closed: 1, total: 5 },
     ...extra,
@@ -106,16 +106,16 @@ test('only an open row blocked by an open issue carries a blocked mark, listing 
   await openSpec(
     spec({
       subIssues: [
-        subIssue(6, { title: 'View', blockedBy: [blocker(8, { title: 'Model' })], unlistedBlockers: 2 }),
-        subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed', blockedBy: [blocker(8)] }),
-        subIssue(9, { title: 'Wiring', blockedBy: [blocker(7, { state: 'closed' })] }),
-        subIssue(10, { title: 'Release', blockedBy: [blocker(3, { path: 'ada/other' })] }),
+        subIssue(6, { title: 'View', prerequisites: [blocker(8, { title: 'Model' })], unlistedOpenPrerequisites: 2 }),
+        subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed', prerequisites: [blocker(8)] }),
+        subIssue(9, { title: 'Wiring', prerequisites: [blocker(7, { state: 'closed' })] }),
+        subIssue(10, { title: 'Release', prerequisites: [blocker(3, { path: 'ada/other' })] }),
       ],
     }),
   );
   assert.deepEqual(listImages(), [
     t('subIssueProgress', { closed: 1, total: 5 }),
-    t('blockedBy', { issues: `#8, ${t('moreBlockers', { count: 2 })}` }),
+    t('blockedBy', { issues: `#8, ${t('morePrerequisites', { count: 2 })}` }),
     t('blockedBy', { issues: 'ada/other#3' }),
   ]);
 });

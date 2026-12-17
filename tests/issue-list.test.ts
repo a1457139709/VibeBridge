@@ -39,8 +39,8 @@ test('showing the list loads one page of 25 issues, newest first, and Load more 
       closedAs: null,
       createdAt: day(29),
       labels: [],
-      blockedBy: [],
-      unlistedBlockers: 0,
+      openPrerequisites: [],
+      unlistedOpenPrerequisites: 0,
       url: 'https://github.com/octo/tools/issues/30',
       parent: null,
       subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
@@ -102,8 +102,8 @@ test('the search, open or closed state and labels all narrow the page, and a clo
       closedAs: 'notPlanned',
       createdAt: day(3),
       labels: [ui],
-      blockedBy: [],
-      unlistedBlockers: 0,
+      openPrerequisites: [],
+      unlistedOpenPrerequisites: 0,
       url: 'https://github.com/octo/tools/issues/3',
       parent: null,
       subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
@@ -184,8 +184,8 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
       closedAs: null,
       createdAt: day(3),
       labels: [bug],
-      blockedBy: blockers,
-      unlistedBlockers: 0,
+      openPrerequisites: blockers,
+      unlistedOpenPrerequisites: 0,
       url: 'https://github.com/octo/tools/issues/3',
       parent: 1,
       subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
@@ -202,8 +202,8 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
           closedAs: 'completed',
           createdAt: day(2),
           labels: [],
-          blockedBy: [],
-          unlistedBlockers: 0,
+          openPrerequisites: [],
+          unlistedOpenPrerequisites: 0,
         },
         {
           number: 3,
@@ -212,8 +212,8 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
           closedAs: null,
           createdAt: day(3),
           labels: [bug],
-          blockedBy: blockers,
-          unlistedBlockers: 0,
+          openPrerequisites: blockers,
+          unlistedOpenPrerequisites: 0,
         },
       ],
     });
@@ -251,7 +251,7 @@ test('an issue blocked by more issues than GitHub lists counts the open blockers
     const page = (await showList(f.workbench, f.projectId)).issues.loaded;
     assert.ok(page);
     assert.deepEqual(
-      [page.items[0].blockedBy, page.items[0].unlistedBlockers],
+      [page.items[0].openPrerequisites, page.items[0].unlistedOpenPrerequisites],
       [[], 2],
       'closed blockers fill the listed window; the open ones are counted',
     );
