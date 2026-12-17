@@ -118,7 +118,7 @@ export class RunSupervision {
       if (event.kind === 'title') {
         const expected = this.expectedRuns.get(run.panelId);
         if (!expected) return;
-        const title = panelTypeDefinitions[expected.panelType].title(event.title);
+        const title = panelTypeDefinitions[expected.panelType].parseTitle(event.title);
         if (title === run.title) return;
         if (title) run.title = title;
         else delete run.title;

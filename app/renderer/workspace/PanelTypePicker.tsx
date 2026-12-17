@@ -19,7 +19,7 @@ export function PanelTypePicker({
   onPanelAdded(panelId: string): void;
   openLaunchCommands(): void;
 }) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ error: string; offerLaunchCommands: boolean }>();
   return (
@@ -63,7 +63,7 @@ export function PanelTypePicker({
       </button>
       {failure && (
         <p className="error-text" role="alert">
-          {text(failure.error)}
+          {localizeText(failure.error)}
         </p>
       )}
       {failure?.offerLaunchCommands && (

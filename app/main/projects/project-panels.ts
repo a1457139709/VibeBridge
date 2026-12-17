@@ -17,7 +17,7 @@ import {
   type Project,
   type Settings,
 } from '../../shared/model';
-import { launchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
+import { buildLaunchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
 import type { ProjectStore } from '../persistence/storage';
 import type { RunSupervision } from '../runs/run-supervision';
 import type { DispatchPanels } from '../dispatch';
@@ -53,7 +53,7 @@ export class ProjectPanels {
     const command = this.dependencies.launchCommands()[panel.type];
     return this.dependencies.supervision.start(project, panel, {
       ...command,
-      args: launchArguments(panel.type, command.args, initialInstruction),
+      args: buildLaunchArguments(panel.type, command.args, initialInstruction),
     });
   }
   async startResidentPanelsOnce(project: Project): Promise<LaunchResult[]> {

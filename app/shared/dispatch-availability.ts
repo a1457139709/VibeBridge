@@ -10,7 +10,7 @@ const panelKindLabels = {
   existing: 'dispatchToExistingPanel',
 } as const satisfies Record<DispatchPanelKind, MessageId>;
 
-export function dispatchAvailability(
+export function checkDispatchAvailability(
   panelType: DispatchableType,
   panelKind: DispatchPanelKind,
   method: DispatchMethod,

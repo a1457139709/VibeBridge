@@ -7,7 +7,7 @@ import { PanelTypePicker } from '../../app/renderer/workspace/PanelTypePicker';
 import { Localization } from '../../app/renderer/common/Localization';
 import { encodeMessage } from '../../app/shared/messages';
 import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import type { PanelCreation } from '../../app/shared/model';
 import { provideWorkbench } from './support/workbench';
@@ -54,7 +54,7 @@ test('the launch failure and its settings entry are localized', async () => {
   provideWorkbench({ addPanel: async () => failed });
   const { user } = renderPicker('zh-CN');
   await user.click(screen.getByRole('button', piButton));
-  const zh = localize('zh-CN');
+  const zh = createLocalization('zh-CN');
   assert.equal(screen.getByRole('alert').textContent, zh.t('launchFailed'));
   assert.ok(screen.getByRole('button', { name: zh.t('openLaunchCommands') }));
 });

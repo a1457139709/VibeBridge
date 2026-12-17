@@ -8,7 +8,7 @@ import { Localization } from '../../app/renderer/common/Localization';
 import { encodeMessage } from '../../app/shared/messages';
 import { type ProjectView } from '../../app/shared/model';
 import { panelTypeDefinitions } from '../../app/shared/panel-types';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeView } from './support/forge';
 
@@ -55,7 +55,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       </Localization>,
     );
     const user = userEvent.setup();
-    const { t } = localize(language);
+    const { t } = createLocalization(language);
     await user.click(screen.getByRole('button', { name: t('projectMenu', { name: project.name }) }));
     await user.click(screen.getByRole('menuitem', { name: t('editProject') }));
     const path = screen.getByRole('textbox', { name: t('localDirectory') });

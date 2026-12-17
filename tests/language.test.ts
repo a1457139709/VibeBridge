@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
-import { localize } from '../app/shared/localization/localization';
+import { createLocalization } from '../app/shared/localization/localization';
 import { languageSchema } from '../app/shared/model';
 
 test('new and legacy settings default to English, while saved Chinese survives reopening with existing settings', async context => {
@@ -41,7 +41,10 @@ test('a rejected whole settings submission retains the saved language and report
     assert.ok(!result.ok && result.kind === 'validation');
     assert.deepEqual(workbench.buildSnapshot().settings, before);
     for (const language of languageSchema.options) {
-      assert.equal(localize(language).text(result.issues[0].message), localize(language).t('commandRequired'));
+      assert.equal(
+        createLocalization(language).localizeText(result.issues[0].message),
+        createLocalization(language).t('commandRequired'),
+      );
     }
   } finally {
     await workbench.quit();

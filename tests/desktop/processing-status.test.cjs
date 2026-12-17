@@ -1,15 +1,15 @@
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { runsOf, statusOf } = require('./support/panel-views.cjs');
-const { localize, t, named } = require('./support/localization.cjs');
-const { panelTypeRecord } = require('./support/panel-types.cjs');
+const { createLocalization, t, named } = require('./support/localization.cjs');
+const { buildPanelTypeRecord } = require('./support/panel-types.cjs');
 
 module.exports = {
   async run(context) {
     const { window, evaluate, until, click } = context;
     const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/status-cli.cjs')] };
     await evaluate(
-      `window.workbench.saveSettings(${JSON.stringify({ launchCommands: panelTypeRecord(() => command) })})`,
+      `window.workbench.saveSettings(${JSON.stringify({ launchCommands: buildPanelTypeRecord(() => command) })})`,
     );
     const created = await require('./support/project.cjs')(context, 'Status panels', { Codex: 5 });
     const projectId = created.activeProjectId;
@@ -189,9 +189,9 @@ module.exports = {
         );
         await checkGeometry();
       }
-      await click(localize(language).t('collapseNavigation'));
+      await click(createLocalization(language).t('collapseNavigation'));
       await checkGeometry();
-      await click(localize(language).t('expandNavigation'));
+      await click(createLocalization(language).t('expandNavigation'));
     }
     await evaluate('window.workbench.saveSettings({ language: "en" })');
     await until(() => evaluate('document.documentElement.lang === "en"'), 'interface switched to en');

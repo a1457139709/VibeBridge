@@ -10,7 +10,7 @@ import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
-import { panelTypeRecord, panelTypes } from '../app/shared/panel-types';
+import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
 import { panelCounts } from './support/panel-counts';
 
 async function until(check: () => boolean) {
@@ -73,7 +73,7 @@ test('confirmed projects start independent runs in the selected directory and re
       name: 'Every agent',
       directory: dataDirectory,
       total: panelTypes.length,
-      counts: panelTypeRecord(() => 1),
+      counts: buildPanelTypeRecord(() => 1),
     });
     assert.deepEqual(
       project.residentPanels.map(p => p.type),

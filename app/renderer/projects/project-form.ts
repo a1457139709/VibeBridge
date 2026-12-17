@@ -1,7 +1,7 @@
 import { useState, type ClipboardEvent } from 'react';
 import { wait } from '../common/timer';
 import { useRequestResult } from '../common/request-result';
-import { projectNameHasControls, type ProjectNameProblem } from '../../shared/project-name';
+import { hasControlCharacters, type ProjectNameProblem } from '../../shared/project-name';
 import { toErrorMessage } from '../../shared/caught-error';
 import type { DirectoryCheck } from './directory-field';
 
@@ -28,7 +28,7 @@ export function usePastedNameProblem() {
     problem,
     clear: () => setProblem(null),
     blockPasteWithControls(event: ClipboardEvent<HTMLInputElement>) {
-      if (projectNameHasControls(event.clipboardData.getData('text'))) {
+      if (hasControlCharacters(event.clipboardData.getData('text'))) {
         event.preventDefault();
         setProblem({ kind: 'controls' });
       } else setProblem(null);

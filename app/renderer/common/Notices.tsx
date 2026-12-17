@@ -29,7 +29,7 @@ export function useNotices() {
 }
 
 function NoticeItem({ notice, dismiss }: { notice: Notice; dismiss(id: number): void }) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   const [hovered, setHovered] = useState(false);
   return (
     <div
@@ -47,7 +47,7 @@ function NoticeItem({ notice, dismiss }: { notice: Notice; dismiss(id: number): 
       <span className="notice-icon" aria-hidden="true">
         {notice.kind === 'success' ? '✓' : '!'}
       </span>
-      <span>{text(notice.message)}</span>
+      <span>{localizeText(notice.message)}</span>
       <button
         aria-label={t('dismissNotice')}
         onMouseDown={event => event.preventDefault()}

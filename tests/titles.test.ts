@@ -254,9 +254,9 @@ test('session titles preserve meaningful text, filter known CLI decorations and 
     ['terminal', '', undefined],
     ['terminal', ' \t ', undefined],
   ] as const)
-    assert.equal(panelTypeDefinitions[type].title(raw), expected);
+    assert.equal(panelTypeDefinitions[type].parseTitle(raw), expected);
   for (const type of panelTypes) {
-    assert.equal(panelTypeDefinitions[type].title(''), undefined);
-    assert.equal(panelTypeDefinitions[type].title('   '), undefined);
+    assert.equal(panelTypeDefinitions[type].parseTitle(''), undefined);
+    assert.equal(panelTypeDefinitions[type].parseTitle('   '), undefined);
   }
 });

@@ -1,7 +1,7 @@
 import { type Panel, type Layout, Language } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
-import { localize } from '../../shared/localization/localization';
+import { createLocalization } from '../../shared/localization/localization';
 import { requireElement, requireValue } from '../common/required';
 
 const edgeBand = 24;
@@ -91,7 +91,7 @@ export function createDragPreview({
   language?: Language;
   onDragStart(): void;
 }) {
-  const { t } = localize(language);
+  const { t } = createLocalization(language);
   const original = structuredClone(layout);
   const area = canvas.getBoundingClientRect();
   const images = residentPanels.map(panel => {

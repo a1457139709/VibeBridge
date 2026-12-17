@@ -11,7 +11,7 @@ import {
   Theme,
   Language,
 } from '../model';
-import { panelTypeDefinitions, panelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
+import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { buildDefaultWorkflowSettings, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
@@ -30,7 +30,7 @@ export const buildDefaultSettings = (): Settings => ({
   sidebarCoexistence: Coexistence.squeeze,
   detailCoexistence: Coexistence.overlay,
   shortcuts: buildDefaultShortcuts(),
-  launchCommands: panelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
+  launchCommands: buildPanelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: buildDefaultWorkflowSettings(),
 });
 
@@ -120,7 +120,7 @@ function settingsSchema(reading: boolean) {
         defaults.detailCoexistence,
       ),
       launchCommands: field(
-        object(panelTypeRecord(buildLaunchCommandSchema), encodeMessage('settingsInvalid')),
+        object(buildPanelTypeRecord(buildLaunchCommandSchema), encodeMessage('settingsInvalid')),
         defaults.launchCommands,
       ),
       shortcuts: field(

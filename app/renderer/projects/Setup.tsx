@@ -11,10 +11,10 @@ import {
 import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { LaunchResults } from './LaunchResults';
 import { buildLayoutBoxes } from '../../shared/layout';
-import { projectNameFromDirectory, projectNameMessage, projectNameProblem } from '../../shared/project-name';
+import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { directoryProblemMessage } from '../../shared/directory-problem';
+import { toDirectoryProblemMessage } from '../../shared/directory-problem';
 import { toErrorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
 
@@ -81,11 +81,11 @@ export function Setup({
     checked,
   });
   const duplicate = directoryField.problem?.kind === 'duplicate' ? directoryField.problem : undefined;
-  const nameProblem = projectNameProblem(draft.name);
+  const nameProblem = findProjectNameProblem(draft.name);
   const shownNameProblem = pastedNameProblem ?? (nameTouched || draft.name.trim() ? nameProblem : null);
-  const nameMessage = shownNameProblem ? translate(projectNameMessage(shownNameProblem)) : '';
+  const nameMessage = shownNameProblem ? translate(toProjectNameMessage(shownNameProblem)) : '';
   const directoryMessage = directoryField.problem
-    ? translate(directoryProblemMessage(directoryField.problem, 'create'))
+    ? translate(toDirectoryProblemMessage(directoryField.problem, 'create'))
     : '';
   const assigned = panelTypes.reduce((sum, type) => sum + draft.counts[type], 0);
   const canCreate =
@@ -98,7 +98,7 @@ export function Setup({
       changeDraft(current => ({
         ...current,
         directory: path,
-        name: current.name.trim() ? current.name : projectNameFromDirectory(path),
+        name: current.name.trim() ? current.name : toProjectName(path),
       }));
       pastedName.clear();
       setNameTouched(true);

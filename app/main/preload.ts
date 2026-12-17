@@ -1,7 +1,7 @@
 import { encodeMessage } from '../shared/messages';
 import { contextBridge, ipcRenderer } from 'electron';
 import {
-  desktopChannel,
+  toDesktopChannel,
   desktopRequestNames,
   isRepliedRequest,
   workbenchEventChannel,
@@ -10,7 +10,7 @@ import {
 } from '../shared/api';
 
 const createForwarder = (request: DesktopRequest) => {
-  const channel = desktopChannel(request);
+  const channel = toDesktopChannel(request);
   return isRepliedRequest(request)
     ? (...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
     : (...args: unknown[]) => ipcRenderer.send(channel, ...args);
@@ -18,7 +18,7 @@ const createForwarder = (request: DesktopRequest) => {
 const forwards = Object.fromEntries(desktopRequestNames.map(request => [request, createForwarder(request)]));
 const beyondForwarding: Pick<DesktopAPI, 'saveSettings' | 'subscribe'> = {
   saveSettings: settings =>
-    ipcRenderer.invoke(desktopChannel('saveSettings'), settings).catch(() => ({
+    ipcRenderer.invoke(toDesktopChannel('saveSettings'), settings).catch(() => ({
       ok: false,
       kind: 'unavailable',
       message: encodeMessage('settingsUnavailable'),

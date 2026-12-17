@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentDirectoryField, type DirectoryCheck } from '../app/renderer/projects/directory-field';
-import { directoryProblemMessage, type DirectoryCheckProblem } from '../app/shared/directory-problem';
+import { toDirectoryProblemMessage, type DirectoryCheckProblem } from '../app/shared/directory-problem';
 
 const resolved: DirectoryCheck = { ok: true, directory: '/real/moved', name: 'moved' };
 const editing = { projectId: 'edited', directory: '/real/original' };
@@ -76,10 +76,13 @@ test('an edited project moved to another usable directory is changed', () => {
 });
 
 test('each directory problem maps to its message for the form that shows it', () => {
-  assert.deepEqual(directoryProblemMessage({ kind: 'required' }, 'create'), { id: 'directoryRequired' });
+  assert.deepEqual(toDirectoryProblemMessage({ kind: 'required' }, 'create'), { id: 'directoryRequired' });
   for (const kind of ['missing', 'notDirectory', 'checkFailed'] as const)
-    assert.deepEqual(directoryProblemMessage({ kind }, 'edit'), { id: 'directoryInvalid' });
+    assert.deepEqual(toDirectoryProblemMessage({ kind }, 'edit'), { id: 'directoryInvalid' });
   const duplicate = { kind: 'duplicate', projectId: 'other', projectName: 'Other' } as const;
-  assert.deepEqual(directoryProblemMessage(duplicate, 'create'), { id: 'duplicateCreate', values: { name: 'Other' } });
-  assert.deepEqual(directoryProblemMessage(duplicate, 'edit'), { id: 'duplicateEdit', values: { name: 'Other' } });
+  assert.deepEqual(toDirectoryProblemMessage(duplicate, 'create'), {
+    id: 'duplicateCreate',
+    values: { name: 'Other' },
+  });
+  assert.deepEqual(toDirectoryProblemMessage(duplicate, 'edit'), { id: 'duplicateEdit', values: { name: 'Other' } });
 });

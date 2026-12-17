@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type ProjectView, type Snapshot, Language, RunState } from '../../shared/model';
-import { localize } from '../../shared/localization/localization';
+import { createLocalization } from '../../shared/localization/localization';
 import type { ReportNotice } from '../common/Notices';
 import { focusTerminal, terminalHasFocus } from './terminals';
 import { toErrorMessage } from '../../shared/caught-error';
@@ -252,7 +252,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     if (operation.departure !== 'stay' && !operation.animated) {
       const target = panel(operation.projectId, operation.panelId);
       if (target) {
-        const { t } = localize(snapshot?.settings.language ?? Language.en);
+        const { t } = createLocalization(snapshot?.settings.language ?? Language.en);
         operation.report(t('locatedPanel', { title: formatSessionTitle(t, target) }), 'success');
       }
     }

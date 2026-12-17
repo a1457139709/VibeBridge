@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { Run, WorkbenchEvent } from '../app/shared/model';
-import { panelTypeRecord, panelTypes } from '../app/shared/panel-types';
+import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
@@ -16,7 +16,7 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
   try {
     const standIn = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
     const missingCommand = { command: '/no-such-command', args: [] };
-    await workbench.saveSettings({ launchCommands: panelTypeRecord(() => standIn) });
+    await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
     const events: WorkbenchEvent[] = [];
     workbench.subscribe(event => events.push(event));
     const reportedReady = (run: Run) =>
@@ -29,11 +29,11 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
     });
     const trayPanelIds = () => workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id);
     for (const type of panelTypes) {
-      await workbench.saveSettings({ launchCommands: panelTypeRecord(() => missingCommand) });
+      await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => missingCommand) });
       const failed = await workbench.addPanel(project.id, type);
       assert.equal(failed.launch.outcome, 'failed', `${type} reports the failed launch`);
       assert.deepEqual(trayPanelIds(), [], `the failed ${type} addition was withdrawn`);
-      await workbench.saveSettings({ launchCommands: panelTypeRecord(() => standIn) });
+      await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
       const toExit = await workbench.addPanel(project.id, type);
       await until(() => reportedReady(toExit.launch.run));
       await workbench.runs.sendInput(toExit.launch.run.id, 'exit');

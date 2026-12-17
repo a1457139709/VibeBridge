@@ -11,10 +11,10 @@ import { Notices, useNotices } from '../../app/renderer/common/Notices';
 import { SettingsPage } from '../../app/renderer/settings/SettingsPage';
 import { Setup } from '../../app/renderer/projects/Setup';
 import { provideWorkbench } from './support/workbench';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 
-const zh = localize('zh-CN').t;
+const zh = createLocalization('zh-CN').t;
 const notices = (translate = t) => within(screen.getByRole('region', { name: translate('notices') }));
 
 afterEach(cleanup);

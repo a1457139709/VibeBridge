@@ -23,7 +23,7 @@ interface Reply<Result> {
   readonly expected: true;
   readonly result?: Result;
 }
-const reply = <Result>(): Reply<Result> => ({ expected: true });
+const expectReply = <Result>(): Reply<Result> => ({ expected: true });
 const noReply = { expected: false } as const;
 
 const id = z.string();
@@ -40,67 +40,70 @@ const projectEditRequestSchema = z.object({
 const panelPlacementSchema = z.object({ panelId: id, layout: layoutSchema });
 const itemNumbersSchema = z.array(z.number());
 
-const declarations = {
-  fetchSnapshot: { arguments: z.tuple([]), reply: reply<Snapshot>() },
-  createProject: { arguments: z.tuple([projectDraftSchema]), reply: reply<ProjectCreation>() },
-  editProject: { arguments: z.tuple([id, projectEditRequestSchema]), reply: reply<ProjectEditResult>() },
-  deleteProject: { arguments: z.tuple([id]), reply: reply<void>() },
-  inspectDirectory: { arguments: z.tuple([z.string()]), reply: reply<DirectoryInspection>() },
-  fetchRepositoryChoices: { arguments: z.tuple([id, z.string()]), reply: reply<ForgeResult<RepositoryChoices>>() },
-  bindRepository: { arguments: z.tuple([id, repositoryReferenceSchema]), reply: reply<void>() },
-  unbindRepository: { arguments: z.tuple([id]), reply: reply<void>() },
-  showForgeList: { arguments: z.tuple([id, forgeListViewSchema]), reply: reply<void>() },
-  reportForgeSidebarPresence: { arguments: z.tuple([forgeSidebarPresenceSchema]), reply: reply<void>() },
-  loadMoreForgeList: { arguments: z.tuple([id]), reply: reply<void>() },
-  showForgeItems: { arguments: z.tuple([id, itemNumbersSchema]), reply: reply<void>() },
-  refreshForgeList: { arguments: z.tuple([id]), reply: reply<void>() },
-  showRepositoryChoices: { arguments: z.tuple([id]), reply: reply<void>() },
-  showForgeDetail: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: reply<void>() },
-  reportForgeRowResting: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: reply<void>() },
-  reportForgeItemChanged: { arguments: z.tuple([id, detailItemSchema]), reply: reply<void>() },
-  performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: reply<ForgeResult<string>>() },
+const requestDefinitions = {
+  fetchSnapshot: { arguments: z.tuple([]), reply: expectReply<Snapshot>() },
+  createProject: { arguments: z.tuple([projectDraftSchema]), reply: expectReply<ProjectCreation>() },
+  editProject: { arguments: z.tuple([id, projectEditRequestSchema]), reply: expectReply<ProjectEditResult>() },
+  deleteProject: { arguments: z.tuple([id]), reply: expectReply<void>() },
+  inspectDirectory: { arguments: z.tuple([z.string()]), reply: expectReply<DirectoryInspection>() },
+  fetchRepositoryChoices: {
+    arguments: z.tuple([id, z.string()]),
+    reply: expectReply<ForgeResult<RepositoryChoices>>(),
+  },
+  bindRepository: { arguments: z.tuple([id, repositoryReferenceSchema]), reply: expectReply<void>() },
+  unbindRepository: { arguments: z.tuple([id]), reply: expectReply<void>() },
+  showForgeList: { arguments: z.tuple([id, forgeListViewSchema]), reply: expectReply<void>() },
+  reportForgeSidebarPresence: { arguments: z.tuple([forgeSidebarPresenceSchema]), reply: expectReply<void>() },
+  loadMoreForgeList: { arguments: z.tuple([id]), reply: expectReply<void>() },
+  showForgeItems: { arguments: z.tuple([id, itemNumbersSchema]), reply: expectReply<void>() },
+  refreshForgeList: { arguments: z.tuple([id]), reply: expectReply<void>() },
+  showRepositoryChoices: { arguments: z.tuple([id]), reply: expectReply<void>() },
+  showForgeDetail: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: expectReply<void>() },
+  reportForgeRowResting: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: expectReply<void>() },
+  reportForgeItemChanged: { arguments: z.tuple([id, detailItemSchema]), reply: expectReply<void>() },
+  performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: expectReply<ForgeResult<string>>() },
   dispatch: {
     arguments: z.tuple([id, dispatchRequestSchema]),
-    reply: reply<{ method: DispatchMethod; panelId: string }>(),
+    reply: expectReply<{ method: DispatchMethod; panelId: string }>(),
   },
-  chooseDirectory: { arguments: z.tuple([]), reply: reply<string | null>() },
-  activateProject: { arguments: z.tuple([id]), reply: reply<void>() },
-  addPanel: { arguments: z.tuple([id, panelTypeSchema]), reply: reply<PanelCreation>() },
-  closePanel: { arguments: z.tuple([id, id]), reply: reply<void>() },
-  placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: reply<void>() },
-  moveToTray: { arguments: z.tuple([id, id]), reply: reply<void>() },
-  saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: reply<void>() },
-  saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: reply<void>() },
-  saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: reply<SettingsSaveResult>() },
-  checkCommand: { arguments: z.tuple([z.string()]), reply: reply<CommandCheck>() },
-  sendInput: { arguments: z.tuple([id, z.string()]), reply: reply<void>() },
-  resizeRun: { arguments: z.tuple([id, terminalSizeSchema]), reply: reply<void>() },
+  chooseDirectory: { arguments: z.tuple([]), reply: expectReply<string | null>() },
+  activateProject: { arguments: z.tuple([id]), reply: expectReply<void>() },
+  addPanel: { arguments: z.tuple([id, panelTypeSchema]), reply: expectReply<PanelCreation>() },
+  closePanel: { arguments: z.tuple([id, id]), reply: expectReply<void>() },
+  placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: expectReply<void>() },
+  moveToTray: { arguments: z.tuple([id, id]), reply: expectReply<void>() },
+  saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: expectReply<void>() },
+  saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: expectReply<void>() },
+  saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: expectReply<SettingsSaveResult>() },
+  checkCommand: { arguments: z.tuple([z.string()]), reply: expectReply<CommandCheck>() },
+  sendInput: { arguments: z.tuple([id, z.string()]), reply: expectReply<void>() },
+  resizeRun: { arguments: z.tuple([id, terminalSizeSchema]), reply: expectReply<void>() },
   acknowledgeOutput: { arguments: z.tuple([id, z.number()]), reply: noReply },
-  reportRendererReady: { arguments: z.tuple([]), reply: reply<void>() },
-  quit: { arguments: z.tuple([]), reply: reply<void>() },
+  reportRendererReady: { arguments: z.tuple([]), reply: expectReply<void>() },
+  quit: { arguments: z.tuple([]), reply: expectReply<void>() },
 };
-type Declarations = typeof declarations;
-export type DesktopRequest = keyof Declarations;
+type RequestDefinitions = typeof requestDefinitions;
+export type DesktopRequest = keyof RequestDefinitions;
 export type RepliedRequest = {
-  [R in DesktopRequest]: Declarations[R]['reply'] extends Reply<unknown> ? R : never;
+  [R in DesktopRequest]: RequestDefinitions[R]['reply'] extends Reply<unknown> ? R : never;
 }[DesktopRequest];
-export type DesktopArguments<R extends DesktopRequest> = z.output<Declarations[R]['arguments']>;
+export type DesktopArguments<R extends DesktopRequest> = z.output<RequestDefinitions[R]['arguments']>;
 export type DesktopReply<R extends RepliedRequest> =
-  Declarations[R]['reply'] extends Reply<infer Result> ? Result : never;
+  RequestDefinitions[R]['reply'] extends Reply<infer Result> ? Result : never;
 export type DesktopAPI = {
   [R in DesktopRequest]: (...args: DesktopArguments<R>) => R extends RepliedRequest ? Promise<DesktopReply<R>> : void;
 } & {
   subscribe(listener: (event: WorkbenchEvent) => void): () => void;
 };
 export const desktopRequests: {
-  [R in DesktopRequest]: { arguments: z.ZodType<DesktopArguments<R>>; reply: Declarations[R]['reply'] };
-} = declarations;
-const isDesktopRequest = (key: string): key is DesktopRequest => Object.hasOwn(declarations, key);
+  [R in DesktopRequest]: { arguments: z.ZodType<DesktopArguments<R>>; reply: RequestDefinitions[R]['reply'] };
+} = requestDefinitions;
+const isDesktopRequest = (key: string): key is DesktopRequest => Object.hasOwn(requestDefinitions, key);
 export const isRepliedRequest = (request: DesktopRequest): request is RepliedRequest =>
   desktopRequests[request].reply.expected;
-export const desktopRequestNames = Object.keys(declarations).filter(isDesktopRequest);
+export const desktopRequestNames = Object.keys(requestDefinitions).filter(isDesktopRequest);
 export const repliedRequestNames = desktopRequestNames.filter(isRepliedRequest);
-export const desktopChannel = (request: DesktopRequest) => `workbench:${request}`;
+export const toDesktopChannel = (request: DesktopRequest) => `workbench:${request}`;
 export const workbenchEventChannel = 'workbench:event';
 declare global {
   interface Window {

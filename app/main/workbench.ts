@@ -1,6 +1,6 @@
 import { encodeReference, encodeMessage, toNestedMessage } from '../shared/messages';
-import { directoryProblemMessage } from '../shared/directory-problem';
-import { rejectProjectName } from '../shared/project-name';
+import { toDirectoryProblemMessage } from '../shared/directory-problem';
+import { validateProjectName } from '../shared/project-name';
 import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
 import { randomUUID } from 'node:crypto';
 import {
@@ -185,13 +185,13 @@ export class Workbench {
     if (directory.ok) return directory.directory;
     const { problem } = directory;
     if (problem.kind === 'duplicate' && problem.projectId === project.id) return project.directory;
-    throw new Error(encodeReference(directoryProblemMessage(problem, 'edit')));
+    throw new Error(encodeReference(toDirectoryProblemMessage(problem, 'edit')));
   }
   createProject(draft: ProjectDraft): Promise<ProjectCreation> {
     return this.enqueueOperation(async () => {
       validateDraft(draft);
       const directory = await this.inspectDirectory(draft.directory);
-      if (!directory.ok) throw new Error(encodeReference(directoryProblemMessage(directory.problem, 'create')));
+      if (!directory.ok) throw new Error(encodeReference(toDirectoryProblemMessage(directory.problem, 'create')));
       const residentPanels = listAssignedPanelTypes(draft).map(type => ({ id: randomUUID(), type }));
       const project = {
         id: randomUUID(),
@@ -216,7 +216,7 @@ export class Workbench {
   editProject(id: string, { edit, restart }: ProjectEditRequest): Promise<ProjectEditResult> {
     return this.enqueueOperation(async () => {
       const project = this.requireProject(id);
-      rejectProjectName(edit.name);
+      validateProjectName(edit.name);
       const next = {
         ...project,
         name: edit.name.trim(),
