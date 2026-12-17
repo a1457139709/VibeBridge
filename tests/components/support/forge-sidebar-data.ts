@@ -62,13 +62,13 @@ export function forgeSidebarData(
   return {
     showForgeList: (projectId, view) => data.showList(projectId, view),
     reportForgeSidebarPresence: presence => data.reportPresence(presence),
-    loadMoreForgeList: projectId => data.loadMore(projectId),
-    showForgeItems: (projectId, numbers) => data.showItems(projectId, numbers),
-    refreshForgeList: projectId => data.refresh(projectId),
+    loadMoreForgeList: projectId => data.fetchNextPage(projectId),
+    showForgeItems: (projectId, numbers) => data.recordItemsInView(projectId, numbers),
+    refreshForgeList: projectId => data.refetchListAndOpenDetail(projectId),
     showRepositoryChoices: projectId => data.showRepositoryChoices(projectId),
     showForgeDetail: (projectId, item) => data.showDetail(projectId, item),
-    reportForgeRowResting: (projectId, item) => data.reportRestingOn(projectId, item),
-    reportForgeItemChanged: (projectId, item) => data.reloadChanged(projectId, item),
+    reportForgeRowResting: (projectId, item) => data.scheduleDetailPrefetch(projectId, item),
+    reportForgeItemChanged: (projectId, item) => data.refetchChangedItem(projectId, item),
   } satisfies Partial<DesktopAPI>;
 }
 

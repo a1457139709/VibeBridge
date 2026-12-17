@@ -42,13 +42,14 @@ export type DetailItemKind = z.infer<typeof detailItemKindSchema>;
 export const DetailItemKind = detailItemKindSchema.enum;
 export const detailItemSchema = z.object({ kind: detailItemKindSchema, number: itemNumberSchema });
 export type DetailItem = z.infer<typeof detailItemSchema>;
-export const sameItem = (a: DetailItem | null, b: DetailItem | null) => a?.kind === b?.kind && a?.number === b?.number;
+export const isSameItem = (a: DetailItem | null, b: DetailItem | null) =>
+  a?.kind === b?.kind && a?.number === b?.number;
 export type DetailResult = ForgeResult<IssueDetail> | ForgeResult<PullRequestDetail>;
 type Detail = IssueDetail | PullRequestDetail;
 export const isIssueDetail = (detail: Detail): detail is IssueDetail => !('changesUrl' in detail);
-const closedAsOf = (item: ForgeListItems[ForgeListTab] | Detail) => ('closedAs' in item ? item.closedAs : null);
-export const sameState = (row: ForgeListItems[ForgeListTab], detail: Detail) =>
-  row.state === detail.state && closedAsOf(row) === closedAsOf(detail);
+const findClosedAs = (item: ForgeListItems[ForgeListTab] | Detail) => ('closedAs' in item ? item.closedAs : null);
+export const hasSameState = (row: ForgeListItems[ForgeListTab], detail: Detail) =>
+  row.state === detail.state && findClosedAs(row) === findClosedAs(detail);
 export interface ShownDetail {
   item: DetailItem;
   result: DetailResult;

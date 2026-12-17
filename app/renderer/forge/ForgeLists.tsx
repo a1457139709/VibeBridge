@@ -17,7 +17,7 @@ import {
 } from '../../shared/forge/forge';
 import {
   forgeListTabSchema,
-  sameItem,
+  isSameItem,
   type DetailItem,
   ForgeListTab,
   type ForgeLists as ListsData,
@@ -153,10 +153,11 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const changeOpened = (stack: DetailItem[]) => {
     setOpened(stack);
     const top = stack.at(-1) ?? null;
-    if (!sameItem(top, declaredDetail.current)) showDetail(top && { kind: top.kind, number: top.number });
+    if (!isSameItem(top, declaredDetail.current)) showDetail(top && { kind: top.kind, number: top.number });
     detailHost.onDetailOpenChange(top !== null);
   };
-  const openItem = (item: DetailItem) => changeOpened(sameItem(detailItem ?? null, item) ? opened : [...opened, item]);
+  const openItem = (item: DetailItem) =>
+    changeOpened(isSameItem(detailItem ?? null, item) ? opened : [...opened, item]);
   useRowResting(scrollArea, item => declare(window.workbench.reportForgeRowResting(project.id, item)));
   const reportChanged = (item: DetailItem) => declare(window.workbench.reportForgeItemChanged(project.id, item));
   const [openMenu, setOpenMenu] = useState<OpenMenu>();
