@@ -13,8 +13,8 @@ import {
 } from '../../shared/forge/forge';
 import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
 import type { ProjectView } from '../../shared/model';
-import { linkedItem } from './ForgeDisplay';
-import { idleActions, type Actions, type ActionState } from './DirectActions';
+import { findLinkedItem } from './ForgeDisplay';
+import { idleActionState, type Actions, type ActionState } from './DirectActions';
 import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
 import { StaleNotice } from './StaleNotice';
@@ -55,20 +55,20 @@ export function ForgeDetailPane({
 }: Props) {
   const { t, text } = useLocalization();
   const [loaded, setLoaded] = useState<ShownDetail | null>(null);
-  const [actionState, setActionState] = useState<ActionState>(idleActions);
+  const [actionState, setActionState] = useState<ActionState>(idleActionState);
   useMainProcessEvents(event => {
     if (event.kind !== 'forgeDetail' || event.projectId !== project.id) return;
     setLoaded(event.detail);
-    setActionState(idleActions);
+    setActionState(idleActionState);
   });
   const { kind, number } = item;
   const [shownDocument, setShownDocument] = useState<HTMLDivElement | null>(null);
-  const showDocument = useCallback((element: HTMLDivElement | null) => {
+  const focusDocument = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
     element.focus({ preventScroll: true });
     setShownDocument(element);
   }, []);
-  const keydown = (event: React.KeyboardEvent) => {
+  const closeDetailByKey = (event: React.KeyboardEvent) => {
     if (
       event.defaultPrevented ||
       (event.target instanceof Element &&
@@ -105,16 +105,16 @@ export function ForgeDetailPane({
     perform: action => void perform(action),
     dismiss: () => setActionState(state => ({ ...state, failed: null })),
   };
-  const followLink = (links: ForgeLinks) => (event: MouseEvent) => {
+  const openLinkInSidebar = (links: ForgeLinks) => (event: MouseEvent) => {
     const href = event.target instanceof Element ? event.target.closest('a')?.getAttribute('href') : undefined;
-    const linked = href ? linkedItem(href, links) : null;
+    const linked = href ? findLinkedItem(href, links) : null;
     if (!linked || (linked.kind === kind && linked.number === number)) return;
     event.preventDefault();
     open(linked);
   };
 
   return (
-    <section className="forge-detail" aria-label={t(kindText[kind].region)} onKeyDown={keydown}>
+    <section className="forge-detail" aria-label={t(kindText[kind].region)} onKeyDown={closeDetailByKey}>
       <div
         className="forge-detail-resize"
         role="separator"
@@ -138,7 +138,7 @@ export function ForgeDetailPane({
         </button>
       </header>
       {stale && <StaleNotice detail={text(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
-      <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={showDocument} tabIndex={-1}>
+      <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={focusDocument} tabIndex={-1}>
         {!result ? (
           <p className="forge-empty" role="status">
             {t('loadingDetail', { number })}
@@ -165,7 +165,7 @@ export function ForgeDetailPane({
             project={project}
             issue={result.value}
             open={open}
-            followLink={followLink(result.value.links)}
+            openLinkInSidebar={openLinkInSidebar(result.value.links)}
             actions={actions}
             dispatch={issueDispatch(result.value)}
           />
@@ -174,7 +174,7 @@ export function ForgeDetailPane({
             project={project}
             pullRequest={result.value}
             open={open}
-            followLink={followLink(result.value.links)}
+            openLinkInSidebar={openLinkInSidebar(result.value.links)}
             actions={actions}
           />
         )}

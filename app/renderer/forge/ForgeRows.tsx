@@ -11,9 +11,9 @@ import {
   IssueIcon,
   Label,
   MoreOnForge,
-  OpenPullRequestChecks,
+  PullRequestChecksMark,
   PrerequisiteMark,
-  Progress,
+  SubIssueProgressBar,
   PullRequestIcon,
   RelativeTime,
 } from './ForgeDisplay';
@@ -147,7 +147,7 @@ export function IssueTree({
                 }}
               >
                 <span className="forge-progress-caret">{isExpanded ? '▾' : '▸'}</span>
-                <Progress {...withSubIssues.subIssues} />
+                <SubIssueProgressBar {...withSubIssues.subIssues} />
               </button>
             )
           }
@@ -281,7 +281,7 @@ export function PullRequestRow({
           <span className="forge-row-number">#{pullRequest.number}</span>
           <RelativeTime iso={pullRequest.createdAt} />
           {pullRequest.author && <span className="forge-author">{pullRequest.author}</span>}
-          <OpenPullRequestChecks state={pullRequest.state} checks={pullRequest.checks} />
+          <PullRequestChecksMark state={pullRequest.state} checks={pullRequest.checks} />
           {pullRequest.labels.map(label => (
             <Label key={label.name} label={label} onClick={() => addLabel(label.name)} />
           ))}

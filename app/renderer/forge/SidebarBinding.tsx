@@ -10,7 +10,7 @@ import { RepositoryList } from './RepositoryList';
 import { errorMessage } from '../../shared/caught-error';
 import './sidebar-binding.css';
 
-function useShownRepositoryChoices({ id: projectId }: ProjectView) {
+function useRepositoryChoices({ id: projectId }: ProjectView) {
   const [choices, setChoices] = useState<ShownRepositoryChoices>(null);
   const [callFailure, setCallFailure] = useState<string | null>(null);
   const failed = (error: unknown) => setCallFailure(errorMessage(error));
@@ -34,7 +34,7 @@ function useBindingCall() {
     [error, setError] = useState('');
   return {
     busy,
-    error: error && (
+    errorAlert: error && (
       <p className="error-text" role="alert">
         {text(error)}
       </p>
@@ -55,9 +55,9 @@ function useBindingCall() {
   };
 }
 
-export function UnboundRepository({ project }: { project: ProjectView }) {
+export function UnboundProjectPane({ project }: { project: ProjectView }) {
   const { t } = useLocalization();
-  const { choices, callFailure, listed, retry } = useShownRepositoryChoices(project);
+  const { choices, callFailure, listed, retry } = useRepositoryChoices(project);
   const [choosingOther, setChoosingOther] = useState(false);
   const [picked, setPicked] = useState<RepositoryReference>();
   const call = useBindingCall();
@@ -81,7 +81,7 @@ export function UnboundRepository({ project }: { project: ProjectView }) {
           <span className="muted">{t('originPointsAt')}</span>
           <b className="repository-path">{origin.path}</b>
         </div>
-        {call.error}
+        {call.errorAlert}
         <button className="primary" disabled={call.busy} onClick={() => bind(origin)}>
           {call.busy ? t('binding') : t('bindTo', { repository: origin.path })}
         </button>
@@ -123,7 +123,7 @@ export function UnboundRepository({ project }: { project: ProjectView }) {
         disabled={call.busy}
         autoFocus={choosingOther}
       />
-      {call.error}
+      {call.errorAlert}
       <div className="binding-actions">
         <button className="primary" disabled={!selection || call.busy} onClick={() => selection && bind(selection)}>
           {call.busy ? t('binding') : selection ? t('bindTo', { repository: selection.path }) : t('bind')}
@@ -133,7 +133,7 @@ export function UnboundRepository({ project }: { project: ProjectView }) {
   );
 }
 
-export function ChangeBinding({
+export function BindingChangePane({
   project,
   back,
 }: {
@@ -142,7 +142,7 @@ export function ChangeBinding({
 }) {
   const { t } = useLocalization();
   const boundRepository = project.repository;
-  const { choices, callFailure, listed, retry } = useShownRepositoryChoices(project);
+  const { choices, callFailure, listed, retry } = useRepositoryChoices(project);
   const [picked, setPicked] = useState<RepositoryReference>();
   const [unbinding, setUnbinding] = useState(false);
   const call = useBindingCall();
@@ -184,7 +184,7 @@ export function ChangeBinding({
         autoFocus
       />
       {consequence}
-      {call.error}
+      {call.errorAlert}
       <div className="binding-actions">
         {unbinding ? (
           <>

@@ -10,7 +10,7 @@ import type {
   ReviewVerdict,
 } from '../../shared/forge/forge';
 import type { ProjectView } from '../../shared/model';
-import { ActionFailure, PullRequestActions, ReopenPullRequest, type Actions } from './DirectActions';
+import { ActionFailure, PullRequestActions, ReopenPullRequestButton, type Actions } from './DirectActions';
 import {
   IssueIcon,
   ItemReference,
@@ -20,10 +20,10 @@ import {
   PullRequestIcon,
   PullRequestPill,
   RelativeTime,
-  withElements,
+  formatWithElements,
 } from './ForgeDisplay';
 import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
-import { checkDuration, checkTones, mergeStates, unlistedChecks } from './merge-requirements';
+import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
 import type { Translate } from '../../shared/localization/localization';
 import './pull-request-detail.css';
 
@@ -31,7 +31,7 @@ interface Props {
   project: ProjectView & { repository: RepositoryReference };
   pullRequest: PullRequestDetail;
   open(item: DetailItem): void;
-  followLink(event: MouseEvent): void;
+  openLinkInSidebar(event: MouseEvent): void;
   actions: Actions;
 }
 
@@ -45,18 +45,18 @@ const verdicts: Record<
   dismissed: { name: 'verdictDismissed', tone: 'skipped' },
 };
 
-export function PullRequestDocument({ project, pullRequest, open, followLink, actions }: Props) {
+export function PullRequestDocument({ project, pullRequest, open, openLinkInSidebar, actions }: Props) {
   const { t } = useLocalization();
   const forge = project.forge.name;
   return (
-    <div className="forge-doc" onClick={followLink}>
+    <div className="forge-doc" onClick={openLinkInSidebar}>
       <h2>
         {pullRequest.title} <span className="forge-row-number">#{pullRequest.number}</span>
       </h2>
       <div className="forge-doc-head">
         <PullRequestPill state={pullRequest.state} />
         <span className="forge-pull-branches">
-          {withElements(slots => t('wantsToMerge', slots), {
+          {formatWithElements(slots => t('wantsToMerge', slots), {
             author: <b>{pullRequest.author ?? t('deletedAccount')}</b>,
             head: <code className="forge-branch">{pullRequest.head}</code>,
             base: <code className="forge-branch">{pullRequest.base}</code>,
@@ -145,11 +145,11 @@ const outcomeNames = {
   stale: 'checkStale',
 } as const satisfies Record<CheckOutcome, string>;
 
-const outcomeText = (state: CheckState, t: Translate) =>
+const formatCheckOutcome = (state: CheckState, t: Translate) =>
   state.outcome === 'unrecognized' ? state.raw : t(outcomeNames[state.outcome]);
 
-function durationText(check: Check, t: Translate) {
-  const duration = checkDuration(check);
+function formatCheckDuration(check: Check, t: Translate) {
+  const duration = measureCheckDuration(check);
   if (!duration) return null;
   if (duration.unit === 'hours') return t('durationHours', duration);
   if (duration.unit === 'minutes') return t('durationMinutes', duration);
@@ -159,8 +159,8 @@ function durationText(check: Check, t: Translate) {
 function CheckItem({ check, requiredChecks }: { check: Check; requiredChecks: boolean }) {
   const { t } = useLocalization();
   const id = useId();
-  const { mark, tone } = checkTones[check.tone];
-  const duration = durationText(check, t);
+  const { mark, tone } = checkToneMarks[check.tone];
+  const duration = formatCheckDuration(check, t);
   const required = requiredChecks && check.required;
   const describedBy = [
     required && `${id}-required`,
@@ -187,7 +187,7 @@ function CheckItem({ check, requiredChecks }: { check: Check; requiredChecks: bo
           )}
           <span className="forge-spacer" />
           <span className={`forge-${tone}`} id={`${id}-outcome`}>
-            {outcomeText(check, t)}
+            {formatCheckOutcome(check, t)}
           </span>
           {duration && (
             <span className="forge-check-duration" id={`${id}-duration`}>
@@ -271,7 +271,7 @@ function MergeArea({
           <PullRequestIcon state={pullRequest.state} hint={false} />
           <span id={endedState}>{t(pullRequest.state === 'merged' ? 'stateMerged' : 'closedWithoutMerging')}</span>
           <span className="forge-spacer" />
-          <ReopenPullRequest pullRequest={pullRequest} actions={actions} />
+          <ReopenPullRequestButton pullRequest={pullRequest} actions={actions} />
         </div>
         {actions.failed && (
           <div className="forge-merge-actions">
@@ -290,16 +290,16 @@ function MergeArea({
   const { checks, mergeState } = pullRequest;
   const checksHead = checks.state
     ? {
-        ...checkTones[checks.state.tone],
+        ...checkToneMarks[checks.state.tone],
         text: t('checksState', {
-          outcome: outcomeText(checks.state, t),
+          outcome: formatCheckOutcome(checks.state, t),
           counts: checks.counts.map(counted =>
-            t('checkCount', { outcome: outcomeText(counted, t), count: counted.count }),
+            t('checkCount', { outcome: formatCheckOutcome(counted, t), count: counted.count }),
           ),
         }),
       }
     : { mark: '–', tone: 'skipped', text: t('checksNone') };
-  const unlisted = unlistedChecks(pullRequest);
+  const unlisted = countUnlistedChecks(pullRequest);
   const merge = mergeState && mergeStates[mergeState];
   return (
     <section className="forge-merge" aria-label={label}>

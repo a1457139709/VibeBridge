@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presentOtherRelations } from '../app/renderer/forge/other-relations';
+import { presentOtherRelationRows } from '../app/renderer/forge/other-relations';
 import type { IssueDetail, RelatedIssue } from '../app/shared/forge/forge';
 
 const issue = (number: number, extra: Partial<RelatedIssue> = {}): RelatedIssue => ({
@@ -28,7 +28,7 @@ const relations = (
 });
 
 test('prerequisites list every prerequisite issue, closed ones included, and count the unresolved ones', () => {
-  const shown = presentOtherRelations(relations([issue(2), closed(3), elsewhere(4)], [closed(8), issue(9)]), {
+  const shown = presentOtherRelationRows(relations([issue(2), closed(3), elsewhere(4)], [closed(8), issue(9)]), {
     siblings: null,
     blocking: true,
   });
@@ -39,19 +39,19 @@ test('prerequisites list every prerequisite issue, closed ones included, and cou
 });
 
 test('every prerequisite closed leaves no unresolved ones', () => {
-  const shown = presentOtherRelations(relations([closed(3)], []), { siblings: null, blocking: true });
+  const shown = presentOtherRelationRows(relations([closed(3)], []), { siblings: null, blocking: true });
   assert.deepEqual(shown.prerequisites, { issues: [closed(3)], unresolved: 0, allResolved: true, unlisted: 0 });
 });
 
 test('with no prerequisites or nothing it unlocks, that row is absent', () => {
-  assert.deepEqual(presentOtherRelations(relations([], []), { siblings: null, blocking: true }), {
+  assert.deepEqual(presentOtherRelationRows(relations([], []), { siblings: null, blocking: true }), {
     prerequisites: null,
     followUps: null,
   });
 });
 
 test('issues already in the shown sibling list are left out, and a row left empty is absent', () => {
-  const shown = presentOtherRelations(relations([issue(4), elsewhere(6)], [issue(6)]), {
+  const shown = presentOtherRelationRows(relations([issue(4), elsewhere(6)], [issue(6)]), {
     siblings: [issue(4), issue(5), issue(6)],
     blocking: true,
   });
@@ -62,7 +62,7 @@ test('issues already in the shown sibling list are left out, and a row left empt
 });
 
 test('relations past those the forge listed are counted from its totals, even when the sibling list holds every listed one, and prerequisites left unlisted are not called resolved', () => {
-  const shown = presentOtherRelations(
+  const shown = presentOtherRelationRows(
     relations([issue(4)], [issue(6), issue(7)], { prerequisiteTotal: 3, followUpTotal: 52 }),
     { siblings: [issue(4), issue(6)], blocking: true },
   );
@@ -73,7 +73,7 @@ test('relations past those the forge listed are counted from its totals, even wh
 });
 
 test('a forge without blocking has neither row', () => {
-  assert.deepEqual(presentOtherRelations(relations([issue(2)], [issue(8)]), { siblings: null, blocking: false }), {
+  assert.deepEqual(presentOtherRelationRows(relations([issue(2)], [issue(8)]), { siblings: null, blocking: false }), {
     prerequisites: null,
     followUps: null,
   });

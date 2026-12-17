@@ -136,7 +136,7 @@ function WorkbenchView({
     openBinding: project =>
       navigate(() => {
         if (snapshot?.activeProjectId !== project.id) location.openProject(project.id);
-        forgeSidebar.openBinding(project);
+        forgeSidebar.openBindingPane(project);
       }),
     locatePanel,
     openSetup: openSetup,

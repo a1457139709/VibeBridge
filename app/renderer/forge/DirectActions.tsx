@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { usePopover } from '../common/popover';
 import './direct-actions.css';
-import { mergeBlockedReasons, mergeMethodChoice } from './merge-requirements';
+import { formatMergeBlockedReasons, chooseMergeMethod } from './merge-requirements';
 import {
   CloseReason,
   type DirectAction,
@@ -17,7 +17,7 @@ export interface ActionState {
   performing: DirectAction | null;
   failed: { action: DirectAction; detail: string } | null;
 }
-export const idleActions: ActionState = { performing: null, failed: null };
+export const idleActionState: ActionState = { performing: null, failed: null };
 export interface Actions extends ActionState {
   perform(action: DirectAction): void;
   dismiss(): void;
@@ -28,7 +28,7 @@ const methodNames = {
   squash: { name: 'mergeMethodSquash', confirm: 'confirmMergeSquash' },
   rebase: { name: 'mergeMethodRebase', confirm: 'confirmMergeRebase' },
 } as const;
-const actionName = (action: DirectAction) =>
+const toActionNameMessage = (action: DirectAction) =>
   (
     {
       closeIssue:
@@ -50,7 +50,7 @@ export function ActionFailure({ actions }: { actions: Actions }) {
   const { action } = failed;
   return (
     <div className="forge-action-error" role="alert">
-      <span id={failure}>{t('actionFailed', { action: t(actionName(action)), reason: failed.detail })}</span>
+      <span id={failure}>{t('actionFailed', { action: t(toActionNameMessage(action)), reason: failed.detail })}</span>
       <button className="forge-text-button" onClick={() => actions.perform(action)} aria-describedby={failure}>
         {t('retry')}
       </button>
@@ -117,7 +117,13 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
   );
 }
 
-export function ReopenPullRequest({ pullRequest, actions }: { pullRequest: PullRequestDetail; actions: Actions }) {
+export function ReopenPullRequestButton({
+  pullRequest,
+  actions,
+}: {
+  pullRequest: PullRequestDetail;
+  actions: Actions;
+}) {
   const { t } = useLocalization();
   if (!pullRequest.canWrite || pullRequest.state !== 'closed') return null;
   return (
@@ -149,15 +155,15 @@ export function PullRequestActions({
   const why = useId();
   if (!pullRequest.canWrite) return null;
   const busy = actions.performing !== null;
-  const { methods, method, chooser } = mergeMethodChoice(pullRequest, capabilities, chosen);
-  const reasons = mergeBlockedReasons(pullRequest, forge, t);
+  const { methods, method, hasChoice } = chooseMergeMethod(pullRequest, capabilities, chosen);
+  const reasons = formatMergeBlockedReasons(pullRequest, forge, t);
   const blocked = !!reasons.length || !method;
   const choose = (next: MergeMethod) => {
     setChosen(next);
     setConfirming(false);
     setMenuOpen(false);
   };
-  const merge = () => {
+  const confirmOrMerge = () => {
     if (!method) return;
     if (!confirming) return setConfirming(true);
     setConfirming(false);
@@ -190,12 +196,12 @@ export function PullRequestActions({
               <button
                 className="forge-split-main"
                 disabled={blocked || busy}
-                onClick={merge}
+                onClick={confirmOrMerge}
                 aria-describedby={reasons.length ? why : undefined}
               >
                 {mainLabel}
               </button>
-              {chooser && (
+              {hasChoice && (
                 <button
                   className="forge-split-more"
                   disabled={blocked || busy}
