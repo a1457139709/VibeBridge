@@ -18,15 +18,20 @@ before(() => {
   window.HTMLElement.prototype.checkVisibility = () => true;
 });
 
-const blocker = (number: number, title: string): RelatedPrerequisite => ({ path: null, number, title, state: 'open' });
+const prerequisite = (number: number, title: string): RelatedPrerequisite => ({
+  path: null,
+  number,
+  title,
+  state: 'open',
+});
 
 const parent = {
   ...reference(1, { title: 'Spec' }),
   progress: { closed: 1, total: 4 },
   subIssues: [
     subIssue(4, { title: 'Model' }),
-    subIssue(5, { title: 'View', prerequisites: [blocker(4, 'Model')] }),
-    subIssue(6, { title: 'Wiring', prerequisites: [blocker(5, 'View')] }),
+    subIssue(5, { title: 'View', prerequisites: [prerequisite(4, 'Model')] }),
+    subIssue(6, { title: 'Wiring', prerequisites: [prerequisite(5, 'View')] }),
     subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed' }),
   ],
 };
