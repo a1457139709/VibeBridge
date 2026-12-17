@@ -61,8 +61,14 @@ export const boundTo = (projectId: string): RepositoryReference => ({
   path: `octo/${projectId}`,
 });
 
-type ForgeRead = 'issues' | 'pullRequests' | 'issuesByNumber' | 'pullRequestsByNumber' | 'issue' | 'pullRequest';
-type ReadAnswer = Awaited<ReturnType<Forge[ForgeRead | 'repositoryChoices']>>;
+type ForgeRead =
+  | 'fetchIssuePage'
+  | 'fetchPullRequestPage'
+  | 'fetchIssuesByNumber'
+  | 'fetchPullRequestsByNumber'
+  | 'fetchIssueDetail'
+  | 'fetchPullRequestDetail';
+type ReadAnswer = Awaited<ReturnType<Forge[ForgeRead | 'fetchRepositoryChoices']>>;
 
 interface ReadAsked {
   query?: ListQuery | undefined;
@@ -89,12 +95,13 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
   };
   const events: ForgeSidebarEvent[] = [];
   const forge: Pick<Forge, ForgeRead> = {
-    issues: (repository, query) => read(repository, { query }),
-    pullRequests: (repository, query) => read(repository, { query }),
-    issuesByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'issue', numbers } }),
-    pullRequestsByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'pullRequest', numbers } }),
-    issue: (repository, number) => read(repository, { item: { kind: 'issue', number } }),
-    pullRequest: (repository, number) => read(repository, { item: { kind: 'pullRequest', number } }),
+    fetchIssuePage: (repository, query) => read(repository, { query }),
+    fetchPullRequestPage: (repository, query) => read(repository, { query }),
+    fetchIssuesByNumber: (repository, numbers) => read(repository, { byNumber: { kind: 'issue', numbers } }),
+    fetchPullRequestsByNumber: (repository, numbers) =>
+      read(repository, { byNumber: { kind: 'pullRequest', numbers } }),
+    fetchIssueDetail: (repository, number) => read(repository, { item: { kind: 'issue', number } }),
+    fetchPullRequestDetail: (repository, number) => read(repository, { item: { kind: 'pullRequest', number } }),
   };
   const data = new ForgeSidebarData(
     { github: fromPartial<Forge>(forge) },

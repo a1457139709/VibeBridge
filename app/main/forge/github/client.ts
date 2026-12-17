@@ -20,43 +20,46 @@ export class GithubFailure extends Error {
   }
 }
 
-export async function settled<T>(host: string, call: () => Promise<T>): Promise<ForgeResult<T>> {
+export async function fetchAsForgeResult<T>(host: string, call: () => Promise<T>): Promise<ForgeResult<T>> {
   try {
     return { ok: true, value: await call() };
   } catch (thrown) {
     if (!(thrown instanceof GithubFailure)) throw thrown;
-    return { ok: false, error: await forgeError(host, thrown) };
+    return { ok: false, error: await toForgeErrorFetchingAccount(host, thrown) };
   }
 }
 
 export const accountQuery = ['api', 'user', '--jq', '.login'];
 
-async function accountIfKnown(host: string) {
+async function fetchAccountIfKnown(host: string) {
   try {
-    return (await gh(host, accountQuery)).trim();
+    return (await runGh(host, accountQuery)).trim();
   } catch (thrown) {
     if (thrown instanceof GithubFailure) return null;
     throw thrown;
   }
 }
 
-async function forgeError(host: string, { kind, detail }: GithubFailure): Promise<ForgeError> {
+async function toForgeErrorFetchingAccount(host: string, { kind, detail }: GithubFailure): Promise<ForgeError> {
   if (kind === 'notInstalled') return { kind };
-  if (kind === 'inaccessible') return { kind, detail, account: await accountIfKnown(host) };
+  if (kind === 'inaccessible') return { kind, detail, account: await fetchAccountIfKnown(host) };
   return { kind, detail };
 }
 
-export async function gh(host: string, args: string[]): Promise<string> {
-  return (await ghOutput(host, args)).stdout;
+export async function runGh(host: string, args: string[]): Promise<string> {
+  return (await runGhForStdoutAndStderr(host, args)).stdout;
 }
 
-export async function ghOutput(host: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
-  const { failure, stdout, stderr } = await run(host, args);
+export async function runGhForStdoutAndStderr(
+  host: string,
+  args: string[],
+): Promise<{ stdout: string; stderr: string }> {
+  const { failure, stdout, stderr } = await runGhReturningFailure(host, args);
   if (failure) throw failure;
   return { stdout, stderr };
 }
 
-async function run(
+async function runGhReturningFailure(
   host: string,
   args: string[],
 ): Promise<{ failure: GithubFailure | null; stdout: string; stderr: string }> {
@@ -101,16 +104,16 @@ function classifyFailure(code: number | null, stdout: string, stderr: string) {
   return new GithubFailure('transient', detail);
 }
 
-export async function graphql<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
-  const { failure, stdout } = await run(host, graphqlArgs(request));
+export async function fetchGraphql<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
+  const { failure, stdout } = await runGhReturningFailure(host, buildGraphqlArgs(request));
   if (failure) throw failure;
-  return graphqlData(stdout, request.schema);
+  return parseGraphqlData(stdout, request.schema);
 }
 
-async function graphqlAllowingMissing<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
-  const { failure, stdout } = await run(host, graphqlArgs(request));
-  if (failure && !onlyMissingItems(stdout)) throw failure;
-  return graphqlData(stdout, request.schema);
+async function fetchGraphqlAllowingMissing<T>(host: string, request: GraphqlRequest<T>): Promise<T> {
+  const { failure, stdout } = await runGhReturningFailure(host, buildGraphqlArgs(request));
+  if (failure && !isOnlyMissingItems(stdout)) throw failure;
+  return parseGraphqlData(stdout, request.schema);
 }
 
 interface GraphqlRequest<T> {
@@ -119,7 +122,7 @@ interface GraphqlRequest<T> {
   schema: z.ZodType<T>;
 }
 
-const graphqlArgs = ({ query, variables }: GraphqlRequest<unknown>) => [
+const buildGraphqlArgs = ({ query, variables }: GraphqlRequest<unknown>) => [
   'api',
   'graphql',
   '-f',
@@ -133,24 +136,24 @@ const missingItemsSchema = z.object({
   data: z.record(z.string(), z.object({}).passthrough()),
   errors: z.array(z.object({ type: z.literal('NOT_FOUND'), path: z.array(z.unknown()).min(2) })).min(1),
 });
-const onlyMissingItems = (output: string) => parseJsonText(output, missingItemsSchema).success;
+const isOnlyMissingItems = (output: string) => parseJsonText(output, missingItemsSchema).success;
 
-function graphqlData<T>(output: string, schema: z.ZodType<T>): T {
+function parseGraphqlData<T>(output: string, schema: z.ZodType<T>): T {
   const parsed = parseJsonText(output, z.object({ data: schema }));
   if (!parsed.success) throw new GithubFailure('transient', output.trim());
   return parsed.data.data;
 }
 
-export const answeringFields = 'databaseId nameWithOwner';
-export const answeringSchema = { databaseId: z.number(), nameWithOwner: z.string() };
+export const repositoryIdentityFields = 'databaseId nameWithOwner';
+export const repositoryIdentitySchema = { databaseId: z.number(), nameWithOwner: z.string() };
 
 export interface RepositoryAt {
   host: string;
   path: string;
 }
 
-export interface Answered<T> {
-  answeredBy: { databaseId: number; nameWithOwner: string };
+export interface RepositoryResponse<T> {
+  respondingRepository: { databaseId: number; nameWithOwner: string };
   data: T;
 }
 
@@ -159,9 +162,9 @@ const labelPageSchema = z.object({
   pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
   nodes: z.array(labelSchema),
 });
-export const listPageSchema = <Node extends z.ZodType>(node: Node) =>
+export const buildListPageSchema = <Node extends z.ZodType>(node: Node) =>
   z.object({
-    repository: z.object({ ...answeringSchema, labels: labelPageSchema }),
+    repository: z.object({ ...repositoryIdentitySchema, labels: labelPageSchema }),
     open: z.object({ issueCount: z.number() }),
     closed: z.object({ issueCount: z.number() }),
     search: z.object({
@@ -175,10 +178,10 @@ const labelPageQuery = `query($owner: String!, $name: String!, $after: String!) 
   repository(owner: $owner, name: $name) { labels(${labelPageArguments}, after: $after) { ${labelPageFields} } }
 }`;
 const laterLabelPageSchema = z.object({ repository: z.object({ labels: labelPageSchema }) });
-export const listPageQuery = (
+export const buildListPageQuery = (
   nodes: string,
 ) => `query($owner: String!, $name: String!, $search: String!, $openSearch: String!, $closedSearch: String!, $after: String) {
-  repository(owner: $owner, name: $name) { ${answeringFields} labels(${labelPageArguments}) { ${labelPageFields} } }
+  repository(owner: $owner, name: $name) { ${repositoryIdentityFields} labels(${labelPageArguments}) { ${labelPageFields} } }
   open: search(query: $openSearch, type: ISSUE, first: 0) { issueCount }
   closed: search(query: $closedSearch, type: ISSUE, first: 0) { issueCount }
   search(query: $search, type: ISSUE, first: ${pageSize}, after: $after) {
@@ -187,8 +190,8 @@ export const listPageQuery = (
   }
 }`;
 
-const byNumberQuery = (item: 'issue' | 'pullRequest', fields: string, numbers: number[]) =>
-  `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${answeringFields}
+const buildItemsByNumberQuery = (item: 'issue' | 'pullRequest', fields: string, numbers: number[]) =>
+  `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${repositoryIdentityFields}
     ${numbers.map(number => `n${number}: ${item}(number: ${number}) { ${fields} }`).join('\n    ')} } }`;
 
 interface ByNumberRequest<Node extends z.ZodType> {
@@ -203,22 +206,22 @@ interface ListPageRequest<T> {
   schema: z.ZodType<T>;
 }
 
-export async function byNumber<Node extends z.ZodType>(
+export async function fetchItemsByNumber<Node extends z.ZodType>(
   { host, path }: RepositoryAt,
   { item, fields, node }: ByNumberRequest<Node>,
   numbers: number[],
 ) {
   const [owner, name] = path.split('/');
-  const { repository } = await graphqlAllowingMissing(host, {
-    query: byNumberQuery(item, fields, numbers),
+  const { repository } = await fetchGraphqlAllowingMissing(host, {
+    query: buildItemsByNumberQuery(item, fields, numbers),
     variables: { owner, name },
-    schema: z.object({ repository: z.object(answeringSchema).catchall(node.nullable()) }),
+    schema: z.object({ repository: z.object(repositoryIdentitySchema).catchall(node.nullable()) }),
   });
   const found: (z.infer<Node> | null | undefined)[] = numbers.map(number => repository[`n${number}`]);
   return { repository, items: found.filter((item): item is z.infer<Node> => item !== null && item !== undefined) };
 }
 
-function listSearch(path: string, searchType: 'issue' | 'pr', { search, state, labels }: ListFilter) {
+function buildSearchQuery(path: string, searchType: 'issue' | 'pr', { search, state, labels }: ListFilter) {
   const quote = (text: string) => `"${text.replace(/"/g, '')}"`;
   const term = search.trim();
   const words = /^#?\d+$/.test(term)
@@ -236,11 +239,11 @@ function listSearch(path: string, searchType: 'issue' | 'pr', { search, state, l
   ].join(' ');
 }
 
-async function allLabels({ host, path }: RepositoryAt, firstPage: z.infer<typeof labelPageSchema>) {
+async function fetchAllLabels({ host, path }: RepositoryAt, firstPage: z.infer<typeof labelPageSchema>) {
   const [owner, name] = path.split('/');
   const labels = [...firstPage.nodes];
   for (let page = firstPage.pageInfo; page.hasNextPage && page.endCursor !== null;) {
-    const later = await graphql(host, {
+    const later = await fetchGraphql(host, {
       query: labelPageQuery,
       variables: { owner, name, after: page.endCursor },
       schema: laterLabelPageSchema,
@@ -251,26 +254,27 @@ async function allLabels({ host, path }: RepositoryAt, firstPage: z.infer<typeof
   return labels;
 }
 
-export async function listPage<T extends z.infer<ReturnType<typeof listPageSchema>>>(
+export async function fetchListPage<T extends z.infer<ReturnType<typeof buildListPageSchema>>>(
   repository: RepositoryAt,
   { searchType, pageQuery, schema }: ListPageRequest<T>,
   { filter, cursor }: ListQuery,
 ) {
   const { host, path } = repository;
   const [owner, name] = path.split('/');
-  const data = await graphql(host, {
+  const data = await fetchGraphql(host, {
     query: pageQuery,
     variables: {
       owner,
       name,
-      search: listSearch(path, searchType, filter),
-      openSearch: listSearch(path, searchType, { ...filter, state: ListState.open }),
-      closedSearch: listSearch(path, searchType, { ...filter, state: ListState.closed }),
+      search: buildSearchQuery(path, searchType, filter),
+      openSearch: buildSearchQuery(path, searchType, { ...filter, state: ListState.open }),
+      closedSearch: buildSearchQuery(path, searchType, { ...filter, state: ListState.closed }),
       after: cursor ?? undefined,
     },
     schema,
   });
-  const labels = cursor === null ? await allLabels(repository, data.repository.labels) : data.repository.labels.nodes;
+  const labels =
+    cursor === null ? await fetchAllLabels(repository, data.repository.labels) : data.repository.labels.nodes;
   return {
     data,
     frame: {

@@ -11,30 +11,30 @@ import {
 } from '../../../shared/forge/forge';
 import { DetailItemKind } from '../../../shared/forge/sidebar-data';
 import {
-  answeringFields,
-  answeringSchema,
-  byNumber,
-  graphql,
-  listPage,
-  listPageQuery,
-  listPageSchema,
-  type Answered,
+  repositoryIdentityFields,
+  repositoryIdentitySchema,
+  fetchItemsByNumber,
+  fetchGraphql,
+  fetchListPage,
+  buildListPageQuery,
+  buildListPageSchema,
+  type RepositoryResponse,
   type RepositoryAt,
 } from './client';
 import {
   githubStatusStateSchema,
-  latestChecks,
-  issueReference,
+  toLatestChecksConclusion,
+  toIssueReference,
   issueReferenceFields,
   issueReferenceSchema,
   labelSchema,
   loginSchema,
   githubPullRequestStateSchema,
-  pullRequestState,
+  toPullRequestState,
   relatedLimit,
-  repositoryLinks,
-  canWrite,
-  viewerPermission,
+  buildRepositoryLinks,
+  hasWritePermission,
+  viewerPermissionSchema,
 } from './fields';
 
 const listedPullRequestSchema = z.object({
@@ -51,43 +51,46 @@ const listedPullRequestSchema = z.object({
     ),
   }),
 });
-const pullRequestPageSchema = listPageSchema(listedPullRequestSchema);
+const pullRequestPageSchema = buildListPageSchema(listedPullRequestSchema);
 const listedPullRequestFields = `number title state isDraft createdAt author { login }
       labels(first: 20) { nodes { name color } }
       commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }`;
-const pullRequestPageQuery = listPageQuery(`... on PullRequest { ${listedPullRequestFields} }`);
+const pullRequestPageQuery = buildListPageQuery(`... on PullRequest { ${listedPullRequestFields} }`);
 
-const listedPullRequest = (pull: z.infer<typeof listedPullRequestSchema>): PullRequestSummary => ({
+const toPullRequestSummary = (pull: z.infer<typeof listedPullRequestSchema>): PullRequestSummary => ({
   number: pull.number,
   title: pull.title,
-  state: pullRequestState(pull.state, pull.isDraft),
+  state: toPullRequestState(pull.state, pull.isDraft),
   createdAt: pull.createdAt,
   author: pull.author?.login ?? null,
-  checks: latestChecks(pull.commits),
+  checks: toLatestChecksConclusion(pull.commits),
   labels: pull.labels.nodes,
 });
 
-export async function pullRequestPage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await listPage(
+export async function fetchPullRequestPage(at: RepositoryAt, query: ListQuery) {
+  const { data, frame } = await fetchListPage(
     at,
     { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
     query,
   );
-  return { answeredBy: data.repository, data: { items: data.search.nodes.map(listedPullRequest), ...frame } };
+  return {
+    respondingRepository: data.repository,
+    data: { items: data.search.nodes.map(toPullRequestSummary), ...frame },
+  };
 }
 
-export async function pullRequestsByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await byNumber(
+export async function fetchPullRequestsByNumber(at: RepositoryAt, numbers: number[]) {
+  const read = await fetchItemsByNumber(
     at,
     { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
     numbers,
   );
-  return { answeredBy: read.repository, data: read.items.map(listedPullRequest) };
+  return { respondingRepository: read.repository, data: read.items.map(toPullRequestSummary) };
 }
 
 type PullRequestAction = Extract<DirectAction, { kind: 'merge' | 'closePullRequest' | 'reopenPullRequest' }>;
 
-export const pullRequestActionArgs = (action: PullRequestAction): string[] => {
+export const buildPullRequestActionArgs = (action: PullRequestAction): string[] => {
   const number = String(action.number);
   switch (action.kind) {
     case 'merge':
@@ -145,9 +148,9 @@ export type GithubMergeStateStatus = z.infer<typeof githubMergeStateStatusSchema
 export const GithubMergeStateStatus = githubMergeStateStatusSchema.enum;
 const pullRequestDetailSchema = z.object({
   repository: z.object({
-    ...answeringSchema,
+    ...repositoryIdentitySchema,
     url: z.string(),
-    viewerPermission,
+    viewerPermission: viewerPermissionSchema,
     mergeCommitAllowed: z.boolean(),
     squashMergeAllowed: z.boolean(),
     rebaseMergeAllowed: z.boolean(),
@@ -210,7 +213,7 @@ const pullRequestDetailSchema = z.object({
 const checksLimit = 100,
   timelineLimit = 100;
 const pullRequestDetailQuery = `query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) { ${answeringFields} url viewerPermission mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed viewerDefaultMergeMethod pullRequest(number: $number) {
+  repository(owner: $owner, name: $name) { ${repositoryIdentityFields} url viewerPermission mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed viewerDefaultMergeMethod pullRequest(number: $number) {
     number title state isDraft createdAt url bodyHTML author { login } headRefName baseRefName
     labels(first: 20) { nodes { name color } }
     closingIssuesReferences(first: ${relatedLimit}) { nodes { ${issueReferenceFields} } }
@@ -264,12 +267,12 @@ const checkStates = new Map<string, CheckState>(
     STALE: { outcome: 'stale', tone: 'neutral' },
   } as const satisfies Record<string, CheckState>),
 );
-const checkState = (raw: string): CheckState =>
+const toCheckState = (raw: string): CheckState =>
   checkStates.get(raw) ?? { outcome: 'unrecognized', raw, tone: 'neutral' };
-const check = (context: z.infer<typeof checkContextSchema>): Check =>
+const toCheck = (context: z.infer<typeof checkContextSchema>): Check =>
   context.__typename === 'CheckRun'
     ? {
-        ...checkState(context.status === 'COMPLETED' && context.conclusion ? context.conclusion : context.status),
+        ...toCheckState(context.status === 'COMPLETED' && context.conclusion ? context.conclusion : context.status),
         workflow: context.checkSuite?.workflowRun?.workflow.name ?? null,
         name: context.name,
         description: context.title,
@@ -279,7 +282,7 @@ const check = (context: z.infer<typeof checkContextSchema>): Check =>
         url: context.permalink,
       }
     : {
-        ...checkState(context.state),
+        ...toCheckState(context.state),
         workflow: null,
         name: context.context,
         description: context.description,
@@ -289,24 +292,24 @@ const check = (context: z.infer<typeof checkContextSchema>): Check =>
         url: context.targetUrl,
       };
 type FetchedPullRequest = z.infer<typeof pullRequestDetailSchema>['repository']['pullRequest'];
-function pullRequestChecks(pull: FetchedPullRequest) {
+function toPullRequestChecks(pull: FetchedPullRequest) {
   const rollup = pull.commits.nodes[0]?.commit.statusCheckRollup;
   const counts = new Map<string, CheckState & { count: number }>();
   for (const { state, count } of [
     ...(rollup?.contexts.checkRunCountsByState ?? []),
     ...(rollup?.contexts.statusContextCountsByState ?? []),
   ]) {
-    const counting = checkState(state);
+    const counting = toCheckState(state);
     const key = counting.outcome === 'unrecognized' ? `unrecognized ${counting.raw}` : counting.outcome;
     const counted = counts.get(key);
     if (count) counts.set(key, { ...counting, count: (counted?.count ?? 0) + count });
   }
   return {
-    state: rollup ? checkState(rollup.state) : null,
+    state: rollup ? toCheckState(rollup.state) : null,
     counts: [...counts.values()],
     total: rollup?.contexts.totalCount ?? 0,
     url: pull.checksUrl,
-    listed: (rollup?.contexts.nodes ?? []).map(check),
+    listed: (rollup?.contexts.nodes ?? []).map(toCheck),
   };
 }
 const reviewVerdict = {
@@ -319,7 +322,7 @@ const reviewVerdict = {
 const leftOutBefore = (connection: { totalCount: number; nodes: unknown[] }, fetchedTimes: string[]) =>
   connection.totalCount > connection.nodes.length ? fetchedTimes.toSorted()[0] : undefined;
 
-function latestTimeline({ comments, reviews }: FetchedPullRequest) {
+function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
   const fetched: { entry: TimelineEntry; entersTimeline: boolean }[] = [
     ...comments.nodes.map(comment => ({
       entry: {
@@ -366,19 +369,19 @@ function latestTimeline({ comments, reviews }: FetchedPullRequest) {
 export async function fetchPullRequestDetail(
   { host, path }: RepositoryAt,
   number: number,
-): Promise<Answered<PullRequestDetail>> {
+): Promise<RepositoryResponse<PullRequestDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await graphql(host, {
+  const { repository } = await fetchGraphql(host, {
     query: pullRequestDetailQuery,
     variables: { owner, name, number },
     schema: pullRequestDetailSchema,
   });
   const { pullRequest: pull } = repository;
-  const { timeline, earlierEntries } = latestTimeline(pull);
+  const { timeline, earlierEntries } = toLatestTimeline(pull);
   const detail: PullRequestDetail = {
     number: pull.number,
     title: pull.title,
-    state: pullRequestState(pull.state, pull.isDraft),
+    state: toPullRequestState(pull.state, pull.isDraft),
     createdAt: pull.createdAt,
     author: pull.author?.login ?? null,
     labels: pull.labels.nodes,
@@ -389,10 +392,10 @@ export async function fetchPullRequestDetail(
     body: pull.bodyHTML,
     timeline,
     earlierEntries,
-    closingIssues: pull.closingIssuesReferences.nodes.map(issueReference),
-    links: repositoryLinks(repository.url),
+    closingIssues: pull.closingIssuesReferences.nodes.map(toIssueReference),
+    links: buildRepositoryLinks(repository.url),
     reviewDecision: pull.reviewDecision && reviewDecision[pull.reviewDecision],
-    checks: pullRequestChecks(pull),
+    checks: toPullRequestChecks(pull),
     mergeState: mergeState[pull.mergeStateStatus],
     mergeOptions: {
       methods: (
@@ -407,7 +410,7 @@ export async function fetchPullRequestDetail(
       defaultMethod: mergeMethod[repository.viewerDefaultMergeMethod],
       queue: pull.isMergeQueueEnabled,
     },
-    canWrite: canWrite(repository.viewerPermission),
+    canWrite: hasWritePermission(repository.viewerPermission),
   };
-  return { answeredBy: repository, data: detail };
+  return { respondingRepository: repository, data: detail };
 }

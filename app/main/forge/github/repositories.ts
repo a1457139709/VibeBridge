@@ -1,10 +1,10 @@
 import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../../../shared/forge/forge';
 import { message } from '../../../shared/messages';
-import { accountQuery, GithubFailure, gh, type Answered, type RepositoryAt } from './client';
-import { samePath } from './fields';
+import { accountQuery, GithubFailure, runGh, type RepositoryResponse, type RepositoryAt } from './client';
+import { isSamePath } from './fields';
 
-async function repositories(host: string): Promise<RepositoryReference[]> {
-  const output = await gh(host, [
+async function fetchRepositories(host: string): Promise<RepositoryReference[]> {
+  const output = await runGh(host, [
     'api',
     '--paginate',
     'user/repos?affiliation=owner,collaborator,organization_member&per_page=100',
@@ -21,7 +21,7 @@ async function repositories(host: string): Promise<RepositoryReference[]> {
     });
 }
 
-function remotePath(host: string, url: string) {
+function findPathInRemoteUrl(host: string, url: string) {
   const at = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = url
     .trim()
@@ -34,66 +34,72 @@ function remotePath(host: string, url: string) {
   return match?.[1] ?? null;
 }
 
-function matchListedPath(path: string, listed: RepositoryReference[]) {
-  return listed.find(repository => samePath(repository.path, path)) ?? null;
+function findListedRepository(path: string, listed: RepositoryReference[]) {
+  return listed.find(repository => isSamePath(repository.path, path)) ?? null;
 }
 
-export async function repositoryChoices(host: string, originUrl: string | null): Promise<RepositoryChoices> {
-  const [login, listed] = await Promise.all([gh(host, accountQuery), repositories(host)]);
-  const originPath = originUrl === null ? null : remotePath(host, originUrl);
+export async function fetchRepositoryChoices(host: string, originUrl: string | null): Promise<RepositoryChoices> {
+  const [login, listed] = await Promise.all([runGh(host, accountQuery), fetchRepositories(host)]);
+  const originPath = originUrl === null ? null : findPathInRemoteUrl(host, originUrl);
   return {
     account: login.trim(),
     repositories: listed,
-    origin: originPath === null ? null : matchListedPath(originPath, listed),
+    origin: originPath === null ? null : findListedRepository(originPath, listed),
   };
 }
 
-export async function listedRepository({ host, id }: RepositoryReference) {
-  return (await repositories(host)).find(repository => repository.id === id) ?? null;
+export async function fetchListedRepository({ host, id }: RepositoryReference) {
+  return (await fetchRepositories(host)).find(repository => repository.id === id) ?? null;
 }
 
-const keyOf = ({ host, id }: RepositoryReference) => `${host}/${id}`;
+const buildLocationKey = ({ host, id }: RepositoryReference) => `${host}/${id}`;
 
 export class RepositoryLocations {
   private currentPaths = new Map<string, string>();
 
-  private rememberedPath(repository: RepositoryReference) {
-    return this.currentPaths.get(keyOf(repository)) ?? null;
+  private findRememberedPath(repository: RepositoryReference) {
+    return this.currentPaths.get(buildLocationKey(repository)) ?? null;
   }
 
-  currentRepository(repository: RepositoryReference): RepositoryReference {
-    return { ...repository, path: this.currentPath(repository) };
+  toCurrentRepository(repository: RepositoryReference): RepositoryReference {
+    return { ...repository, path: this.chooseCurrentPath(repository) };
   }
 
-  private currentPath(repository: RepositoryReference) {
-    return this.rememberedPath(repository) ?? repository.path;
+  private chooseCurrentPath(repository: RepositoryReference) {
+    return this.findRememberedPath(repository) ?? repository.path;
   }
 
-  private async locate(repository: RepositoryReference) {
+  private async fetchAndRecordPath(repository: RepositoryReference) {
     if (!/^\d+$/.test(repository.id)) throw new GithubFailure('inaccessible', '');
-    const path = (await gh(repository.host, ['api', `repositories/${repository.id}`, '--jq', '.full_name'])).trim();
-    this.currentPaths.set(keyOf(repository), path);
+    const path = (await runGh(repository.host, ['api', `repositories/${repository.id}`, '--jq', '.full_name'])).trim();
+    this.currentPaths.set(buildLocationKey(repository), path);
     return path;
   }
 
-  private acceptAndRecordPath<T>(repository: RepositoryReference, answered: Answered<T>, path: string) {
-    if (String(answered.answeredBy.databaseId) !== repository.id || answered.answeredBy.nameWithOwner !== path)
+  private acceptAndRecordPath<T>(repository: RepositoryReference, response: RepositoryResponse<T>, path: string) {
+    if (
+      String(response.respondingRepository.databaseId) !== repository.id ||
+      response.respondingRepository.nameWithOwner !== path
+    )
       return false;
-    this.currentPaths.set(keyOf(repository), path);
+    this.currentPaths.set(buildLocationKey(repository), path);
     return true;
   }
 
-  async readLocated<T>(repository: RepositoryReference, read: (at: RepositoryAt) => Promise<Answered<T>>): Promise<T> {
+  async fetchLocatingRepository<T>(
+    repository: RepositoryReference,
+    read: (at: RepositoryAt) => Promise<RepositoryResponse<T>>,
+  ): Promise<T> {
     const { host } = repository;
-    const path = this.currentPath(repository);
+    const path = this.chooseCurrentPath(repository);
     let notAtPath: GithubFailure | null = null;
-    const answered = await read({ host, path }).catch((error: unknown) => {
+    const response = await read({ host, path }).catch((error: unknown) => {
       if (!(error instanceof GithubFailure) || error.kind !== 'inaccessible') throw error;
       notAtPath = error;
       return null;
     });
-    if (answered && this.acceptAndRecordPath(repository, answered, path)) return answered.data;
-    const located = await this.locate(repository).catch((error: unknown) => {
+    if (response && this.acceptAndRecordPath(repository, response, path)) return response.data;
+    const located = await this.fetchAndRecordPath(repository).catch((error: unknown) => {
       throw error instanceof GithubFailure && error.kind === 'inaccessible' ? (notAtPath ?? error) : error;
     });
     if (located === path)
@@ -104,8 +110,8 @@ export class RepositoryLocations {
     return again.data;
   }
 
-  async writeLocated<T>(repository: RepositoryReference, write: (at: RepositoryAt) => Promise<T>) {
-    const path = this.rememberedPath(repository) ?? (await this.locate(repository));
+  async writeLocatingRepository<T>(repository: RepositoryReference, write: (at: RepositoryAt) => Promise<T>) {
+    const path = this.findRememberedPath(repository) ?? (await this.fetchAndRecordPath(repository));
     return write({ host: repository.host, path });
   }
 }

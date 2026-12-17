@@ -11,41 +11,41 @@ import {
 } from '../../../shared/forge/forge';
 import { DetailItemKind } from '../../../shared/forge/sidebar-data';
 import {
-  answeringFields,
-  answeringSchema,
-  byNumber,
-  graphql,
-  listPage,
-  listPageQuery,
-  listPageSchema,
-  type Answered,
+  repositoryIdentityFields,
+  repositoryIdentitySchema,
+  fetchItemsByNumber,
+  fetchGraphql,
+  fetchListPage,
+  buildListPageQuery,
+  buildListPageSchema,
+  type RepositoryResponse,
   type RepositoryAt,
 } from './client';
 import {
   GithubIssueState,
-  canWrite,
+  hasWritePermission,
   countUnlistedOpenPrerequisites,
   githubPullRequestStateSchema,
   githubStatusStateSchema,
-  issueReference,
+  toIssueReference,
   issueReferenceFields,
   issueReferenceSchema,
-  issueState,
+  toStateAndCloseReason,
   issueStateFields,
   labelSchema,
-  latestChecks,
+  toLatestChecksConclusion,
   loginSchema,
-  openOrClosed,
-  pathUnlessSameRepository,
+  toIssueState,
+  toPathUnlessSameRepository,
   prerequisiteFields,
   prerequisiteSchema,
-  pullRequestState,
+  toPullRequestState,
   relatedLimit,
-  repositoryLinks,
+  buildRepositoryLinks,
   repositorySchema,
-  samePath,
+  isSamePath,
   toPrerequisiteReference,
-  viewerPermission,
+  viewerPermissionSchema,
 } from './fields';
 
 const issueSchema = z.object({
@@ -64,20 +64,20 @@ const listedIssueSchema = issueSchema.extend({
   subIssuesSummary: z.object({ total: z.number(), completed: z.number() }),
   subIssues: z.object({ nodes: z.array(issueSchema) }),
 });
-const issuePageSchema = listPageSchema(listedIssueSchema);
+const issuePageSchema = buildListPageSchema(listedIssueSchema);
 const issueFields = `number title state stateReason createdAt labels(first: 20) { nodes { name color } } repository { nameWithOwner }
       blockedBy(first: 20) { nodes { ${prerequisiteFields} } } issueDependenciesSummary { blockedBy }`;
 const listedIssueFields = `${issueFields} url
       parent { number repository { nameWithOwner } }
       subIssuesSummary { total completed }
       subIssues(first: ${relatedLimit}) { nodes { ${issueFields} } }`;
-const issuePageQuery = listPageQuery(`... on Issue { ${listedIssueFields} }`);
+const issuePageQuery = buildListPageQuery(`... on Issue { ${listedIssueFields} }`);
 
-function issueSummary(issue: z.infer<typeof issueSchema>, path: string): IssueSummary {
+function toIssueSummary(issue: z.infer<typeof issueSchema>, path: string): IssueSummary {
   return {
     number: issue.number,
     title: issue.title,
-    ...issueState(issue),
+    ...toStateAndCloseReason(issue),
     createdAt: issue.createdAt,
     labels: issue.labels.nodes,
     openPrerequisites: issue.blockedBy.nodes
@@ -90,46 +90,46 @@ function issueSummary(issue: z.infer<typeof issueSchema>, path: string): IssueSu
   };
 }
 
-function listedIssue(issue: z.infer<typeof listedIssueSchema>, path: string): ListedIssue {
+function toListedIssue(issue: z.infer<typeof listedIssueSchema>, path: string): ListedIssue {
   return {
-    ...issueSummary(issue, path),
+    ...toIssueSummary(issue, path),
     url: issue.url,
-    parent: issue.parent && samePath(issue.parent.repository.nameWithOwner, path) ? issue.parent.number : null,
+    parent: issue.parent && isSamePath(issue.parent.repository.nameWithOwner, path) ? issue.parent.number : null,
     subIssues: {
       closed: issue.subIssuesSummary.completed,
       total: issue.subIssuesSummary.total,
       issues: issue.subIssues.nodes
-        .filter(child => samePath(child.repository.nameWithOwner, path))
-        .map(child => issueSummary(child, path)),
+        .filter(child => isSamePath(child.repository.nameWithOwner, path))
+        .map(child => toIssueSummary(child, path)),
       unlisted: Math.max(0, issue.subIssuesSummary.total - issue.subIssues.nodes.length),
     },
   };
 }
 
-export async function issuePage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await listPage(
+export async function fetchIssuePage(at: RepositoryAt, query: ListQuery) {
+  const { data, frame } = await fetchListPage(
     at,
     { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
     query,
   );
   return {
-    answeredBy: data.repository,
-    data: { items: data.search.nodes.map(issue => listedIssue(issue, at.path)), ...frame },
+    respondingRepository: data.repository,
+    data: { items: data.search.nodes.map(issue => toListedIssue(issue, at.path)), ...frame },
   };
 }
 
-export async function issuesByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await byNumber(
+export async function fetchIssuesByNumber(at: RepositoryAt, numbers: number[]) {
+  const read = await fetchItemsByNumber(
     at,
     { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
     numbers,
   );
-  return { answeredBy: read.repository, data: read.items.map(issue => listedIssue(issue, at.path)) };
+  return { respondingRepository: read.repository, data: read.items.map(issue => toListedIssue(issue, at.path)) };
 }
 
 type IssueAction = Extract<DirectAction, { kind: 'closeIssue' | 'reopenIssue' }>;
 
-export const issueActionArgs = (action: IssueAction): string[] => {
+export const buildIssueActionArgs = (action: IssueAction): string[] => {
   const number = String(action.number);
   switch (action.kind) {
     case 'closeIssue':
@@ -156,9 +156,9 @@ const subIssueFields = `${relatedIssueFields}
       issueDependenciesSummary { blockedBy }`;
 const issueDetailSchema = z.object({
   repository: z.object({
-    ...answeringSchema,
+    ...repositoryIdentitySchema,
     url: z.string(),
-    viewerPermission,
+    viewerPermission: viewerPermissionSchema,
     issue: z.object({
       number: z.number(),
       title: z.string(),
@@ -206,7 +206,7 @@ const issueDetailSchema = z.object({
   }),
 });
 const issueDetailQuery = `query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) { ${answeringFields} url viewerPermission issue(number: $number) {
+  repository(owner: $owner, name: $name) { ${repositoryIdentityFields} url viewerPermission issue(number: $number) {
     number title state stateReason createdAt url bodyHTML author { login }
     assignees(first: 20) { nodes { login } }
     labels(first: 20) { nodes { name color } }
@@ -226,17 +226,17 @@ const issueDetailQuery = `query($owner: String!, $name: String!, $number: Int!) 
   } }
 }`;
 
-const relatedIssue = (related: z.infer<typeof relatedIssueSchema>, path: string): RelatedIssue => ({
-  ...issueReference(related),
-  path: pathUnlessSameRepository(related.repository, path),
+const toRelatedIssue = (related: z.infer<typeof relatedIssueSchema>, path: string): RelatedIssue => ({
+  ...toIssueReference(related),
+  path: toPathUnlessSameRepository(related.repository, path),
 });
 
-function subIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue {
+function toSubIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue {
   return {
-    ...relatedIssue(sub, path),
+    ...toRelatedIssue(sub, path),
     prerequisites: sub.blockedBy.nodes.map(prerequisite => ({
       ...toPrerequisiteReference(prerequisite, path),
-      state: openOrClosed(prerequisite.state),
+      state: toIssueState(prerequisite.state),
     })),
     unlistedOpenPrerequisites: countUnlistedOpenPrerequisites(
       sub.blockedBy.nodes,
@@ -245,20 +245,23 @@ function subIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue {
   };
 }
 
-export async function issueDetail({ host, path }: RepositoryAt, number: number): Promise<Answered<IssueDetail>> {
+export async function fetchIssueDetail(
+  { host, path }: RepositoryAt,
+  number: number,
+): Promise<RepositoryResponse<IssueDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await graphql(host, {
+  const { repository } = await fetchGraphql(host, {
     query: issueDetailQuery,
     variables: { owner, name, number },
     schema: issueDetailSchema,
   });
   const { issue } = repository;
   return {
-    answeredBy: repository,
+    respondingRepository: repository,
     data: {
       number: issue.number,
       title: issue.title,
-      ...issueState(issue),
+      ...toStateAndCloseReason(issue),
       createdAt: issue.createdAt,
       labels: issue.labels.nodes,
       url: issue.url,
@@ -272,25 +275,25 @@ export async function issueDetail({ host, path }: RepositoryAt, number: number):
       })),
       commentCount: issue.comments.totalCount,
       parent: issue.parent && {
-        ...issueReference(issue.parent),
+        ...toIssueReference(issue.parent),
         progress: { closed: issue.parent.subIssuesSummary.completed, total: issue.parent.subIssuesSummary.total },
-        subIssues: issue.parent.subIssues.nodes.map(sub => subIssue(sub, path)),
+        subIssues: issue.parent.subIssues.nodes.map(sub => toSubIssue(sub, path)),
       },
-      subIssues: issue.subIssues.nodes.map(sub => subIssue(sub, path)),
+      subIssues: issue.subIssues.nodes.map(sub => toSubIssue(sub, path)),
       subIssueProgress: { closed: issue.subIssuesSummary.completed, total: issue.subIssuesSummary.total },
-      prerequisites: issue.blockedBy.nodes.map(related => relatedIssue(related, path)),
+      prerequisites: issue.blockedBy.nodes.map(related => toRelatedIssue(related, path)),
       prerequisiteTotal: issue.issueDependenciesSummary.totalBlockedBy,
-      followUps: issue.blocking.nodes.map(related => relatedIssue(related, path)),
+      followUps: issue.blocking.nodes.map(related => toRelatedIssue(related, path)),
       followUpTotal: issue.issueDependenciesSummary.totalBlocking,
       closingPullRequests: issue.closedByPullRequestsReferences.nodes.map(pull => ({
         number: pull.number,
         title: pull.title,
         url: pull.url,
-        state: pullRequestState(pull.state, pull.isDraft),
-        checks: latestChecks(pull.commits),
+        state: toPullRequestState(pull.state, pull.isDraft),
+        checks: toLatestChecksConclusion(pull.commits),
       })),
-      links: repositoryLinks(repository.url),
-      canWrite: canWrite(repository.viewerPermission),
+      links: buildRepositoryLinks(repository.url),
+      canWrite: hasWritePermission(repository.viewerPermission),
     },
   };
 }
