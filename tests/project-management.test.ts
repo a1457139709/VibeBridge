@@ -26,7 +26,7 @@ test('editing a name or the same real directory preserves panels, layout and the
     assert.deepEqual(edited.project, { ...project, name: 'Renamed' });
     assert.deepEqual(edited.launches, []);
     assert.deepEqual(runsOf(f.workbench.snapshot()), runsOf(before));
-    await f.workbench.runs.input(runsOf(before)[0].id, 'rename-survives');
+    await f.workbench.runs.sendInput(runsOf(before)[0].id, 'rename-survives');
     await until(() => f.output(runsOf(before)[0].id).includes('INPUT:rename-survives'));
     await f.workbench.editProject(project.id, { edit: { name: 'Renamed', directory: link }, restart: false });
     assert.deepEqual(runsOf(f.workbench.snapshot()), runsOf(before));
@@ -80,7 +80,7 @@ test('directory restart saves first, cleans descendants and preserves project la
     const before = runsOf(f.workbench.snapshot()),
       oldRuns = before.filter(run => run.projectId === project.id);
     await until(() => oldRuns.every(run => f.output(run.id).includes('READY:')));
-    await f.workbench.runs.input(oldRuns[0].id, 'child');
+    await f.workbench.runs.sendInput(oldRuns[0].id, 'child');
     await until(() => /CHILD:(\d+)/.test(f.output(oldRuns[0].id)));
     const child = Number(firstCapture(f.output(oldRuns[0].id), /CHILD:(\d+)/));
     const result = await f.workbench.editProject(project.id, {
@@ -100,7 +100,7 @@ test('directory restart saves first, cleans descendants and preserves project la
     assert.ok(restarted.every(run => !oldRuns.some(old => old.id === run.id)));
     await until(() => restarted.every(run => f.output(run.id).includes(`:${target}`)));
     assert.deepEqual(storedProjects(f.workbench.snapshot()).find(item => item.id === project.id)?.layout, layout);
-    await f.workbench.runs.input(restarted[0].id, 'exit');
+    await f.workbench.runs.sendInput(restarted[0].id, 'exit');
     await until(
       () => f.workbench.snapshot().projects.find(item => item.id === project.id)?.residentPanels.length === 1,
     );
@@ -136,7 +136,7 @@ test('changing directory without restart keeps original cwd and identity and use
       runsOf(f.workbench.snapshot()).find(run => run.id === old.id),
       old,
     );
-    await f.workbench.runs.input(old.id, 'cwd-report');
+    await f.workbench.runs.sendInput(old.id, 'cwd-report');
     await until(() => f.output(old.id).includes(`CWD:${f.directory}`));
     const added = await f.workbench.addPanel(project.id, 'codex');
     await until(() => f.output(added.launch.run.id).includes(`:${target}`));
@@ -188,7 +188,7 @@ test('deletion cleans only the target project, preserves files, persists removal
     const target = before.find(run => run.projectId === projects[1].id);
     assert.ok(target);
     await until(() => f.output(target.id).includes('READY:'));
-    await f.workbench.runs.input(target.id, 'orphan');
+    await f.workbench.runs.sendInput(target.id, 'orphan');
     await until(() => /ORPHAN:(\d+)/.test(f.output(target.id)));
     const orphan = Number(firstCapture(f.output(target.id), /ORPHAN:(\d+)/));
     await f.workbench.deleteProject(projects[1].id);
@@ -322,7 +322,7 @@ test('a terminal stop timeout reports a saved edit and leaves panel records inta
     const { project } = await f.create('Stop failure');
     const run = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
-    await f.workbench.runs.input(run.id, 'host');
+    await f.workbench.runs.sendInput(run.id, 'host');
     await until(() => /HOST:(\d+)/.test(f.output(run.id)));
     host = Number(firstCapture(f.output(run.id), /HOST:(\d+)/));
     process.kill(host, 'SIGSTOP');
@@ -353,7 +353,7 @@ test('deletion after a terminal manager failure does not claim cleanup succeeded
     const { project } = await f.create('Keep after failure');
     const run = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
-    await f.workbench.runs.input(run.id, 'host');
+    await f.workbench.runs.sendInput(run.id, 'host');
     await until(() => /HOST:(\d+)/.test(f.output(run.id)));
     const host = Number(firstCapture(f.output(run.id), /HOST:(\d+)/));
     process.kill(host, 'SIGKILL');
@@ -378,7 +378,7 @@ test('a start response timeout returns an explicit per-panel uncertain result wh
     const { project } = await f.create('Start timeout');
     const old = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(old.id).includes('READY:'));
-    await f.workbench.runs.input(old.id, 'host');
+    await f.workbench.runs.sendInput(old.id, 'host');
     await until(() => /HOST:(\d+)/.test(f.output(old.id)));
     const oldHost = Number(firstCapture(f.output(old.id), /HOST:(\d+)/));
     host = oldHost;

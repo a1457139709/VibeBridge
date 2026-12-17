@@ -26,7 +26,7 @@ test('placing a tray panel into the layout and moving a resident panel to the tr
     assert.deepEqual(view.layout, layout);
     assert.deepEqual(view.ephemeralPanels, []);
     assert.equal(view.residentPanels.find(panel => panel.id === added.panel.id)?.run?.id, run.id);
-    await f.workbench.runs.input(run.id, 'placed');
+    await f.workbench.runs.sendInput(run.id, 'placed');
     await until(() => f.output(run.id).includes('INPUT:placed'));
 
     const resident = view.residentPanels.find(panel => panel.id === left.id);
@@ -43,7 +43,7 @@ test('placing a tray panel into the layout and moving a resident panel to the tr
       view.ephemeralPanels.map(panel => [panel.id, panel.run?.id]),
       [[left.id, residentRun.id]],
     );
-    await f.workbench.runs.input(residentRun.id, 'moved');
+    await f.workbench.runs.sendInput(residentRun.id, 'moved');
     await until(() => f.output(residentRun.id).includes('INPUT:moved'));
   } finally {
     await f.close();

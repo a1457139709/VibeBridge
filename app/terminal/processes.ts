@@ -9,8 +9,8 @@ export interface ProcessIdentity {
   started: string;
   owner?: string | undefined;
 }
-const execute = promisify(execFile);
-function currentUser(): number {
+const runFile = promisify(execFile);
+function readUserId(): number {
   if (!process.getuid) throw new Error(message('processInspectionFailed'));
   return process.getuid();
 }
@@ -18,9 +18,9 @@ export async function readProcessTable(includeOwners = false): Promise<ProcessId
   let stdout: string;
   try {
     const args = includeOwners
-      ? ['-Eww', '-U', String(currentUser()), '-o', 'pid=,ppid=,lstart=,state=,command=']
+      ? ['-Eww', '-U', String(readUserId()), '-o', 'pid=,ppid=,lstart=,state=,command=']
       : ['-axo', 'pid=,ppid=,lstart=,state='];
-    ({ stdout } = await execute('/bin/ps', args, {
+    ({ stdout } = await runFile('/bin/ps', args, {
       timeout: 1000,
       maxBuffer: 16 * 1024 * 1024,
       env: { ...process.env, LC_ALL: 'C' },
@@ -36,7 +36,7 @@ export async function readProcessTable(includeOwners = false): Promise<ProcessId
   });
 }
 
-export function ownedProcessTree(
+export function collectOwnedProcessTree(
   table: ProcessIdentity[],
   known: ProcessIdentity[],
   owner?: string,
@@ -60,7 +60,7 @@ export async function stopProcesses(
   onForceKilled?: () => void,
 ): Promise<void> {
   const deadline = Date.now() + 2000;
-  let remaining = ownedProcessTree(await readProcessTable(!!owner), known, owner);
+  let remaining = collectOwnedProcessTree(await readProcessTable(!!owner), known, owner);
   const signal = (processes: ProcessIdentity[], name: NodeJS.Signals) => {
     for (const processInfo of [...processes].reverse()) {
       try {
@@ -73,7 +73,7 @@ export async function stopProcesses(
   signal(remaining, 'SIGTERM');
   while (remaining.length && Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, 40));
-    remaining = ownedProcessTree(await readProcessTable(!!owner), remaining, owner);
+    remaining = collectOwnedProcessTree(await readProcessTable(!!owner), remaining, owner);
   }
   if (remaining.length) {
     signal(remaining, 'SIGKILL');
@@ -81,7 +81,7 @@ export async function stopProcesses(
     const forcedDeadline = Date.now() + 1000;
     while (remaining.length && Date.now() < forcedDeadline) {
       await new Promise(resolve => setTimeout(resolve, 40));
-      remaining = ownedProcessTree(await readProcessTable(!!owner), remaining, owner);
+      remaining = collectOwnedProcessTree(await readProcessTable(!!owner), remaining, owner);
     }
   }
   if (remaining.length) throw new Error(message('processStopFailed'));

@@ -128,7 +128,7 @@ export class Workbench {
     let store: ProjectStore | undefined;
     try {
       store = await ProjectStore.open(dataDirectory);
-      const { bindings, dispatches, ...projects } = await store.load();
+      const { bindings, dispatches, ...projects } = await store.readStoredContent();
       const workbench = new Workbench({ dataDirectory, store, settingsFile, stored: { bindings, dispatches } });
       Object.assign(workbench.state, projects, { settings, settingsConflicts: settingsConflicts(settings), errors });
       workbench.state.startupTheme = settings.theme;
@@ -166,7 +166,7 @@ export class Workbench {
   }
   private operation<T>(action: () => Promise<T>): Promise<T> {
     if (this.quitting) return Promise.reject(new Error(message('quitting')));
-    return this.operations.run(action);
+    return this.operations.enqueue(action);
   }
   private project(id: string) {
     const project = this.state.projects.find(p => p.id === id);
@@ -199,7 +199,7 @@ export class Workbench {
           this.state.settings.defaultLayout,
         ),
       };
-      await this.store.save(project);
+      await this.store.saveProject(project);
       this.state.projects.push(project);
       this.state.activeProjectId = project.id;
       await this.store.saveActiveProject(project.id);
@@ -220,7 +220,7 @@ export class Workbench {
       };
       const changedDirectory = project.directory !== next.directory;
       if (!changedDirectory && project.name === next.name) return { project: structuredClone(project), launches: [] };
-      await this.store.save(next);
+      await this.store.saveProject(next);
       Object.assign(project, next);
       this.publishSnapshot();
       const result: ProjectEditResult = { project: structuredClone(project), launches: [] };
@@ -326,7 +326,7 @@ export class Workbench {
   saveSettings(patch: Partial<Settings>): Promise<SettingsSaveResult> {
     const update = structuredClone(patch);
     return this.operation(async () => {
-      const result = await this.settingsFile.commit(this.state.settings, update);
+      const result = await this.settingsFile.savePatch(this.state.settings, update);
       if (result.ok) {
         this.state.settings = structuredClone(result.settings);
         this.state.settingsConflicts = settingsConflicts(result.settings);
@@ -339,7 +339,7 @@ export class Workbench {
     if (this.quitPromise) return this.quitPromise;
     this.quitting = true;
     this.quitPromise = (async () => {
-      await this.operations.drained();
+      await this.operations.waitUntilDrained();
       let error: unknown;
       try {
         await this.settingsFile.writeUnchecked(this.state.settings);

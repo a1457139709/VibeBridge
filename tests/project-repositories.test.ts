@@ -49,11 +49,11 @@ async function projectRepositories(
     forges: createForges(),
     stored,
     store: {
-      bind: async (id, repository) => void written.push(['bind', id, repository]),
-      unbind: async id => void written.push(['unbind', id]),
+      saveRepositoryBinding: async (id, repository) => void written.push(['bind', id, repository]),
+      deleteRepositoryBinding: async id => void written.push(['unbind', id]),
     },
     directory: () => directory,
-    queued: (_projectId, work) => queue.run(work),
+    queued: (_projectId, work) => queue.enqueue(work),
     changed: () => changes++,
     emit: event => events.push(event),
   });

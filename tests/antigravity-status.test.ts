@@ -170,7 +170,7 @@ test('an Antigravity launch hands its hooks the reporting context and shows Erro
   const processing = new ProcessingStatus(() => {}, directory, statusAdapters);
   t.after(() => processing.close());
   const command = { command: 'agy', args: ['--model', 'user-model'] };
-  const prepared = await processing.prepare('launch', { panelType: 'antigravity', command, directory });
+  const prepared = await processing.startObservingRun('launch', { panelType: 'antigravity', command, directory });
   assert.deepEqual(prepared.command, command);
   assert.deepEqual(Object.keys(prepared.extraEnvironment), ['VIBEBRIDGE_STATUS_CONTEXT']);
   const context = JSON.parse(prepared.extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT);
@@ -178,5 +178,5 @@ test('an Antigravity launch hands its hooks the reporting context and shows Erro
   assert.equal(context.runId, 'launch');
   const run = { id: 'launch', projectId: 'project', panelId: 'panel', state: 'running' } as const;
   processing.trackRunState(run);
-  assert.equal(processing.status(run, 'antigravity'), 'error');
+  assert.equal(processing.findProcessingState(run, 'antigravity'), 'error');
 });

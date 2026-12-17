@@ -49,14 +49,14 @@ test('projects share a terminal host while retaining independent runs, backgroun
     await until(
       () => output(firstRun.id).includes(`:${directory}`) && output(secondRun.id).includes(`:${secondDirectory}`),
     );
-    for (const run of runs) await workbench.runs.input(run.id, 'host');
+    for (const run of runs) await workbench.runs.sendInput(run.id, 'host');
     await until(() => runs.every(run => /HOST:(\d+)/.test(output(run.id))));
     assert.equal(firstCapture(output(firstRun.id), /HOST:(\d+)/), firstCapture(output(secondRun.id), /HOST:(\d+)/));
     await workbench.activateProject(first.id);
-    await workbench.runs.input(firstRun.id, 'later');
+    await workbench.runs.sendInput(firstRun.id, 'later');
     await workbench.activateProject(second.id);
     await until(() => output(firstRun.id).includes('BACKGROUND:completed'));
-    await workbench.runs.input(secondRun.id, 'second-only');
+    await workbench.runs.sendInput(secondRun.id, 'second-only');
     await until(() => output(secondRun.id).includes('INPUT:second-only'));
     assert.ok(!output(firstRun.id).includes('second-only'));
     await Promise.all([
@@ -69,7 +69,7 @@ test('projects share a terminal host while retaining independent runs, backgroun
     await workbench.closePanel(first.id, first.residentPanels[0].id);
     assert.deepEqual(storedProjects(workbench.snapshot()).find(project => project.id === first.id)?.residentPanels, []);
     assert.throws(() => process.kill(pidOf(firstRun), 0));
-    await workbench.runs.input(secondRun.id, 'still-running');
+    await workbench.runs.sendInput(secondRun.id, 'still-running');
     await until(() => output(secondRun.id).includes('INPUT:still-running'));
   } finally {
     await workbench.quit();

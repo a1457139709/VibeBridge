@@ -20,7 +20,7 @@ import type { z } from 'zod';
 type Operation = WithoutId<HostOperation>;
 type WithoutId<O> = O extends unknown ? Omit<O, 'id'> : never;
 interface PendingRequest {
-  settle(result: unknown): void;
+  resolveResult(result: unknown): void;
   reject(error: Error): void;
   timer: NodeJS.Timeout;
 }
@@ -68,7 +68,7 @@ export class TerminalClient {
         clearTimeout(request.timer);
         this.pending.delete(data.id);
         if (data.kind === 'error') request.reject(new Error(data.message));
-        else request.settle(data.result);
+        else request.resolveResult(data.result);
       }
     });
     const fail = (error: Error) => {
@@ -102,7 +102,7 @@ export class TerminalClient {
       ),
     );
   }
-  private request<T>(operation: Operation, result: z.ZodType<T>): Promise<T> {
+  private requestFromHost<T>(operation: Operation, result: z.ZodType<T>): Promise<T> {
     if (this.closing && operation.operation !== 'shutdown') return Promise.reject(new Error(message('quitting')));
     if (this.failure) return Promise.reject(this.failure);
     return new Promise((resolve, reject) => {
@@ -111,13 +111,13 @@ export class TerminalClient {
         this.pending.delete(id);
         reject(new Error(message('terminalTimeout')));
       }, 10000);
-      const settle = (value: unknown) => {
+      const resolveResult = (value: unknown) => {
         const parsed = result.safeParse(value);
         if (parsed.success) resolve(parsed.data);
         else reject(new Error(message('terminalReportInvalid')));
       };
-      this.pending.set(id, { settle, reject, timer });
-      this.send({ ...operation, id }, error => {
+      this.pending.set(id, { resolveResult, reject, timer });
+      this.sendToHost({ ...operation, id }, error => {
         if (error) {
           clearTimeout(timer);
           this.pending.delete(id);
@@ -126,35 +126,35 @@ export class TerminalClient {
       });
     });
   }
-  private send(request: HostRequest, sent: (error: Error | null) => void) {
+  private sendToHost(request: HostRequest, sent: (error: Error | null) => void) {
     this.child.send(request, sent);
   }
   start(value: RunStart) {
-    return this.request({ operation: 'start', value }, runSchema);
+    return this.requestFromHost({ operation: 'start', value }, runSchema);
   }
   checkCommand(command: string) {
-    return this.request({ operation: 'check-command', value: command }, commandCheckSchema);
+    return this.requestFromHost({ operation: 'check-command', value: command }, commandCheckSchema);
   }
-  input(runId: string, data: string) {
-    return this.request({ operation: 'input', value: { runId, data } }, completionSchema);
+  sendInput(runId: string, data: string) {
+    return this.requestFromHost({ operation: 'input', value: { runId, data } }, completionSchema);
   }
   resize(runId: string, size: TerminalSize) {
     return this.closing
       ? Promise.resolve()
-      : this.request({ operation: 'resize', value: { runId, ...size } }, completionSchema);
+      : this.requestFromHost({ operation: 'resize', value: { runId, ...size } }, completionSchema);
   }
   stop(runId: string) {
-    return this.request({ operation: 'stop', value: { runId } }, completionSchema);
+    return this.requestFromHost({ operation: 'stop', value: { runId } }, completionSchema);
   }
   acknowledgeOutput(runId: string, characters: number) {
     if (!this.failure && this.child.connected) {
-      this.send({ operation: 'output-consumed', value: { runId, characters } }, () => {});
+      this.sendToHost({ operation: 'output-consumed', value: { runId, characters } }, () => {});
     }
   }
   async shutdown() {
     this.closing = true;
     try {
-      await this.request({ operation: 'shutdown' }, completionSchema);
+      await this.requestFromHost({ operation: 'shutdown' }, completionSchema);
       let timer: NodeJS.Timeout | undefined;
       try {
         await Promise.race([

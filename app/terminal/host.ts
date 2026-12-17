@@ -1,12 +1,12 @@
 import { message, nestedMessage } from '../shared/messages';
-import { observeTitles } from './titles';
+import { createTitleParser } from './titles';
 import * as pty from 'node-pty';
 import { type Run, type TerminalEvent, RunState } from '../shared/model';
 import { readLoginEnvironment, resolveExecutable } from './environment';
-import { ownedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
+import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
 import { recordFailure } from './failure';
 import { errorMessage } from '../shared/caught-error';
-import { hostRequestSchema, requestIdOf, type HostOperation, type HostReport } from './protocol';
+import { hostRequestSchema, findRequestId, type HostOperation, type HostReport } from './protocol';
 
 interface ManagedRun {
   run: Run;
@@ -19,24 +19,24 @@ interface ManagedRun {
   draining: boolean;
 }
 const runs = new Map<string, ManagedRun>();
-function workbenchVariable(name: 'VIBEBRIDGE_HOST_OWNER' | 'VIBEBRIDGE_FAULT_FILE'): string {
+function readWorkbenchVariable(name: 'VIBEBRIDGE_HOST_OWNER' | 'VIBEBRIDGE_FAULT_FILE'): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is unset: the terminal host runs only as the Workbench's child process`);
   return value;
 }
-const owner = workbenchVariable('VIBEBRIDGE_HOST_OWNER');
+const owner = readWorkbenchVariable('VIBEBRIDGE_HOST_OWNER');
 let environment: Promise<Record<string, string>> | undefined;
 let shuttingDown = false;
-const send = (message: HostReport) => {
+const sendReport = (message: HostReport) => {
   if (process.connected) process.send?.(message, () => {});
 };
-const emitEvent = (event: TerminalEvent) => send({ kind: 'event', event });
+const emitEvent = (event: TerminalEvent) => sendReport({ kind: 'event', event });
 let sampling: Promise<void> | undefined;
 function sampleAndReportProcesses(): Promise<void> {
   sampling ??= (async () => {
     const table = await readProcessTable();
-    for (const entry of runs.values()) entry.processes = ownedProcessTree(table, entry.processes);
-    send({ kind: 'processes', processes: [...runs.values()].flatMap(entry => entry.processes) });
+    for (const entry of runs.values()) entry.processes = collectOwnedProcessTree(table, entry.processes);
+    sendReport({ kind: 'processes', processes: [...runs.values()].flatMap(entry => entry.processes) });
   })().finally(() => {
     sampling = undefined;
   });
@@ -46,12 +46,12 @@ const sampler = setInterval(() => {
   void sampleAndReportProcesses().catch(error => console.error(error.message));
 }, 500);
 
-function drainAfterKill(entry: ManagedRun) {
+function startDraining(entry: ManagedRun) {
   entry.draining = true;
   entry.terminal.resume();
 }
 
-async function stop(id: string) {
+async function stopRun(id: string) {
   const entry = runs.get(id);
   if (!entry) return;
   if (entry.stopTask) return entry.stopTask;
@@ -59,7 +59,7 @@ async function stop(id: string) {
   emitEvent({ kind: 'stopping', runId: id });
   entry.stopTask = (async () => {
     await sampleAndReportProcesses();
-    await stopProcesses(entry.processes, `${owner}:${id}`, () => drainAfterKill(entry));
+    await stopProcesses(entry.processes, `${owner}:${id}`, () => startDraining(entry));
     runs.delete(id);
     emitEvent({ kind: 'exit', runId: id });
   })();
@@ -67,7 +67,7 @@ async function stop(id: string) {
 }
 
 let shutdownTask: Promise<void> | undefined;
-function shutdown(): Promise<void> {
+function shutDownHost(): Promise<void> {
   if (shutdownTask) return shutdownTask;
   shuttingDown = true;
   clearInterval(sampler);
@@ -81,7 +81,7 @@ function shutdown(): Promise<void> {
       [...runs.values()].flatMap(entry => entry.processes),
       owner,
       () => {
-        for (const entry of runs.values()) drainAfterKill(entry);
+        for (const entry of runs.values()) startDraining(entry);
       },
     );
     runs.clear();
@@ -91,7 +91,7 @@ function shutdown(): Promise<void> {
 
 async function performOperation(request: HostOperation) {
   if (request.operation === 'shutdown') {
-    await shutdown();
+    await shutDownHost();
     return;
   }
   if (shuttingDown) throw new Error(message('quitting'));
@@ -132,9 +132,9 @@ async function performOperation(request: HostOperation) {
       };
       runs.set(id, entry);
       emitEvent({ kind: 'started', run });
-      const titles = observeTitles(title => emitEvent({ kind: 'title', runId: id, title }));
+      const parseTitles = createTitleParser(title => emitEvent({ kind: 'title', runId: id, title }));
       terminal.onData(data => {
-        titles(data);
+        parseTitles(data);
         entry.unacknowledgedOutput += data.length;
         emitEvent({ kind: 'output', runId: id, data });
         if (!entry.draining && entry.unacknowledgedOutput >= 128 * 1024) {
@@ -144,7 +144,7 @@ async function performOperation(request: HostOperation) {
       });
       terminal.onExit(() => {
         if (entry.stopping) return;
-        void stop(id).catch(error => send({ kind: 'failure', message: String(error) }));
+        void stopRun(id).catch(error => sendReport({ kind: 'failure', message: String(error) }));
       });
       const identity = (await readProcessTable()).find(p => p.pid === terminal.pid);
       if (identity) entry.processes = [identity];
@@ -170,15 +170,15 @@ async function performOperation(request: HostOperation) {
     if (![cols, rows].every(n => Number.isInteger(n) && n >= 1 && n <= 1000))
       throw new Error(message('terminalSizeInvalid'));
     entry.terminal.resize(cols, rows);
-  } else await stop(request.value.runId);
+  } else await stopRun(request.value.runId);
 }
 
 let requests = Promise.resolve();
 process.on('message', (received: unknown) => {
   const parsed = hostRequestSchema.safeParse(received);
   if (!parsed.success) {
-    const id = requestIdOf(received);
-    if (id !== undefined) send({ kind: 'error', id, message: message('terminalRequestInvalid') });
+    const id = findRequestId(received);
+    if (id !== undefined) sendReport({ kind: 'error', id, message: message('terminalRequestInvalid') });
     else console.error(message('terminalRequestInvalid'));
     return;
   }
@@ -197,9 +197,9 @@ process.on('message', (received: unknown) => {
   }
   requests = requests.then(async () => {
     try {
-      send({ kind: 'reply', id: request.id, result: await performOperation(request) });
+      sendReport({ kind: 'reply', id: request.id, result: await performOperation(request) });
     } catch (error) {
-      send({ kind: 'error', id: request.id, message: errorMessage(error) });
+      sendReport({ kind: 'error', id: request.id, message: errorMessage(error) });
     }
     if (request.operation === 'shutdown' && process.connected) process.disconnect?.();
   });
@@ -209,12 +209,12 @@ process.on('disconnect', () => {
   void (async () => {
     let cleanupError: unknown;
     try {
-      await shutdown();
+      await shutDownHost();
     } catch (error) {
       cleanupError = error;
     }
     if (unexpected)
-      await recordFailure(workbenchVariable('VIBEBRIDGE_FAULT_FILE'), {
+      await recordFailure(readWorkbenchVariable('VIBEBRIDGE_FAULT_FILE'), {
         source: 'main',
         message: message('mainDisconnected'),
         cleanupError,

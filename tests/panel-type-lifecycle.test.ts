@@ -36,7 +36,7 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
       await workbench.saveSettings({ launchCommands: panelTypeRecord(() => standIn) });
       const toExit = await workbench.addPanel(project.id, type);
       await until(() => reportedReady(toExit.launch.run));
-      await workbench.runs.input(toExit.launch.run.id, 'exit');
+      await workbench.runs.sendInput(toExit.launch.run.id, 'exit');
       await until(() => trayPanelIds().length === 0);
       const toClose = await workbench.addPanel(project.id, type);
       await until(() => reportedReady(toClose.launch.run));

@@ -82,7 +82,7 @@ export async function fixture(agent: PanelType, args: string[] = []) {
     async send(runId: string, payload?: Record<string, unknown>, options: Record<string, unknown> = {}) {
       const id = ++sequence;
       const start = output(runId).length;
-      await workbench.runs.input(runId, JSON.stringify({ id, payload, ...options }) + '\n');
+      await workbench.runs.sendInput(runId, JSON.stringify({ id, payload, ...options }) + '\n');
       await until(
         () => output(runId).includes(`ACK:${id}\r\n`),
         () => output(runId).slice(start),

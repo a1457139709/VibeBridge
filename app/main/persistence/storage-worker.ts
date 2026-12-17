@@ -65,7 +65,7 @@ interface StoredProject {
   name: string;
 }
 
-const invalidProjectData = (project: StoredProject, field: string) =>
+const createProjectDataError = (project: StoredProject, field: string) =>
   new Error(message('projectDataInvalid', { file, field, id: project.id, name: project.name }));
 
 interface RowSource {
@@ -75,7 +75,7 @@ interface RowSource {
 
 function readRow<Row>(schema: z.ZodType<Row>, stored: Record<string, unknown>, { table, project }: RowSource) {
   const row = schema.safeParse(stored);
-  if (!row.success) throw invalidProjectData(project, `${table}.${String(row.error.issues[0]?.path[0])}`);
+  if (!row.success) throw createProjectDataError(project, `${table}.${String(row.error.issues[0]?.path[0])}`);
   return row.data;
 }
 
@@ -88,14 +88,14 @@ function readProject(row: Record<string, unknown>): Project {
     .map((stored): Panel => {
       const panel = readRow(panelRowSchema, stored, { table: 'panels', project: { id, name } });
       const type = panelTypeSchema.safeParse(panel.agent);
-      if (!type.success) throw invalidProjectData({ id, name }, 'panels.agent');
+      if (!type.success) throw createProjectDataError({ id, name }, 'panels.agent');
       return { id: panel.id, type: type.data };
     });
   let layout;
   try {
     layout = parseLayout(JSON.parse(z.string().parse(storedLayout)), residentPanels);
   } catch {
-    throw invalidProjectData({ id, name }, 'layout');
+    throw createProjectDataError({ id, name }, 'layout');
   }
   return { id, name, directory, layout, residentPanels };
 }
@@ -103,11 +103,11 @@ function readProject(row: Record<string, unknown>): Project {
 function readRepository(table: string, row: Record<string, unknown>, project: StoredProject): RepositoryReference {
   const filled = (field: string) => {
     const value = filledSchema.safeParse(row[field]);
-    if (!value.success) throw invalidProjectData(project, `${table}.${field}`);
+    if (!value.success) throw createProjectDataError(project, `${table}.${field}`);
     return value.data;
   };
   const forge = forgeIdSchema.safeParse(row.forge);
-  if (!forge.success) throw invalidProjectData(project, `${table}.forge`);
+  if (!forge.success) throw createProjectDataError(project, `${table}.forge`);
   return { forge: forge.data, host: filled('host'), id: filled('repository_id'), path: filled('path') };
 }
 
@@ -133,7 +133,7 @@ function readDispatchRecords(): DispatchRecord[] {
       const row = readRow(dispatchRowSchema, stored, { table: 'dispatches_with_skill', project });
       const repository = readRepository('dispatches_with_skill', stored, project);
       const panelType = dispatchableTypeSchema.safeParse(row.agent);
-      if (!panelType.success) throw invalidProjectData(project, 'dispatches_with_skill.agent');
+      if (!panelType.success) throw createProjectDataError(project, 'dispatches_with_skill.agent');
       return {
         projectId: project.id,
         repository,
@@ -172,7 +172,7 @@ function readSidebar(sidebar: Sidebar): SidebarPreferences {
   }
 }
 
-function transaction(write: () => void) {
+function runInTransaction(write: () => void) {
   db.exec('BEGIN IMMEDIATE');
   try {
     write();
@@ -183,7 +183,7 @@ function transaction(write: () => void) {
   }
 }
 
-function bind(projectId: string, repository: RepositoryReference) {
+function saveRepositoryBinding(projectId: string, repository: RepositoryReference) {
   db.prepare(
     `INSERT INTO bound_repositories VALUES (?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET forge=excluded.forge, host=excluded.host,
     repository_id=excluded.repository_id, path=excluded.path`,
@@ -223,7 +223,7 @@ function appendDispatchRecord(record: DispatchRecord) {
 }
 
 function deleteProject(projectId: string, nextActiveProjectId: string | null) {
-  transaction(() => {
+  runInTransaction(() => {
     db.prepare('DELETE FROM panels WHERE project_id=?').run(projectId);
     db.prepare('DELETE FROM dispatches_with_skill WHERE project_id=?').run(projectId);
     db.prepare('DELETE FROM bound_repositories WHERE project_id=?').run(projectId);
@@ -232,7 +232,7 @@ function deleteProject(projectId: string, nextActiveProjectId: string | null) {
   });
 }
 
-function load(): StoredContent {
+function readStoredContent(): StoredContent {
   const workspace = db.prepare('SELECT active_project FROM workspace WHERE id=1').get();
   const projects = db.prepare('SELECT * FROM projects ORDER BY rowid').all().map(readProject);
   const activeProject = z
@@ -251,14 +251,14 @@ function load(): StoredContent {
   };
 }
 
-function perform(request: StorageRequest): StoredContent | void {
+function performStorageRequest(request: StorageRequest): StoredContent | void {
   switch (request.operation) {
     case 'load':
-      return load();
+      return readStoredContent();
     case 'save':
-      return transaction(() => saveProject(request.project));
+      return runInTransaction(() => saveProject(request.project));
     case 'bind':
-      return bind(request.projectId, request.repository);
+      return saveRepositoryBinding(request.projectId, request.repository);
     case 'unbind':
       db.prepare('DELETE FROM bound_repositories WHERE project_id=?').run(request.projectId);
       return;
@@ -290,7 +290,7 @@ port.on('message', (received: unknown) => {
   }
   const { id, request } = sent.data;
   try {
-    reply({ kind: 'result', id, result: perform(request) });
+    reply({ kind: 'result', id, result: performStorageRequest(request) });
   } catch (error) {
     reply({ kind: 'error', id, message: errorMessage(error) });
   }
