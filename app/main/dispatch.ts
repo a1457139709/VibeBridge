@@ -1,5 +1,5 @@
 import { envelope, message } from '../shared/messages';
-import { sameRepository, type RepositoryReference } from '../shared/forge/forge';
+import { isSameRepository, type RepositoryReference } from '../shared/forge/forge';
 import {
   canReceiveDispatch,
   dispatchRequestSchema,
@@ -112,7 +112,7 @@ export class Dispatches {
         })),
       ]
         .filter(
-          ({ record }) => record.projectId === project.id && sameRepository(record.repository, project.repository),
+          ({ record }) => record.projectId === project.id && isSameRepository(record.repository, project.repository),
         )
         .sort((a, b) => a.record.dispatchedAt.localeCompare(b.record.dispatchedAt))
         .map(({ view }) => view());
