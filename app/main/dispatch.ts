@@ -15,10 +15,10 @@ import {
   type WorkflowId,
   type WorkflowSettings,
 } from '../shared/settings/workflows';
-import { DispatchMethod, invertedDispatchMethod } from '../shared/dispatch-method';
+import { DispatchMethod, invertDispatchMethod } from '../shared/dispatch-method';
 import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
 import type { DispatchableType } from '../shared/panel-types';
-import { dispatchAvailability } from '../shared/dispatch-availability';
+import { checkDispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { ProjectStore } from './persistence/storage';
@@ -36,7 +36,7 @@ export interface DispatchRecord {
 }
 
 function assertDispatchAvailable(panelType: DispatchableType, panelKind: DispatchPanelKind, method: DispatchMethod) {
-  const availability = dispatchAvailability(panelType, panelKind, method);
+  const availability = checkDispatchAvailability(panelType, panelKind, method);
   if (availability.kind === 'unavailable') throw new Error(encodeReference(availability.reason));
 }
 
@@ -129,7 +129,7 @@ export class Dispatches {
     const settings = found && workflows[found.workflow.id];
     if (!found || !settings?.enabled) throw new Error(encodeMessage('dispatchCommandUnavailable'));
     const configured = chooseCommandDispatchMethod(workflows, workflowId, commandId);
-    const method: DispatchMethod = invert ? invertedDispatchMethod(configured) : configured;
+    const method: DispatchMethod = invert ? invertDispatchMethod(configured) : configured;
     const dispatchContent = (panelType: DispatchableType): DispatchContent => {
       const text = buildCommandInstruction(panelType, found.command, {
         url: issueUrl(issue.number),

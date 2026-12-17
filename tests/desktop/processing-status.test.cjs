@@ -2,14 +2,14 @@ const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { runsOf, statusOf } = require('./support/panel-views.cjs');
 const { createLocalization, t, named } = require('./support/localization.cjs');
-const { panelTypeRecord } = require('./support/panel-types.cjs');
+const { buildPanelTypeRecord } = require('./support/panel-types.cjs');
 
 module.exports = {
   async run(context) {
     const { window, evaluate, until, click } = context;
     const command = { command: process.env.VIBEBRIDGE_TEST_NODE, args: [resolve('tests/fixtures/status-cli.cjs')] };
     await evaluate(
-      `window.workbench.saveSettings(${JSON.stringify({ launchCommands: panelTypeRecord(() => command) })})`,
+      `window.workbench.saveSettings(${JSON.stringify({ launchCommands: buildPanelTypeRecord(() => command) })})`,
     );
     const created = await require('./support/project.cjs')(context, 'Status panels', { Codex: 5 });
     const projectId = created.activeProjectId;

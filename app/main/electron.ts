@@ -8,7 +8,7 @@ import { encodeMessage } from '../shared/messages';
 import { readLoginEnvironment } from '../terminal/environment';
 import { toErrorMessage } from '../shared/caught-error';
 import {
-  desktopChannel,
+  toDesktopChannel,
   desktopRequests,
   repliedRequestNames,
   workbenchEventChannel,
@@ -236,7 +236,7 @@ void app.whenReady().then(async () => {
   };
   const handle = <R extends RepliedRequest>(request: R) => {
     const action: DesktopHandlers[R] = handlers[request];
-    ipcMain.handle(desktopChannel(request), async (event, ...args: unknown[]) => {
+    ipcMain.handle(toDesktopChannel(request), async (event, ...args: unknown[]) => {
       if (!fromPage(event)) throw new Error(encodeMessage('requestInvalid'));
       const parsed = readArguments(request, args);
       await loginPathMerged;
@@ -250,7 +250,7 @@ void app.whenReady().then(async () => {
     });
   };
   for (const request of repliedRequestNames) handle(request);
-  ipcMain.on(desktopChannel('acknowledgeOutput'), (event, ...args: unknown[]) => {
+  ipcMain.on(toDesktopChannel('acknowledgeOutput'), (event, ...args: unknown[]) => {
     if (!fromPage(event)) return;
     const acknowledged = desktopRequests.acknowledgeOutput.arguments.safeParse(args);
     if (!acknowledged.success) return;

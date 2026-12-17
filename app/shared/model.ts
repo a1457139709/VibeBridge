@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { encodeMessage, type MessageId } from './messages';
 import type { Shortcuts } from './settings/shortcuts';
-import { rejectProjectName } from './project-name';
+import { validateProjectName } from './project-name';
 import type { ProcessingState } from './processing-status';
 import type { SettingsIssue } from './settings/settings';
 import type { WorkflowId, WorkflowSettings } from './settings/workflows';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
 import type { DispatchRecordView } from './dispatch';
 import type { ForgeSidebarEvent } from './forge/sidebar-data';
-import { panelTypeRecord, panelTypes, type PanelType } from './panel-types';
+import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
 export interface ProjectDraft {
   name: string;
@@ -20,7 +20,7 @@ export const buildDefaultProjectDraft = (): ProjectDraft => ({
   name: '',
   directory: '',
   total: 3,
-  counts: panelTypeRecord(() => 0),
+  counts: buildPanelTypeRecord(() => 0),
 });
 export interface Panel {
   id: string;
@@ -161,7 +161,7 @@ export function listAssignedPanelTypes(draft: ProjectDraft): PanelType[] {
 }
 
 export function validateDraft(draft: ProjectDraft): void {
-  rejectProjectName(draft.name);
+  validateProjectName(draft.name);
   if (!Number.isInteger(draft.total) || draft.total < 1 || draft.total > 10)
     throw new Error(encodeMessage('windowCountInvalid'));
   if (

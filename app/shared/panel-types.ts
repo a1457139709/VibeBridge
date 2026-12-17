@@ -10,7 +10,7 @@ export interface DispatchDeclaration {
 interface PanelTypeDefinition {
   name: string;
   defaultCommand: string;
-  title(raw: string): string | undefined;
+  parseTitle(raw: string): string | undefined;
   reportsStatus?: true;
   dispatch?: DispatchDeclaration;
 }
@@ -23,7 +23,7 @@ const submitOrFillAnywhere = {
 const claudeDefinition = {
   name: 'Claude Code',
   defaultCommand: 'claude',
-  title: raw => {
+  parseTitle: raw => {
     const title = raw.trim().replace(/^[✳◐◑\s]+|[✳◐◑\s]+$/gu, '');
     return !title || title === 'Claude Code' ? undefined : title;
   },
@@ -37,7 +37,7 @@ const claudeDefinition = {
 const codexDefinition = {
   name: 'Codex',
   defaultCommand: 'codex',
-  title: raw => {
+  parseTitle: raw => {
     const title = raw.trim().replace(/^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏\s]+|[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏\s]+$/gu, '');
     const parts = ` ${title} `.split(/(?<= )\|(?= )/u);
     if (parts.length === 1 && !title.includes('|')) return undefined;
@@ -54,7 +54,7 @@ const codexDefinition = {
 const piDefinition = {
   name: 'pi',
   defaultCommand: 'pi',
-  title: raw => {
+  parseTitle: raw => {
     const title = raw.trim();
     if (title.startsWith('π - ')) {
       const parts = ` ${title.slice(4)} `.split(/(?<= )-(?= )/u);
@@ -75,7 +75,7 @@ const piDefinition = {
 const openCodeDefinition = {
   name: 'OpenCode',
   defaultCommand: 'opencode',
-  title: raw => {
+  parseTitle: raw => {
     const title = raw.trim();
     const prefixed = /^OC \|(?: |$)/u.exec(title);
     const stripped = prefixed ? title.slice(prefixed[0].length).trim() : title;
@@ -92,7 +92,7 @@ const openCodeDefinition = {
 const copilotDefinition = {
   name: 'GitHub Copilot',
   defaultCommand: 'copilot',
-  title: raw => {
+  parseTitle: raw => {
     const suffix = ' - GitHub Copilot';
     const title = raw.trim();
     return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() || undefined : undefined;
@@ -108,7 +108,7 @@ const copilotDefinition = {
 const antigravityDefinition = {
   name: 'Antigravity',
   defaultCommand: 'agy',
-  title: () => undefined,
+  parseTitle: () => undefined,
   reportsStatus: true,
   dispatch: {
     buildSkillInvocation: (skill, args) => `/${skill} ${args}`,
@@ -120,7 +120,7 @@ const antigravityDefinition = {
 const terminalDefinition = {
   name: 'Terminal',
   defaultCommand: 'zsh',
-  title: raw => raw.trim() || undefined,
+  parseTitle: raw => raw.trim() || undefined,
 } as const satisfies PanelTypeDefinition;
 
 export const panelTypeDefinitions = {
@@ -158,7 +158,7 @@ export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
   return [...args.slice(0, end), ...inserted, ...args.slice(end)];
 };
 
-export const launchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
+export const buildLaunchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
   if (initialInstruction === undefined) return configured;
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
   const option = definition.dispatch?.initialInstructionOption;
@@ -166,5 +166,5 @@ export const launchArguments = (type: PanelType, configured: string[], initialIn
   return insertBeforeOptionsEnd(configured, [option, initialInstruction]);
 };
 
-export const panelTypeRecord = <T>(value: (type: PanelType) => T) =>
+export const buildPanelTypeRecord = <T>(value: (type: PanelType) => T) =>
   z.record(panelTypeSchema, z.custom<T>()).parse(Object.fromEntries(panelTypes.map(type => [type, value(type)])));

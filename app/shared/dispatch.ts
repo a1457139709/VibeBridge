@@ -38,4 +38,4 @@ export interface DispatchRecordView {
   location: DispatchLocation | null;
 }
 
-export const latestLocatableRecord = (records: DispatchRecordView[]) => records.findLast(record => record.location);
+export const findLatestLocatableRecord = (records: DispatchRecordView[]) => records.findLast(record => record.location);

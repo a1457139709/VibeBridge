@@ -2,10 +2,10 @@ import { useLocalization } from '../common/Localization';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { type Project, type ProjectEditResult, type ProjectView, RunState } from '../../shared/model';
 import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../shared/forge/forge';
-import { projectNameMessage, projectNameProblem } from '../../shared/project-name';
+import { toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { directoryProblemMessage } from '../../shared/directory-problem';
+import { toDirectoryProblemMessage } from '../../shared/directory-problem';
 import { LaunchResults } from './LaunchResults';
 import { toErrorMessage } from '../../shared/caught-error';
 import { useDismissal } from '../common/popover';
@@ -137,10 +137,10 @@ export function ProjectEditor({
     editing: { projectId: project.id, directory: original.directory },
   });
   const duplicate = directoryField.problem?.kind === 'duplicate' ? directoryField.problem : undefined;
-  const nameProblem = pastedNameProblem ?? projectNameProblem(name);
-  const nameError = nameProblem ? translate(projectNameMessage(nameProblem)) : '';
+  const nameProblem = pastedNameProblem ?? findProjectNameProblem(name);
+  const nameError = nameProblem ? translate(toProjectNameMessage(nameProblem)) : '';
   const directoryError = directoryField.problem
-    ? translate(directoryProblemMessage(directoryField.problem, 'edit'))
+    ? translate(toDirectoryProblemMessage(directoryField.problem, 'edit'))
     : '';
   const changedDirectory = directoryField.changed;
   const edited = name.trim() !== original.name || directoryInput !== original.directory;

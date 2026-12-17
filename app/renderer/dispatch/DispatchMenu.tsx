@@ -13,14 +13,14 @@ import {
   workflows,
   type WorkflowCommand,
 } from '../../shared/settings/workflows';
-import { DispatchMethod, dispatchMethodLabels, invertedDispatchMethod } from '../../shared/dispatch-method';
+import { DispatchMethod, dispatchMethodLabels, invertDispatchMethod } from '../../shared/dispatch-method';
 import { canReceiveDispatch, type DispatchRequest, type DispatchPanel } from '../../shared/dispatch';
 import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { toErrorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
-import { dispatchAvailability, type DispatchAvailability } from '../../shared/dispatch-availability';
+import { checkDispatchAvailability, type DispatchAvailability } from '../../shared/dispatch-availability';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
@@ -184,7 +184,7 @@ function DispatchMenu({
   const workflowCount = new Set(commands.map(command => command.workflowId)).size;
   const resolveDispatchMethod = ({ workflowId, command }: MenuCommand, inverted: boolean) => {
     const configured = chooseCommandDispatchMethod(host.workflows, workflowId, command.id);
-    return inverted ? invertedDispatchMethod(configured) : configured;
+    return inverted ? invertDispatchMethod(configured) : configured;
   };
   const resolveShownMethod = (command: MenuCommand) => resolveDispatchMethod(command, inverting);
   const findLastDispatchPanel = (command: MenuCommand) => host.lastDispatchPanels.get(buildCommandKey(command));
@@ -209,7 +209,7 @@ function DispatchMenu({
   ].map(entry => ({
     ...entry,
     availability:
-      expanded && dispatchAvailability(entry.panelType, entry.dispatchPanel.kind, resolveShownMethod(expanded)),
+      expanded && checkDispatchAvailability(entry.panelType, entry.dispatchPanel.kind, resolveShownMethod(expanded)),
   }));
   const lastDispatchPanel = expanded && findLastDispatchPanel(expanded);
   const lastDispatchPanelKey = lastDispatchPanel && buildDispatchPanelKey(lastDispatchPanel);
@@ -235,7 +235,7 @@ function DispatchMenu({
     if (!menuCommand || !entry) return;
     const { dispatchPanel, panelType } = entry;
     if (
-      dispatchAvailability(panelType, dispatchPanel.kind, resolveDispatchMethod(menuCommand, invert)).kind ===
+      checkDispatchAvailability(panelType, dispatchPanel.kind, resolveDispatchMethod(menuCommand, invert)).kind ===
       'unavailable'
     )
       return;

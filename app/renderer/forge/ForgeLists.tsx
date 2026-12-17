@@ -24,7 +24,7 @@ import {
   DetailItemKind,
 } from '../../shared/forge/sidebar-data';
 import type { ProjectView } from '../../shared/model';
-import { latestLocatableRecord } from '../../shared/dispatch';
+import { findLatestLocatableRecord } from '../../shared/dispatch';
 import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
 import { toErrorMessage } from '../../shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
@@ -229,7 +229,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       const focused = findFocusedIssue(document.activeElement);
       if (!focused) return false;
       if (action === 'locateDispatchedPanel') {
-        const location = latestLocatableRecord(filterDispatchRecordsOf(focused.number))?.location;
+        const location = findLatestLocatableRecord(filterDispatchRecordsOf(focused.number))?.location;
         if (location) dispatchHost.locate(location.projectId, location.panelId);
         return true;
       }

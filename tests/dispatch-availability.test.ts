@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dispatchAvailability } from '../app/shared/dispatch-availability';
+import { checkDispatchAvailability } from '../app/shared/dispatch-availability';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchDeclaration } from '../app/shared/panel-types';
 import { dispatchMethodLabels, dispatchMethodSchema, type DispatchMethod } from '../app/shared/dispatch-method';
 import { dispatchPanelSchema, type DispatchPanelKind } from '../app/shared/dispatch';
@@ -34,14 +34,14 @@ test('every dispatch method a dispatchable type declares for a target kind is av
   const declared = combinations(methods => methods);
   assert.ok(declared.length > 0);
   for (const { panelType, panelKind, method } of declared)
-    assert.deepEqual(dispatchAvailability(panelType, panelKind, method), { kind: 'available' });
+    assert.deepEqual(checkDispatchAvailability(panelType, panelKind, method), { kind: 'available' });
 });
 
 test('every dispatch method a dispatchable type leaves undeclared for a target kind is unavailable with the refusal naming its type, the method and the target kind', () => {
   const undeclared = combinations(methods => dispatchMethodSchema.options.filter(method => !methods.includes(method)));
   assert.ok(undeclared.length > 0);
   for (const { panelType, panelKind, method } of undeclared)
-    assert.deepEqual(dispatchAvailability(panelType, panelKind, method), {
+    assert.deepEqual(checkDispatchAvailability(panelType, panelKind, method), {
       kind: 'unavailable',
       reason: {
         id: 'dispatchMethodUnsupported',

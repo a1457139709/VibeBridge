@@ -7,7 +7,7 @@ import { ProcessingStatus } from '../app/main/runs/processing-status';
 import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { Workbench } from '../app/main/workbench';
 import type { Run, WorkbenchEvent } from '../app/shared/model';
-import { panelTypeRecord, type PanelType } from '../app/shared/panel-types';
+import { buildPanelTypeRecord, type PanelType } from '../app/shared/panel-types';
 import type { ProcessingState } from '../app/shared/processing-status';
 import { testDirectory } from './support/directory';
 import { panelViews, runsOf, showing, statusOf, storedProjects } from './support/panel-views';
@@ -32,7 +32,7 @@ async function fixture() {
     if (event.kind === 'output') workbench.runs.acknowledgeOutput(event.runId, event.data.length);
   });
   const command = { command: testNode, args: [resolve('tests/fixtures/status-cli.cjs')] };
-  await workbench.saveSettings({ launchCommands: panelTypeRecord(() => command) });
+  await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => command) });
   const output = (runId: string) =>
     events.flatMap(event => (event.kind === 'output' && event.runId === runId ? [event.data] : [])).join('');
   let next = 0;

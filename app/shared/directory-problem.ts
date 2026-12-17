@@ -4,7 +4,7 @@ import type { DirectoryProblem } from './model';
 export type DirectoryCheckProblem = DirectoryProblem | { kind: 'checkFailed' };
 export type DirectoryFieldProblem = DirectoryCheckProblem | { kind: 'required' };
 
-export function directoryProblemMessage(problem: DirectoryFieldProblem, form: 'create' | 'edit'): MessageReference {
+export function toDirectoryProblemMessage(problem: DirectoryFieldProblem, form: 'create' | 'edit'): MessageReference {
   switch (problem.kind) {
     case 'required':
       return { id: 'directoryRequired' };
