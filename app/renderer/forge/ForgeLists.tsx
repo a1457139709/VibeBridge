@@ -116,7 +116,7 @@ export interface ForgeListsActions {
 }
 
 export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, view, rememberView, ref }: Props) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   const [tab, setTab] = useState<ForgeListTab>(view.tab);
   const [filters, setFilters] = useState<Record<ForgeListTab, ListFilter>>(view.filters);
   const [detailFailure, setDetailFailure] = useState<ForgeError | null>(null);
@@ -370,7 +370,9 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   return (
     <>
       {head}
-      {error && <StaleNotice detail={text(forgeErrorText(error, forge.cli))} retry={refresh} disabled={loading} />}
+      {error && (
+        <StaleNotice detail={localizeText(forgeErrorText(error, forge.cli))} retry={refresh} disabled={loading} />
+      )}
       <nav className="forge-tabs" role="tablist" aria-label={t('sidebarTabs')}>
         {forgeListTabSchema.options.map(item => (
           <button

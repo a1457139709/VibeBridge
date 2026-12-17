@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const { runsOf, showing, statusOf, storedProjects } = require('./support/panel-views.cjs');
 const { panelCounts } = require('./support/panel-types.cjs');
-const { localize, t, named } = require('./support/localization.cjs');
+const { createLocalization, t, named } = require('./support/localization.cjs');
 const { workspaceView } = require('./support/workspace-view.cjs');
 const { summaryStates, summaryEntry, entryLabel, entryLabels } = require('./support/summary-entries.cjs');
 
@@ -164,7 +164,7 @@ module.exports = {
             `window content is ${size[0]}px wide`,
           );
           for (const collapsed of [false, true]) {
-            if (collapsed) await click(localize(language).t('collapseNavigation'));
+            if (collapsed) await click(createLocalization(language).t('collapseNavigation'));
             await f.open('done');
             const geometry = await evaluate(`(() => {
               const bar = document.querySelector('.workspace-toolbar').getBoundingClientRect();
@@ -192,7 +192,7 @@ module.exports = {
               await evaluate('document.activeElement.getAttribute("aria-label")'),
               entryLabel('done', 10, language),
             );
-            if (collapsed) await click(localize(language).t('expandNavigation'));
+            if (collapsed) await click(createLocalization(language).t('expandNavigation'));
           }
         }
       }
@@ -251,7 +251,7 @@ module.exports = {
           assert.ok(toolbar.addAtRight);
           assert.deepEqual(
             toolbar.others,
-            [localize(language).t('addPanel')],
+            [createLocalization(language).t('addPanel')],
             'no project name, directory or panel count',
           );
           assert.equal(toolbar.entries.length, 5);
@@ -262,7 +262,7 @@ module.exports = {
           const toolbarLeft = () =>
             evaluate('document.querySelector(".workspace-toolbar").getBoundingClientRect().left');
           const left = await toolbarLeft();
-          await click(localize(language).t(navigation));
+          await click(createLocalization(language).t(navigation));
           await until(
             async () => (await toolbarLeft()) !== left,
             `toolbar moved with the ${navigation === 'collapseNavigation' ? 'collapsed' : 'expanded'} navigation`,

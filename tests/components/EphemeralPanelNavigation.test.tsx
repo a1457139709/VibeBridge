@@ -10,13 +10,13 @@ import type { PanelView, Snapshot } from '../../app/shared/model';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import { nameIncluding } from './support/accessible-names';
 
 afterEach(cleanup);
 
-const zh = localize('zh-CN').t;
+const zh = createLocalization('zh-CN').t;
 const title = (id: string) => `Session ${id}`;
 const titled = (id: string) => nameIncluding(title(id));
 const projectNames = ['Current', 'Other', 'Quiet'];

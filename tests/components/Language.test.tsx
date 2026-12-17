@@ -10,11 +10,11 @@ import { deferred, provideWorkbench } from './support/workbench';
 import { encodeMessage } from '../../app/shared/messages';
 import type { Settings } from '../../app/shared/model';
 import { requireValue } from '../../app/renderer/common/required';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';
 
-const zh = localize('zh-CN').t;
+const zh = createLocalization('zh-CN').t;
 
 afterEach(cleanup);
 

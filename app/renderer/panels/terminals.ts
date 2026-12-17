@@ -1,7 +1,7 @@
 import { Terminal, type ITheme } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { listProjectPanels, type Language, type ProjectView, type WorkbenchEvent, RunState } from '../../shared/model';
-import { localize } from '../../shared/localization/localization';
+import { createLocalization } from '../../shared/localization/localization';
 import { toErrorMessage } from '../../shared/caught-error';
 
 interface Screen {
@@ -17,7 +17,7 @@ const screens = new Map<string, Screen>();
 let theme: ITheme;
 let report: (message: string) => void;
 export function setTerminalLanguage(language: Language) {
-  const { t } = localize(language);
+  const { t } = createLocalization(language);
   Terminal.strings.promptLabel = t('terminalInput');
   Terminal.strings.tooMuchOutput = t('terminalTooMuchOutput');
   for (const screen of screens.values()) screen.terminal.textarea?.setAttribute('aria-label', t('terminalInput'));

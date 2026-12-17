@@ -1,5 +1,5 @@
 import { Localization, useLocalization } from '../common/Localization';
-import { localize } from '../../shared/localization/localization';
+import { createLocalization } from '../../shared/localization/localization';
 import { encodeMessage } from '../../shared/messages';
 import { flushSync } from 'react-dom';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
@@ -43,7 +43,7 @@ function SettingsEditor({
   ref: Ref<SettingsPageActions>;
   report: ReportNotice;
 }) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   const leave = useId();
   const [currentCategory, setCurrentCategory] = useState<SettingsCategory>(initialCategory);
   const [draft, setDraft] = useState(settings);
@@ -53,7 +53,7 @@ function SettingsEditor({
   const { launchCommands, shortcuts } = draft;
   const [submittedIssues, setSubmittedIssues] = useState<SettingsIssue[]>([]);
   const issues = [...submittedIssues, ...validateSettings(draft)];
-  const formatFieldError = (field: string) => text(issues.find(issue => issue.field === field)?.message ?? '');
+  const formatFieldError = (field: string) => localizeText(issues.find(issue => issue.field === field)?.message ?? '');
   function changeDraft(patch: Partial<Settings>) {
     setDraft(previous => ({ ...previous, ...patch }));
     setSubmittedIssues(previous => previous.filter(issue => !(issue.field.split('.')[0] in patch)));
@@ -118,7 +118,7 @@ function SettingsEditor({
         setStored(previous => ({ ...previous, saved: result.settings }));
         setSubmittedIssues([]);
         report(
-          localize(result.settings.language).t('theme' in patch ? 'settingsSavedTheme' : 'settingsSaved'),
+          createLocalization(result.settings.language).t('theme' in patch ? 'settingsSavedTheme' : 'settingsSaved'),
           'success',
         );
         return true;
@@ -135,7 +135,7 @@ function SettingsEditor({
           setSearch('');
           problem = first;
         }
-      } else message = text(result.message);
+      } else message = localizeText(result.message);
       setError(message);
       report(message);
       return false;

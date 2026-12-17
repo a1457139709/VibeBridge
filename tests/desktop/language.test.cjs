@@ -2,11 +2,11 @@ const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
 const { Menu, dialog } = require('electron');
 const { panelViews, runsOf } = require('./support/panel-views.cjs');
-const { localize, t, named } = require('./support/localization.cjs');
+const { createLocalization, t, named } = require('./support/localization.cjs');
 const { entryLabel } = require('./support/summary-entries.cjs');
 const { runOutputExpression } = require('./support/run-output.cjs');
 
-const chinese = localize('zh-CN').t;
+const chinese = createLocalization('zh-CN').t;
 const menuLabels = translate => ['VibeBridge', translate('editMenu'), translate('windowMenu')];
 const agentTitle = 'Untitled task';
 
@@ -106,7 +106,7 @@ module.exports = {
     let shown = 'en';
     for (const language of ['zh-CN', 'en', 'zh-CN']) {
       await selectLanguage(language);
-      await click(localize(shown).t('save'));
+      await click(createLocalization(shown).t('save'));
       shown = language;
       await until(async () => (await f.snapshot()).settings.language === language, `saved language is ${language}`);
       assert.deepEqual(

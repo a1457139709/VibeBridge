@@ -53,7 +53,7 @@ export function ForgeDetailPane({
   showForgeError,
   buildIssueDispatch,
 }: Props) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   const [loaded, setLoaded] = useState<ShownDetail | null>(null);
   const [actionState, setActionState] = useState<ActionState>(idleActionState);
   useMainProcessEvents(event => {
@@ -94,7 +94,7 @@ export function ForgeDetailPane({
       if (performedIn?.isConnected)
         setActionState({
           performing: null,
-          failed: { action, detail: text(toErrorMessage(error)) },
+          failed: { action, detail: localizeText(toErrorMessage(error)) },
         });
       return;
     }
@@ -144,7 +144,7 @@ export function ForgeDetailPane({
           ×
         </button>
       </header>
-      {stale && <StaleNotice detail={text(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
+      {stale && <StaleNotice detail={localizeText(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
       <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={focusDocument} tabIndex={-1}>
         {!result ? (
           <p className="forge-empty" role="status">

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Workbench, WorkbenchOpenError } from './workbench';
 import { Language } from '../shared/model';
-import { localize } from '../shared/localization/localization';
+import { createLocalization } from '../shared/localization/localization';
 import { encodeMessage } from '../shared/messages';
 import { readLoginEnvironment } from '../terminal/environment';
 import { toErrorMessage } from '../shared/caught-error';
@@ -35,7 +35,7 @@ const loginPathMerged = readLoginEnvironment()
 
 function rebuildMenuForLanguage(next: Language) {
   language = next;
-  const { t } = localize(language);
+  const { t } = createLocalization(language);
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -79,7 +79,7 @@ const showMessageBox = (options: MessageBoxOptions) =>
 async function requestQuit() {
   if (exiting || confirming) return;
   confirming = true;
-  const { t, text } = localize(language);
+  const { t, localizeText } = createLocalization(language);
   const answer = await showMessageBox({
     type: 'question',
     message: t('quitQuestion'),
@@ -98,7 +98,7 @@ async function requestQuit() {
     await showMessageBox({
       type: 'error',
       message: t('quitError'),
-      detail: text(toErrorMessage(error)),
+      detail: localizeText(toErrorMessage(error)),
     });
   }
   exiting = true;
@@ -158,8 +158,8 @@ void app.whenReady().then(async () => {
       if (error instanceof WorkbenchOpenError) rebuildMenuForLanguage(error.language);
       return dialog.showMessageBox(mainWindow, {
         type: 'error',
-        message: localize(language).t('workbenchReadFailed'),
-        detail: localize(language).text(toErrorMessage(error)),
+        message: createLocalization(language).t('workbenchReadFailed'),
+        detail: createLocalization(language).localizeText(toErrorMessage(error)),
       });
     },
   );
@@ -213,7 +213,7 @@ void app.whenReady().then(async () => {
     sendInput: (workbench, run, data) => workbench.runs.sendInput(run, data),
     resizeRun: (workbench, run, size) => workbench.runs.resize(run, size),
     chooseDirectory: async () => {
-      const { t } = localize(language);
+      const { t } = createLocalization(language);
       const choice = await dialog.showOpenDialog(mainWindow, {
         title: t('chooseDirectory'),
         buttonLabel: t('selectDirectory'),
@@ -243,7 +243,8 @@ void app.whenReady().then(async () => {
       try {
         return await action(await opening, ...parsed);
       } catch (error) {
-        if (error instanceof WorkbenchOpenError) throw new Error(localize(error.language).text(error.message));
+        if (error instanceof WorkbenchOpenError)
+          throw new Error(createLocalization(error.language).localizeText(error.message));
         throw error;
       }
     });

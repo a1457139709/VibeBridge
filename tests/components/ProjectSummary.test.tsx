@@ -13,14 +13,14 @@ import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
 import { focusedElement, shownTextParts } from './support/elements';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { t } from './support/localization';
 import { nameIncluding, summaryEntryName } from './support/accessible-names';
 
 afterEach(cleanup);
 
-const zh = localize('zh-CN').t;
+const zh = createLocalization('zh-CN').t;
 const title = (id: string) => `Session ${id}`;
 const titled = (id: string) => nameIncluding(title(id));
 const renamed = 'Renamed session';

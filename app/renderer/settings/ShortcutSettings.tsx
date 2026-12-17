@@ -28,13 +28,13 @@ export function ShortcutSettings({
   formatFieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
 }) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   const defaults = buildDefaultShortcuts();
   const conflicts = findShortcutConflicts(shortcuts);
   const conflictColors = ['#bb493b', '#8960b4', '#33778f', '#927127', '#b14178', '#467944', '#5559b4', '#b56722'];
   const query = search.trim().toLowerCase();
   const actions = shortcutActionSchema.options.filter(action =>
-    `${text(shortcutNames[action])} ${shortcuts[action]} ${formatShortcut(shortcuts[action])}`
+    `${localizeText(shortcutNames[action])} ${shortcuts[action]} ${formatShortcut(shortcuts[action])}`
       .toLowerCase()
       .includes(query),
   );
@@ -61,7 +61,7 @@ export function ShortcutSettings({
             style={conflict ? { '--conflict-color': conflictColors[groupIndex] } : undefined}
           >
             <div>
-              <label htmlFor={`shortcut-${action}`}>{text(shortcutNames[action])}</label>
+              <label htmlFor={`shortcut-${action}`}>{localizeText(shortcutNames[action])}</label>
               <small>{t('shortcutDefault', { binding: formatShortcut(defaults[action]) })}</small>
               {issue && (
                 <p id={`conflict-${action}`} className="shortcut-conflict-message error-text">

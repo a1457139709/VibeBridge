@@ -7,12 +7,12 @@ import { PanelTray } from '../../app/renderer/workspace/PanelTray';
 import { Localization } from '../../app/renderer/common/Localization';
 import { type PanelView } from '../../app/shared/model';
 import { panelTypeDefinitions } from '../../app/shared/panel-types';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 
 afterEach(cleanup);
 
-const zh = localize('zh-CN').t;
+const zh = createLocalization('zh-CN').t;
 const parserTitle = 'Review the parser';
 
 const panels: PanelView[] = [

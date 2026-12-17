@@ -11,7 +11,7 @@ import type { Snapshot, WorkbenchEvent } from '../../app/shared/model';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
-import { localize } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import { selectElement } from './support/elements';
 
@@ -146,7 +146,7 @@ test("navigation reads each panel view's state, exposes all five states to keybo
     for (const listener of listeners) listener({ kind: 'snapshot', snapshot: chinese });
   });
   assert.deepEqual(screen.getAllByRole('img'), icons);
-  const chineseText = localize('zh-CN').t;
+  const chineseText = createLocalization('zh-CN').t;
   for (const label of states.map(state => chineseText(state))) {
     const icon = screen.getByRole('img', { name: label });
     assert.ok(requireValue(icon.closest('button'), 'the entry button').getAttribute('data-hint')?.includes(label));

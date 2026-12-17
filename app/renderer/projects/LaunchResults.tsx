@@ -3,7 +3,7 @@ import { type LaunchResult } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 
 export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   return (
     <ul className="project-launch-results">
       {launches.map((launch, index) => (
@@ -16,7 +16,7 @@ export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
                 ? t('launchSuccess')
                 : launch.outcome === 'failed'
                   ? t('launchFailed')
-                  : text(launch.reason),
+                  : localizeText(launch.reason),
           })}
         </li>
       ))}

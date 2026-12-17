@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { runsOf, statusOf } = require('./support/panel-views.cjs');
-const { localize, t, named } = require('./support/localization.cjs');
+const { createLocalization, t, named } = require('./support/localization.cjs');
 const { panelTypeRecord } = require('./support/panel-types.cjs');
 
 module.exports = {
@@ -189,9 +189,9 @@ module.exports = {
         );
         await checkGeometry();
       }
-      await click(localize(language).t('collapseNavigation'));
+      await click(createLocalization(language).t('collapseNavigation'));
       await checkGeometry();
-      await click(localize(language).t('expandNavigation'));
+      await click(createLocalization(language).t('expandNavigation'));
     }
     await evaluate('window.workbench.saveSettings({ language: "en" })');
     await until(() => evaluate('document.documentElement.lang === "en"'), 'interface switched to en');

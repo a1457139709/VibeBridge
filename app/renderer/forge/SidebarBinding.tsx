@@ -29,14 +29,14 @@ function useRepositoryChoices({ id: projectId }: ProjectView) {
 }
 
 function useBindingCall() {
-  const { text } = useLocalization();
+  const { localizeText } = useLocalization();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   return {
     busy,
     errorAlert: error && (
       <p className="error-text" role="alert">
-        {text(error)}
+        {localizeText(error)}
       </p>
     ),
     async run(call: () => Promise<void>, onSucceeded?: () => void) {

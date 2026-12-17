@@ -18,7 +18,7 @@ function LaunchCommandFields({
   value: LaunchCommand;
   change(value: LaunchCommand): void;
 }) {
-  const { t, text } = useLocalization();
+  const { t, localizeText } = useLocalization();
   const [check, setCheck] = useState<CommandCheck>();
   const [checking, setChecking] = useState(false);
   const revision = useRef(0);
@@ -72,7 +72,7 @@ function LaunchCommandFields({
         className={`command-result ${check && !check.available ? 'error-text' : 'muted'}`}
         aria-live="polite"
       >
-        {check ? (check.available ? t('commandAvailable', { path: check.path }) : text(check.message)) : null}
+        {check ? (check.available ? t('commandAvailable', { path: check.path }) : localizeText(check.message)) : null}
       </div>
       <label htmlFor={`arguments-${type}`}>
         {t('launchArguments')} <span className="muted">{t('argumentsHelp')}</span>
