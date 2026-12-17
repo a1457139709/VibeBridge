@@ -35,7 +35,7 @@ export function configureTerminals(dark: boolean, onError: (message: string) => 
       }
     : { background: '#ffffff', foreground: '#303030', cursor: '#303030', selectionBackground: '#b3b3b380' };
 }
-function ensure(runId: string): Screen {
+function ensureScreen(runId: string): Screen {
   const existing = screens.get(runId);
   if (existing) return existing;
   const terminal = new Terminal({
@@ -95,7 +95,7 @@ function ensure(runId: string): Screen {
   return screen;
 }
 export function applyTerminalEvent(event: WorkbenchEvent) {
-  if (event.kind === 'started' && event.run.state === RunState.running) ensure(event.run.id);
+  if (event.kind === 'started' && event.run.state === RunState.running) ensureScreen(event.run.id);
   if (event.kind === 'output') {
     const screen = screens.get(event.runId);
     screen?.terminal.write(event.data, () => {
@@ -107,7 +107,7 @@ export function applyTerminalEvent(event: WorkbenchEvent) {
       }
     });
   }
-  if (event.kind === 'exit') dispose(event.runId);
+  if (event.kind === 'exit') disposeScreen(event.runId);
 }
 export function reconcileTerminals(projects: ProjectView[]) {
   const running = new Set(
@@ -115,10 +115,10 @@ export function reconcileTerminals(projects: ProjectView[]) {
       projectPanels(project).flatMap(({ run }) => (run?.state === RunState.running ? [run.id] : [])),
     ),
   );
-  for (const id of running) ensure(id);
-  for (const id of screens.keys()) if (!running.has(id)) dispose(id);
+  for (const id of running) ensureScreen(id);
+  for (const id of screens.keys()) if (!running.has(id)) disposeScreen(id);
 }
-function dispose(runId: string) {
+function disposeScreen(runId: string) {
   const screen = screens.get(runId);
   if (!screen) return;
   for (const observer of screen.observers) observer.disconnect();
@@ -127,7 +127,7 @@ function dispose(runId: string) {
   screens.delete(runId);
 }
 export function mountTerminal(runId: string, container: HTMLElement) {
-  const screen = ensure(runId);
+  const screen = ensureScreen(runId);
   container.appendChild(screen.element);
   if (!screen.opened) {
     screen.terminal.open(screen.element);
@@ -155,7 +155,7 @@ export function terminalHasFocus() {
   return [...screens.values()].some(screen => document.activeElement === screen.terminal.textarea);
 }
 
-export function terminalCellSize(runId?: string) {
+export function measureTerminalCell(runId?: string) {
   const screen = runId ? screens.get(runId) : undefined;
   const row = screen?.element.querySelector<HTMLElement>('.xterm-rows > div');
   const rendered = row && getComputedStyle(row);

@@ -8,13 +8,13 @@ import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useWindowEvent } from '../common/window-events';
 import { useDismissal } from '../common/popover';
 import { focusAfterUpdate } from '../common/focus';
-import { panelTitle, sessionTitle } from '../panels/panel-title';
+import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 
 const summaryStates = ['ready', 'busy', ...attentionStateSchema.options] as const satisfies readonly ProcessingState[];
 type SummaryState = (typeof summaryStates)[number];
 
 export interface ProjectSummaryActions {
-  membersChanged(): void;
+  restoreListFocus(): void;
 }
 
 export function ProjectSummary({
@@ -62,7 +62,7 @@ export function ProjectSummary({
     );
   }
   useImperativeHandle(ref, () => ({
-    membersChanged() {
+    restoreListFocus() {
       const run = focusedRun.current;
       const shown = list.current;
       if (!run || !shown || document.activeElement !== document.body) return;
@@ -156,12 +156,12 @@ export function ProjectSummary({
           </header>
           <ul>
             {members(open).map(panel => {
-              const title = sessionTitle(t, panel);
+              const title = formatSessionTitle(t, panel);
               return (
                 <li key={panel.run?.id} data-run-id={panel.run?.id}>
                   <button
                     className={`summary-panel ${panel.type}`}
-                    data-hint={panelTitle(t, panel)}
+                    data-hint={formatPanelTitle(t, panel)}
                     onClick={() => {
                       setOpen(undefined);
                       locate(panel);

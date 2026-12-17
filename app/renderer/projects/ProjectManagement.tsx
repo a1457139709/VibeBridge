@@ -100,7 +100,7 @@ export function ProjectNavigationItem({
           }}
         />
       )}
-      {action === 'delete' && <DeleteProject project={project} close={() => setAction(undefined)} />}
+      {action === 'delete' && <DeleteProjectDialog project={project} close={() => setAction(undefined)} />}
     </div>
   );
 }
@@ -224,7 +224,7 @@ export function ProjectEditor({
               pastedName.clear();
               setName(event.target.value);
             }}
-            onPaste={pastedName.checkPaste}
+            onPaste={pastedName.blockPasteWithControls}
           />
           {nameError && (
             <div id="edit-project-name-status" className="field-status error-text">
@@ -360,7 +360,7 @@ export function ProjectEditor({
   );
 }
 
-function DeleteProject({ project, close }: { project: Project; close(): void }) {
+function DeleteProjectDialog({ project, close }: { project: Project; close(): void }) {
   const { t, text } = useLocalization();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');

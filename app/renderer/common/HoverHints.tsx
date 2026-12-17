@@ -5,7 +5,7 @@ import { Timeout } from './timer';
 const showDelay = 400;
 const gap = 6,
   margin = 8;
-const hinted = (target: EventTarget | null) => {
+const findHintedElement = (target: EventTarget | null) => {
   const found = target instanceof Element ? target.closest('[data-hint]') : null;
   return found instanceof HTMLElement ? found : null;
 };
@@ -34,7 +34,7 @@ export function HoverHints() {
     setAnchor(focused.current ?? undefined);
   };
   useDocumentEvent('pointerover', event => {
-    const element = hinted(event.target);
+    const element = findHintedElement(event.target);
     if (element === hovered.current) return;
     hovered.current = element;
     if (element) {
@@ -43,7 +43,7 @@ export function HoverHints() {
     } else hide();
   });
   useDocumentEvent('pointerout', event => {
-    if (hinted(event.relatedTarget)) return;
+    if (findHintedElement(event.relatedTarget)) return;
     hovered.current = null;
     hide();
   });
@@ -56,7 +56,7 @@ export function HoverHints() {
     { capture: true },
   );
   useDocumentEvent('focusin', event => {
-    const element = hinted(event.target);
+    const element = findHintedElement(event.target);
     focused.current = element?.matches(':focus-visible') ? element : null;
     if (focused.current) show(focused.current, 0);
     else if (!hovered.current) hide();

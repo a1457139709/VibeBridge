@@ -31,7 +31,7 @@ export function wait(delay: number, signal: AbortSignal) {
   });
 }
 
-export function useRedrawnEvery(interval: number) {
+export function useRedrawEvery(interval: number) {
   const [, redraw] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => redraw(count => count + 1), interval);

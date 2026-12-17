@@ -3,11 +3,11 @@ import { languageSchema, type Settings } from '../../shared/model';
 
 export function GeneralSettings({
   language,
-  fieldError,
+  formatFieldError,
   changeDraft,
 }: {
   language: Settings['language'];
-  fieldError(field: string): string;
+  formatFieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
 }) {
   const { t } = useLocalization();
@@ -31,9 +31,9 @@ export function GeneralSettings({
         </option>
       </select>
       <p className="muted">{t('languageHelp')}</p>
-      {fieldError('language') && (
+      {formatFieldError('language') && (
         <p className="error-text" role="alert">
-          {fieldError('language')}
+          {formatFieldError('language')}
         </p>
       )}
     </>
