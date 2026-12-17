@@ -63,7 +63,7 @@ export function ForgeDetailPane({
   });
   const { kind, number } = item;
   const [shownDocument, setShownDocument] = useState<HTMLDivElement | null>(null);
-  const focusDocument = useCallback((element: HTMLDivElement | null) => {
+  const focusAndRecordDocument = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
     element.focus({ preventScroll: true });
     setShownDocument(element);
@@ -145,7 +145,7 @@ export function ForgeDetailPane({
         </button>
       </header>
       {stale && <StaleNotice detail={localizeText(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
-      <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={focusDocument} tabIndex={-1}>
+      <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={focusAndRecordDocument} tabIndex={-1}>
         {!result ? (
           <p className="forge-empty" role="status">
             {t('loadingDetail', { number })}

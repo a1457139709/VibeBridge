@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findReadingPositionAt, locateReadingPosition, buildRowWindow } from '../app/renderer/forge/virtual-rows';
+import { findReadingPositionAt, toScrollTop, buildRowWindow } from '../app/renderer/forge/virtual-rows';
 
 const tenRows = Array(10).fill(40);
 
@@ -57,8 +57,8 @@ test('the reading position is the top row in view, with how far it is scrolled p
 
 test('the reading position returns to its row wherever it now is, and else to the row at its old place', () => {
   const position = { key: 7, index: 2, offset: 10 };
-  assert.equal(locateReadingPosition(position, [1, 5, 6, 7], tenRows), 130, 'row 7 moved down one place');
-  assert.equal(locateReadingPosition(position, [5, 6, 8, 9], tenRows), 90, 'row 7 is gone: the row now third');
-  assert.equal(locateReadingPosition(position, [5], tenRows.slice(0, 1)), 10, 'fewer rows: the last one');
-  assert.equal(locateReadingPosition(position, [], []), 0);
+  assert.equal(toScrollTop(position, [1, 5, 6, 7], tenRows), 130, 'row 7 moved down one place');
+  assert.equal(toScrollTop(position, [5, 6, 8, 9], tenRows), 90, 'row 7 is gone: the row now third');
+  assert.equal(toScrollTop(position, [5], tenRows.slice(0, 1)), 10, 'fewer rows: the last one');
+  assert.equal(toScrollTop(position, [], []), 0);
 });
