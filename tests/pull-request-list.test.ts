@@ -46,7 +46,7 @@ test('showing the tab loads one page of 25 pull requests, newest first, and Load
     });
     assert.ok(first.nextCursor);
     const all = (
-      await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.loadMore(f.projectId))
+      await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId))
     ).pullRequests.loaded;
     assert.deepEqual(
       all?.items.map(item => item.number),

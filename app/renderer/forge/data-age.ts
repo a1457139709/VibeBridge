@@ -1,4 +1,4 @@
-import { sameFilter, type ListFilter } from '../../shared/forge/forge';
+import { isSameFilter, type ListFilter } from '../../shared/forge/forge';
 
 export type DataAge = { kind: 'none' } | { kind: 'updating' } | { kind: 'fetched'; fetchedAt: string; failed: boolean };
 
@@ -15,6 +15,6 @@ export function presentDataAge({
 }): DataAge {
   if (loaded === null) return { kind: 'none' };
   if (loading) return { kind: 'updating' };
-  if (!sameFilter(loaded.filter, filter)) return { kind: 'none' };
+  if (!isSameFilter(loaded.filter, filter)) return { kind: 'none' };
   return { kind: 'fetched', fetchedAt: loaded.fetchedAt, failed };
 }

@@ -5,15 +5,15 @@ export class BackgroundUpdates {
   private schedule: ReturnType<typeof setInterval> | null = null;
   constructor(private updateNow: (projectId: string) => Promise<void>) {}
 
-  watch(projectId: string | null) {
+  updateNowAndSchedule(projectId: string | null) {
     if (this.schedule) clearInterval(this.schedule);
     this.schedule = null;
     if (projectId === null) return Promise.resolve();
-    this.schedule = setInterval(() => void this.startOrJoin(projectId), updateInterval);
+    this.schedule = setInterval(() => void this.ensureUpdateRunning(projectId), updateInterval);
     this.schedule.unref();
-    return this.startOrJoin(projectId);
+    return this.ensureUpdateRunning(projectId);
   }
-  private startOrJoin(projectId: string) {
+  private ensureUpdateRunning(projectId: string) {
     const running = this.running.get(projectId);
     if (running) return running;
     const updating = this.updateNow(projectId).finally(() => {
@@ -22,7 +22,7 @@ export class BackgroundUpdates {
     this.running.set(projectId, updating);
     return updating;
   }
-  forget(projectId: string) {
+  discardProject(projectId: string) {
     this.running.delete(projectId);
   }
 }

@@ -38,7 +38,7 @@ test('a refresh fetches the list again when it settles', async context => {
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
   context.mock.timers.tick(3 * minute);
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   lastOf(reads).answer(page([1, 2]));
   await refreshed;
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(3));
@@ -49,7 +49,7 @@ test('a background update fetches the list again only when its first page and it
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  await data.showItems('alpha', [3, 2]);
+  await data.recordItemsInView('alpha', [3, 2]);
   const update = async (answer: { page: boolean; listedItems: boolean }) => {
     context.mock.timers.tick(5 * minute);
     await data.reportPresence(behind);
@@ -86,7 +86,7 @@ test('a background update pushes its settled list once, with its age and failure
   const sidebar = sidebarData();
   const { data, reads, events } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  await data.showItems('alpha', [3, 2]);
+  await data.recordItemsInView('alpha', [3, 2]);
   const answers = [
     { first: 'page', listedItems: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(5), failed: false },
     { first: 'listedItems', listedItems: byNumber([issue(3), issue(2)]), fetchedAt: minutesLater(10), failed: false },
@@ -124,13 +124,13 @@ test('a failed refresh keeps when the list was fetched, and a retry that reads f
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
   context.mock.timers.tick(2 * minute);
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   lastOf(reads).answer(failedPage);
   await refreshed;
   assert.equal(lists()?.issues.loaded?.fetchedAt, fetchedFirst, 'a failed refresh keeps it');
   assert.ok(lists()?.issues.failed, 'and the tab keeps the failure');
   context.mock.timers.tick(minute);
-  const retried = data.refresh('alpha');
+  const retried = data.refetchListAndOpenDetail('alpha');
   lastOf(reads).answer(page([1]));
   await retried;
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(3), 'a retry that reads fetches it again');
@@ -144,11 +144,11 @@ test('loading more and reloading a changed row keep when the list was fetched', 
   reads[0].answer(page([2], 'next'));
   await shown;
   context.mock.timers.tick(minute);
-  const more = data.loadMore('alpha');
+  const more = data.fetchNextPage('alpha');
   lastOf(reads).answer(page([1]));
   await more;
   assert.equal(lists()?.issues.loaded?.fetchedAt, fetchedFirst, 'Load more keeps it');
-  const reloaded = data.reloadChanged('alpha', { kind: 'issue', number: 1 });
+  const reloaded = data.refetchChangedItem('alpha', { kind: 'issue', number: 1 });
   assert.deepEqual(lastOf(reads).byNumber, { kind: 'issue', numbers: [1] });
   lastOf(reads).answer(byNumber([{ ...issue(1), state: 'closed', closedAs: 'completed' }]));
   await reloaded;
@@ -184,7 +184,7 @@ test('after the binding is forgotten the next load is fetched anew', async conte
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [1]);
-  data.forget('alpha');
+  data.discardProject('alpha');
   context.mock.timers.tick(7 * minute);
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   lastOf(reads).answer(page([1]));

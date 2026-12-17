@@ -67,7 +67,7 @@ test('an update reported while one runs joins it: no read is asked twice, and th
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   reads[1].answer(detail(3));
   await opened;
-  await data.showItems('alpha', [3, 2]);
+  await data.recordItemsInView('alpha', [3, 2]);
   await data.reportPresence({ ...inFront, foreground: false });
   const updating = data.reportPresence(inFront);
   const count = reads.length;
@@ -102,7 +102,7 @@ test('an update reported while a refresh or a newly shown filter loads joins it,
   reads[1].answer(detail(3));
   await opened;
   await data.reportPresence({ ...inFront, foreground: false });
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   const joined = data.reportPresence(inFront);
   assert.deepEqual(
     asked(reads.slice(2)),
@@ -143,7 +143,7 @@ test('a refresh asked while a background update runs joins the read of the open 
   await opened;
   await data.reportPresence({ ...inFront, foreground: false });
   const updated = data.reportPresence(inFront);
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   assert.deepEqual(
     reads.slice(2).flatMap(read => read.item ?? []),
     [{ kind: 'issue', number: 3 }],
@@ -161,13 +161,13 @@ test('a background update asks the first page, the rendered rows by number and t
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   reads[0].answer(page([4, 3], 'next'));
   await shown;
-  const appended = data.loadMore('alpha');
+  const appended = data.fetchNextPage('alpha');
   reads[1].answer(page([2, 1]));
   await appended;
   const opened = data.showDetail('alpha', { kind: 'issue', number: 4 });
   reads[2].answer(detail(4));
   await opened;
-  await data.showItems('alpha', [3, 2]);
+  await data.recordItemsInView('alpha', [3, 2]);
   await data.reportPresence({ ...inFront, foreground: false });
   const updated = data.reportPresence(inFront);
   assert.deepEqual(
@@ -191,7 +191,7 @@ test('a failed read of the rendered rows shows beside the rows once the first pa
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [2, 1]);
-  await data.showItems('alpha', [1]);
+  await data.recordItemsInView('alpha', [1]);
   await data.reportPresence({ ...inFront, foreground: false });
   const updated = data.reportPresence(inFront);
   const failure = { kind: 'transient', detail: 'HTTP 502' } as const;

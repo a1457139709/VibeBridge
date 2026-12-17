@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { sameItem, type DetailItem } from '../../shared/forge/sidebar-data';
+import { isSameItem, type DetailItem } from '../../shared/forge/sidebar-data';
 import { useChildListObserver } from '../common/child-list-observer';
 import { listRowOf } from './ForgeRows';
 
@@ -11,7 +11,7 @@ interface RestingRow {
 export function useRowResting(scrollArea: HTMLElement | null, report: (item: DetailItem | null) => void) {
   const resting = useRef<RestingRow | null>(null);
   const restOn = useEffectEvent((found: RestingRow | null) => {
-    const changed = !sameItem(resting.current?.item ?? null, found?.item ?? null);
+    const changed = !isSameItem(resting.current?.item ?? null, found?.item ?? null);
     resting.current = found;
     if (changed) report(found?.item ?? null);
   });

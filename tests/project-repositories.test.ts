@@ -169,7 +169,7 @@ test('correcting after a read located the renamed repository stores the current 
   const f = await projectRepositories(context, { [projectId]: tools });
   await f.filterShownFromCache();
   await f.double.set(renamed);
-  await f.repositories.sidebar.refresh(projectId);
+  await f.repositories.sidebar.refetchListAndOpenDetail(projectId);
   await f.double.calls();
   await f.repositories.correctBindingPath(projectId);
   assert.deepEqual(await f.double.calls(), []);
@@ -186,7 +186,7 @@ for (const [binding, stored] of [
   test(`correcting changes nothing when ${binding}`, async context => {
     const f = await projectRepositories(context, stored);
     await f.filterShownFromCache();
-    await f.repositories.sidebar.refresh(projectId);
+    await f.repositories.sidebar.refetchListAndOpenDetail(projectId);
     await f.double.calls();
     await f.repositories.correctBindingPath(projectId);
     assert.deepEqual(await f.double.calls(), []);
@@ -215,7 +215,7 @@ for (const { change, askedUntilReleased, changeBinding, expected } of [
     await f.double.set({ ...renamed, answerOnceAsked: askedUntilReleased });
     await f.double.calls();
     const refreshed = f.repositories.sidebar
-      .refresh(projectId)
+      .refetchListAndOpenDetail(projectId)
       .then(() => f.repositories.correctBindingPath(projectId));
     await f.double.untilAsked(1);
     await f.double.set(renamed);

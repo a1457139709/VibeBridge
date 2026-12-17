@@ -73,7 +73,7 @@ export class ProjectRepositories {
     await this.dependencies.enqueueProjectOperation(projectId, async () => {
       await this.dependencies.store.saveRepositoryBinding(projectId, listed);
       this.bindings.set(projectId, listed);
-      this.sidebar.forget(projectId);
+      this.sidebar.discardProject(projectId);
       this.dependencies.changed();
     });
   }
@@ -81,7 +81,7 @@ export class ProjectRepositories {
     return this.dependencies.enqueueProjectOperation(projectId, async () => {
       await this.dependencies.store.deleteRepositoryBinding(projectId);
       this.bindings.delete(projectId);
-      this.sidebar.forget(projectId);
+      this.sidebar.discardProject(projectId);
       this.dependencies.changed();
     });
   }
@@ -111,6 +111,6 @@ export class ProjectRepositories {
   }
   discardProjectBinding(projectId: string) {
     this.bindings.delete(projectId);
-    this.sidebar.forget(projectId);
+    this.sidebar.discardProject(projectId);
   }
 }

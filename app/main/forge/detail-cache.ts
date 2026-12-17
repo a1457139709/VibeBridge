@@ -2,65 +2,65 @@ import type { DetailItem, DetailResult } from '../../shared/forge/sidebar-data';
 
 const detailsCached = 50;
 
-const keyOf = (projectId: string, { kind, number }: DetailItem) => `${projectId}\n${kind}\n${number}`;
+const buildKey = (projectId: string, { kind, number }: DetailItem) => `${projectId}\n${kind}\n${number}`;
 
 export class DetailCache {
-  private answers = new Map<string, DetailResult>();
+  private results = new Map<string, DetailResult>();
   private unopened = new Set<string>();
-  private readsAhead = new Map<string, Promise<DetailResult>>();
+  private prefetches = new Map<string, Promise<DetailResult>>();
 
-  holds(projectId: string, item: DetailItem) {
-    const key = keyOf(projectId, item);
-    return this.answers.has(key) || this.readsAhead.has(key);
+  hasResultOrPrefetch(projectId: string, item: DetailItem) {
+    const key = buildKey(projectId, item);
+    return this.results.has(key) || this.prefetches.has(key);
   }
-  use(projectId: string, item: DetailItem) {
-    const key = keyOf(projectId, item);
-    const cached = this.answers.get(key);
+  findAndMarkRecent(projectId: string, item: DetailItem) {
+    const key = buildKey(projectId, item);
+    const cached = this.results.get(key);
     if (cached) {
-      this.answers.delete(key);
-      this.answers.set(key, cached);
+      this.results.delete(key);
+      this.results.set(key, cached);
     }
     return cached;
   }
-  store(projectId: string, item: DetailItem, result: DetailResult) {
-    const key = keyOf(projectId, item);
-    this.answers.delete(key);
-    this.answers.set(key, result);
-    for (const oldest of this.answers.keys()) {
-      if (this.answers.size <= detailsCached) break;
-      this.answers.delete(oldest);
+  storeEvictingOldest(projectId: string, item: DetailItem, result: DetailResult) {
+    const key = buildKey(projectId, item);
+    this.results.delete(key);
+    this.results.set(key, result);
+    for (const oldest of this.results.keys()) {
+      if (this.results.size <= detailsCached) break;
+      this.results.delete(oldest);
       this.unopened.delete(oldest);
     }
   }
-  async readAhead(projectId: string, item: DetailItem, read: Promise<DetailResult>) {
-    const key = keyOf(projectId, item);
-    this.readsAhead.set(key, read);
+  async storePrefetch(projectId: string, item: DetailItem, read: Promise<DetailResult>) {
+    const key = buildKey(projectId, item);
+    this.prefetches.set(key, read);
     const result = await read;
-    if (this.readsAhead.get(key) !== read) return;
-    this.readsAhead.delete(key);
+    if (this.prefetches.get(key) !== read) return;
+    this.prefetches.delete(key);
     if (!result.ok) return;
-    this.store(projectId, item, result);
+    this.storeEvictingOldest(projectId, item, result);
     this.unopened.add(key);
   }
-  openUnopened(projectId: string, item: DetailItem) {
-    return this.unopened.delete(keyOf(projectId, item));
+  markOpenedIfUnopened(projectId: string, item: DetailItem) {
+    return this.unopened.delete(buildKey(projectId, item));
   }
-  takeReadAhead(projectId: string, item: DetailItem) {
-    const key = keyOf(projectId, item);
-    const read = this.readsAhead.get(key);
-    this.readsAhead.delete(key);
+  takePrefetch(projectId: string, item: DetailItem) {
+    const key = buildKey(projectId, item);
+    const read = this.prefetches.get(key);
+    this.prefetches.delete(key);
     return read;
   }
-  drop(projectId: string, item: DetailItem) {
-    const key = keyOf(projectId, item);
-    this.answers.delete(key);
+  discardItem(projectId: string, item: DetailItem) {
+    const key = buildKey(projectId, item);
+    this.results.delete(key);
     this.unopened.delete(key);
-    this.readsAhead.delete(key);
+    this.prefetches.delete(key);
   }
-  forget(projectId: string) {
+  discardProject(projectId: string) {
     const ofProject = (key: string) => key.startsWith(`${projectId}\n`);
-    for (const key of this.answers.keys()) if (ofProject(key)) this.answers.delete(key);
+    for (const key of this.results.keys()) if (ofProject(key)) this.results.delete(key);
     for (const key of this.unopened) if (ofProject(key)) this.unopened.delete(key);
-    for (const key of this.readsAhead.keys()) if (ofProject(key)) this.readsAhead.delete(key);
+    for (const key of this.prefetches.keys()) if (ofProject(key)) this.prefetches.delete(key);
   }
 }

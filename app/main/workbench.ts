@@ -259,7 +259,7 @@ export class Workbench {
   }
   async refreshForgeList(projectId: string) {
     this.requireProject(projectId);
-    await this.repositories.sidebar.refresh(projectId);
+    await this.repositories.sidebar.refetchListAndOpenDetail(projectId);
   }
   async correctBindingPath(projectId: string) {
     this.requireProject(projectId);

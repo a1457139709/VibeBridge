@@ -5,7 +5,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import {
-  originElsewhereThanBinding,
+  findOriginElsewhereThanBinding,
   type ForgeResult,
   type RepositoryChoices,
   type RepositoryReference,
@@ -248,7 +248,7 @@ test("Edit project's note names the new directory's origin only when it points a
     value: { account: 'octo', origin, repositories: [tools, other] },
   });
   assert.deepEqual(
-    originElsewhereThanBinding(tools, choicesWithOrigin(other)),
+    findOriginElsewhereThanBinding(tools, choicesWithOrigin(other)),
     other,
     'origin points at another repository',
   );
@@ -260,5 +260,5 @@ test("Edit project's note names the new directory's origin only when it points a
     ['the list is loading', tools, undefined],
     ['the list cannot be read', tools, { ok: false, error: { kind: 'notInstalled' } }],
   ] as const)
-    assert.equal(originElsewhereThanBinding(bound, choices), null, state);
+    assert.equal(findOriginElsewhereThanBinding(bound, choices), null, state);
 });

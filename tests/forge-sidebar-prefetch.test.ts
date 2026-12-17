@@ -21,14 +21,14 @@ test('a detail is read once the pointer or focus rested 150ms on its row; leavin
   const { data, reads } = sidebar;
   await shownIssues(sidebar, [3, 2]);
   const before = reads.length;
-  void data.reportRestingOn('alpha', three);
+  void data.scheduleDetailPrefetch('alpha', three);
   context.mock.timers.tick(149);
-  void data.reportRestingOn('alpha', { kind: 'issue', number: 2 });
+  void data.scheduleDetailPrefetch('alpha', { kind: 'issue', number: 2 });
   context.mock.timers.tick(149);
-  void data.reportRestingOn('alpha', null);
+  void data.scheduleDetailPrefetch('alpha', null);
   context.mock.timers.tick(1000);
   assert.equal(reads.length, before, 'a row left before 150ms is not read');
-  const rested = data.reportRestingOn('alpha', three);
+  const rested = data.scheduleDetailPrefetch('alpha', three);
   context.mock.timers.tick(150);
   assert.deepEqual(
     reads.slice(before).map(read => read.item),
@@ -44,7 +44,7 @@ test('a detail read ahead opens at once without asking the forge again', async c
   const sidebar = sidebarData();
   const { data, reads, shownDetail } = sidebar;
   await shownIssues(sidebar, [3]);
-  const rested = data.reportRestingOn('alpha', three);
+  const rested = data.scheduleDetailPrefetch('alpha', three);
   context.mock.timers.tick(150);
   lastOf(reads).answer(detail(3, 'Read ahead'));
   await rested;
@@ -64,13 +64,13 @@ test('a cached detail is not read ahead, and opening one still on its way waits 
   await opened;
   await data.showDetail('alpha', null);
   const before = reads.length;
-  const restedOnCached = data.reportRestingOn('alpha', three);
+  const restedOnCached = data.scheduleDetailPrefetch('alpha', three);
   context.mock.timers.tick(150);
   await restedOnCached;
   assert.equal(reads.length, before, 'a cached detail is not read ahead');
 
   const two = { kind: 'issue', number: 2 } as const;
-  const rested = data.reportRestingOn('alpha', two);
+  const rested = data.scheduleDetailPrefetch('alpha', two);
   context.mock.timers.tick(150);
   const openedTwo = data.showDetail('alpha', two);
   assert.deepEqual(
@@ -89,7 +89,7 @@ test('a read ahead that fails shows nothing; opening the item then asks the forg
   const { data, reads, events, shownDetail } = sidebar;
   await shownIssues(sidebar, [3]);
   const count = events.length;
-  const rested = data.reportRestingOn('alpha', three);
+  const rested = data.scheduleDetailPrefetch('alpha', three);
   context.mock.timers.tick(150);
   lastOf(reads).answer({ ok: false, error: { kind: 'transient', detail: 'gh exited' } });
   await rested;
@@ -116,7 +116,7 @@ test('an issue read ahead opens without a gh call', async context => {
     await sidebar.reportPresence({ visible: true, foreground: true, projectId: f.projectId });
     await double.calls();
     context.mock.timers.enable({ apis: ['setTimeout'] });
-    const rested = sidebar.reportRestingOn(f.projectId, three);
+    const rested = sidebar.scheduleDetailPrefetch(f.projectId, three);
     context.mock.timers.tick(150);
     context.mock.timers.reset();
     await rested;
@@ -139,7 +139,7 @@ test('nothing is read ahead while the sidebar is hidden or its window is behind'
     { visible: false, foreground: true, projectId: 'alpha' },
   ]) {
     await data.reportPresence(presence);
-    const rested = data.reportRestingOn('alpha', three);
+    const rested = data.scheduleDetailPrefetch('alpha', three);
     context.mock.timers.tick(150);
     await rested;
   }
@@ -151,10 +151,10 @@ test('a read ahead on its way when a direct action changes its item is not cache
   const sidebar = sidebarData();
   const { data, reads, shownDetail } = sidebar;
   await shownIssues(sidebar, [3]);
-  const rested = data.reportRestingOn('alpha', three);
+  const rested = data.scheduleDetailPrefetch('alpha', three);
   context.mock.timers.tick(150);
   const readAhead = lastOf(reads);
-  const changed = data.reloadChanged('alpha', three);
+  const changed = data.refetchChangedItem('alpha', three);
   lastOf(reads).answer(byNumber([issue(3)]));
   await changed;
   readAhead.answer(detail(3, 'Before the change'));
