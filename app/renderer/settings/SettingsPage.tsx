@@ -17,7 +17,7 @@ import {
   listDirtySettingsCategories,
   settingsCategories,
   findSettingsConflicts,
-  validateSettings,
+  findSettingsIssues,
   buildSettingsPatch,
   type SettingsCategory,
   type SettingsIssue,
@@ -52,7 +52,7 @@ function SettingsEditor({
   const { saved } = stored;
   const { launchCommands, shortcuts } = draft;
   const [submittedIssues, setSubmittedIssues] = useState<SettingsIssue[]>([]);
-  const issues = [...submittedIssues, ...validateSettings(draft)];
+  const issues = [...submittedIssues, ...findSettingsIssues(draft)];
   const formatFieldError = (field: string) => localizeText(issues.find(issue => issue.field === field)?.message ?? '');
   function changeDraft(patch: Partial<Settings>) {
     setDraft(previous => ({ ...previous, ...patch }));
