@@ -1,7 +1,7 @@
 import { parse } from 'smol-toml';
 import type { LaunchCommand } from '../../../shared/model';
 import {
-  reporterCommand,
+  buildReporterCommand,
   type Outcome,
   type Payload,
   type StatusAdapter,
@@ -24,16 +24,16 @@ const events = [
   'Interrupt',
 ];
 
-function inline(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(inline).join(',')}]`;
+function toInlineToml(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(toInlineToml).join(',')}]`;
   if (value && typeof value === 'object')
     return `{${Object.entries(value)
-      .map(([key, item]) => `${JSON.stringify(key)}=${inline(item)}`)
+      .map(([key, item]) => `${JSON.stringify(key)}=${toInlineToml(item)}`)
       .join(',')}}`;
   return JSON.stringify(value);
 }
 
-function withReporterHooks(command: LaunchCommand): LaunchCommand {
+function addReporterHooksAndDisableDaemon(command: LaunchCommand): LaunchCommand {
   const hooks: Record<string, unknown> = {};
   const boundary = command.args.indexOf('--');
   const args = command.args.slice(0, boundary < 0 ? undefined : boundary);
@@ -54,13 +54,13 @@ function withReporterHooks(command: LaunchCommand): LaunchCommand {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid Codex hook override');
     Object.assign(hooks, parsed);
   }
-  const reporter = reporterCommand('codex-reporter.cjs');
+  const reporter = buildReporterCommand('codex-reporter.cjs');
   const added = events.flatMap(event => {
     const existing = hooks[event] ?? [];
     if (!Array.isArray(existing)) throw new Error('Invalid Codex hook handlers');
     return [
       '-c',
-      `hooks.${event}=${inline([...existing, { hooks: [{ type: 'command', command: reporter, timeout: 3 }] }])}`,
+      `hooks.${event}=${toInlineToml([...existing, { hooks: [{ type: 'command', command: reporter, timeout: 3 }] }])}`,
     ];
   });
   added.push('-c', 'features.daemon_auto_start=false');
@@ -76,21 +76,21 @@ class CodexInterpreter implements StatusInterpreter {
   private waits = new Set<string>();
   private unansweredAsyncQuestion = false;
 
-  accept(event: Payload): Outcome {
+  interpretFact(event: Payload): Outcome {
     if (event.agent_id || event.hook_event_name === 'SubagentStart' || event.hook_event_name === 'SubagentStop')
       return 'discard';
     const session = event.session_id;
     if (typeof session !== 'string' || !session) return 'error';
     const known = this.admitFacts(event, session);
-    return known ? this.classify(known) : 'discard';
+    return known ? this.classifyAndTrackWaits(known) : 'discard';
   }
 
-  discardEvidence() {
+  clearOutcomeState() {
     this.waits.clear();
     this.unansweredAsyncQuestion = false;
   }
 
-  sessionId() {
+  findSessionId() {
     return this.currentSession;
   }
 
@@ -133,7 +133,7 @@ class CodexInterpreter implements StatusInterpreter {
     return event;
   }
 
-  private classify(event: Payload): Transition {
+  private classifyAndTrackWaits(event: Payload): Transition {
     const name = event.hook_event_name;
     const tool = typeof event.tool_use_id === 'string' ? event.tool_use_id : '';
     const interrupted = name === 'Interrupt' && typeof event.turn_id === 'string' && event.turn_id !== '';
@@ -186,8 +186,8 @@ class CodexInterpreter implements StatusInterpreter {
 }
 
 export const codexStatusAdapter: StatusAdapter = {
-  async prepare({ command }) {
-    return { command: withReporterHooks(command) };
+  async installStatusReporter({ command }) {
+    return { command: addReporterHooksAndDisableDaemon(command) };
   },
   createInterpreter: () => new CodexInterpreter(),
 };

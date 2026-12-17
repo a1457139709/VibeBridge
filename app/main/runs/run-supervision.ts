@@ -15,7 +15,7 @@ import {
 } from '../../shared/model';
 import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
-import { statusReporters } from '../agent-status/status-reporters';
+import { statusAdapters } from '../agent-status/status-adapters';
 import type { StatusAdapter } from '../agent-status/adapter';
 import { TerminalClient } from './terminal-client';
 import { errorMessage } from '../../shared/caught-error';
@@ -31,7 +31,7 @@ export type TerminalFactory = (
 
 export interface SupervisionDependencies {
   terminal: TerminalFactory;
-  statusReporters: Partial<Record<PanelType, StatusAdapter>>;
+  statusAdapters: Partial<Record<PanelType, StatusAdapter>>;
 }
 
 export interface PanelLocation {
@@ -58,10 +58,10 @@ export class RunSupervision {
     private callbacks: SupervisionCallbacks,
     {
       terminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
-      statusReporters: reporters = statusReporters,
+      statusAdapters: adapters = statusAdapters,
     }: Partial<SupervisionDependencies> = {},
   ) {
-    this.processing = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory, reporters);
+    this.processing = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory, adapters);
     this.terminal = terminal(
       event => this.acceptTerminalEvent(event),
       (message, stopped) => {

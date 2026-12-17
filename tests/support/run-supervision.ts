@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { message } from '../../app/shared/messages';
 import { RunSupervision, type SupervisionDependencies, type Terminal } from '../../app/main/runs/run-supervision';
-import { statusReporters } from '../../app/main/agent-status/status-reporters';
+import { statusAdapters } from '../../app/main/agent-status/status-adapters';
 import type { CommandCheck, Panel, Project, Run, TerminalEvent, WorkbenchEvent } from '../../app/shared/model';
 import { testDirectory } from './directory';
 import { cleanUpAfterFailure } from '../../app/shared/caught-error';
@@ -64,7 +64,7 @@ class FakeTerminal implements Terminal {
 
 export async function runSupervisionFixture(
   context: TestContext,
-  reporters: SupervisionDependencies['statusReporters'] = statusReporters,
+  adapters: SupervisionDependencies['statusAdapters'] = statusAdapters,
 ) {
   const directory = await testDirectory(context, 'run-supervision');
   const exited: Run[] = [],
@@ -85,7 +85,7 @@ export async function runSupervisionFixture(
     },
     {
       terminal: (onEvent, onFailure) => (terminal = new FakeTerminal(onEvent, onFailure, () => onShutdown())),
-      statusReporters: reporters,
+      statusAdapters: adapters,
     },
   );
   context.after(() => cleanUpAfterFailure(supervision.shutdown()));
