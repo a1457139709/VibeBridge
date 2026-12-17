@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalogs, localize } from '../app/shared/localization/localization';
-import { envelope, type MessageId, type MessageReference, type MessageValues } from '../app/shared/messages';
+import { encodeReference, type MessageId, type MessageReference, type MessageValues } from '../app/shared/messages';
 import { languageSchema } from '../app/shared/model';
 
 const placeholders = (text: string) => [...new Set(Array.from(text.matchAll(/\{(\w+)\}/g), match => match[1]))].sort();
@@ -26,7 +26,7 @@ test("every enveloped message reads back as that language's translation with its
     const { text } = localize(language);
     return messageIds.flatMap(id => {
       const values = Object.fromEntries(placeholders(catalogs.en[id]).map(key => [key, `«${key}»`]));
-      const shown = text(envelope(referenceTo(id, values)));
+      const shown = text(encodeReference(referenceTo(id, values)));
       const expected = catalogs[language][id].replace(/\{(\w+)\}/g, (_, key: string) => `«${key}»`);
       return shown === expected ? [] : [{ language, id, shown, expected }];
     });
@@ -59,5 +59,5 @@ test('a reference missing one of its values fails to format instead of showing a
 });
 
 test('an envelope cannot be built for a message whose values are missing', () => {
-  assert.throws(() => envelope(referenceTo('settingsReadFailed', {})));
+  assert.throws(() => encodeReference(referenceTo('settingsReadFailed', {})));
 });

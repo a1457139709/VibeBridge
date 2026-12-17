@@ -7,7 +7,7 @@ import type { Project } from '../app/shared/model';
 import { runsOf, storedProjects } from './support/panel-views';
 import { alive, interactiveWorkbench, until } from './support/interactive-workbench';
 import { firstCapture, pidOf } from './support/expected';
-import { envelope } from '../app/shared/messages';
+import { encodeReference } from '../app/shared/messages';
 import { panelCounts } from './support/panel-counts';
 
 const fixture = () => interactiveWorkbench('project-management');
@@ -42,7 +42,7 @@ test('editing a name or the same real directory preserves panels, layout and the
       await assert.rejects(
         f.workbench.editProject(project.id, { edit: { name: 'Invalid', directory }, restart: false }),
         {
-          message: envelope({ id: 'directoryInvalid' }),
+          message: encodeReference({ id: 'directoryInvalid' }),
         },
       );
     }
@@ -52,7 +52,7 @@ test('editing a name or the same real directory preserves panels, layout and the
     await assert.rejects(
       f.workbench.editProject(project.id, { edit: { name: 'Invalid', directory: elsewhere }, restart: false }),
       {
-        message: envelope({ id: 'duplicateEdit', values: { name: 'Other' } }),
+        message: encodeReference({ id: 'duplicateEdit', values: { name: 'Other' } }),
       },
     );
     assert.equal(f.workbench.buildSnapshot().projects[0].name, 'Renamed');

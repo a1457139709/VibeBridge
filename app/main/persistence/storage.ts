@@ -1,4 +1,4 @@
-import { message, nestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import { Worker } from 'node:worker_threads';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -36,18 +36,18 @@ export class ProjectStore {
     this.worker.on('message', (received: unknown) => {
       const reply = storageReplySchema.safeParse(received);
       if (!reply.success) {
-        failed(new Error(message('storageReplyInvalid')));
+        failed(new Error(encodeMessage('storageReplyInvalid')));
         return;
       }
       const { data } = reply;
       const request = this.pending.get(data.id);
       this.pending.delete(data.id);
       if (data.kind === 'error')
-        request?.reject(new Error(message('projectStorageFailed', { reason: nestedMessage(data.message) })));
+        request?.reject(new Error(encodeMessage('projectStorageFailed', { reason: toNestedMessage(data.message) })));
       else request?.resolveResult(data.result);
     });
     this.worker.on('error', failed);
-    this.worker.on('exit', () => failed(new Error(message('projectStorageClosed'))));
+    this.worker.on('exit', () => failed(new Error(encodeMessage('projectStorageClosed'))));
   }
   static async open(directory: string) {
     await mkdir(directory, { recursive: true });
@@ -60,7 +60,7 @@ export class ProjectStore {
       const resolveResult = (value: unknown) => {
         const parsed = result.safeParse(value);
         if (parsed.success) resolve(parsed.data);
-        else reject(new Error(message('storageReplyInvalid')));
+        else reject(new Error(encodeMessage('storageReplyInvalid')));
       };
       this.pending.set(id, { resolveResult, reject });
       const sent: StorageMessage = { id, request };

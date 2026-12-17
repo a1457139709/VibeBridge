@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
-import { message } from '../../shared/messages';
+import { encodeMessage } from '../../shared/messages';
 import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { toErrorMessage } from '../../shared/caught-error';
@@ -45,7 +45,7 @@ export function PanelTypePicker({
               const { launch } = result;
               if (launch.outcome === 'started') onPanelAdded(result.panel.id);
               else if (launch.outcome === 'failed')
-                setFailure({ error: message('launchFailed'), offerLaunchCommands: true });
+                setFailure({ error: encodeMessage('launchFailed'), offerLaunchCommands: true });
               else setFailure({ error: launch.reason, offerLaunchCommands: false });
             } catch (error) {
               setFailure({ error: toErrorMessage(error), offerLaunchCommands: false });

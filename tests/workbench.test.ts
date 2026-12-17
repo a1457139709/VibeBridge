@@ -1,4 +1,4 @@
-import { message, envelope } from '../app/shared/messages';
+import { encodeMessage, encodeReference } from '../app/shared/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -34,7 +34,7 @@ test('project creation rejects incomplete allocation and invalid directories wit
         counts: panelCounts({ codex: 1 }),
         directory: `${dataDirectory}/missing`,
       }),
-      { message: envelope({ id: 'directoryInvalid' }) },
+      { message: encodeReference({ id: 'directoryInvalid' }) },
     );
     await assert.rejects(
       workbench.createProject({ ...draft, name: ' ', total: 1, counts: panelCounts({ codex: 1 }) }),
@@ -104,7 +104,7 @@ test('confirmed projects start independent runs in the selected directory and re
         total: 1,
         counts: panelCounts({ codex: 1 }),
       }),
-      { message: envelope({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
+      { message: encodeReference({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
     );
     await workbench.runs.sendInput(runs[1].id, 'exit');
     await until(() => workbench.buildSnapshot().projects[0].residentPanels.length === panelTypes.length - 1);
@@ -235,7 +235,7 @@ test('damaged configuration is reported and preserved instead of being overwritt
     assert.deepEqual(await workbench.saveSettings(workbench.buildSnapshot().settings), {
       ok: false,
       kind: 'storage',
-      message: message('settingsUnreadable'),
+      message: encodeMessage('settingsUnreadable'),
     });
     await assert.rejects(workbench.quit(), /settingsUnreadable/);
     assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), damaged);

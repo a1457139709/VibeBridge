@@ -96,11 +96,11 @@ Failures stay distinct when callers act differently on the cause. A lower layer 
 
 ### Failure shape
 
-A failure is a discriminated union: `kind` names it, fields carry its data. Where it is shown, a mapping function turns it into a `MessageReference`; the view renders `translate(reference)`, the main process throws `envelope(reference)`.
+A failure is a discriminated union: `kind` names it, fields carry its data. Where it is shown, a mapping function turns it into a `MessageReference`; the view renders `translate(reference)`, the main process throws `encodeReference(reference)`.
 
 ### Failures across processes
 
-A failure the caller branches on is returned as the union; a thrown error carries the `message()` envelope.
+A failure the caller branches on is returned as the union; a thrown error carries the `encodeMessage()` envelope.
 
 ### Logging
 

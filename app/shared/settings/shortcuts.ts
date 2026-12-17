@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { message, nestedMessage } from '../messages';
+import { encodeMessage, toNestedMessage } from '../messages';
 export const shortcutActionSchema = z.enum([
   'previousProject',
   'nextProject',
@@ -19,18 +19,18 @@ export const ShortcutAction = shortcutActionSchema.enum;
 export type IssueShortcutAction = Extract<ShortcutAction, 'openDispatchMenu' | 'locateDispatchedPanel'>;
 export type Shortcuts = Record<ShortcutAction, string>;
 export const shortcutNames: Record<ShortcutAction, string> = {
-  previousProject: message('previousProject'),
-  nextProject: message('nextProject'),
-  previousPanel: message('previousPanel'),
-  nextPanel: message('nextPanel'),
-  maximizePanel: message('maximizePanel'),
-  expandPanel: message('expandPanel'),
-  addPanel: message('addPanel'),
-  closePanel: message('closePanel'),
-  settings: message('openSettings'),
-  toggleForgeSidebar: message('toggleForgeSidebar'),
-  openDispatchMenu: message('openDispatchMenu'),
-  locateDispatchedPanel: message('locateDispatchedPanel'),
+  previousProject: encodeMessage('previousProject'),
+  nextProject: encodeMessage('nextProject'),
+  previousPanel: encodeMessage('previousPanel'),
+  nextPanel: encodeMessage('nextPanel'),
+  maximizePanel: encodeMessage('maximizePanel'),
+  expandPanel: encodeMessage('expandPanel'),
+  addPanel: encodeMessage('addPanel'),
+  closePanel: encodeMessage('closePanel'),
+  settings: encodeMessage('openSettings'),
+  toggleForgeSidebar: encodeMessage('toggleForgeSidebar'),
+  openDispatchMenu: encodeMessage('openDispatchMenu'),
+  locateDispatchedPanel: encodeMessage('locateDispatchedPanel'),
 };
 export const buildDefaultShortcuts = (): Shortcuts => ({
   previousProject: 'Command+Shift+[',
@@ -47,20 +47,20 @@ export const buildDefaultShortcuts = (): Shortcuts => ({
   locateDispatchedPanel: 'Command+L',
 });
 const reserved: Record<string, string> = {
-  'Command+C': message('copy'),
-  'Command+V': message('paste'),
-  'Command+X': message('cut'),
-  'Command+A': message('selectAll'),
-  'Command+Z': message('undo'),
-  'Command+Shift+Z': message('redo'),
-  'Command+Q': message('quitWorkbench'),
-  'Command+W': message('closeWindow'),
-  'Command+H': message('hideWorkbench'),
-  'Command+Alt+H': message('hideOthers'),
-  'Command+M': message('minimize'),
-  'Command+Tab': message('switchApplications'),
-  'Command+Shift+Tab': message('switchApplications'),
-  'Command+Space': message('systemSearch'),
+  'Command+C': encodeMessage('copy'),
+  'Command+V': encodeMessage('paste'),
+  'Command+X': encodeMessage('cut'),
+  'Command+A': encodeMessage('selectAll'),
+  'Command+Z': encodeMessage('undo'),
+  'Command+Shift+Z': encodeMessage('redo'),
+  'Command+Q': encodeMessage('quitWorkbench'),
+  'Command+W': encodeMessage('closeWindow'),
+  'Command+H': encodeMessage('hideWorkbench'),
+  'Command+Alt+H': encodeMessage('hideOthers'),
+  'Command+M': encodeMessage('minimize'),
+  'Command+Tab': encodeMessage('switchApplications'),
+  'Command+Shift+Tab': encodeMessage('switchApplications'),
+  'Command+Space': encodeMessage('systemSearch'),
 };
 const codeKeys: Record<string, string> = {
   BracketLeft: '[',
@@ -96,7 +96,7 @@ const isValidKey = (key: string) =>
   /^F([1-9]|1[0-9]|2[0-4])$/.test(key);
 
 export function findShortcutFormatError(binding: unknown): string | undefined {
-  if (typeof binding !== 'string') return message('shortcutInvalid');
+  if (typeof binding !== 'string') return encodeMessage('shortcutInvalid');
   const parts = binding.split('+'),
     key = parts.pop() ?? '';
   const modifiers = ['Command', 'Control', 'Alt', 'Shift'].filter(modifier => parts.includes(modifier));
@@ -105,7 +105,7 @@ export function findShortcutFormatError(binding: unknown): string | undefined {
     !parts.some(modifier => ['Command', 'Control', 'Alt'].includes(modifier)) ||
     [...modifiers, key].join('+') !== binding
   )
-    return message('shortcutInvalid');
+    return encodeMessage('shortcutInvalid');
 }
 
 export interface ShortcutConflict {
@@ -116,10 +116,10 @@ export interface ShortcutConflict {
 export function buildShortcutConflictMessage(conflict: ShortcutConflict, excludedAction?: ShortcutAction): string {
   const actions = conflict.actions
     .filter(action => action !== excludedAction)
-    .map(action => nestedMessage(shortcutNames[action]));
+    .map(action => toNestedMessage(shortcutNames[action]));
   if (conflict.systemAction)
-    actions.push(nestedMessage(message('systemShortcut', { action: nestedMessage(conflict.systemAction) })));
-  return message('shortcutConflict', { actions });
+    actions.push(toNestedMessage(encodeMessage('systemShortcut', { action: toNestedMessage(conflict.systemAction) })));
+  return encodeMessage('shortcutConflict', { actions });
 }
 export function findShortcutConflicts(shortcuts: Shortcuts): ShortcutConflict[] {
   const groups = new Map<string, ShortcutAction[]>();

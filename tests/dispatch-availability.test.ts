@@ -4,7 +4,7 @@ import { dispatchAvailability } from '../app/shared/dispatch-availability';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchDeclaration } from '../app/shared/panel-types';
 import { dispatchMethodLabels, dispatchMethodSchema, type DispatchMethod } from '../app/shared/dispatch-method';
 import { dispatchPanelSchema, type DispatchPanelKind } from '../app/shared/dispatch';
-import { message, nestedMessage } from '../app/shared/messages';
+import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 
 const combinations = (methodsOf: (declared: readonly DispatchMethod[]) => readonly DispatchMethod[]) =>
   dispatchableTypes.flatMap(panelType =>
@@ -47,8 +47,8 @@ test('every dispatch method a dispatchable type leaves undeclared for a target k
         id: 'dispatchMethodUnsupported',
         values: {
           panelType: panelTypeDefinitions[panelType].name,
-          method: nestedMessage(message(dispatchMethodLabels[method])),
-          target: nestedMessage(message(panelKindMessages[panelKind])),
+          method: toNestedMessage(encodeMessage(dispatchMethodLabels[method])),
+          target: toNestedMessage(encodeMessage(panelKindMessages[panelKind])),
         },
       },
     });

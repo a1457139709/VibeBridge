@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, waitFor, within } from '@testing-library/react';
 import { testForge, testForgeUrl } from './support/forge';
-import { message } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/shared/messages';
 import { stubSidebarApis } from './support/forge-lists';
 import { requireValue } from '../../app/renderer/common/required';
 import { descriptionParts } from './support/elements';
@@ -138,7 +138,7 @@ for (const [kind, open, pane, button, actionName] of [
   test(`an action on ${kind} detail whose call itself fails shows the error under the buttons as the failure`, async () => {
     const { user, action } = await open({ issue: issueDetail(3), pullRequest: pullDetail(12) });
     await user.click(within(pane()).getByRole('button', { name: button }));
-    (await action(1)).fail(new Error(message('noRepositoryBound')));
+    (await action(1)).fail(new Error(encodeMessage('noRepositoryBound')));
     const alert = await within(pane()).findByRole('alert');
     assert.deepEqual(descriptionParts(within(alert).getByRole('button', { name: t('retry') })), [
       t('actionFailed', { action: actionName, reason: t('noRepositoryBound') }),

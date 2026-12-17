@@ -1,6 +1,6 @@
 import { Localization, useLocalization } from '../common/Localization';
 import { localize } from '../../shared/localization/localization';
-import { message } from '../../shared/messages';
+import { encodeMessage } from '../../shared/messages';
 import { flushSync } from 'react-dom';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { Settings } from '../../shared/model';

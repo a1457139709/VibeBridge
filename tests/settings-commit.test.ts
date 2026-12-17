@@ -1,4 +1,4 @@
-import { message } from '../app/shared/messages';
+import { encodeMessage } from '../app/shared/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, readFile } from 'node:fs/promises';
@@ -64,7 +64,7 @@ test('a real whole-submission write failure preserves the file and current setti
       assert.deepEqual(await workbench.saveSettings(patch), {
         ok: false,
         kind: 'storage',
-        message: message('settingsWriteFailed'),
+        message: encodeMessage('settingsWriteFailed'),
       });
       assert.deepEqual(workbench.buildSnapshot().settings, before);
       assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), original);

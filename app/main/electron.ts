@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { Workbench, WorkbenchOpenError } from './workbench';
 import { Language } from '../shared/model';
 import { localize } from '../shared/localization/localization';
-import { message } from '../shared/messages';
+import { encodeMessage } from '../shared/messages';
 import { readLoginEnvironment } from '../terminal/environment';
 import { toErrorMessage } from '../shared/caught-error';
 import {
@@ -168,7 +168,7 @@ void app.whenReady().then(async () => {
   const readArguments = <R extends DesktopRequest>(request: R, args: unknown[]): DesktopArguments<R> => {
     const schema: z.ZodType<DesktopArguments<R>> = desktopRequests[request].arguments;
     const parsed = schema.safeParse(args);
-    if (!parsed.success) throw new Error(message('requestInvalid'));
+    if (!parsed.success) throw new Error(encodeMessage('requestInvalid'));
     return parsed.data;
   };
   let ready = false;
@@ -237,7 +237,7 @@ void app.whenReady().then(async () => {
   const handle = <R extends RepliedRequest>(request: R) => {
     const action: DesktopHandlers[R] = handlers[request];
     ipcMain.handle(desktopChannel(request), async (event, ...args: unknown[]) => {
-      if (!fromPage(event)) throw new Error(message('requestInvalid'));
+      if (!fromPage(event)) throw new Error(encodeMessage('requestInvalid'));
       const parsed = readArguments(request, args);
       await loginPathMerged;
       try {

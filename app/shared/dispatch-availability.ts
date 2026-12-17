@@ -1,4 +1,4 @@
-import { message, nestedMessage, type MessageId, type MessageReference } from './messages';
+import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from './messages';
 import { panelTypeDefinitions, type DispatchableType, type DispatchDeclaration } from './panel-types';
 import { dispatchMethodLabels, type DispatchMethod } from './dispatch-method';
 import type { DispatchPanelKind } from './dispatch';
@@ -23,8 +23,8 @@ export function dispatchAvailability(
       id: 'dispatchMethodUnsupported',
       values: {
         panelType: panelTypeDefinitions[panelType].name,
-        method: nestedMessage(message(dispatchMethodLabels[method])),
-        target: nestedMessage(message(panelKindLabels[panelKind])),
+        method: toNestedMessage(encodeMessage(dispatchMethodLabels[method])),
+        target: toNestedMessage(encodeMessage(panelKindLabels[panelKind])),
       },
     },
   };

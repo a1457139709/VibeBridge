@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { message } from '../messages';
+import { encodeMessage } from '../messages';
 
 export const forgeIdSchema = z.enum(['github']);
 export type ForgeId = z.infer<typeof forgeIdSchema>;
@@ -60,7 +60,7 @@ export type ForgeError =
 
 export type ForgeResult<T> = { ok: true; value: T } | { ok: false; error: ForgeError };
 export const forgeErrorText = (error: ForgeError, cli: string) =>
-  error.kind === 'notInstalled' ? message('forgeNotInstalled', { cli }) : error.detail;
+  error.kind === 'notInstalled' ? encodeMessage('forgeNotInstalled', { cli }) : error.detail;
 
 export interface RepositoryChoices {
   account: string;

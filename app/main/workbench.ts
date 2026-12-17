@@ -1,4 +1,4 @@
-import { envelope, message, nestedMessage } from '../shared/messages';
+import { encodeReference, encodeMessage, toNestedMessage } from '../shared/messages';
 import { directoryProblemMessage } from '../shared/directory-problem';
 import { rejectProjectName } from '../shared/project-name';
 import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
@@ -169,12 +169,12 @@ export class Workbench {
     this.emit({ kind: 'error', message });
   }
   private enqueueOperation<T>(action: () => Promise<T>): Promise<T> {
-    if (this.quitting) return Promise.reject(new Error(message('quitting')));
+    if (this.quitting) return Promise.reject(new Error(encodeMessage('quitting')));
     return this.operations.enqueue(action);
   }
   private requireProject(id: string) {
     const project = this.state.projects.find(p => p.id === id);
-    if (!project) throw new Error(message('projectMissing'));
+    if (!project) throw new Error(encodeMessage('projectMissing'));
     return project;
   }
   inspectDirectory(path: string): Promise<DirectoryInspection> {
@@ -185,13 +185,13 @@ export class Workbench {
     if (directory.ok) return directory.directory;
     const { problem } = directory;
     if (problem.kind === 'duplicate' && problem.projectId === project.id) return project.directory;
-    throw new Error(envelope(directoryProblemMessage(problem, 'edit')));
+    throw new Error(encodeReference(directoryProblemMessage(problem, 'edit')));
   }
   createProject(draft: ProjectDraft): Promise<ProjectCreation> {
     return this.enqueueOperation(async () => {
       validateDraft(draft);
       const directory = await this.inspectDirectory(draft.directory);
-      if (!directory.ok) throw new Error(envelope(directoryProblemMessage(directory.problem, 'create')));
+      if (!directory.ok) throw new Error(encodeReference(directoryProblemMessage(directory.problem, 'create')));
       const residentPanels = listAssignedPanelTypes(draft).map(type => ({ id: randomUUID(), type }));
       const project = {
         id: randomUUID(),
@@ -244,7 +244,8 @@ export class Workbench {
     return this.enqueueOperation(async () => {
       const project = this.requireProject(id);
       const failures = await this.panels.stopProjectPanels(project);
-      if (failures.length) throw new Error(message('projectDeleteFailed', { reasons: failures.map(nestedMessage) }));
+      if (failures.length)
+        throw new Error(encodeMessage('projectDeleteFailed', { reasons: failures.map(toNestedMessage) }));
       const index = this.state.projects.indexOf(project);
       const nextActive =
         this.state.activeProjectId === id
@@ -320,7 +321,7 @@ export class Workbench {
     return this.enqueueOperation(async () => {
       const { minWidth, invalidMessage } = sidebars[sidebar];
       const parsed = sidebarPreferencesSchema.safeParse(preferences);
-      if (!parsed.success) throw new Error(message(invalidMessage));
+      if (!parsed.success) throw new Error(encodeMessage(invalidMessage));
       const value = { ...parsed.data, width: Math.max(minWidth, parsed.data.width) };
       await this.store.saveSidebar(sidebar, value);
       this.state[sidebar] = value;
@@ -337,7 +338,7 @@ export class Workbench {
         this.publishSnapshot();
       }
       return result;
-    }).catch(() => ({ ok: false, kind: 'unavailable', message: message('settingsUnavailable') }));
+    }).catch(() => ({ ok: false, kind: 'unavailable', message: encodeMessage('settingsUnavailable') }));
   }
   quit(): Promise<void> {
     if (this.quitPromise) return this.quitPromise;

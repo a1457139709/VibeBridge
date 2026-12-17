@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { message, type MessageId } from './messages';
+import { encodeMessage, type MessageId } from './messages';
 import type { Shortcuts } from './settings/shortcuts';
 import { rejectProjectName } from './project-name';
 import type { ProcessingState } from './processing-status';
@@ -163,14 +163,14 @@ export function listAssignedPanelTypes(draft: ProjectDraft): PanelType[] {
 export function validateDraft(draft: ProjectDraft): void {
   rejectProjectName(draft.name);
   if (!Number.isInteger(draft.total) || draft.total < 1 || draft.total > 10)
-    throw new Error(message('windowCountInvalid'));
+    throw new Error(encodeMessage('windowCountInvalid'));
   if (
     panelTypes.some(
       type => !Number.isInteger(draft.counts[type]) || draft.counts[type] < 0 || draft.counts[type] > 10,
     ) ||
     panelTypes.reduce((sum, type) => sum + draft.counts[type], 0) !== draft.total
   )
-    throw new Error(message('assignmentInvalid'));
+    throw new Error(encodeMessage('assignmentInvalid'));
 }
 
 export function arrangePanels(ids: string[], preference: DefaultLayout = 'auto'): Layout | null {
@@ -251,7 +251,7 @@ export function findPanelPath(layout: Layout | null, panelId: string): ('first' 
 
 export function parseLayoutStructure(value: unknown): Layout | null {
   const parsed = layoutSchema.nullable().safeParse(value);
-  if (!parsed.success) throw new Error(message('layoutInvalid'));
+  if (!parsed.success) throw new Error(encodeMessage('layoutInvalid'));
   return parsed.data;
 }
 
@@ -259,6 +259,6 @@ export function parseLayout(value: unknown, panels: Panel[]): Layout | null {
   const layout = parseLayoutStructure(value);
   const ids = listLayoutPanelIds(layout);
   if (ids.length !== panels.length || new Set(ids).size !== ids.length || panels.some(p => !ids.includes(p.id)))
-    throw new Error(message('layoutMismatch'));
+    throw new Error(encodeMessage('layoutMismatch'));
   return layout;
 }

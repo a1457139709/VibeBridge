@@ -1,4 +1,4 @@
-import { envelope, type MessageReference } from './messages';
+import { encodeReference, type MessageReference } from './messages';
 
 export type ProjectNameProblem = { kind: 'required' } | { kind: 'controls' };
 
@@ -22,7 +22,7 @@ export function projectNameMessage(problem: ProjectNameProblem): MessageReferenc
 
 export function rejectProjectName(name: string): void {
   const problem = projectNameProblem(name);
-  if (problem) throw new Error(envelope(projectNameMessage(problem)));
+  if (problem) throw new Error(encodeReference(projectNameMessage(problem)));
 }
 
 export function projectNameFromDirectory(directory: string): string {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { message, nestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import {
   isLiveRun,
   RunState,
@@ -166,7 +166,7 @@ export class RunSupervision {
         outcome: 'unconfirmed',
         run: structuredClone(run),
         panelType: panel.type,
-        reason: message('launchUnconfirmed', { reason: nestedMessage(toErrorMessage(error)) }),
+        reason: encodeMessage('launchUnconfirmed', { reason: toNestedMessage(toErrorMessage(error)) }),
       };
     }
   }
@@ -180,9 +180,9 @@ export class RunSupervision {
         await this.terminal.stop(run.id);
       } catch (error) {
         failures.push(
-          message('panelFailure', {
+          encodeMessage('panelFailure', {
             number: ids.indexOf(run.panelId) + 1,
-            reason: nestedMessage(toErrorMessage(error)),
+            reason: toNestedMessage(toErrorMessage(error)),
           }),
         );
       }

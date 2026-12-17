@@ -4,7 +4,7 @@ import test, { afterEach, before } from 'node:test';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
-import { nestedMessage, message } from '../../app/shared/messages';
+import { toNestedMessage, encodeMessage } from '../../app/shared/messages';
 import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeRepository } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
@@ -301,10 +301,10 @@ test('a forge failure takes the place of the list with its reason and Retry, and
 test('a list read whose call itself fails shows its error in place of the list until Retry', async () => {
   let fail = true;
   const { user, opened } = await unboundSidebar(async () => {
-    if (fail) throw new Error(message('noRepositoryBound'));
+    if (fail) throw new Error(encodeMessage('noRepositoryBound'));
     return listed(null);
   });
-  const reason = nestedMessage(message('noRepositoryBound'));
+  const reason = toNestedMessage(encodeMessage('noRepositoryBound'));
   await waitFor(() => assert.deepEqual(alertMessages(opened), [t('repositoryListFailed', { reason })]));
   assert.equal(bindButton(opened).disabled, true);
   fail = false;
@@ -317,7 +317,7 @@ test('a bind whose list check fails writes nothing, says why in place, and can b
   const { user, binds, opened } = await unboundSidebar(
     async () => listed('ada/unbound'),
     async () => {
-      if (fail) throw new Error(message('bindListFailed', { reason: nestedMessage('HTTP 502 原样') }));
+      if (fail) throw new Error(encodeMessage('bindListFailed', { reason: toNestedMessage('HTTP 502 原样') }));
     },
   );
   const bindOrigin = t('bindTo', { repository: 'ada/unbound' });

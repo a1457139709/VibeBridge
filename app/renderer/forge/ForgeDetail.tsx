@@ -1,7 +1,7 @@
 import { useCallback, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
-import { nestedMessage } from '../../shared/messages';
+import { toNestedMessage } from '../../shared/messages';
 import {
   forgeErrorText,
   type DirectAction,
@@ -155,7 +155,7 @@ export function ForgeDetailPane({
             <p role="alert">
               {t('detailLoadFailed', {
                 number,
-                reason: nestedMessage(forgeErrorText(result.error, project.forge.cli)),
+                reason: toNestedMessage(forgeErrorText(result.error, project.forge.cli)),
               })}
             </p>
             <button

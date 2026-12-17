@@ -1,4 +1,4 @@
-import { envelope, message } from '../shared/messages';
+import { encodeReference, encodeMessage } from '../shared/messages';
 import { isSameRepository, type RepositoryReference } from '../shared/forge/forge';
 import {
   canReceiveDispatch,
@@ -37,7 +37,7 @@ export interface DispatchRecord {
 
 function assertDispatchAvailable(panelType: DispatchableType, panelKind: DispatchPanelKind, method: DispatchMethod) {
   const availability = dispatchAvailability(panelType, panelKind, method);
-  if (availability.kind === 'unavailable') throw new Error(envelope(availability.reason));
+  if (availability.kind === 'unavailable') throw new Error(encodeReference(availability.reason));
 }
 
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
@@ -127,7 +127,7 @@ export class Dispatches {
     const { issue, workflowId, commandId, dispatchPanel, invertMethod: invert } = dispatchRequestSchema.parse(request);
     const found = findWorkflowCommand(workflowId, commandId);
     const settings = found && workflows[found.workflow.id];
-    if (!found || !settings?.enabled) throw new Error(message('dispatchCommandUnavailable'));
+    if (!found || !settings?.enabled) throw new Error(encodeMessage('dispatchCommandUnavailable'));
     const configured = chooseCommandDispatchMethod(workflows, workflowId, commandId);
     const method: DispatchMethod = invert ? invertedDispatchMethod(configured) : configured;
     const dispatchContent = (panelType: DispatchableType): DispatchContent => {
@@ -158,7 +158,7 @@ export class Dispatches {
       dispatch.panelType,
       method === DispatchMethod.submit ? dispatch.text : undefined,
     );
-    if (launch.outcome === 'failed') throw new Error(message('launchFailed'));
+    if (launch.outcome === 'failed') throw new Error(encodeMessage('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
     const runId = launch.run.id;
     const pending: PendingDispatch = { panelId: panel.id, dispatch };
@@ -191,8 +191,8 @@ export class Dispatches {
     dispatchContent: (panelType: DispatchableType) => DispatchContent,
     method: DispatchMethod,
   ) {
-    if (!panel) throw new Error(message('panelMissing'));
-    if (!canReceiveDispatch(panel)) throw new Error(message('dispatchPanelUnavailable'));
+    if (!panel) throw new Error(encodeMessage('panelMissing'));
+    if (!canReceiveDispatch(panel)) throw new Error(encodeMessage('dispatchPanelUnavailable'));
     assertDispatchAvailable(panel.type, 'existing', method);
     const run = panel.run;
     let session: string | undefined;
@@ -200,7 +200,7 @@ export class Dispatches {
       session = sessionId;
     };
     if (!this.dependencies.supervision.registerFirstSessionCallback(run.id, sessionId => onSessionKnown(sessionId)))
-      throw new Error(message('dispatchPanelUnavailable'));
+      throw new Error(encodeMessage('dispatchPanelUnavailable'));
     const content = dispatchContent(panel.type);
     await this.dependencies.supervision.sendInput(run.id, toBracketedPaste(content.text));
     if (method === DispatchMethod.submit) await this.dependencies.supervision.sendInput(run.id, '\r');
