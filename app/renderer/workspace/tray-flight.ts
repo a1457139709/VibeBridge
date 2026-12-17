@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FlyIntoTrayCard } from '../panels/panel-location';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { awaitAnimationEnd, type AnimationOutcome } from '../common/animation-outcome';
 
 export const canFly = (panel: Element | null | undefined): panel is Element =>
@@ -87,7 +87,7 @@ export function useTrayFlight({
       .then(flight => {
         if (flight !== 'inFlight') collapse();
       })
-      .catch(error => report(errorMessage(error)));
+      .catch(error => report(toErrorMessage(error)));
   };
   return { landedPanelId, clearLandedPanel: () => setLandedPanelId(undefined), collapseIntoCard, flyIntoTrayCard };
 }

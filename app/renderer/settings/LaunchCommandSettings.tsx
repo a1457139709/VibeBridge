@@ -3,7 +3,7 @@ import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { type LaunchCommand, type CommandCheck, type Settings } from '../../shared/model';
 import { panelTypes, panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 
 function LaunchCommandFields({
   type,
@@ -30,7 +30,7 @@ function LaunchCommandFields({
       const result = await window.workbench.checkCommand(value.command);
       if (request === revision.current) setCheck(result);
     } catch (error) {
-      if (request === revision.current) setCheck({ available: false, message: errorMessage(error) });
+      if (request === revision.current) setCheck({ available: false, message: toErrorMessage(error) });
     } finally {
       if (request === revision.current) setChecking(false);
     }

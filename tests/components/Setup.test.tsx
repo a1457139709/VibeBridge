@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { userEvent } from '@testing-library/user-event';
 import { Setup } from '../../app/renderer/projects/Setup';
 import {
-  newDraft,
+  buildDefaultProjectDraft,
   type DirectoryInspection,
   type LaunchResult,
   type ProjectCreation,
@@ -20,7 +20,7 @@ import { panelCounts } from '../support/panel-counts';
 
 afterEach(cleanup);
 
-function renderSetup(initial = newDraft()) {
+function renderSetup(initial = buildDefaultProjectDraft()) {
   const onSetupFinished = mock.fn(),
     cancel = mock.fn(),
     openProject = mock.fn(),
@@ -54,7 +54,7 @@ test('choosing a directory uses the latest handwritten project name and cancella
   const choice = deferred<string | null>();
   provideWorkbench({ chooseDirectory: () => choice.promise, inspectDirectory: async () => usable });
   function Form() {
-    const [draft, change] = useState(newDraft);
+    const [draft, change] = useState(buildDefaultProjectDraft);
     return (
       <Setup
         draft={draft}

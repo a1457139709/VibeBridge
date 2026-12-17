@@ -18,7 +18,7 @@ import { ProcessingStatus, type SessionReceiver } from './processing-status';
 import { statusAdapters } from '../agent-status/status-adapters';
 import type { StatusAdapter } from '../agent-status/adapter';
 import { TerminalClient } from './terminal-client';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 
 export type Terminal = Pick<
   TerminalClient,
@@ -166,7 +166,7 @@ export class RunSupervision {
         outcome: 'unconfirmed',
         run: structuredClone(run),
         panelType: panel.type,
-        reason: message('launchUnconfirmed', { reason: nestedMessage(errorMessage(error)) }),
+        reason: message('launchUnconfirmed', { reason: nestedMessage(toErrorMessage(error)) }),
       };
     }
   }
@@ -182,7 +182,7 @@ export class RunSupervision {
         failures.push(
           message('panelFailure', {
             number: ids.indexOf(run.panelId) + 1,
-            reason: nestedMessage(errorMessage(error)),
+            reason: nestedMessage(toErrorMessage(error)),
           }),
         );
       }

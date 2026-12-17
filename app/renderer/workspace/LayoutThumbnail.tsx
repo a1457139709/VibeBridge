@@ -3,7 +3,7 @@ import { useLocalization } from '../common/Localization';
 import { useResizeObserver } from '../common/resize-observer';
 import { requireValue } from '../common/required';
 import type { Layout, PanelView } from '../../shared/model';
-import { layoutBoxes } from '../../shared/layout';
+import { buildLayoutBoxes } from '../../shared/layout';
 import { attentionStateSchema } from '../../shared/processing-status';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 
@@ -41,7 +41,7 @@ export function LayoutThumbnail({
       className="layout-thumbnail"
       style={{ width, height: thumbnailHeight }}
     >
-      {[...layoutBoxes(layout).panels].map(([panelId, box]) => {
+      {[...buildLayoutBoxes(layout).panels].map(([panelId, box]) => {
         const panel = requireValue(
           residentPanels.find(item => item.id === panelId),
           'the resident panel a layout tile stands for',

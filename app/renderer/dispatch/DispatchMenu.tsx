@@ -5,7 +5,7 @@ import { panelTypeIcons } from '../common/panel-type-icons';
 import { useDocumentEvent } from '../common/document-events';
 import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
-import { projectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
+import { listProjectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../shared/panel-types';
 import { commandDispatchMethod, commandText, workflows, type WorkflowCommand } from '../../shared/settings/workflows';
 import { DispatchMethod, dispatchMethodLabels, invertedDispatchMethod } from '../../shared/dispatch-method';
@@ -13,7 +13,7 @@ import { canReceiveDispatch, type DispatchRequest, type DispatchPanel } from '..
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
 import { dispatchAvailability, type DispatchAvailability } from '../../shared/dispatch-availability';
 import './dispatch.css';
@@ -65,7 +65,7 @@ function watchProjectPanels(project: ProjectView) {
   let awaited: { panelId: string; locate(): void } | undefined;
   const stopOrLocateAwaitedPanel = () => {
     if (!shown) stop();
-    else if (awaited && projectPanels(shown).some(panel => panel.id === awaited?.panelId)) {
+    else if (awaited && listProjectPanels(shown).some(panel => panel.id === awaited?.panelId)) {
       stop();
       awaited.locate();
     }
@@ -183,7 +183,7 @@ function DispatchMenu({
   };
   const resolveShownMethod = (command: MenuCommand) => resolveDispatchMethod(command, inverting);
   const findLastDispatchPanel = (command: MenuCommand) => host.lastDispatchPanels.get(buildCommandKey(command));
-  const panels = projectPanels(project).filter(canReceiveDispatch);
+  const panels = listProjectPanels(project).filter(canReceiveDispatch);
   const isResident = (panel: PanelView) => project.residentPanels.includes(panel);
   const expanded = level === 'panels' ? commands[commandIndex] : undefined;
   const dispatchPanels: {
@@ -254,7 +254,7 @@ function DispatchMenu({
       host.onDispatched(method);
     } catch (error) {
       panelWatch.stop();
-      host.report(errorMessage(error));
+      host.report(toErrorMessage(error));
       button.current?.focus();
     }
   }

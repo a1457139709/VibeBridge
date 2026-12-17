@@ -6,7 +6,7 @@ import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { displayShortcut } from '../../shared/settings/shortcuts';
 import type { DispatchRecordView } from '../../shared/dispatch';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import './dispatch.css';
 
 export interface DispatchRecordsHost {
@@ -61,7 +61,7 @@ function CopySessionIdButton({ id, report }: { id: string; report: ReportNotice 
       onClick={() =>
         void navigator.clipboard.writeText(id).then(
           () => report(t('sessionIdCopied'), 'success'),
-          error => report(errorMessage(error)),
+          error => report(toErrorMessage(error)),
         )
       }
     >

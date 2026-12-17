@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { Snapshot, WorkbenchEvent } from '../app/shared/model';
-import { layoutBoxes } from '../app/shared/layout';
+import { buildLayoutBoxes } from '../app/shared/layout';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture, lastOf, pidOf } from './support/expected';
@@ -251,7 +251,7 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
       partial.project.residentPanels.map(panel => panel.type),
       ['codex', 'codex'],
     );
-    assert.deepEqual([...layoutBoxes(partial.project.layout).panels.keys()].sort(), [...started].sort());
+    assert.deepEqual([...buildLayoutBoxes(partial.project.layout).panels.keys()].sort(), [...started].sort());
     assert.deepEqual(storedProjects(workbench.buildSnapshot()), [partial.project]);
     assert.ok(runsOf(workbench.buildSnapshot()).every(run => started.includes(run.panelId)));
     await mkdir(resolve(directory, 'none'));

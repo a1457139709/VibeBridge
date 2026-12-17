@@ -1,4 +1,4 @@
-import { removeFromLayout, type Layout, Axis } from './model';
+import { removePanelFromLayout, type Layout, Axis } from './model';
 export interface Box {
   x: number;
   y: number;
@@ -11,7 +11,7 @@ export interface Divider {
   ratio: number;
   box: Box;
 }
-export function layoutBoxes(layout: Layout | null) {
+export function buildLayoutBoxes(layout: Layout | null) {
   const panels = new Map<string, Box>(),
     dividers: Divider[] = [];
   const visit = (node: Layout, box: Box, path: Divider['path']) => {
@@ -49,7 +49,7 @@ export type Drop =
 
 const fillRatio = 0.5;
 const splitRatio = 0.5;
-const splitBeside = ({ side, ratio }: { side: Side; ratio: number }, dropped: Layout, other: Layout): Layout => {
+const buildSplitNode = ({ side, ratio }: { side: Side; ratio: number }, dropped: Layout, other: Layout): Layout => {
   const axis = side === 'left' || side === 'right' ? Axis.row : Axis.column;
   return side === 'left' || side === 'top'
     ? { axis, ratio, first: dropped, second: other }
@@ -64,13 +64,13 @@ export function dropIntoLayout(layout: Layout | null, panel: string, drop: Drop)
         : { ...node, first: swap(node.first), second: swap(node.second) };
     return swap(layout);
   }
-  const rest = removeFromLayout(layout, panel);
+  const rest = removePanelFromLayout(layout, panel);
   if (!rest) return { panel };
-  if (drop.kind === 'fill') return splitBeside({ side: drop.side, ratio: fillRatio }, { panel }, rest);
+  if (drop.kind === 'fill') return buildSplitNode({ side: drop.side, ratio: fillRatio }, { panel }, rest);
   const split = (node: Layout): Layout =>
     'panel' in node
       ? drop.kind === 'split' && node.panel === drop.panel
-        ? splitBeside({ side: drop.side, ratio: splitRatio }, { panel }, node)
+        ? buildSplitNode({ side: drop.side, ratio: splitRatio }, { panel }, node)
         : node
       : { ...node, first: split(node.first), second: split(node.second) };
   return split(rest);

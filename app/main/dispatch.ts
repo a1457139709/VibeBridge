@@ -16,13 +16,13 @@ import {
   type WorkflowSettings,
 } from '../shared/settings/workflows';
 import { DispatchMethod, invertedDispatchMethod } from '../shared/dispatch-method';
-import { projectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
+import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
 import type { DispatchableType } from '../shared/panel-types';
 import { dispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { ProjectStore } from './persistence/storage';
-import { errorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../shared/caught-error';
 
 export interface DispatchRecord {
   projectId: string;
@@ -85,7 +85,7 @@ export class Dispatches {
   attachDispatchRecords(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
     const where = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
       const project = projects.find(project => project.id === projectId);
-      const open = project && projectPanels(project).some(panel => panel.id === panelId);
+      const open = project && listProjectPanels(project).some(panel => panel.id === panelId);
       return open ? { projectId, panelId } : null;
     };
     const view = (
@@ -180,7 +180,7 @@ export class Dispatches {
         () =>
           void this.dependencies.supervision
             .sendInput(runId, toBracketedPaste(dispatch.text))
-            .catch(error => this.dependencies.report(errorMessage(error))),
+            .catch(error => this.dependencies.report(toErrorMessage(error))),
       );
     this.dependencies.changed();
     return panel.id;
@@ -216,7 +216,7 @@ export class Dispatches {
       await this.dependencies.store.appendDispatchRecord(record);
     } catch (error) {
       stored = false;
-      this.dependencies.report(errorMessage(error));
+      this.dependencies.report(toErrorMessage(error));
     }
     onSaveFinished?.();
     if (stored) this.records.push(record);

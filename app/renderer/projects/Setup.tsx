@@ -2,20 +2,20 @@ import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
-  arrange,
-  assignedPanelTypes,
+  arrangePanels,
+  listAssignedPanelTypes,
   type DefaultLayout,
   type LaunchResult,
   type ProjectDraft,
 } from '../../shared/model';
 import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { LaunchResults } from './LaunchResults';
-import { layoutBoxes } from '../../shared/layout';
+import { buildLayoutBoxes } from '../../shared/layout';
 import { projectNameFromDirectory, projectNameMessage, projectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
 import { directoryProblemMessage } from '../../shared/directory-problem';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
 
 function Stepper({
@@ -104,14 +104,14 @@ export function Setup({
       setNameTouched(true);
       setDirectoryTouched(true);
     } catch (error) {
-      report(errorMessage(error));
+      report(toErrorMessage(error));
     } finally {
       setChoosing(false);
     }
   }
-  const types = assignedPanelTypes(draft);
+  const types = listAssignedPanelTypes(draft);
   const preview = Array.from({ length: Math.max(draft.total, assigned) }, (_, index) => String(index));
-  const boxes = layoutBoxes(arrange(preview, defaultLayout)).panels;
+  const boxes = buildLayoutBoxes(arrangePanels(preview, defaultLayout)).panels;
   async function submit() {
     if (pending.current) return;
     if (!canCreate) {
@@ -126,7 +126,7 @@ export function Setup({
       if (launches.every(launch => launch.outcome === 'started')) onSetupFinished(project.id);
       else setLaunchReport({ projectId: project.id, launches });
     } catch (error) {
-      report(errorMessage(error));
+      report(toErrorMessage(error));
     } finally {
       pending.current = false;
       setBusy(false);

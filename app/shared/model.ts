@@ -16,7 +16,7 @@ export interface ProjectDraft {
   total: number;
   counts: Record<PanelType, number>;
 }
-export const newDraft = (): ProjectDraft => ({
+export const buildDefaultProjectDraft = (): ProjectDraft => ({
   name: '',
   directory: '',
   total: 3,
@@ -156,7 +156,7 @@ export type DirectoryInspection =
   | { ok: true; directory: string; name: string }
   | { ok: false; problem: DirectoryProblem };
 
-export function assignedPanelTypes(draft: ProjectDraft): PanelType[] {
+export function listAssignedPanelTypes(draft: ProjectDraft): PanelType[] {
   return panelTypes.flatMap(type => Array.from({ length: draft.counts[type] }, () => type));
 }
 
@@ -173,18 +173,18 @@ export function validateDraft(draft: ProjectDraft): void {
     throw new Error(message('assignmentInvalid'));
 }
 
-export function arrange(ids: string[], preference: DefaultLayout = 'auto'): Layout | null {
-  return ids.length ? arrangePanels(ids, preference) : null;
+export function arrangePanels(ids: string[], preference: DefaultLayout = 'auto'): Layout | null {
+  return ids.length ? arrangeNonEmptyPanels(ids, preference) : null;
 }
 
-function arrangePanels(ids: string[], preference: DefaultLayout = 'auto'): Layout {
+function arrangeNonEmptyPanels(ids: string[], preference: DefaultLayout = 'auto'): Layout {
   if (ids.length === 1) return { panel: ids[0] };
   if (preference !== 'auto')
     return {
       axis: preference,
       ratio: 1 / ids.length,
       first: { panel: ids[0] },
-      second: arrangePanels(ids.slice(1), preference),
+      second: arrangeNonEmptyPanels(ids.slice(1), preference),
     };
   if (ids.length === 3)
     return {
@@ -197,16 +197,16 @@ function arrangePanels(ids: string[], preference: DefaultLayout = 'auto'): Layou
   return {
     axis: ids.length > 2 ? 'column' : 'row',
     ratio: half / ids.length,
-    first: arrangePanels(ids.slice(0, half)),
-    second: arrangePanels(ids.slice(half)),
+    first: arrangeNonEmptyPanels(ids.slice(0, half)),
+    second: arrangeNonEmptyPanels(ids.slice(half)),
   };
 }
 
-export function removeFromLayout(layout: Layout | null, panelId: string): Layout | null {
+export function removePanelFromLayout(layout: Layout | null, panelId: string): Layout | null {
   if (!layout) return null;
   if ('panel' in layout) return layout.panel === panelId ? null : layout;
-  const first = removeFromLayout(layout.first, panelId),
-    second = removeFromLayout(layout.second, panelId);
+  const first = removePanelFromLayout(layout.first, panelId),
+    second = removePanelFromLayout(layout.second, panelId);
   return first && second ? { ...layout, first, second } : (first ?? second);
 }
 
@@ -221,31 +221,31 @@ const layoutNodeSchema: z.ZodType<Layout> = z.lazy(() =>
     }),
   ]),
 );
-const layoutDepth = (node: Layout): number =>
-  'panel' in node ? 0 : 1 + Math.max(layoutDepth(node.first), layoutDepth(node.second));
-const panelIds = (node: Layout): string[] =>
-  'panel' in node ? [node.panel] : [...panelIds(node.first), ...panelIds(node.second)];
-export const layoutSchema = layoutNodeSchema.refine(layout => layoutDepth(layout) <= 10);
+const measureLayoutDepth = (node: Layout): number =>
+  'panel' in node ? 0 : 1 + Math.max(measureLayoutDepth(node.first), measureLayoutDepth(node.second));
+const collectPanelIds = (node: Layout): string[] =>
+  'panel' in node ? [node.panel] : [...collectPanelIds(node.first), ...collectPanelIds(node.second)];
+export const layoutSchema = layoutNodeSchema.refine(layout => measureLayoutDepth(layout) <= 10);
 
-export const layoutPanelIds = (layout: Layout | null): string[] => (layout ? panelIds(layout) : []);
+export const listLayoutPanelIds = (layout: Layout | null): string[] => (layout ? collectPanelIds(layout) : []);
 
 export const panelLimit = 10;
-export const projectPanels = <P extends Panel>({
+export const listProjectPanels = <P extends Panel>({
   residentPanels,
   ephemeralPanels,
 }: {
   residentPanels: P[];
   ephemeralPanels: P[];
 }) => [...residentPanels, ...ephemeralPanels];
-export const panelLimitReached = (project: { residentPanels: Panel[]; ephemeralPanels: Panel[] }) =>
-  projectPanels(project).length >= panelLimit;
+export const isPanelLimitReached = (project: { residentPanels: Panel[]; ephemeralPanels: Panel[] }) =>
+  listProjectPanels(project).length >= panelLimit;
 
-export function panelPath(layout: Layout | null, panelId: string): ('first' | 'second')[] | null {
+export function findPanelPath(layout: Layout | null, panelId: string): ('first' | 'second')[] | null {
   if (!layout) return null;
   if ('panel' in layout) return layout.panel === panelId ? [] : null;
-  const first = panelPath(layout.first, panelId);
+  const first = findPanelPath(layout.first, panelId);
   if (first) return ['first', ...first];
-  const second = panelPath(layout.second, panelId);
+  const second = findPanelPath(layout.second, panelId);
   return second && ['second', ...second];
 }
 
@@ -257,7 +257,7 @@ export function parseLayoutStructure(value: unknown): Layout | null {
 
 export function parseLayout(value: unknown, panels: Panel[]): Layout | null {
   const layout = parseLayoutStructure(value);
-  const ids = layoutPanelIds(layout);
+  const ids = listLayoutPanelIds(layout);
   if (ids.length !== panels.length || new Set(ids).size !== ids.length || panels.some(p => !ids.includes(p.id)))
     throw new Error(message('layoutMismatch'));
   return layout;

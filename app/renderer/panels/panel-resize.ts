@@ -1,5 +1,5 @@
 import { type Layout, Axis } from '../../shared/model';
-import { layoutBoxes, type Divider } from '../../shared/layout';
+import { buildLayoutBoxes, type Divider } from '../../shared/layout';
 import { measurePanelMinimumSize } from './panel-measurement';
 import { requireElement, requireValue } from '../common/required';
 
@@ -16,7 +16,7 @@ export function createResizePreview({
   divider: Divider;
   showLayout(layout: Layout): void;
 }) {
-  const positions = layoutBoxes(layout);
+  const positions = buildLayoutBoxes(layout);
   const bounds = canvas.getBoundingClientRect();
   const original = structuredClone(layout);
   let next = original;

@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
 import type { DesktopAPI } from '../../shared/api';
-import { projectPanels, type PanelView, type ProjectView, type Snapshot, Sidebar } from '../../shared/model';
+import { listProjectPanels, type PanelView, type ProjectView, type Snapshot, Sidebar } from '../../shared/model';
 import { attentionStateSchema } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { findInputPanelId, type PanelLocation } from '../panels/panel-location';
@@ -68,7 +68,7 @@ export function useProjectNavigation(
             const expanded = expandedProjects[project.id] ?? snapshot.activeProjectId === project.id;
             const active = page === 'workbench' && snapshot.activeProjectId === project.id;
             const currentPanelId = active ? findInputPanelId(host.view(project.id)) : undefined;
-            const count = projectPanels(project).length;
+            const count = listProjectPanels(project).length;
             return (
               <section key={project.id} className="project-group" data-project-id={project.id}>
                 <ProjectNavigationItem project={project} openProject={host.openProject} openBinding={host.openBinding}>

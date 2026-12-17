@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { TerminalEvent, TerminalSize } from '../../shared/model';
 import { stopProcesses, type ProcessIdentity } from '../../terminal/processes';
 import { recordFailure } from '../../terminal/failure';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import {
   commandCheckSchema,
   completionSchema,
@@ -87,7 +87,7 @@ export class TerminalClient {
             await stopProcesses(this.processes, this.owner);
           } catch (error) {
             cleanupError = error;
-            onFailure(errorMessage(error));
+            onFailure(toErrorMessage(error));
           }
           await recordFailure(faultFile, { source: 'terminal', message: error.message, cleanupError });
         })().catch(error => onFailure(message('failureRecordFailed', { reason: nestedMessage(error.message) })));

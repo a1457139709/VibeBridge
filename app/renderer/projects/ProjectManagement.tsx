@@ -7,7 +7,7 @@ import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
 import { directoryProblemMessage } from '../../shared/directory-problem';
 import { LaunchResults } from './LaunchResults';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { useDismissal } from '../common/popover';
 import { focusAfterUpdate } from '../common/focus';
 import { useRequestResult } from '../common/request-result';
@@ -163,7 +163,7 @@ export function ProjectEditor({
       if (outcome.error || outcome.launches.length) setResult(outcome);
       else close();
     } catch (error) {
-      setError(errorMessage(error));
+      setError(toErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -252,7 +252,7 @@ export function ProjectEditor({
                   const selected = await window.workbench.chooseDirectory();
                   if (selected !== null) setDirectoryInput(selected);
                 } catch (error) {
-                  setError(errorMessage(error));
+                  setError(toErrorMessage(error));
                 } finally {
                   setChoosing(false);
                 }
@@ -396,7 +396,7 @@ function DeleteProjectDialog({ project, close }: { project: Project; close(): vo
               await window.workbench.deleteProject(project.id);
               close();
             } catch (error) {
-              setError(errorMessage(error));
+              setError(toErrorMessage(error));
             } finally {
               setBusy(false);
             }

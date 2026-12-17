@@ -26,7 +26,7 @@ import {
 import type { ProjectView } from '../../shared/model';
 import { latestLocatableRecord } from '../../shared/dispatch';
 import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';
 import { findRelatedIssueRow } from './SubIssueList';
@@ -126,7 +126,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const detailItem = opened.at(-1);
   const findSelectedNumber = (kind: DetailItem['kind']) => (detailItem?.kind === kind ? detailItem.number : undefined);
 
-  const reportFailure = (error: unknown) => dispatchHost.report(errorMessage(error));
+  const reportFailure = (error: unknown) => dispatchHost.report(toErrorMessage(error));
   const catchRequestFailure = (request: Promise<void>) => void request.catch(reportFailure);
   const {
     scrollArea,

@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { DesktopAPI } from '../../shared/api';
 import { sidebars, type Sidebar, type SidebarPreferences, type Snapshot } from '../../shared/model';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { capturePointer } from './pointer-capture';
 import { requireValue } from './required';
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
@@ -44,7 +44,7 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
         if (settle(operation)) setStored(previous => ({ ...previous, preferences: next }));
       })
       .catch(error => {
-        if (settle(operation)) report(errorMessage(error));
+        if (settle(operation)) report(toErrorMessage(error));
       });
   }
   function toggle() {

@@ -22,7 +22,7 @@ import {
   type StorageRequest,
   type StoredContent,
 } from './storage-protocol';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 
 const { file } = storageWorkerDataSchema.parse(workerData);
 const db = new DatabaseSync(file);
@@ -292,6 +292,6 @@ port.on('message', (received: unknown) => {
   try {
     reply({ kind: 'result', id, result: performStorageRequest(request) });
   } catch (error) {
-    reply({ kind: 'error', id, message: errorMessage(error) });
+    reply({ kind: 'error', id, message: toErrorMessage(error) });
   }
 });

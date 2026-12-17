@@ -10,7 +10,7 @@ import {
   settingsIssues,
   type SettingsSaveResult,
 } from '../../shared/settings/settings';
-import { cleanUpAfterFailure, errorCode, errorMessage } from '../../shared/caught-error';
+import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../../shared/caught-error';
 import { SerialQueue } from '../serial-queue';
 export { defaultSettings } from '../../shared/settings/settings';
 
@@ -22,9 +22,9 @@ export class SettingsFile {
     try {
       return readSettings(JSON.parse(await readFile(join(this.directory, 'settings.json'), 'utf8')));
     } catch (error) {
-      if (errorCode(error) === 'ENOENT') return defaultSettings();
+      if (findErrorCode(error) === 'ENOENT') return defaultSettings();
       this.readable = false;
-      throw new Error(message('settingsReadFailed', { reason: nestedMessage(errorMessage(error)) }), {
+      throw new Error(message('settingsReadFailed', { reason: nestedMessage(toErrorMessage(error)) }), {
         cause: error,
       });
     }
@@ -43,7 +43,7 @@ export class SettingsFile {
       await this.write(settings);
       return { ok: true, settings };
     } catch (error) {
-      return { ok: false, kind: 'storage', message: errorMessage(error) };
+      return { ok: false, kind: 'storage', message: toErrorMessage(error) };
     }
   }
   private write(settings: Settings): Promise<void> {

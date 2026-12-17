@@ -11,8 +11,8 @@ import {
   type PointerEvent,
 } from 'react';
 import {
-  panelLimitReached,
-  projectPanels,
+  isPanelLimitReached,
+  listProjectPanels,
   type Layout,
   type PanelView,
   type ProjectView,
@@ -21,7 +21,7 @@ import {
   Axis,
   RunState,
 } from '../../shared/model';
-import { layoutBoxes } from '../../shared/layout';
+import { buildLayoutBoxes } from '../../shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';
 import { createPanelGestures, type PanelGestureContext } from '../panels/panel-interactions';
@@ -31,7 +31,7 @@ import { useWindowEvent } from '../common/window-events';
 import { useDocumentEvent } from '../common/document-events';
 import { requireValue } from '../common/required';
 import { ShortcutAction } from '../../shared/settings/shortcuts';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
@@ -201,11 +201,11 @@ export function Workspace({
   const [gestures] = useState(createPanelGestures);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [trayElement, setTrayElement] = useState<HTMLElement | null>(null);
-  const positions = layoutBoxes(layout);
+  const positions = buildLayoutBoxes(layout);
   const panelLocation = useWorkspacePanelLocation(location, project, [...positions.panels.keys()]);
   const { selected, maximized } = panelLocation;
   const expandedPanel = project.ephemeralPanels.find(panel => panel.id === panelLocation.expanded);
-  const atPanelLimit = panelLimitReached(project);
+  const atPanelLimit = isPanelLimitReached(project);
   const docked = project.residentPanels.length > 0 || project.ephemeralPanels.length > 0;
   const flight = useTrayFlight({
     expandedPanelId: expandedPanel?.id,
@@ -223,19 +223,19 @@ export function Workspace({
     [connectCanvas, flyIntoTrayCard],
   );
   const saveLayout = (next: Layout) => {
-    void window.workbench.saveLayout(project.id, next).catch(error => report(errorMessage(error)));
+    void window.workbench.saveLayout(project.id, next).catch(error => report(toErrorMessage(error)));
   };
   const placeInLayout = (panelId: string, next: Layout) => {
     const expanded = expandedPanel?.id;
     panelLocation.collapse();
     void window.workbench.placeInLayout(project.id, { panelId, layout: next }).catch(error => {
       if (expanded) panelLocation.restoreExpanded(expanded);
-      report(errorMessage(error));
+      report(toErrorMessage(error));
     });
   };
   const moveToTray = (panelId: string) => {
     if (maximized === panelId) panelLocation.toggleMaximize(panelId);
-    void window.workbench.moveToTray(project.id, panelId).catch(error => report(errorMessage(error)));
+    void window.workbench.moveToTray(project.id, panelId).catch(error => report(toErrorMessage(error)));
   };
   const gestureContext = (): PanelGestureContext => ({
     canvas: requireValue(canvas, 'the layout area'),
@@ -260,7 +260,7 @@ export function Workspace({
   });
   useDocumentEvent('click', gestures.suppressClickAfterDrag, { capture: true });
   const close = (panelId: string) => {
-    void window.workbench.closePanel(project.id, panelId).catch(error => report(errorMessage(error)));
+    void window.workbench.closePanel(project.id, panelId).catch(error => report(toErrorMessage(error)));
   };
   const inputPanelId = findInputPanelId(panelLocation);
   const renderPanelSlot = ({
@@ -341,7 +341,7 @@ export function Workspace({
         {visible && (
           <ProjectSummary
             ref={summary}
-            panels={projectPanels(project)}
+            panels={listProjectPanels(project)}
             locate={panel => location.locatePanel(project.id, panel.id, panel.run?.id)}
           />
         )}

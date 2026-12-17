@@ -4,7 +4,7 @@ import { type ProjectView, type Snapshot, Language, RunState } from '../../share
 import { localize } from '../../shared/localization/localization';
 import type { ReportNotice } from '../common/Notices';
 import { focusTerminal, terminalHasFocus } from './terminals';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 import { awaitAnimationEnd } from '../common/animation-outcome';
 import { formatSessionTitle } from './panel-title';
 import { stepRing } from './panel-ring';
@@ -301,7 +301,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
           error => {
             if (current !== operation) return;
             cancel();
-            operation.report(errorMessage(error));
+            operation.report(toErrorMessage(error));
           },
         );
       } else operation.animationDone = true;
@@ -358,7 +358,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     } catch (error) {
       if (current === operation) {
         cancel();
-        navigation.report(errorMessage(error));
+        navigation.report(toErrorMessage(error));
       }
     }
   }

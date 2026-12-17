@@ -19,7 +19,7 @@ import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
 import { StaleNotice } from './StaleNotice';
 import { withoutShortcutModifier } from '../../shared/settings/shortcuts';
-import { errorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../shared/caught-error';
 
 interface Props {
   project: ProjectView & { repository: RepositoryReference };
@@ -94,7 +94,7 @@ export function ForgeDetailPane({
       if (performedIn?.isConnected)
         setActionState({
           performing: null,
-          failed: { action, detail: text(errorMessage(error)) },
+          failed: { action, detail: text(toErrorMessage(error)) },
         });
       return;
     }
