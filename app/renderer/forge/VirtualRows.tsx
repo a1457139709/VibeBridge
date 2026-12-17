@@ -1,20 +1,26 @@
 import { useImperativeHandle, useState, type Ref, type RefCallback } from 'react';
 import { flushSync } from 'react-dom';
-import { useShownForgeRows } from './sidebar-reports';
-import { heightBefore, readingPositionAt, restoredScrollTop, rowWindow, type ReadingPosition } from './virtual-rows';
+import { useShownForgeRowsReport } from './sidebar-reports';
+import {
+  sumHeightsBefore,
+  findReadingPositionAt,
+  locateReadingPosition,
+  buildRowWindow,
+  type ReadingPosition,
+} from './virtual-rows';
 
 const overscan = 4;
 const unmeasuredRowHeight = 56;
 
-function expectedRowHeight(measured: ReadonlyMap<number, number>) {
+function estimateRowHeight(measured: ReadonlyMap<number, number>) {
   if (!measured.size) return unmeasuredRowHeight;
   return [...measured.values()].reduce((total, height) => total + height, 0) / measured.size;
 }
 
 export interface VirtualRowsHandle {
-  readingPosition(): ReadingPosition | null;
-  restore(position: ReadingPosition): void;
-  reveal(key: number): boolean;
+  findReadingPosition(): ReadingPosition | null;
+  restoreReadingPosition(position: ReadingPosition): void;
+  revealRow(key: number): boolean;
 }
 
 export interface ScrollAreaView {
@@ -33,21 +39,24 @@ export interface VirtualRowsHost {
 export function VirtualRows({
   host,
   keys,
-  row,
-  shownNumbers = index => [keys[index]],
+  renderRow,
+  listShownNumbers = index => [keys[index]],
   ...list
 }: {
   host: VirtualRowsHost;
   keys: number[];
-  row(index: number, measure: RefCallback<HTMLLIElement>): React.ReactNode;
-  shownNumbers?(index: number): number[];
+  renderRow(index: number, measure: RefCallback<HTMLLIElement>): React.ReactNode;
+  listShownNumbers?(index: number): number[];
 } & Omit<React.HTMLAttributes<HTMLUListElement>, 'children'>) {
   const [measured, setMeasured] = useState<ReadonlyMap<number, number>>(new Map());
-  const expected = expectedRowHeight(measured);
+  const expected = estimateRowHeight(measured);
   const heights = keys.map(key => measured.get(key) ?? expected);
-  const { start, end, before, after } = rowWindow(heights, { ...host.view, overscan });
+  const { start, end, heightAbove, heightBelow } = buildRowWindow(heights, {
+    ...host.view,
+    overscan,
+  });
   const rendered = keys.slice(start, end).map((_, offset) => start + offset);
-  useShownForgeRows(host.projectId, rendered.flatMap(shownNumbers), host.failed);
+  useShownForgeRowsReport(host.projectId, rendered.flatMap(listShownNumbers), host.failed);
 
   const measure =
     (key: number): RefCallback<HTMLLIElement> =>
@@ -57,19 +66,19 @@ export function VirtualRows({
       setMeasured(last => (last.get(key) === height ? last : new Map(last).set(key, height)));
     };
   useImperativeHandle(host.ref, () => ({
-    readingPosition: () => readingPositionAt(keys, heights, host.view.scrollTop),
-    restore: position => host.scrollTo(restoredScrollTop(position, keys, heights)),
-    reveal(key) {
+    findReadingPosition: () => findReadingPositionAt(keys, heights, host.view.scrollTop),
+    restoreReadingPosition: position => host.scrollTo(locateReadingPosition(position, keys, heights)),
+    revealRow(key) {
       const index = keys.indexOf(key);
       if (index < 0) return false;
-      if (index < start || index >= end) flushSync(() => host.scrollTo(heightBefore(heights, index)));
+      if (index < start || index >= end) flushSync(() => host.scrollTo(sumHeightsBefore(heights, index)));
       return true;
     },
   }));
 
   return (
-    <ul {...list} style={{ paddingTop: before, paddingBottom: after }}>
-      {rendered.map(index => row(index, measure(keys[index])))}
+    <ul {...list} style={{ paddingTop: heightAbove, paddingBottom: heightBelow }}>
+      {rendered.map(index => renderRow(index, measure(keys[index])))}
     </ul>
   );
 }

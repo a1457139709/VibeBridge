@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { focusAfterUpdate } from '../common/focus';
 import { useMainProcessEvents } from '../common/main-process';
-import { useRepositoryChoicesShown } from './sidebar-reports';
+import { useRepositoryChoicesShownReport } from './sidebar-reports';
 import type { ProjectView } from '../../shared/model';
 import { isSameRepository, type RepositoryReference } from '../../shared/forge/forge';
 import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
@@ -19,7 +19,7 @@ function useRepositoryChoices({ id: projectId }: ProjectView) {
     setChoices(event.choices);
     setCallFailure(null);
   });
-  useRepositoryChoicesShown(projectId, failed);
+  useRepositoryChoicesShownReport(projectId, failed);
   return {
     choices,
     callFailure,

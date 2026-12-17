@@ -24,26 +24,33 @@ import { requireClosest, requireValue } from '../common/required';
 
 const rowTitleClass = 'forge-row-title',
   rowTitleSelector = `.${rowTitleClass}`;
-const rowAttribute = { issue: 'data-issue', pullRequest: 'data-pull-request' } as const;
-export const rowTitleIn = (scope: Element | null | undefined) => scope?.querySelector<HTMLElement>(rowTitleSelector);
-export const rowTitleOf = (scope: Element | null | undefined, item: DetailItem) =>
-  rowTitleIn(scope?.querySelector(`[${rowAttribute[item.kind]}="${item.number}"]`));
-export function issueRowOf(element: Element | null | undefined) {
+const rowAttribute = {
+  issue: 'data-issue',
+  pullRequest: 'data-pull-request',
+} as const;
+export const findRowTitleIn = (scope: Element | null | undefined) =>
+  scope?.querySelector<HTMLElement>(rowTitleSelector);
+export const findRowTitleOf = (scope: Element | null | undefined, item: DetailItem) =>
+  findRowTitleIn(scope?.querySelector(`[${rowAttribute[item.kind]}="${item.number}"]`));
+export function findIssueRowOf(element: Element | null | undefined) {
   const row = element?.closest<HTMLElement>(`[${rowAttribute.issue}]`);
   return row ? { row, number: Number(row.dataset.issue) } : undefined;
 }
 
-export function listRowOf(element: Element) {
+export function findListRowOf(element: Element) {
   const row = element.closest(`[${rowAttribute.issue}], [${rowAttribute.pullRequest}]`);
   if (!row) return null;
   const issue = row.getAttribute(rowAttribute.issue);
   const item: DetailItem = issue
     ? { kind: DetailItemKind.issue, number: Number(issue) }
-    : { kind: DetailItemKind.pullRequest, number: Number(row.getAttribute(rowAttribute.pullRequest)) };
+    : {
+        kind: DetailItemKind.pullRequest,
+        number: Number(row.getAttribute(rowAttribute.pullRequest)),
+      };
   return { row, item };
 }
 
-const keyedRowTitle = (event: React.KeyboardEvent) => {
+const findKeyedRowTitle = (event: React.KeyboardEvent) => {
   const { target } = event;
   return target instanceof HTMLElement && target.matches(rowTitleSelector) && withoutShortcutModifier(event)
     ? target
@@ -51,7 +58,7 @@ const keyedRowTitle = (event: React.KeyboardEvent) => {
 };
 
 export function moveOrOpenRow(event: React.KeyboardEvent<HTMLElement>) {
-  const title = keyedRowTitle(event);
+  const title = findKeyedRowTitle(event);
   if (!title) return;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     const titles = [...event.currentTarget.querySelectorAll<HTMLElement>(rowTitleSelector)];
@@ -85,7 +92,7 @@ export function IssueTree({
   const { t } = useLocalization();
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const [showingClosed, setShowingClosed] = useState<ReadonlySet<number>>(new Set());
-  const flip = (set: ReadonlySet<number>, number: number) => {
+  const toggleNumber = (set: ReadonlySet<number>, number: number) => {
     const next = new Set(set);
     if (!next.delete(number)) next.add(number);
     return next;
@@ -97,7 +104,7 @@ export function IssueTree({
   const top = capabilities.subIssues
     ? issues.filter(issue => issue.parent === null || !loaded.has(issue.parent))
     : issues;
-  const childrenOf = (parent: ListedIssue) => {
+  const collectChildrenOf = (parent: ListedIssue) => {
     const children = new Map<number, IssueSummary>(
       parent.subIssues.issues.map(child => [child.number, loaded.get(child.number) ?? child]),
     );
@@ -105,9 +112,9 @@ export function IssueTree({
     return [...children.values()].sort((a, b) => a.number - b.number);
   };
 
-  const subIssuesOf = (issue: IssueSummary) => {
+  const summarizeSubIssuesOf = (issue: IssueSummary) => {
     const loadedIssue = capabilities.subIssues ? loaded.get(issue.number) : undefined;
-    const children = loadedIssue ? childrenOf(loadedIssue) : [];
+    const children = loadedIssue ? collectChildrenOf(loadedIssue) : [];
     const listed = children.filter(child => child.state === listState);
     const folded = listState === ListState.open ? children.filter(child => child.state === ListState.closed) : [];
     const withSubIssues = loadedIssue && (listed.length || folded.length) ? loadedIssue : null;
@@ -119,12 +126,12 @@ export function IssueTree({
       : 0;
     return { withSubIssues, isExpanded, showClosed, shown, folded, unlisted };
   };
-  const shownNumbers = (issue: IssueSummary): number[] => {
-    const { isExpanded, shown } = subIssuesOf(issue);
-    return [issue.number, ...(isExpanded ? shown.flatMap(shownNumbers) : [])];
+  const listShownNumbers = (issue: IssueSummary): number[] => {
+    const { isExpanded, shown } = summarizeSubIssuesOf(issue);
+    return [issue.number, ...(isExpanded ? shown.flatMap(listShownNumbers) : [])];
   };
-  const row = (issue: IssueSummary, measure?: RefCallback<HTMLLIElement>): React.ReactNode => {
-    const { withSubIssues, isExpanded, showClosed, shown, folded, unlisted } = subIssuesOf(issue);
+  const renderRow = (issue: IssueSummary, measure?: RefCallback<HTMLLIElement>): React.ReactNode => {
+    const { withSubIssues, isExpanded, showClosed, shown, folded, unlisted } = summarizeSubIssuesOf(issue);
     return (
       <li key={issue.number} ref={measure}>
         <IssueRow
@@ -143,7 +150,7 @@ export function IssueTree({
                 data-hint={t(isExpanded ? 'hideSubIssues' : 'showSubIssues')}
                 onClick={event => {
                   event.stopPropagation();
-                  setExpanded(set => flip(set, issue.number));
+                  setExpanded(set => toggleNumber(set, issue.number));
                 }}
               >
                 <span className="forge-progress-caret">{isExpanded ? '▾' : '▸'}</span>
@@ -154,9 +161,9 @@ export function IssueTree({
         />
         {isExpanded && (
           <div className="forge-sub-issues" role="group" aria-label={t('subIssuesOf', { number: issue.number })}>
-            <ul className="forge-rows">{shown.map(child => row(child))}</ul>
+            <ul className="forge-rows">{shown.map(child => renderRow(child))}</ul>
             {!!folded.length && (
-              <button className="forge-fold" onClick={() => setShowingClosed(set => flip(set, issue.number))}>
+              <button className="forge-fold" onClick={() => setShowingClosed(set => toggleNumber(set, issue.number))}>
                 {showClosed ? t('hideClosedSubIssues') : t('closedSubIssues', { count: folded.length })}
               </button>
             )}
@@ -174,20 +181,20 @@ export function IssueTree({
       </li>
     );
   };
-  const keydown = (event: React.KeyboardEvent) => {
-    const title = keyedRowTitle(event);
+  const expandOrMoveRow = (event: React.KeyboardEvent) => {
+    const title = findKeyedRowTitle(event);
     if (!title || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     event.preventDefault();
     const item = requireClosest(title, 'li');
-    const { number } = requireValue(issueRowOf(title), 'the issue row');
+    const { number } = requireValue(findIssueRowOf(title), 'the issue row');
     const parent = !!item.querySelector(':scope > .forge-row .forge-progress-toggle');
     const isExpanded = parent && expanded.has(number);
     if (event.key === 'ArrowLeft') {
-      if (isExpanded) rowTitleIn(item.querySelector(':scope > .forge-sub-issues .forge-row'))?.focus();
-      else if (parent) setExpanded(set => flip(set, number));
-    } else if (isExpanded) setExpanded(set => flip(set, number));
+      if (isExpanded) findRowTitleIn(item.querySelector(':scope > .forge-sub-issues .forge-row'))?.focus();
+      else if (parent) setExpanded(set => toggleNumber(set, number));
+    } else if (isExpanded) setExpanded(set => toggleNumber(set, number));
     else
-      rowTitleIn(
+      findRowTitleIn(
         requireValue(item.parentElement, 'the issue list').closest('li')?.querySelector(':scope > .forge-row'),
       )?.focus();
   };
@@ -195,11 +202,11 @@ export function IssueTree({
     <VirtualRows
       host={rowsHost}
       keys={top.map(issue => issue.number)}
-      row={(index, measure) => row(top[index], measure)}
-      shownNumbers={index => shownNumbers(top[index])}
+      renderRow={(index, measure) => renderRow(top[index], measure)}
+      listShownNumbers={index => listShownNumbers(top[index])}
       className="forge-rows"
       aria-label={t('issuesTab')}
-      onKeyDown={keydown}
+      onKeyDown={expandOrMoveRow}
     />
   );
 }

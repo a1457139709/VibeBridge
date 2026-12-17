@@ -1,14 +1,14 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { isSameItem, type DetailItem } from '../../shared/forge/sidebar-data';
 import { useChildListObserver } from '../common/child-list-observer';
-import { listRowOf } from './ForgeRows';
+import { findListRowOf } from './ForgeRows';
 
 interface RestingRow {
   row: Element;
   item: DetailItem;
 }
 
-export function useRowResting(scrollArea: HTMLElement | null, report: (item: DetailItem | null) => void) {
+export function useRestingRowReport(scrollArea: HTMLElement | null, report: (item: DetailItem | null) => void) {
   const resting = useRef<RestingRow | null>(null);
   const restOn = useEffectEvent((found: RestingRow | null) => {
     const changed = !isSameItem(resting.current?.item ?? null, found?.item ?? null);
@@ -17,12 +17,12 @@ export function useRowResting(scrollArea: HTMLElement | null, report: (item: Det
   });
   useEffect(() => {
     if (!scrollArea) return;
-    const rowAt = (target: EventTarget | null) =>
-      target instanceof Element && scrollArea.contains(target) ? listRowOf(target) : null;
-    const pointerOver = (event: PointerEvent) => restOn(rowAt(event.target));
+    const findListRowAt = (target: EventTarget | null) =>
+      target instanceof Element && scrollArea.contains(target) ? findListRowOf(target) : null;
+    const pointerOver = (event: PointerEvent) => restOn(findListRowAt(event.target));
     const pointerLeave = () => restOn(null);
-    const focusIn = (event: FocusEvent) => restOn(rowAt(event.target));
-    const focusOut = (event: FocusEvent) => restOn(rowAt(event.relatedTarget));
+    const focusIn = (event: FocusEvent) => restOn(findListRowAt(event.target));
+    const focusOut = (event: FocusEvent) => restOn(findListRowAt(event.relatedTarget));
     scrollArea.addEventListener('pointerover', pointerOver);
     scrollArea.addEventListener('pointerleave', pointerLeave);
     scrollArea.addEventListener('focusin', focusIn);
