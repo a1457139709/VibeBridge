@@ -14,7 +14,7 @@ import {
   menu,
   panelOf,
   record,
-  targetsMenu,
+  panelsMenu,
   trayTitle,
   commandNamed,
 } from './support/dispatch';
@@ -57,7 +57,7 @@ test("an open issue's detail has a Dispatch beside its state and labels that ope
   assert.equal(within(shown).getAllByRole('menuitem').length, 12);
   await f.user.hover(within(shown).getByRole('menuitem', commandNamed(implement, ['submit'])));
   await f.user.click(
-    within(await waitFor(() => targetsMenu(implement))).getByRole('menuitem', { name: nameIncluding(trayTitle) }),
+    within(await waitFor(() => panelsMenu(implement))).getByRole('menuitem', { name: nameIncluding(trayTitle) }),
   );
   await waitFor(() =>
     assert.deepEqual(f.dispatches, [
@@ -86,7 +86,7 @@ test("filling a panel from the detail's Dispatch locates the panel and closes th
   };
   await f.user.click(within(selectElement('.forge-doc-head', pane())).getByRole('button', { name: t('dispatch') }));
   await f.user.hover(within(menu()).getByRole('menuitem', commandNamed(implement, ['submit'])));
-  await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await waitFor(() => assert.deepEqual(activated, ['alpha'], "the filled panel's project is shown"));
   assert.equal(within(forgeSidebar()).queryByRole('region', { name: t('issueDetail') }), null);
 });

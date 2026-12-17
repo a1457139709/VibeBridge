@@ -16,14 +16,14 @@ import {
   issueButton,
   listed,
   menu,
-  newTarget,
-  newTargetName,
+  newPanelItemParts,
+  newPanelName,
   panelOf,
-  panelTarget,
+  panelItemParts,
   record,
   residentTitle,
   row,
-  targetsMenu,
+  panelsMenu,
   trayTitle,
   commandNamed,
 } from './support/dispatch';
@@ -43,7 +43,7 @@ const implementCommand = requireValue(
   workflows.flatMap(workflow => workflow.commands).find(({ id }) => id === implement),
   'the implement command',
 );
-const preview = () => selectElement('.dispatch-preview', targetsMenu(implement));
+const preview = () => selectElement('.dispatch-preview', panelsMenu(implement));
 const previewOf = (panelType: DispatchableType) =>
   buildCommandInstruction(panelType, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
 const anyImplement = commandNamed(implement);
@@ -84,13 +84,13 @@ test("a command opens its targets: new panels of each dispatchable type, then th
   });
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
-  const targets = within(targetsMenu(implement)).getAllByRole('menuitem');
-  assert.deepEqual(targets.map(shownTextParts), [
-    ...dispatchableTypes.map(type => newTarget(type)),
-    panelTarget({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
-    panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
+  const panelItems = within(panelsMenu(implement)).getAllByRole('menuitem');
+  assert.deepEqual(panelItems.map(shownTextParts), [
+    ...dispatchableTypes.map(type => newPanelItemParts(type)),
+    panelItemParts({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
+    panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
   ]);
-  await f.user.hover(targets[dispatchableTypes.length + 1]);
+  await f.user.hover(panelItems[dispatchableTypes.length + 1]);
   assert.equal(
     selectElement('code', preview()).textContent,
     previewOf('claude'),
@@ -107,7 +107,7 @@ test("submitting to a panel dispatches the issue, returns focus to Dispatch and 
   };
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
-  await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await waitFor(() =>
     assert.deepEqual(f.dispatches, [
       [
@@ -147,7 +147,7 @@ test('filling a panel locates it, closes the detail, keeps the sidebar open and 
   await waitFor(() => assert.ok(queryIssueDetail()));
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
-  await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(residentTitle) }));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(residentTitle) }));
   await waitFor(() => assert.equal(queryIssueDetail(), null));
   assert.ok(forgeSidebar());
   await waitFor(() => assert.deepEqual(rowsAsked, [[9]], 'its row reloaded by number once dispatched'));
@@ -159,14 +159,14 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
   const f = await listed();
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
-  const target = within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newTargetName('codex')) });
-  await f.user.hover(target);
+  const panelItem = within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newPanelName('codex')) });
+  await f.user.hover(panelItem);
   assert.equal(
     selectElement('code', preview()).textContent,
     previewOf('codex'),
     "the preview shows the text in the new panel's Agent type",
   );
-  await f.user.click(target);
+  await f.user.click(panelItem);
   await waitFor(() =>
     assert.deepEqual(f.dispatches, [
       [
@@ -190,9 +190,7 @@ test('filling a new panel expands it once it joins the tray, closes the detail a
   await waitFor(() => assert.ok(queryIssueDetail()));
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
-  await f.user.click(
-    within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newTargetName('pi')) }),
-  );
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newPanelName('pi')) }));
   await waitFor(() =>
     assert.deepEqual(
       f.dispatches.map(([, request]) => request.dispatchPanel),
@@ -262,7 +260,7 @@ test('an issue row shows a latest dispatch whose session no panel is on as grey 
   );
 });
 
-const last = (target: string[]) => [...target, t('lastDispatchPanel')];
+const last = (itemParts: string[]) => [...itemParts, t('lastDispatchPanel')];
 
 test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets, → goes back, Space dispatches, and Enter does nothing', async () => {
   const f = await listed();
@@ -272,13 +270,16 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   await f.user.keyboard('{ArrowUp}{ArrowDown}{ArrowDown}');
   assert.deepEqual(cursor(), command('to-tickets', 'submit'));
   await f.user.keyboard('{ArrowDown}{ArrowLeft}');
-  assert.ok(targetsMenu(implement));
-  assert.deepEqual(cursor(), newTarget('claude'));
+  assert.ok(panelsMenu(implement));
+  assert.deepEqual(cursor(), newPanelItemParts('claude'));
   await f.user.keyboard('{ArrowDown}{ArrowRight}');
   assert.equal(screen.queryByRole('menu', { name: t('dispatchPanels', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
   await f.user.keyboard(` ${'{ArrowDown}'.repeat(dispatchableTypes.length + 1)}`);
-  assert.deepEqual(cursor(), panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }));
+  assert.deepEqual(
+    cursor(),
+    panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
+  );
   await f.user.keyboard('{Enter}');
   assert.ok(menu(), 'Enter neither dispatches nor closes the menu');
   assert.deepEqual(f.dispatches, []);
@@ -296,19 +297,19 @@ test('a target that slides under a still pointer leaves the cursor where it is; 
   const f = await listed();
   await f.user.click(dispatchButton(9));
   await f.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowLeft}');
-  assert.deepEqual(cursor(), newTarget('claude'));
-  const neighbour = within(targetsMenu(implement)).getAllByRole('menuitem')[1];
+  assert.deepEqual(cursor(), newPanelItemParts('claude'));
+  const neighbour = within(panelsMenu(implement)).getAllByRole('menuitem')[1];
   fireEvent.mouseOver(neighbour);
-  assert.deepEqual(cursor(), newTarget('claude'));
+  assert.deepEqual(cursor(), newPanelItemParts('claude'));
   await f.user.hover(neighbour);
-  assert.deepEqual(cursor(), newTarget(dispatchableTypes[1]));
+  assert.deepEqual(cursor(), newPanelItemParts(dispatchableTypes[1]));
 });
 
 test('Esc closes the whole menu from its targets and returns focus to Dispatch', async () => {
   const f = await listed();
   await f.user.click(dispatchButton(9));
   await f.user.keyboard('{ArrowLeft}');
-  assert.ok(targetsMenu('grill-with-docs'));
+  assert.ok(panelsMenu('grill-with-docs'));
   await f.user.keyboard('{Escape}');
   assert.equal(screen.queryByRole('menu'), null);
   assert.equal(document.activeElement, dispatchButton(9));
@@ -318,7 +319,7 @@ test('pressing outside the menu closes it, while pressing inside keeps it open',
   const f = await listed();
   await f.user.click(dispatchButton(9));
   await f.user.click(within(menu()).getByRole('menuitem', anyImplement));
-  assert.ok(targetsMenu(implement), 'the press inside opened the targets');
+  assert.ok(panelsMenu(implement), 'the press inside opened the targets');
   await f.user.click(issueButton(8));
   assert.equal(screen.queryByRole('menu'), null);
 });
@@ -327,7 +328,7 @@ test('holding ⌥ shows the inverted dispatch methods, and ⌥+Space or ⌥+clic
   const f = await listed();
   await f.user.click(dispatchButton(9));
   await f.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowLeft}{Alt>}');
-  assert.deepEqual(cursor(), newTarget('claude'));
+  assert.deepEqual(cursor(), newPanelItemParts('claude'));
   assert.deepEqual(shownTextParts(within(menu()).getByRole('menuitem', anyImplement)), command(implement, 'fill'));
   assert.equal(
     selectElement('span', preview()).textContent,
@@ -349,7 +350,7 @@ test('holding ⌥ shows the inverted dispatch methods, and ⌥+Space or ⌥+clic
     'releasing ⌥ shows the dispatch methods as set',
   );
   await f.user.keyboard('{Alt>}');
-  await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await f.user.keyboard('{/Alt}');
   await waitFor(() =>
     assert.deepEqual(
@@ -359,7 +360,7 @@ test('holding ⌥ shows the inverted dispatch methods, and ⌥+Space or ⌥+clic
   );
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
-  await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await waitFor(() =>
     assert.deepEqual(
       f.dispatches.map(([, request]) => request.invertMethod),
@@ -372,25 +373,25 @@ test('the targets mark the one a command last went to and start the cursor there
   const f = await listed();
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
-  await f.user.click(within(targetsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await waitFor(() => assert.equal(f.dispatches.length, 1));
   await f.user.click(dispatchButton(9));
   await f.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowLeft}');
-  const targets = within(targetsMenu(implement)).getAllByRole('menuitem').map(shownTextParts);
+  const panelItems = within(panelsMenu(implement)).getAllByRole('menuitem').map(shownTextParts);
   assert.deepEqual(
-    targets.filter(target => target.at(-1) === t('lastDispatchPanel')),
-    [last(panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }))],
+    panelItems.filter(itemParts => itemParts.at(-1) === t('lastDispatchPanel')),
+    [last(panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }))],
   );
   assert.deepEqual(
     cursor(),
-    last(panelTarget({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false })),
+    last(panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false })),
   );
   assert.equal(f.dispatches.length, 1, 'the last target is not dispatched to by itself');
   await f.user.keyboard('{ArrowRight}{ArrowUp}{ArrowLeft}');
   assert.equal(
-    targetsMenu('to-tickets').querySelector('.dispatch-last'),
+    panelsMenu('to-tickets').querySelector('.dispatch-last'),
     null,
     'another command has no last target yet',
   );
-  assert.deepEqual(cursor(), newTarget('claude'));
+  assert.deepEqual(cursor(), newPanelItemParts('claude'));
 });
