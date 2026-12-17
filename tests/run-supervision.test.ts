@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { message } from '../app/shared/messages';
+import { encodeMessage } from '../app/shared/messages';
 import type { TerminalEvent } from '../app/shared/model';
 import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
@@ -145,7 +145,7 @@ test('a run whose panel stop failed still counts as exiting on its own when it l
   const f = await fixture(context);
   const { run } = await f.start();
   f.terminal.stop = async () => {
-    throw new Error(message('terminalTimeout'));
+    throw new Error(encodeMessage('terminalTimeout'));
   };
   await assert.rejects(f.supervision.stopPanel(run.panelId), /terminalTimeout/);
   f.terminal.event({ kind: 'exit', runId: run.id });

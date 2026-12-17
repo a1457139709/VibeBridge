@@ -1,7 +1,7 @@
 import { Language } from '../model';
 import {
-  readEnvelope,
-  referenceValues,
+  decodeMessage,
+  findReferenceValues,
   type MessageArguments,
   type MessageId,
   type MessageReference,
@@ -28,15 +28,15 @@ export function localize(language: Language) {
   }
   function localizeText(value: string): string {
     const input = value.replace(/^Error invoking remote method '[^']+': Error: /, '');
-    const read = readEnvelope(input);
+    const read = decodeMessage(input);
     if (read.kind === 'plain') return input;
     if (read.kind === 'malformed') return format('malformedMessage');
-    return format(read.reference.id, referenceValues(read.reference));
+    return format(read.reference.id, findReferenceValues(read.reference));
   }
   return {
     language,
     t: <K extends MessageId>(id: K, ...args: MessageArguments<K>) => format(id, args[0]),
-    translate: (reference: MessageReference) => format(reference.id, referenceValues(reference)),
+    translate: (reference: MessageReference) => format(reference.id, findReferenceValues(reference)),
     text: localizeText,
   };
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { message } from '../messages';
+import { encodeMessage } from '../messages';
 import {
   coexistenceSchema,
   defaultLayoutSchema,
@@ -42,12 +42,14 @@ interface FieldIssue {
 
 const buildCommandSchema = (type: PanelType) =>
   z
-    .string({ error: message('commandInvalid', { panelType: panelTypeDefinitions[type].name }) })
-    .refine(command => command.trim(), { error: message('commandRequired'), params: { code: 'required' } });
-const argsSchema = z.array(z.string({ error: message('argumentsInvalid') }), { error: message('argumentsInvalid') });
+    .string({ error: encodeMessage('commandInvalid', { panelType: panelTypeDefinitions[type].name }) })
+    .refine(command => command.trim(), { error: encodeMessage('commandRequired'), params: { code: 'required' } });
+const argsSchema = z.array(z.string({ error: encodeMessage('argumentsInvalid') }), {
+  error: encodeMessage('argumentsInvalid'),
+});
 const shortcutSchema = z
-  .string({ error: message('shortcutInvalid') })
-  .refine(binding => !findShortcutFormatError(binding), { error: message('shortcutInvalid') });
+  .string({ error: encodeMessage('shortcutInvalid') })
+  .refine(binding => !findShortcutFormatError(binding), { error: encodeMessage('shortcutInvalid') });
 
 function settingsSchema(reading: boolean) {
   const defaults = buildDefaultSettings();
@@ -60,7 +62,7 @@ function settingsSchema(reading: boolean) {
           command: field(buildCommandSchema(type), defaults.launchCommands[type].command),
           args: field(argsSchema, []),
         },
-        message('commandInvalid', { panelType: panelTypeDefinitions[type].name }),
+        encodeMessage('commandInvalid', { panelType: panelTypeDefinitions[type].name }),
       ),
       defaults.launchCommands[type],
     );
@@ -69,7 +71,10 @@ function settingsSchema(reading: boolean) {
     field(
       object(
         {
-          enabled: field(z.boolean({ error: message('workflowsInvalid') }), defaults.workflows[workflow.id].enabled),
+          enabled: field(
+            z.boolean({ error: encodeMessage('workflowsInvalid') }),
+            defaults.workflows[workflow.id].enabled,
+          ),
           commands: field(
             object(
               Object.fromEntries(
@@ -79,43 +84,43 @@ function settingsSchema(reading: boolean) {
                     object(
                       {
                         method: field(
-                          z.enum(dispatchMethodSchema.options, { error: message('workflowsInvalid') }),
+                          z.enum(dispatchMethodSchema.options, { error: encodeMessage('workflowsInvalid') }),
                           defaultDispatchMethod,
                         ),
                       },
-                      message('workflowsInvalid'),
+                      encodeMessage('workflowsInvalid'),
                     ),
                     defaults.workflows[workflow.id].commands[command.id],
                   ),
                 ]),
               ),
-              message('workflowsInvalid'),
+              encodeMessage('workflowsInvalid'),
             ),
             defaults.workflows[workflow.id].commands,
           ),
         },
-        message('workflowsInvalid'),
+        encodeMessage('workflowsInvalid'),
       ),
       defaults.workflows[workflow.id],
     );
   return z.looseObject(
     {
-      language: field(z.enum(languageSchema.options, { error: message('languageInvalid') }), defaults.language),
-      theme: field(z.enum(themeSchema.options, { error: message('themeInvalid') }), defaults.theme),
+      language: field(z.enum(languageSchema.options, { error: encodeMessage('languageInvalid') }), defaults.language),
+      theme: field(z.enum(themeSchema.options, { error: encodeMessage('themeInvalid') }), defaults.theme),
       defaultLayout: field(
-        z.enum(defaultLayoutSchema.options, { error: message('layoutPreferenceInvalid') }),
+        z.enum(defaultLayoutSchema.options, { error: encodeMessage('layoutPreferenceInvalid') }),
         defaults.defaultLayout,
       ),
       sidebarCoexistence: field(
-        z.enum(coexistenceSchema.options, { error: message('sidebarCoexistenceInvalid') }),
+        z.enum(coexistenceSchema.options, { error: encodeMessage('sidebarCoexistenceInvalid') }),
         defaults.sidebarCoexistence,
       ),
       detailCoexistence: field(
-        z.enum(coexistenceSchema.options, { error: message('detailCoexistenceInvalid') }),
+        z.enum(coexistenceSchema.options, { error: encodeMessage('detailCoexistenceInvalid') }),
         defaults.detailCoexistence,
       ),
       launchCommands: field(
-        object(panelTypeRecord(buildLaunchCommandSchema), message('settingsInvalid')),
+        object(panelTypeRecord(buildLaunchCommandSchema), encodeMessage('settingsInvalid')),
         defaults.launchCommands,
       ),
       shortcuts: field(
@@ -134,19 +139,19 @@ function settingsSchema(reading: boolean) {
             openDispatchMenu: buildShortcutSettingSchema(ShortcutAction.openDispatchMenu),
             locateDispatchedPanel: buildShortcutSettingSchema(ShortcutAction.locateDispatchedPanel),
           } satisfies Record<ShortcutAction, z.ZodType>,
-          message('shortcutInvalid'),
+          encodeMessage('shortcutInvalid'),
         ),
         defaults.shortcuts,
       ),
       workflows: field(
         object(
           { matt: buildWorkflowSettingsSchema(workflowsById.matt) } satisfies Record<WorkflowId, z.ZodType>,
-          message('workflowsInvalid'),
+          encodeMessage('workflowsInvalid'),
         ),
         defaults.workflows,
       ),
     },
-    { error: message('settingsCorrupt') },
+    { error: encodeMessage('settingsCorrupt') },
   );
 }
 const readSchema = settingsSchema(true);

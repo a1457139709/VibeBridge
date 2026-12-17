@@ -1,4 +1,4 @@
-import { message, nestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import { fork, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -55,7 +55,7 @@ export class TerminalClient {
       if (this.failure) return;
       const report = hostReportSchema.safeParse(received);
       if (!report.success) {
-        onFailure(message('terminalReportInvalid'));
+        onFailure(encodeMessage('terminalReportInvalid'));
         return;
       }
       const { data } = report;
@@ -90,31 +90,35 @@ export class TerminalClient {
             onFailure(toErrorMessage(error));
           }
           await recordFailure(faultFile, { source: 'terminal', message: error.message, cleanupError });
-        })().catch(error => onFailure(message('failureRecordFailed', { reason: nestedMessage(error.message) })));
+        })().catch(error =>
+          onFailure(encodeMessage('failureRecordFailed', { reason: toNestedMessage(error.message) })),
+        );
       }
     };
     this.child.on('error', fail);
     this.child.on('exit', (code, signal) =>
       fail(
         new Error(
-          message('terminalHostExited', { reason: signal ?? nestedMessage(message('exitCode', { code: code ?? '' })) }),
+          encodeMessage('terminalHostExited', {
+            reason: signal ?? toNestedMessage(encodeMessage('exitCode', { code: code ?? '' })),
+          }),
         ),
       ),
     );
   }
   private requestFromHost<T>(operation: Operation, result: z.ZodType<T>): Promise<T> {
-    if (this.closing && operation.operation !== 'shutdown') return Promise.reject(new Error(message('quitting')));
+    if (this.closing && operation.operation !== 'shutdown') return Promise.reject(new Error(encodeMessage('quitting')));
     if (this.failure) return Promise.reject(this.failure);
     return new Promise((resolve, reject) => {
       const id = ++this.sequence;
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error(message('terminalTimeout')));
+        reject(new Error(encodeMessage('terminalTimeout')));
       }, 10000);
       const resolveResult = (value: unknown) => {
         const parsed = result.safeParse(value);
         if (parsed.success) resolve(parsed.data);
-        else reject(new Error(message('terminalReportInvalid')));
+        else reject(new Error(encodeMessage('terminalReportInvalid')));
       };
       this.pending.set(id, { resolveResult, reject, timer });
       this.sendToHost({ ...operation, id }, error => {
@@ -160,7 +164,7 @@ export class TerminalClient {
         await Promise.race([
           this.exited,
           new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error(message('terminalQuitTimeout'))), 1000);
+            timer = setTimeout(() => reject(new Error(encodeMessage('terminalQuitTimeout'))), 1000);
           }),
         ]);
       } finally {

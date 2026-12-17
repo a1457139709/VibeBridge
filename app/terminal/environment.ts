@@ -1,4 +1,4 @@
-import { message } from '../shared/messages';
+import { encodeMessage } from '../shared/messages';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { access, stat } from 'node:fs/promises';
@@ -10,7 +10,7 @@ const unusableCandidate = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOO
 
 export class ExecutableNotFound extends Error {
   constructor() {
-    super(message('launchFailed'));
+    super(encodeMessage('launchFailed'));
   }
 }
 
@@ -22,7 +22,7 @@ export async function readLoginEnvironment(): Promise<Record<string, string>> {
     maxBuffer: 1024 * 1024,
   });
   const marker = '\0VIBEBRIDGE_ENV\0';
-  if (!stdout.includes(marker)) throw new Error(message('environmentFailed'));
+  if (!stdout.includes(marker)) throw new Error(encodeMessage('environmentFailed'));
   const environment: Record<string, string> = {};
   for (const entry of stdout.slice(stdout.indexOf(marker) + marker.length).split('\0')) {
     const separator = entry.indexOf('=');

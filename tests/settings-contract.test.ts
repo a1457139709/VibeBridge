@@ -1,4 +1,4 @@
-import { message } from '../app/shared/messages';
+import { encodeMessage } from '../app/shared/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -202,7 +202,7 @@ test('a settings file that is not a JSON object fails to read and is never overw
       assert.deepEqual(await workbench.saveSettings({ theme: 'dark' }), {
         ok: false,
         kind: 'storage',
-        message: message('settingsUnreadable'),
+        message: encodeMessage('settingsUnreadable'),
       });
       await assert.rejects(workbench.quit(), /settingsUnreadable/);
       assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), contents);

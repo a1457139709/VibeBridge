@@ -1,4 +1,4 @@
-import { message, nestedMessage } from '../shared/messages';
+import { encodeMessage, toNestedMessage } from '../shared/messages';
 import { createTitleParser } from './titles';
 import * as pty from 'node-pty';
 import { type Run, type TerminalEvent, RunState } from '../shared/model';
@@ -94,7 +94,7 @@ async function performOperation(request: HostOperation) {
     await shutDownHost();
     return;
   }
-  if (shuttingDown) throw new Error(message('quitting'));
+  if (shuttingDown) throw new Error(encodeMessage('quitting'));
   if (request.operation === 'check-command') {
     try {
       environment ??= readLoginEnvironment();
@@ -102,7 +102,7 @@ async function performOperation(request: HostOperation) {
     } catch (error) {
       return {
         available: false,
-        message: message('commandUnavailable', { reason: nestedMessage(toErrorMessage(error)) }),
+        message: encodeMessage('commandUnavailable', { reason: toNestedMessage(toErrorMessage(error)) }),
       };
     }
   }
@@ -112,7 +112,7 @@ async function performOperation(request: HostOperation) {
       environment ??= readLoginEnvironment();
       const env = await environment;
       const program = await resolveExecutable(command.command, env);
-      if (shuttingDown) throw new Error(message('quitting'));
+      if (shuttingDown) throw new Error(encodeMessage('quitting'));
       const terminal = pty.spawn(program, command.args, {
         cwd: directory,
         env: { ...env, ...extraEnvironment, VIBEBRIDGE_RUN_OWNER: `${owner}:${id}` },
@@ -160,15 +160,15 @@ async function performOperation(request: HostOperation) {
   const entry = runs.get(request.value.runId);
   if (request.operation === 'resize' && (!entry || entry.stopping)) return;
   if (request.operation === 'input' && entry?.stopping) return;
-  if (!entry || entry.stopping) throw new Error(message('runInvalid'));
+  if (!entry || entry.stopping) throw new Error(encodeMessage('runInvalid'));
   if (request.operation === 'input') {
     const { data } = request.value;
-    if (data.length > 1024 * 1024) throw new Error(message('terminalInputInvalid'));
+    if (data.length > 1024 * 1024) throw new Error(encodeMessage('terminalInputInvalid'));
     entry.terminal.write(data);
   } else if (request.operation === 'resize') {
     const { cols, rows } = request.value;
     if (![cols, rows].every(n => Number.isInteger(n) && n >= 1 && n <= 1000))
-      throw new Error(message('terminalSizeInvalid'));
+      throw new Error(encodeMessage('terminalSizeInvalid'));
     entry.terminal.resize(cols, rows);
   } else await stopRun(request.value.runId);
 }
@@ -178,8 +178,8 @@ process.on('message', (received: unknown) => {
   const parsed = hostRequestSchema.safeParse(received);
   if (!parsed.success) {
     const id = findRequestId(received);
-    if (id !== undefined) sendReport({ kind: 'error', id, message: message('terminalRequestInvalid') });
-    else console.error(message('terminalRequestInvalid'));
+    if (id !== undefined) sendReport({ kind: 'error', id, message: encodeMessage('terminalRequestInvalid') });
+    else console.error(encodeMessage('terminalRequestInvalid'));
     return;
   }
   const request = parsed.data;
@@ -216,11 +216,11 @@ process.on('disconnect', () => {
     if (unexpected)
       await recordFailure(readWorkbenchVariable('VIBEBRIDGE_FAULT_FILE'), {
         source: 'main',
-        message: message('mainDisconnected'),
+        message: encodeMessage('mainDisconnected'),
         cleanupError,
       });
     else if (cleanupError) console.error(cleanupError);
   })()
-    .catch(error => console.error(message('failureRecordFailed', { reason: nestedMessage(error.message) })))
+    .catch(error => console.error(encodeMessage('failureRecordFailed', { reason: toNestedMessage(error.message) })))
     .finally(() => process.exit());
 });

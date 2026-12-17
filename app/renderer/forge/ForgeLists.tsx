@@ -4,7 +4,7 @@ import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
 import { Timeout } from '../common/timer';
-import { nestedMessage } from '../../shared/messages';
+import { toNestedMessage } from '../../shared/messages';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import {
   forgeErrorText,
@@ -351,7 +351,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       <>
         <p role="alert">
           {t(texts.loadFailed, {
-            reason: nestedMessage(forgeErrorText(error, forge.cli)),
+            reason: toNestedMessage(forgeErrorText(error, forge.cli)),
           })}
         </p>
         {retry}

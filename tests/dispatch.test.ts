@@ -5,7 +5,7 @@ import { bindListed, day, showList } from './support/bound-workbench';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
 import { ProjectStore } from '../app/main/persistence/storage';
-import { message } from '../app/shared/messages';
+import { encodeMessage } from '../app/shared/messages';
 import { firstCapture } from './support/expected';
 
 const issue = (number: number) => ({
@@ -349,7 +349,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
         dispatchPanel: { kind: 'new', panelType: 'codex' },
         invertMethod: false,
       }),
-      { message: message('launchFailed') },
+      { message: encodeMessage('launchFailed') },
     );
     assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(located(f.workbench), []);

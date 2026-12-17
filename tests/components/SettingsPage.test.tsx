@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
 import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
 import type { CommandCheck, Settings } from '../../app/shared/model';
-import { message } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/shared/messages';
 import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
 import { requireValue } from '../../app/renderer/common/required';
@@ -137,7 +137,7 @@ test('validation failure reveals field errors, retains every draft and blocks le
         category: 'launchCommands',
         field: 'launchCommands.claude.command',
         code: 'required',
-        message: message('commandRequired'),
+        message: encodeMessage('commandRequired'),
       },
     ],
   }));
@@ -170,7 +170,7 @@ test('validation failure reveals field errors, retains every draft and blocks le
 test('storage and unavailable failures keep drafts and block leaving, then allow a successful retry', async () => {
   for (const kind of ['storage', 'unavailable'] as const) {
     const saved = buildDefaultSettings();
-    const failure = message('settingsWriteFailed');
+    const failure = encodeMessage('settingsWriteFailed');
     provideWorkbench({ saveSettings: async () => ({ ok: false, kind, message: failure }) });
     const { user, ref, report } = renderSettings(saved);
     await user.clear(command());
@@ -330,13 +330,13 @@ test('save and return during a settings conflict submits the conflicting categor
         category: 'shortcuts',
         field: 'shortcuts.nextPanel',
         code: 'conflict',
-        message: message('shortcutConflict', { actions: [{ message: message('closePanel') }] }),
+        message: encodeMessage('shortcutConflict', { actions: [{ message: encodeMessage('closePanel') }] }),
       },
       {
         category: 'shortcuts',
         field: 'shortcuts.closePanel',
         code: 'conflict',
-        message: message('shortcutConflict', { actions: [{ message: message('nextPanel') }] }),
+        message: encodeMessage('shortcutConflict', { actions: [{ message: encodeMessage('nextPanel') }] }),
       },
     ],
   }));

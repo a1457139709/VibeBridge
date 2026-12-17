@@ -1,5 +1,5 @@
 import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../../../shared/forge/forge';
-import { message } from '../../../shared/messages';
+import { encodeMessage } from '../../../shared/messages';
 import { accountQuery, GithubFailure, runGh, type RepositoryResponse, type RepositoryAt } from './client';
 import { isSamePath } from './fields';
 
@@ -103,10 +103,10 @@ export class RepositoryLocations {
       throw error instanceof GithubFailure && error.kind === 'inaccessible' ? (notAtPath ?? error) : error;
     });
     if (located === path)
-      throw notAtPath ?? new GithubFailure('inaccessible', message('otherRepositoryAnswers', { path }));
+      throw notAtPath ?? new GithubFailure('inaccessible', encodeMessage('otherRepositoryAnswers', { path }));
     const again = await read({ host, path: located });
     if (!this.acceptAndRecordPath(repository, again, located))
-      throw new GithubFailure('inaccessible', message('otherRepositoryAnswers', { path: located }));
+      throw new GithubFailure('inaccessible', encodeMessage('otherRepositoryAnswers', { path: located }));
     return again.data;
   }
 

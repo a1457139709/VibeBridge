@@ -1,4 +1,4 @@
-import { message } from '../app/shared/messages';
+import { encodeMessage } from '../app/shared/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
@@ -115,7 +115,7 @@ test('empty Agent commands return field errors while failed partial saves retain
             category: 'launchCommands',
             field: 'launchCommands.codex.command',
             code: 'required',
-            message: message('commandRequired'),
+            message: encodeMessage('commandRequired'),
           },
         ],
       },
@@ -140,7 +140,7 @@ test('empty Agent commands return field errors while failed partial saves retain
     assert.deepEqual(await workbench.saveSettings({ launchCommands: { ...before.launchCommands, pi: validCommand } }), {
       ok: false,
       kind: 'storage',
-      message: message('settingsWriteFailed'),
+      message: encodeMessage('settingsWriteFailed'),
     });
     assert.deepEqual(workbench.buildSnapshot().settings, saved);
     await rm(`${directory}/settings.json`, { recursive: true });

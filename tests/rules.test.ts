@@ -1,4 +1,4 @@
-import { message } from '../app/shared/messages';
+import { encodeMessage } from '../app/shared/messages';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { projectNameFromDirectory, projectNameMessage, projectNameProblem } from '../app/shared/project-name';
@@ -36,8 +36,8 @@ test('each project name problem maps to its message', () => {
 
 test('a draft with a project name problem is rejected with that problem enveloped', () => {
   const draft: ProjectDraft = { name: ' ', directory: '/', total: 1, counts: panelCounts({ codex: 1 }) };
-  assert.throws(() => validateDraft(draft), { message: message('nameRequired') });
-  assert.throws(() => validateDraft({ ...draft, name: 'a\nb' }), { message: message('nameControls') });
+  assert.throws(() => validateDraft(draft), { message: encodeMessage('nameRequired') });
+  assert.throws(() => validateDraft({ ...draft, name: 'a\nb' }), { message: encodeMessage('nameControls') });
 });
 
 test('panel counts per panel type require integral bounded counts and exactly the project total', () => {
@@ -130,7 +130,7 @@ test('shortcut recording uses physical keys, ignores composition and distinguish
     }),
     [
       { binding: 'Command+K', actions: ['previousPanel', 'nextPanel'], systemAction: undefined },
-      { binding: 'Command+C', actions: ['addPanel'], systemAction: message('copy') },
+      { binding: 'Command+C', actions: ['addPanel'], systemAction: encodeMessage('copy') },
     ],
   );
 });

@@ -1,4 +1,4 @@
-import { message } from '../../shared/messages';
+import { encodeMessage } from '../../shared/messages';
 import { parentPort, workerData } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
@@ -66,7 +66,7 @@ interface StoredProject {
 }
 
 const createProjectDataError = (project: StoredProject, field: string) =>
-  new Error(message('projectDataInvalid', { file, field, id: project.id, name: project.name }));
+  new Error(encodeMessage('projectDataInvalid', { file, field, id: project.id, name: project.name }));
 
 interface RowSource {
   table: string;
@@ -168,7 +168,7 @@ function readSidebar(sidebar: Sidebar): SidebarPreferences {
   try {
     return sidebarPreferencesSchema.parse(JSON.parse(z.string().parse(stored)));
   } catch {
-    throw new Error(message('sidebarDataInvalid', { file, field }));
+    throw new Error(encodeMessage('sidebarDataInvalid', { file, field }));
   }
 }
 
@@ -240,7 +240,7 @@ function readStoredContent(): StoredContent {
     .nullable()
     .safeParse(workspace?.active_project ?? null);
   if (!activeProject.success)
-    throw new Error(message('workspaceDataInvalid', { file, field: 'workspace.active_project' }));
+    throw new Error(encodeMessage('workspaceDataInvalid', { file, field: 'workspace.active_project' }));
   return {
     projects,
     bindings: readBindings(projects),
@@ -274,7 +274,7 @@ function performStorageRequest(request: StorageRequest): StoredContent | void {
     case 'close':
       return db.close();
     default:
-      throw new Error(message('storageOperationUnknown'));
+      throw new Error(encodeMessage('storageOperationUnknown'));
   }
 }
 
@@ -285,7 +285,7 @@ port.on('message', (received: unknown) => {
   const sent = storageMessageSchema.safeParse(received);
   if (!sent.success) {
     const unread = storageMessageIdSchema.safeParse(received);
-    if (unread.success) reply({ kind: 'error', id: unread.data.id, message: message('storageRequestInvalid') });
+    if (unread.success) reply({ kind: 'error', id: unread.data.id, message: encodeMessage('storageRequestInvalid') });
     return;
   }
   const { id, request } = sent.data;

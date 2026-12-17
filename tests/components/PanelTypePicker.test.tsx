@@ -5,7 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { PanelTypePicker } from '../../app/renderer/workspace/PanelTypePicker';
 import { Localization } from '../../app/renderer/common/Localization';
-import { message } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/shared/messages';
 import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { localize } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
@@ -79,7 +79,7 @@ test('an unconfirmed launch reports its reason without suggesting the Agent sett
         outcome: 'unconfirmed',
         panelType: 'pi',
         run: { id: 'run', panelId: 'panel', projectId: 'project', state: 'starting' },
-        reason: message('launchUnconfirmed', { reason: hostReason }),
+        reason: encodeMessage('launchUnconfirmed', { reason: hostReason }),
       },
     }),
   });

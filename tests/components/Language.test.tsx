@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
 import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
 import { deferred, provideWorkbench } from './support/workbench';
-import { message } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/shared/messages';
 import type { Settings } from '../../app/shared/model';
 import { requireValue } from '../../app/renderer/common/required';
 import { localize } from '../../app/shared/localization/localization';
@@ -110,7 +110,7 @@ test('discard, restore defaults and cancel leave preserve the effective language
   await user.click(screen.getByRole('button', { name: zh('general') }));
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), false);
   assert.ok(screen.getByRole<HTMLButtonElement>('button', { name: zh('save') }).disabled);
-  await act(async () => pending.resolve({ ok: false, kind: 'storage', message: message('settingsWriteFailed') }));
+  await act(async () => pending.resolve({ ok: false, kind: 'storage', message: encodeMessage('settingsWriteFailed') }));
   assert.equal(await leave, false);
   assert.equal(screen.getByRole('alert').textContent, zh('settingsWriteFailed'));
   await user.click(screen.getByRole('button', { name: zh('general') }));
@@ -128,7 +128,7 @@ test('validation keeps language drafts, translates command checks and conflicts,
     provideWorkbench({
       checkCommand: async () => ({
         available: false,
-        message: message('commandUnavailable', { reason: '/原样/path' }),
+        message: encodeMessage('commandUnavailable', { reason: '/原样/path' }),
       }),
       saveSettings: async patch => {
         if (++attempts === 1)
@@ -140,7 +140,7 @@ test('validation keeps language drafts, translates command checks and conflicts,
                 category: 'launchCommands',
                 field: 'launchCommands.claude.command',
                 code: 'required',
-                message: message('commandRequired'),
+                message: encodeMessage('commandRequired'),
               },
             ],
           };

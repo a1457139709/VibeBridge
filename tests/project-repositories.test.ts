@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ProjectRepositories } from '../app/main/projects/project-repositories';
 import childProcess, { execFileSync } from 'node:child_process';
 import { createForges } from '../app/main/forge/forges';
-import { message, nestedMessage } from '../app/shared/messages';
+import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 import { SerialQueue } from '../app/main/serial-queue';
 import type { RepositoryReference } from '../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
@@ -89,19 +89,21 @@ for (const [check, state, breakGh, failure] of [
     'the list cannot be read',
     { ...account, failure: { code: 1, stderr: 'HTTP 502: Bad Gateway\n' } },
     () => undefined,
-    new Error(message('bindListFailed', { reason: nestedMessage('HTTP 502: Bad Gateway') })),
+    new Error(encodeMessage('bindListFailed', { reason: toNestedMessage('HTTP 502: Bad Gateway') })),
   ],
   [
     'the forge CLI is not installed',
     account,
     (f: Awaited<ReturnType<typeof projectRepositories>>) => f.double.uninstall(),
-    new Error(message('bindListFailed', { reason: nestedMessage(message('forgeNotInstalled', { cli: 'gh' })) })),
+    new Error(
+      encodeMessage('bindListFailed', { reason: toNestedMessage(encodeMessage('forgeNotInstalled', { cli: 'gh' })) }),
+    ),
   ],
   [
     'the list does not show the repository',
     { ...account, repositories: ['octo/tools'] },
     () => undefined,
-    new Error(message('repositoryNotListed')),
+    new Error(encodeMessage('repositoryNotListed')),
   ],
   [
     'reading the list hits an error gh does not name',

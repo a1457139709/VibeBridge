@@ -1,4 +1,4 @@
-import { message } from '../shared/messages';
+import { encodeMessage } from '../shared/messages';
 import { contextBridge, ipcRenderer } from 'electron';
 import {
   desktopChannel,
@@ -21,7 +21,7 @@ const beyondForwarding: Pick<DesktopAPI, 'saveSettings' | 'subscribe'> = {
     ipcRenderer.invoke(desktopChannel('saveSettings'), settings).catch(() => ({
       ok: false,
       kind: 'unavailable',
-      message: message('settingsUnavailable'),
+      message: encodeMessage('settingsUnavailable'),
     })),
   subscribe: listener => {
     const receive = (_event: Electron.IpcRendererEvent, value: Parameters<typeof listener>[0]) => listener(value);

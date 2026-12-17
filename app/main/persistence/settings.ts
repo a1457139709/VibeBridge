@@ -1,4 +1,4 @@
-import { message, nestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import { readFile, writeFile, rename, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Settings } from '../../shared/model';
@@ -24,7 +24,7 @@ export class SettingsFile {
     } catch (error) {
       if (findErrorCode(error) === 'ENOENT') return buildDefaultSettings();
       this.readable = false;
-      throw new Error(message('settingsReadFailed', { reason: nestedMessage(toErrorMessage(error)) }), {
+      throw new Error(encodeMessage('settingsReadFailed', { reason: toNestedMessage(toErrorMessage(error)) }), {
         cause: error,
       });
     }
@@ -47,7 +47,7 @@ export class SettingsFile {
     }
   }
   private write(settings: Settings): Promise<void> {
-    if (!this.readable) return Promise.reject(new Error(message('settingsUnreadable')));
+    if (!this.readable) return Promise.reject(new Error(encodeMessage('settingsUnreadable')));
     const contents = JSON.stringify(settings, null, 2) + '\n';
     return this.writes.enqueue(async () => {
       const temporary = join(this.directory, 'settings.json.tmp');
@@ -57,7 +57,7 @@ export class SettingsFile {
         await rename(temporary, join(this.directory, 'settings.json'));
       } catch (error) {
         await cleanUpAfterFailure(rm(temporary, { force: true }));
-        throw new Error(message('settingsWriteFailed'), { cause: error });
+        throw new Error(encodeMessage('settingsWriteFailed'), { cause: error });
       }
     });
   }

@@ -1,4 +1,4 @@
-import { message } from '../shared/messages';
+import { encodeMessage } from '../shared/messages';
 import { findErrorCode } from '../shared/caught-error';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -11,7 +11,7 @@ export interface ProcessIdentity {
 }
 const runFile = promisify(execFile);
 function readUserId(): number {
-  if (!process.getuid) throw new Error(message('processInspectionFailed'));
+  if (!process.getuid) throw new Error(encodeMessage('processInspectionFailed'));
   return process.getuid();
 }
 export async function readProcessTable(includeOwners = false): Promise<ProcessIdentity[]> {
@@ -26,7 +26,7 @@ export async function readProcessTable(includeOwners = false): Promise<ProcessId
       env: { ...process.env, LC_ALL: 'C' },
     }));
   } catch {
-    throw new Error(message('processInspectionFailed'));
+    throw new Error(encodeMessage('processInspectionFailed'));
   }
   return stdout.split('\n').flatMap(line => {
     const match = line.trim().match(/^(\d+)\s+(\d+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]+\s+\d{4})\s+(\S+)(.*)$/);
@@ -84,5 +84,5 @@ export async function stopProcesses(
       remaining = collectOwnedProcessTree(await readProcessTable(!!owner), remaining, owner);
     }
   }
-  if (remaining.length) throw new Error(message('processStopFailed'));
+  if (remaining.length) throw new Error(encodeMessage('processStopFailed'));
 }

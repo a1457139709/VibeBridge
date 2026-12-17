@@ -1,4 +1,4 @@
-import { message, nestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import {
   forgeErrorText,
   type DirectAction,
@@ -45,7 +45,7 @@ export class ProjectRepositories {
   }
   private requireBinding(projectId: string) {
     const repository = this.bindings.get(projectId);
-    if (!repository) throw new Error(message('noRepositoryBound'));
+    if (!repository) throw new Error(encodeMessage('noRepositoryBound'));
     return repository;
   }
   buildRepositoryView(projectId: string): ForgeDescription & { repository: RepositoryReference | null } {
@@ -66,10 +66,10 @@ export class ProjectRepositories {
     const listing = await forge.fetchListedRepository(repository);
     if (!listing.ok) {
       const reason = forgeErrorText(listing.error, forge.description.forge.cli);
-      throw new Error(message('bindListFailed', { reason: nestedMessage(reason) }));
+      throw new Error(encodeMessage('bindListFailed', { reason: toNestedMessage(reason) }));
     }
     const listed = listing.value;
-    if (!listed) throw new Error(message('repositoryNotListed'));
+    if (!listed) throw new Error(encodeMessage('repositoryNotListed'));
     await this.dependencies.enqueueProjectOperation(projectId, async () => {
       await this.dependencies.store.saveRepositoryBinding(projectId, listed);
       this.bindings.set(projectId, listed);

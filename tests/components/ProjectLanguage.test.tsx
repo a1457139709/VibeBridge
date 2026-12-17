@@ -5,7 +5,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
-import { message } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/shared/messages';
 import { type ProjectView } from '../../app/shared/model';
 import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { localize } from '../../app/shared/localization/localization';
@@ -44,7 +44,7 @@ for (const language of ['en', 'zh-CN'] as const) {
       },
       deleteProject: async id => {
         calls.push(id);
-        throw new Error(message('projectDeleteFailed', { reasons: ['external-detail 原样'] }));
+        throw new Error(encodeMessage('projectDeleteFailed', { reasons: ['external-detail 原样'] }));
       },
     });
     render(

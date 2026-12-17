@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
-import { message } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/shared/messages';
 import { RunSupervision, type SupervisionDependencies, type Terminal } from '../../app/main/runs/run-supervision';
 import { statusAdapters } from '../../app/main/agent-status/status-adapters';
 import type { CommandCheck, Panel, Project, Run, TerminalEvent, WorkbenchEvent } from '../../app/shared/model';
@@ -31,7 +31,7 @@ class FakeTerminal implements Terminal {
   async start(value: Start): Promise<Run> {
     this.check();
     this.starts.push(value);
-    if (this.answer === 'none') throw new Error(message('terminalTimeout'));
+    if (this.answer === 'none') throw new Error(encodeMessage('terminalTimeout'));
     const run: Run = {
       id: value.id,
       panelId: value.panelId,

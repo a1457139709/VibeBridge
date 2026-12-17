@@ -18,7 +18,7 @@ export type MessageReference = {
 
 const messagePrefix = 'VibeBridge.message:';
 
-const messageFields = (id: MessageId) => [
+const extractMessageFields = (id: MessageId) => [
   ...new Set(Array.from(english[id].matchAll(/\{(\w+)\}/g), match => match[1])),
 ];
 
@@ -34,27 +34,30 @@ const referenceSchema = z.custom<MessageReference>(value => {
   const parsed = envelopeShape.safeParse(value);
   if (!parsed.success || !isMessageId(parsed.data.id)) return false;
   const { values = {} } = parsed.data;
-  return messageFields(parsed.data.id).every(field => Object.hasOwn(values, field));
+  return extractMessageFields(parsed.data.id).every(field => Object.hasOwn(values, field));
 });
 
-export const referenceValues = (reference: MessageReference): MessageValues | undefined =>
+export const findReferenceValues = (reference: MessageReference): MessageValues | undefined =>
   'values' in reference ? reference.values : undefined;
 
-const envelopeOf = (id: MessageId, values: MessageValues | undefined) =>
+const toEnvelope = (id: MessageId, values: MessageValues | undefined) =>
   messagePrefix + JSON.stringify(referenceSchema.parse({ id, values }));
-export function message<K extends MessageId>(id: K, ...args: MessageArguments<K>): string {
-  return envelopeOf(id, args[0]);
+export function encodeMessage<K extends MessageId>(id: K, ...args: MessageArguments<K>): string {
+  return toEnvelope(id, args[0]);
 }
-export function envelope(reference: MessageReference): string {
-  return envelopeOf(reference.id, referenceValues(reference));
+export function encodeReference(reference: MessageReference): string {
+  return toEnvelope(reference.id, findReferenceValues(reference));
 }
 
-export type ReadText = { kind: 'message'; reference: MessageReference } | { kind: 'plain' } | { kind: 'malformed' };
+export type DecodedMessage =
+  | { kind: 'message'; reference: MessageReference }
+  | { kind: 'plain' }
+  | { kind: 'malformed' };
 
-export function readEnvelope(text: string): ReadText {
+export function decodeMessage(text: string): DecodedMessage {
   if (!text.startsWith(messagePrefix)) return { kind: 'plain' };
   const parsed = parseJsonText(text.slice(messagePrefix.length), referenceSchema);
   return parsed.success ? { kind: 'message', reference: parsed.data } : { kind: 'malformed' };
 }
 
-export const nestedMessage = (text: string): MessageValue => ({ message: text });
+export const toNestedMessage = (text: string): MessageValue => ({ message: text });

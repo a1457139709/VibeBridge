@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { useState } from 'react';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import { buildDefaultProjectDraft } from '../../app/shared/model';
-import { message } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/shared/messages';
 import { Localization } from '../../app/renderer/common/Localization';
 import { Notices, useNotices } from '../../app/renderer/common/Notices';
 import { SettingsPage } from '../../app/renderer/settings/SettingsPage';
@@ -27,7 +27,7 @@ test('switching language preserves project input and old notice identity and exp
     const { notices, report, dismiss } = useNotices();
     provideWorkbench({
       chooseDirectory: async () => {
-        throw new Error(message('environmentFailed'));
+        throw new Error(encodeMessage('environmentFailed'));
       },
       saveSettings: async patch => {
         const next = { ...settings, ...patch };

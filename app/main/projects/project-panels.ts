@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { message, nestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import {
   arrangePanels,
   removePanelFromLayout,
@@ -72,7 +72,7 @@ export class ProjectPanels {
     if (!this.startedProjects.has(project.id)) return { launches };
     const failures = await this.dependencies.supervision.stopPanels(project.residentPanels);
     if (failures.length)
-      return { launches, error: message('projectRestartFailed', { reasons: failures.map(nestedMessage) }) };
+      return { launches, error: encodeMessage('projectRestartFailed', { reasons: failures.map(toNestedMessage) }) };
     for (const panel of project.residentPanels) launches.push(await this.startPanel(project, panel));
     return { launches };
   }
@@ -86,10 +86,10 @@ export class ProjectPanels {
     }
   }
   async addPanel(project: Project, panelType: PanelType, initialInstruction?: string): Promise<PanelCreation> {
-    if (!panelTypes.includes(panelType)) throw new Error(message('panelTypeInvalid'));
+    if (!panelTypes.includes(panelType)) throw new Error(encodeMessage('panelTypeInvalid'));
     const ephemeralPanels = this.listEphemeralPanels(project.id);
     if (isPanelLimitReached({ residentPanels: project.residentPanels, ephemeralPanels }))
-      throw new Error(message('panelLimit'));
+      throw new Error(encodeMessage('panelLimit'));
     const panel = { id: randomUUID(), type: panelType };
     this.ephemeralPanelsByProject.set(project.id, [...ephemeralPanels, panel]);
     this.dependencies.changed();
@@ -107,7 +107,7 @@ export class ProjectPanels {
     };
   }
   async closePanel(project: Project, panelId: string) {
-    if (!this.listPanels(project).some(p => p.id === panelId)) throw new Error(message('panelMissing'));
+    if (!this.listPanels(project).some(p => p.id === panelId)) throw new Error(encodeMessage('panelMissing'));
     await this.dependencies.supervision.stopPanel(panelId);
     await this.removePanel(project, panelId);
   }
@@ -137,7 +137,7 @@ export class ProjectPanels {
   }
   async placeInLayout(project: Project, panelId: string, layout: Layout) {
     const panel = this.listEphemeralPanels(project.id).find(p => p.id === panelId);
-    if (!panel) throw new Error(message('panelMissing'));
+    if (!panel) throw new Error(encodeMessage('panelMissing'));
     const structure = parseLayoutStructure(layout);
     const placed = listLayoutPanelIds(structure);
     const replaced = project.residentPanels.filter(resident => !placed.includes(resident.id));
@@ -145,7 +145,7 @@ export class ProjectPanels {
       replaced.length === 1 &&
       String(findPanelPath(structure, panelId)) === String(findPanelPath(project.layout, replaced[0].id));
     if (replaced.length > 1 || (replaced.length === 1 && !takesReplacedPosition))
-      throw new Error(message('layoutMismatch'));
+      throw new Error(encodeMessage('layoutMismatch'));
     const residentPanels = [...project.residentPanels.filter(resident => !replaced.includes(resident)), panel];
     await this.changeResidency(
       project,
@@ -155,7 +155,7 @@ export class ProjectPanels {
   }
   async moveToTray(project: Project, panelId: string) {
     const panel = project.residentPanels.find(p => p.id === panelId);
-    if (!panel) throw new Error(message('panelMissing'));
+    if (!panel) throw new Error(encodeMessage('panelMissing'));
     await this.changeResidency(
       project,
       {

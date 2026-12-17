@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useLocalization } from '../common/Localization';
-import { nestedMessage } from '../../shared/messages';
+import { toNestedMessage } from '../../shared/messages';
 import {
   forgeErrorText,
   isSameRepository,
@@ -46,7 +46,7 @@ export function RepositoryList({
   if (callFailure)
     return (
       <div className="repository-error">
-        <span role="alert">{t('repositoryListFailed', { reason: nestedMessage(callFailure) })}</span>
+        <span role="alert">{t('repositoryListFailed', { reason: toNestedMessage(callFailure) })}</span>
         {retryButton}
       </div>
     );
@@ -66,7 +66,7 @@ export function RepositoryList({
           <span role="alert">{t('forgeLoggedOut', { cli: forge.cli, command: forge.loginCommand })}</span>
         ) : (
           <span role="alert">
-            {t('repositoryListFailed', { reason: nestedMessage(forgeErrorText(error, forge.cli)) })}
+            {t('repositoryListFailed', { reason: toNestedMessage(forgeErrorText(error, forge.cli)) })}
           </span>
         )}
         {retryButton}
