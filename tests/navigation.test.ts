@@ -11,17 +11,17 @@ test('navigation preferences default open and survive project deletion and reope
   const directory = await testDirectory(context, 'navigation-persistence');
   let workbench = await Workbench.open(directory);
   try {
-    assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 212 });
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 212 });
     await workbench.saveSidebar('navigation', { visible: false, width: 318 });
-    assert.deepEqual(workbench.snapshot().navigation, { visible: false, width: 318 });
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: false, width: 318 });
     await workbench.quit();
     const settings = JSON.parse(await readFile(`${directory}/settings.json`, 'utf8'));
     assert.equal('navigation' in settings, false);
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().navigation, { visible: false, width: 318 });
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: false, width: 318 });
     await workbench.saveSidebar('navigation', { visible: true, width: 318 });
-    assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 318 });
-    const launchCommands = workbench.snapshot().settings.launchCommands;
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 318 });
+    const launchCommands = workbench.buildSnapshot().settings.launchCommands;
     launchCommands.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
     await workbench.saveSettings({ launchCommands });
     const { project } = await workbench.createProject({
@@ -31,11 +31,11 @@ test('navigation preferences default open and survive project deletion and reope
       counts: panelCounts({ codex: 1 }),
     });
     await workbench.deleteProject(project.id);
-    assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 318 });
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 318 });
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 318 });
-    assert.equal(workbench.snapshot().projects.length, 0);
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 318 });
+    assert.equal(workbench.buildSnapshot().projects.length, 0);
   } finally {
     await workbench.quit();
   }
@@ -46,11 +46,11 @@ test('the navigation width is at least 168px with no upper bound, and an invalid
   const workbench = await Workbench.open(directory);
   try {
     await workbench.saveSidebar('navigation', { visible: false, width: 10000 });
-    assert.deepEqual(workbench.snapshot().navigation, { visible: false, width: 10000 });
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: false, width: 10000 });
     await workbench.saveSidebar('navigation', { visible: true, width: 0 });
-    assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 168 });
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 168 });
     await assert.rejects(workbench.saveSidebar('navigation', { visible: true, width: NaN }), /navigationInvalid/);
-    assert.deepEqual(workbench.snapshot().navigation, { visible: true, width: 168 });
+    assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 168 });
   } finally {
     await workbench.quit();
   }

@@ -9,7 +9,7 @@ test('a settings submission reports every field problem and commits none of its 
   const directory = await testDirectory(context, 'settings-commit-validation');
   const workbench = await Workbench.open(directory);
   try {
-    const before = workbench.snapshot().settings;
+    const before = workbench.buildSnapshot().settings;
     await workbench.saveSettings(before);
     const original = await readFile(`${directory}/settings.json`, 'utf8');
     const result = await workbench.saveSettings({
@@ -30,15 +30,15 @@ test('a settings submission reports every field problem and commits none of its 
         ['shortcuts', 'shortcuts.settings', 'conflict'],
       ],
     );
-    assert.deepEqual(workbench.snapshot().settings, before);
+    assert.deepEqual(workbench.buildSnapshot().settings, before);
     assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), original);
     const saved = await workbench.saveSettings({
       launchCommands: { ...before.launchCommands, pi: { command: '/unavailable-but-valid', args: [] } },
       theme: 'dark',
     });
     assert.equal(saved.ok, true);
-    assert.equal(workbench.snapshot().settings.theme, 'dark');
-    assert.equal(workbench.snapshot().settings.launchCommands.pi.command, '/unavailable-but-valid');
+    assert.equal(workbench.buildSnapshot().settings.theme, 'dark');
+    assert.equal(workbench.buildSnapshot().settings.launchCommands.pi.command, '/unavailable-but-valid');
   } finally {
     await workbench.quit();
   }
@@ -48,7 +48,7 @@ test('a real whole-submission write failure preserves the file and current setti
   const directory = await testDirectory(context, 'settings-commit-storage');
   let workbench = await Workbench.open(directory);
   try {
-    const before = workbench.snapshot().settings;
+    const before = workbench.buildSnapshot().settings;
     await workbench.saveSettings(before);
     const original = await readFile(`${directory}/settings.json`, 'utf8');
     const patch = {
@@ -66,7 +66,7 @@ test('a real whole-submission write failure preserves the file and current setti
         kind: 'storage',
         message: message('settingsWriteFailed'),
       });
-      assert.deepEqual(workbench.snapshot().settings, before);
+      assert.deepEqual(workbench.buildSnapshot().settings, before);
       assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), original);
     } finally {
       await chmod(directory, 0o700);
@@ -76,7 +76,7 @@ test('a real whole-submission write failure preserves the file and current setti
     assert.deepEqual(result, { ok: true, settings: { ...before, ...patch } });
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().settings, { ...before, ...patch });
+    assert.deepEqual(workbench.buildSnapshot().settings, { ...before, ...patch });
   } finally {
     await workbench.quit();
   }

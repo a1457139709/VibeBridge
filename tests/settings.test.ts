@@ -12,9 +12,9 @@ test('saved preferences apply at their intended boundaries and manual edits appl
   const directory = await testDirectory(context, 'settings-persistence');
   let workbench = await Workbench.open(directory, true);
   try {
-    assert.equal(workbench.snapshot().startupTheme, 'system');
-    assert.equal(workbench.snapshot().resolvedTheme, 'dark');
-    const settings = workbench.snapshot().settings;
+    assert.equal(workbench.buildSnapshot().startupTheme, 'system');
+    assert.equal(workbench.buildSnapshot().resolvedTheme, 'dark');
+    const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
@@ -27,7 +27,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
       total: 2,
       counts: panelCounts({ codex: 2 }),
     });
-    const runs = runsOf(workbench.snapshot());
+    const runs = runsOf(workbench.buildSnapshot());
     assert.equal(runs.length, 2);
     assert.ok(runs.every(run => run.state === 'running'));
     const layout = {
@@ -43,14 +43,14 @@ test('saved preferences apply at their intended boundaries and manual edits appl
         launchCommands: { ...settings.launchCommands, codex: { command: '/missing-agent', args: ['changed'] } },
       }),
     ]);
-    assert.equal(workbench.snapshot().resolvedTheme, 'dark');
-    assert.equal(workbench.snapshot().startupTheme, 'system');
-    assert.deepEqual(runsOf(workbench.snapshot()), runs);
-    assert.deepEqual(workbench.snapshot().projects[0].layout, layout);
+    assert.equal(workbench.buildSnapshot().resolvedTheme, 'dark');
+    assert.equal(workbench.buildSnapshot().startupTheme, 'system');
+    assert.deepEqual(runsOf(workbench.buildSnapshot()), runs);
+    assert.deepEqual(workbench.buildSnapshot().projects[0].layout, layout);
     const added = await workbench.addPanel(project.id, 'codex');
     assert.equal(added.launch.outcome, 'failed');
-    assert.deepEqual(runsOf(workbench.snapshot()), runs);
-    assert.deepEqual(storedProjects(workbench.snapshot())[0], { ...project, layout });
+    assert.deepEqual(runsOf(workbench.buildSnapshot()), runs);
+    assert.deepEqual(storedProjects(workbench.buildSnapshot())[0], { ...project, layout });
     const nextDirectory = resolve(directory, 'next');
     await mkdir(nextDirectory);
     const next = await workbench.createProject({
@@ -62,16 +62,16 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     assert.equal(next.project.layout && 'axis' in next.project.layout && next.project.layout.axis, 'column');
     await workbench.quit();
     workbench = await Workbench.open(directory, true);
-    assert.equal(workbench.snapshot().resolvedTheme, 'light');
-    assert.equal(workbench.snapshot().settings.launchCommands.codex.command, '/missing-agent');
-    assert.deepEqual(workbench.snapshot().projects[0].layout, layout);
+    assert.equal(workbench.buildSnapshot().resolvedTheme, 'light');
+    assert.equal(workbench.buildSnapshot().settings.launchCommands.codex.command, '/missing-agent');
+    assert.deepEqual(workbench.buildSnapshot().projects[0].layout, layout);
     await workbench.quit();
     await writeFile(
       resolve(directory, 'settings.json'),
-      JSON.stringify({ ...workbench.snapshot().settings, theme: 'dark' }),
+      JSON.stringify({ ...workbench.buildSnapshot().settings, theme: 'dark' }),
     );
     workbench = await Workbench.open(directory, false);
-    assert.equal(workbench.snapshot().resolvedTheme, 'dark');
+    assert.equal(workbench.buildSnapshot().resolvedTheme, 'dark');
   } finally {
     await workbench.quit();
   }
@@ -81,10 +81,10 @@ test('shortcut conflicts name the existing action and retain effective bindings 
   const directory = await testDirectory(context, 'settings-shortcuts');
   const workbench = await Workbench.open(directory);
   try {
-    const original = workbench.snapshot().settings.shortcuts;
+    const original = workbench.buildSnapshot().settings.shortcuts;
     const shortcuts = { ...original, nextPanel: 'Command+K' };
     await workbench.saveSettings({ shortcuts });
-    assert.equal(workbench.snapshot().settings.shortcuts.nextPanel, 'Command+K');
+    assert.equal(workbench.buildSnapshot().settings.shortcuts.nextPanel, 'Command+K');
     for (const [patch, message] of [
       [{ maximizePanel: 'Command+K' }, /nextPanel/],
       [{ expandPanel: 'Command+K' }, /nextPanel/],
@@ -98,10 +98,10 @@ test('shortcut conflicts name the existing action and retain effective bindings 
       const result = await workbench.saveSettings({ shortcuts: { ...shortcuts, ...patch } });
       assert.ok(!result.ok && result.kind === 'validation');
       assert.match(result.issues.map(issue => issue.message).join('；'), message);
-      assert.deepEqual(workbench.snapshot().settings.shortcuts, shortcuts);
+      assert.deepEqual(workbench.buildSnapshot().settings.shortcuts, shortcuts);
     }
     await workbench.saveSettings({ shortcuts: original });
-    assert.deepEqual(workbench.snapshot().settings.shortcuts, original);
+    assert.deepEqual(workbench.buildSnapshot().settings.shortcuts, original);
   } finally {
     await workbench.quit();
   }

@@ -14,7 +14,7 @@ test('directory restart restarts resident panels while tray panels keep their ru
     const target = join(f.directory, 'target');
     await mkdir(target);
     const { project } = await f.create('Mixed', f.directory, 1);
-    const resident = runsOf(f.workbench.snapshot())[0];
+    const resident = runsOf(f.workbench.buildSnapshot())[0];
     const added = await f.workbench.addPanel(project.id, 'codex');
     const tray = added.launch.run;
     await until(() => f.output(tray.id).includes('READY:'));
@@ -29,7 +29,7 @@ test('directory restart restarts resident panels while tray panels keep their ru
     );
     assert.notEqual(result.launches[0].run.id, resident.id);
     assert.equal(alive(pidOf(resident)), false);
-    const view = f.workbench.snapshot().projects[0];
+    const view = f.workbench.buildSnapshot().projects[0];
     assert.deepEqual(
       view.ephemeralPanels.map(panel => [panel.id, panel.run?.id, panel.run?.state]),
       [[added.panel.id, tray.id, 'running']],
@@ -59,7 +59,7 @@ test('deleting a project and quitting the Workbench both end tray panel runs', a
     assert.equal(alive(orphan), false);
     await assert.rejects(f.workbench.runs.sendInput(deleted.id, 'stale'), /runInvalid/);
     assert.deepEqual(
-      f.workbench.snapshot().projects.map(item => item.id),
+      f.workbench.buildSnapshot().projects.map(item => item.id),
       [kept.id],
     );
     await f.workbench.quit();

@@ -31,13 +31,13 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
   } = await f.create();
   await bindListed(f.workbench, project.id, 'octo/tools');
   const session = `session-${run.pid}`;
-  if (!lateSession) await until(() => f.workbench.snapshot().projects[0].residentPanels[0].status === 'ready');
+  if (!lateSession) await until(() => f.workbench.buildSnapshot().projects[0].residentPanels[0].status === 'ready');
   const typed = async (runId = run.id) => {
     await f.send(runId, undefined, { typed: true });
     const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
     return text;
   };
-  const records = () => f.workbench.snapshot().projects[0].dispatches;
+  const records = () => f.workbench.buildSnapshot().projects[0].dispatches;
   const dispatch = (number: number) =>
     f.workbench.dispatch(project.id, {
       issue: { number, title: `Issue ${number}` },
@@ -54,7 +54,7 @@ async function dispatching(context: test.TestContext, { lateSession = false } = 
       dispatchPanel: { kind: 'new', panelType: 'claude' },
       invertMethod: invert,
     });
-    const panel = f.workbench.snapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
+    const panel = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
     assert.ok(panel?.run, 'the new panel is in the tray with a run');
     const { run } = panel;
     await until(
@@ -119,7 +119,7 @@ test('a dispatch is recorded with the path its repository was at when dispatched
 test('a fill-only command is pasted after what the input holds without pressing Enter', async context => {
   const f = await dispatching(context);
   try {
-    const { workflows } = f.workbench.snapshot().settings;
+    const { workflows } = f.workbench.buildSnapshot().settings;
     workflows.matt.commands['to-spec'] = { method: 'fill' };
     await f.workbench.saveSettings({ workflows });
     await f.workbench.dispatch(f.projectId, {
@@ -156,7 +156,7 @@ test('a fill-only command is pasted after what the input holds without pressing 
 test("inverting a dispatch inverts the command's dispatch method for that dispatch only", async context => {
   const f = await dispatching(context);
   try {
-    const { workflows } = f.workbench.snapshot().settings;
+    const { workflows } = f.workbench.buildSnapshot().settings;
     workflows.matt.commands['to-spec'] = { method: 'fill' };
     await f.workbench.saveSettings({ workflows });
     const toPanel = (commandId: string, number: number, invert: boolean) =>
@@ -195,7 +195,9 @@ test('a record locates no panel once the panel switches session, and the panel a
 });
 
 const located = (workbench: Workbench) =>
-  workbench.snapshot().projects[0].dispatches.map(record => [record.issueNumber, record.location?.panelId ?? null]);
+  workbench
+    .buildSnapshot()
+    .projects[0].dispatches.map(record => [record.issueNumber, record.location?.panelId ?? null]);
 
 test('records stay after their panel closes and after the app reopens, where no panel is on their session', async context => {
   const f = await dispatching(context);
@@ -240,7 +242,7 @@ test('rebinding shows only the records of the bound repository and keeps the oth
     await f.workbench.deleteProject(f.projectId);
     await f.workbench.quit();
     reopened = await Workbench.open(f.directory);
-    assert.deepEqual(reopened.snapshot().projects, []);
+    assert.deepEqual(reopened.buildSnapshot().projects, []);
   } finally {
     await reopened?.quit();
     await f.close();
@@ -252,7 +254,7 @@ test('submitting to a new panel launches it in the tray with the command after t
   try {
     const run = await f.dispatchNew(7);
     assert.deepEqual(
-      f.workbench.snapshot().projects[0].ephemeralPanels.map(panel => panel.id),
+      f.workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id),
       [run.panelId],
     );
     await f.send(run.id, undefined, { arguments: true });
@@ -335,7 +337,7 @@ test('a new panel that ends before reporting a session leaves no record', async 
 test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch and leaves no record', async context => {
   const f = await dispatching(context);
   try {
-    const { launchCommands } = f.workbench.snapshot().settings;
+    const { launchCommands } = f.workbench.buildSnapshot().settings;
     await f.workbench.saveSettings({
       launchCommands: { ...launchCommands, codex: { command: '/no-such-agent', args: [] } },
     });
@@ -349,7 +351,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
       }),
       { message: message('launchFailed') },
     );
-    assert.deepEqual(f.workbench.snapshot().projects[0].ephemeralPanels, []);
+    assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(located(f.workbench), []);
   } finally {
     await f.close();
