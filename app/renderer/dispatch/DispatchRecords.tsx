@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { ReportNotice } from '../common/Notices';
-import { RelativeTime, relativeTime } from '../forge/ForgeDisplay';
+import { RelativeTime, formatRelativeTime } from '../forge/ForgeDisplay';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { displayShortcut } from '../../shared/settings/shortcuts';
@@ -19,7 +19,7 @@ function DispatchSkill({ record, host }: { record: DispatchRecordView; host: Dis
   const localization = useLocalization();
   const { t } = localization;
   const { skill, location } = record;
-  const age = relativeTime(record.dispatchedAt, localization);
+  const age = formatRelativeTime(record.dispatchedAt, localization);
   if (!location)
     return (
       <span className="dispatch-skill gone" data-hint={t('dispatchSkillGone', { skill, age })}>

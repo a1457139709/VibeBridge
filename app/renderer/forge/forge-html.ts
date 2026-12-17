@@ -109,7 +109,7 @@ let drawnDiagrams = 0;
 let mermaidLoad: Promise<typeof import('mermaid').default> | undefined;
 let mermaidLook: string | undefined;
 
-export function cleanForgeHtml(html: string, item: ItemOnForge, t: Translate): string {
+export function rewriteForgeHtml(html: string, item: ItemOnForge, t: Translate): string {
   const container = document.createElement('template');
   container.innerHTML = purify.sanitize(html, {
     ALLOWED_TAGS: Object.keys(attributesByTag),
@@ -122,7 +122,7 @@ export function cleanForgeHtml(html: string, item: ItemOnForge, t: Translate): s
   });
   const fragment = container.content;
   for (const media of fragment.querySelectorAll('img, video')) {
-    const address = mediaAddress(media);
+    const address = readMediaAddress(media);
     if (!address || !/^https:/i.test(address)) replaceWithMediaLink(media, t);
     else if (media.localName === 'img') linkImageToItsAddress(media, address);
     else {
@@ -133,13 +133,13 @@ export function cleanForgeHtml(html: string, item: ItemOnForge, t: Translate): s
     }
   }
   for (const source of fragment.querySelectorAll('source')) source.remove();
-  for (const math of fragment.querySelectorAll('math-renderer')) math.replaceWith(mathAwaitingRender(math));
+  for (const math of fragment.querySelectorAll('math-renderer')) math.replaceWith(toPendingMath(math));
   const linkToItem = document.createElement('a');
   linkToItem.setAttribute('href', item.url);
   linkToItem.textContent = t('openOnForge', { forge: item.forge });
   for (const block of fragment.querySelectorAll('section')) {
     const type = block.getAttribute('data-type');
-    if (type !== null) block.replaceWith(richBlockAsSource(block, type, linkToItem));
+    if (type !== null) block.replaceWith(toRichBlockSource(block, type, linkToItem));
   }
   for (const [type, icon] of Object.entries(alertIconMarkup))
     for (const title of fragment.querySelectorAll(`.markdown-alert-${type} > .markdown-alert-title`))
@@ -155,7 +155,7 @@ export function cleanForgeHtml(html: string, item: ItemOnForge, t: Translate): s
   return container.innerHTML;
 }
 
-export function enhanceForgeMarkdown(markdown: Element, t: Translate): () => void {
+export function attachForgeMarkdownRendering(markdown: Element, t: Translate): () => void {
   const linkFailedMedia = (event: Event) => {
     if (event.target instanceof Element && event.target.matches('img, video')) replaceWithMediaLink(event.target, t);
   };
@@ -174,7 +174,7 @@ async function drawDiagrams(markdown: Element, signal: AbortSignal) {
   if (!diagrams.length) return;
   let mermaid;
   try {
-    mermaid = await mermaidMatching(markdown);
+    mermaid = await loadAndConfigureMermaid(markdown);
   } catch (error) {
     if (!(error instanceof Error)) throw error;
     if (!signal.aborted) for (const diagram of diagrams) diagram.removeAttribute('aria-busy');
@@ -194,7 +194,7 @@ async function drawDiagrams(markdown: Element, signal: AbortSignal) {
   }
 }
 
-async function mermaidMatching(markdown: Element) {
+async function loadAndConfigureMermaid(markdown: Element) {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default';
   const { fontFamily, fontSize: cssFontSize } = getComputedStyle(markdown);
   const fontSize = parseFloat(cssFontSize);
@@ -252,7 +252,7 @@ async function drawMaths(markdown: Element, signal: AbortSignal) {
   }
 }
 
-function mathAwaitingRender(math: Element): Element {
+function toPendingMath(math: Element): Element {
   const code = document.createElement('code');
   code.className = math.classList.contains('js-display-math') ? 'forge-math forge-display-math' : 'forge-math';
   code.setAttribute('aria-busy', 'true');
@@ -260,10 +260,10 @@ function mathAwaitingRender(math: Element): Element {
   return code;
 }
 
-function richBlockAsSource(block: Element, type: string, linkToItem: Element): Node {
+function toRichBlockSource(block: Element, type: string, linkToItem: Element): Node {
   const source = [...block.querySelectorAll('pre')].map(pre => pre.textContent).join('');
   const shown = document.createElement('div');
-  shown.append(sourceBlock(type, source));
+  shown.append(buildSourceBlock(type, source));
   if (type === 'mermaid') {
     shown.className = 'forge-diagram';
     shown.setAttribute('aria-busy', 'true');
@@ -274,7 +274,7 @@ function richBlockAsSource(block: Element, type: string, linkToItem: Element): N
   return shown;
 }
 
-function sourceBlock(language: string, source: string) {
+function buildSourceBlock(language: string, source: string) {
   const block = document.createElement('pre');
   block.setAttribute('lang', language);
   const code = document.createElement('code');
@@ -292,12 +292,12 @@ function linkImageToItsAddress(image: Element, address: string) {
   link.append(image);
 }
 
-function mediaAddress(media: Element) {
+function readMediaAddress(media: Element) {
   return media.getAttribute('src') ?? media.querySelector('source[src]')?.getAttribute('src') ?? null;
 }
 
 function replaceWithMediaLink(media: Element, t: Translate) {
-  const address = mediaAddress(media);
+  const address = readMediaAddress(media);
   if (!address || !linkSchemes.test(address)) return media.replaceWith(media.getAttribute('alt') ?? '');
   const label = t('openMedia', { name: media.getAttribute('alt')?.trim() || address.split('/').pop() || address });
   const holder = media.parentElement?.closest('a');

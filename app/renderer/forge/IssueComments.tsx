@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { ForgeComment, IssueDetail } from '../../shared/forge/forge';
-import { ForgeMarkdown, RelativeTime, useCleanForgeHtml } from './ForgeDisplay';
+import { ForgeMarkdown, RelativeTime, useRewrittenForgeHtml } from './ForgeDisplay';
 import type { ItemOnForge } from './forge-html';
 import { presentCommentTimeline } from './comment-timeline';
 
@@ -37,13 +37,13 @@ export function IssueComments({
 
 function Comment({ comment, item }: { comment: ForgeComment; item: ItemOnForge }) {
   const { t } = useLocalization();
-  const cleaned = useCleanForgeHtml(comment.html, item);
+  const rewritten = useRewrittenForgeHtml(comment.html, item);
   return (
     <article className="forge-comment">
       <header>
         <b>{comment.author ?? t('deletedAccount')}</b> <RelativeTime iso={comment.createdAt} />
       </header>
-      <ForgeMarkdown cleanedHtml={cleaned} />
+      <ForgeMarkdown rewrittenHtml={rewritten} />
     </article>
   );
 }

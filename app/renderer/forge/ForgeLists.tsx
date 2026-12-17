@@ -29,7 +29,7 @@ import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
 import { errorMessage } from '../../shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';
-import { relatedIssueRowOf } from './SubIssueList';
+import { findRelatedIssueRow } from './SubIssueList';
 import { FilterBar } from './ForgeFilterBar';
 import { DispatchButton, holdsDispatch, type DispatchHost } from '../dispatch/DispatchMenu';
 import { LatestDispatchSkill } from '../dispatch/DispatchRecords';
@@ -200,7 +200,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     },
   });
   const focusedIssue = (focus: Element | null): FocusedIssue | undefined => {
-    const related = relatedIssueRowOf(focus);
+    const related = findRelatedIssueRow(focus);
     if (related)
       return related.number === null ? undefined : { number: related.number, scope: related.row, place: 'related' };
     const row = issueRowOf(focus);

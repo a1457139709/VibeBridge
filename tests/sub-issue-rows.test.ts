@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presentSubIssueRows, subIssueKey } from '../app/renderer/forge/sub-issue-rows';
+import { presentSubIssueRows, toSubIssueKey } from '../app/renderer/forge/sub-issue-rows';
 import type { RelatedPrerequisite, SubIssue } from '../app/shared/forge/forge';
 
 const blocker = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({
@@ -30,7 +30,7 @@ const subIssues = [
 ];
 const relations = (highlighted: number | null, blocking = true) =>
   presentSubIssueRows(subIssues, {
-    highlighted: highlighted === null ? null : subIssueKey(sub(highlighted)),
+    highlighted: highlighted === null ? null : toSubIssueKey(sub(highlighted)),
     blocking,
   }).map(row => [row.issue.number, row.relation]);
 
@@ -99,7 +99,7 @@ test('a forge without blocking highlights no relation and marks no row blocked',
 });
 
 test('only open rows of this repository can be dispatched, the highlighted row included', () => {
-  const rows = presentSubIssueRows(subIssues, { highlighted: subIssueKey(sub(4)), blocking: true });
+  const rows = presentSubIssueRows(subIssues, { highlighted: toSubIssueKey(sub(4)), blocking: true });
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.dispatchable]),
     [
