@@ -26,7 +26,7 @@ module.exports = {
     const project = snapshot.projects[0];
     await evaluate(`(async () => window.workbench.bindRepository(${JSON.stringify(project.id)},
       (await window.workbench.fetchRepositoryChoices(${JSON.stringify(project.id)}, ${JSON.stringify(project.directory)}))
-        .repositories.find(item => item.path === 'octo/desktop')))()`);
+        .value.repositories.find(item => item.path === 'octo/desktop')))()`);
     const remembered = () =>
       evaluate(
         'window.workbench.fetchSnapshot().then(({ navigation, forgeSidebar }) => ({ navigation, forgeSidebar }))',
