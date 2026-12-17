@@ -6,7 +6,7 @@ import type { DesktopAPI } from '../../shared/api';
 import { type ProjectView, type Snapshot, Coexistence, Sidebar } from '../../shared/model';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import { focusAfterUpdate } from '../common/focus';
-import { ChangeBinding, UnboundRepository } from './SidebarBinding';
+import { BindingChangePane, UnboundProjectPane } from './SidebarBinding';
 import { ForgeLists, openListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
 import type { DispatchPanel } from '../../shared/dispatch';
@@ -63,7 +63,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     },
   };
   const sidebarOpen = preferences.visible && !!project;
-  const bindingKey = project && keyOfBinding(project);
+  const bindingKey = project && toBindingKey(project);
   const listsShownFor = sidebarOpen && changingBindingOf !== bindingKey ? bindingKey : undefined;
   if (detailOpenIn !== undefined && detailOpenIn !== listsShownFor) setDetailOpenIn(undefined);
   const detailOpen = detailOpenIn !== undefined && detailOpenIn === listsShownFor;
@@ -79,8 +79,8 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     );
     return true;
   }
-  function openBinding(target: ProjectView) {
-    const key = keyOfBinding(target);
+  function openBindingPane(target: ProjectView) {
+    const key = toBindingKey(target);
     focusAfterUpdate(
       () => {
         setChangingBindingOf(key);
@@ -98,7 +98,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   const overlay = snapshot?.settings.sidebarCoexistence === Coexistence.overlay;
   return {
     toggle,
-    openBinding,
+    openBindingPane,
     runIssueShortcut,
     shown: sidebarOpen,
     overlay,
@@ -137,8 +137,8 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
         {project.repository && changingBindingOf === bindingKey ? (
           <>
             <SidebarHead title={project.repository.path} />
-            <ChangeBinding
-              key={keyOfDirectory(project)}
+            <BindingChangePane
+              key={toDirectoryKey(project)}
               project={{ ...project, repository: project.repository }}
               back={() => {
                 setChangingBindingOf(undefined);
@@ -169,7 +169,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
         ) : (
           <>
             <SidebarHead title={t('noRepositoryBound')} />
-            <UnboundRepository key={keyOfDirectory(project)} project={project} />
+            <UnboundProjectPane key={toDirectoryKey(project)} project={project} />
           </>
         )}
       </aside>
@@ -177,6 +177,6 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   };
 }
 
-const keyOfBinding = ({ id, repository }: ProjectView) =>
+const toBindingKey = ({ id, repository }: ProjectView) =>
   repository ? `${id} ${repository.forge} ${repository.host} ${repository.id}` : undefined;
-const keyOfDirectory = ({ id, directory }: ProjectView) => `${id} ${directory}`;
+const toDirectoryKey = ({ id, directory }: ProjectView) => `${id} ${directory}`;

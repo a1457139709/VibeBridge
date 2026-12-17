@@ -8,14 +8,14 @@ import { DispatchRecords, type DispatchRecordsHost } from '../dispatch/DispatchR
 import { IssueComments } from './IssueComments';
 import { SubIssueList, type RelatedDispatch } from './SubIssueList';
 import { OtherRelations } from './OtherRelations';
-import { IssueIcon, issueDisplayState, issueStates, Label, linkedItem, Post, RelativeTime } from './ForgeDisplay';
+import { IssueIcon, toIssueDisplayState, issueStates, Label, findLinkedItem, Post, RelativeTime } from './ForgeDisplay';
 import type { DetailItem } from '../../shared/forge/sidebar-data';
 
 interface DocumentProps {
   project: ProjectView & { repository: RepositoryReference };
   issue: IssueDetail;
   open(item: DetailItem): void;
-  followLink(event: MouseEvent): void;
+  openLinkInSidebar(event: MouseEvent): void;
   actions: Actions;
   dispatch: IssueDispatch;
 }
@@ -27,18 +27,18 @@ export interface IssueDispatch {
   related: RelatedDispatch;
 }
 
-export function IssueDocument({ project, issue, open, followLink, actions, dispatch }: DocumentProps) {
+export function IssueDocument({ project, issue, open, openLinkInSidebar, actions, dispatch }: DocumentProps) {
   const { t } = useLocalization();
   const { capabilities } = project;
   const openReference = (reference: IssueReference) => {
-    const item = linkedItem(reference.url, issue.links);
+    const item = findLinkedItem(reference.url, issue.links);
     if (item) open(item);
     else window.open(reference.url, '_blank');
   };
   const ownSubIssues = capabilities.subIssues && !!issue.subIssues.length;
   const parent = capabilities.subIssues && !ownSubIssues && issue.parent?.subIssues.length ? issue.parent : null;
   return (
-    <div className="forge-doc" onClick={followLink}>
+    <div className="forge-doc" onClick={openLinkInSidebar}>
       <h2>
         {issue.title} <span className="forge-row-number">#{issue.number}</span>
       </h2>
@@ -113,7 +113,7 @@ export function IssueDocument({ project, issue, open, followLink, actions, dispa
 
 function StatePill({ issue }: { issue: IssueDetail }) {
   const { t } = useLocalization();
-  const { tone, short } = issueStates[issueDisplayState(issue)];
+  const { tone, short } = issueStates[toIssueDisplayState(issue)];
   return (
     <span className={`forge-pill forge-bg-${tone}`}>
       <IssueIcon issue={issue} decorative />

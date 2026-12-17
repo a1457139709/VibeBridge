@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { type IssueReference, type SubIssue, type SubIssueProgress, ListState } from '../../shared/forge/forge';
-import { PrerequisiteMark, IssueIcon, MoreOnForge, Progress } from './ForgeDisplay';
-import { presentSubIssueRows, subIssueKey, type SubIssueRelation } from './sub-issue-rows';
+import { PrerequisiteMark, IssueIcon, MoreOnForge, SubIssueProgressBar } from './ForgeDisplay';
+import { presentSubIssueRows, toSubIssueKey, type SubIssueRelation } from './sub-issue-rows';
 import './sub-issue-list.css';
 
 const relationMessages = {
@@ -11,7 +11,7 @@ const relationMessages = {
   blockedByHighlighted: 'subIssueBlockedByHighlighted',
   unrelated: 'subIssueUnrelated',
 } as const satisfies Record<SubIssueRelation, string>;
-export function relatedIssueRowOf(element: Element | null | undefined) {
+export function findRelatedIssueRow(element: Element | null | undefined) {
   const row = element?.closest<HTMLElement>('[data-related-issue]');
   if (!row) return undefined;
   return { row, number: row.dataset.relatedPath ? null : Number(row.dataset.relatedIssue) };
@@ -47,7 +47,7 @@ export function SubIssueList({
   const [unfolded, setUnfolded] = useState(list.kind === 'siblings' || owner.state === ListState.open);
   const [pointed, setPointed] = useState<string | null>(null);
   const descriptionId = useId();
-  const currentKey = list.kind === 'siblings' ? subIssueKey({ path: null, number: list.current }) : null;
+  const currentKey = list.kind === 'siblings' ? toSubIssueKey({ path: null, number: list.current }) : null;
   const rows = presentSubIssueRows(subIssues, { highlighted: pointed ?? currentKey, blocking });
   const unlisted = progress.total - subIssues.length;
   const heading = t(list.kind === 'subIssues' ? 'subIssues' : 'siblingIssues');
@@ -65,7 +65,7 @@ export function SubIssueList({
           </button>
         )}
         <span className="forge-spacer" />
-        <Progress {...progress} />
+        <SubIssueProgressBar {...progress} />
       </header>
       {unfolded && (
         <div className="forge-sub-issue-list" onMouseLeave={() => setPointed(null)}>
@@ -104,7 +104,7 @@ export function SubIssueList({
               {!!row.openPrerequisites.length && (
                 <PrerequisiteMark
                   prerequisites={row.openPrerequisites.map(prerequisite => ({
-                    reference: subIssueKey(prerequisite),
+                    reference: toSubIssueKey(prerequisite),
                     title: prerequisite.title,
                   }))}
                   unlisted={row.unlistedOpenPrerequisites}

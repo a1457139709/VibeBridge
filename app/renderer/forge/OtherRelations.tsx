@@ -2,8 +2,8 @@ import { useId, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { IssueDetail, RelatedIssue, SubIssue } from '../../shared/forge/forge';
 import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
-import { IssueIcon, ItemReference, MoreOnForge, OpenPullRequestChecks, PullRequestIcon } from './ForgeDisplay';
-import { presentOtherRelations } from './other-relations';
+import { IssueIcon, ItemReference, MoreOnForge, PullRequestChecksMark, PullRequestIcon } from './ForgeDisplay';
+import { presentOtherRelationRows } from './other-relations';
 import './other-relations.css';
 
 export type RelationRowName = 'prerequisites' | 'followUps' | 'pullRequestAbbreviation';
@@ -22,7 +22,7 @@ export function OtherRelations({
   open(item: DetailItem): void;
 }) {
   const { t } = useLocalization();
-  const { prerequisites, followUps } = presentOtherRelations(issue, { siblings, blocking });
+  const { prerequisites, followUps } = presentOtherRelationRows(issue, { siblings, blocking });
   const prerequisitesNote = ({ unresolved, allResolved }: { unresolved: number; allResolved: boolean }) => {
     if (unresolved) return t('unresolvedPrerequisites', { count: unresolved });
     return allResolved ? t('prerequisitesResolved') : undefined;
@@ -59,7 +59,7 @@ export function OtherRelations({
             label={`#${pullRequest.number} ${pullRequest.title}`}
           >
             <PullRequestIcon state={pullRequest.state} size={11} hint={false} />#{pullRequest.number}
-            <OpenPullRequestChecks state={pullRequest.state} checks={pullRequest.checks} />
+            <PullRequestChecksMark state={pullRequest.state} checks={pullRequest.checks} />
           </ItemReference>
         ))}
       </RelationRow>
