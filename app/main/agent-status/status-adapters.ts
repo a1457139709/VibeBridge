@@ -7,7 +7,7 @@ import { copilotStatusAdapter } from './copilot/status';
 import { openCodeStatusAdapter } from './opencode/status';
 import { piStatusAdapter } from './pi/status';
 
-export const statusReporters = {
+export const statusAdapters = {
   claude: claudeStatusAdapter,
   codex: codexStatusAdapter,
   pi: piStatusAdapter,

@@ -8,7 +8,7 @@ export interface ReportingContext {
   token: string;
 }
 
-export function reportingContext(agent: string): ReportingContext | undefined {
+export function readReportingContext(agent: string): ReportingContext | undefined {
   try {
     const context = JSON.parse(process.env.VIBEBRIDGE_STATUS_CONTEXT ?? '{}');
     const url = new URL(context.url);
@@ -26,7 +26,7 @@ export function reportingContext(agent: string): ReportingContext | undefined {
   }
 }
 
-export function report(context: ReportingContext, payload: Payload): Promise<boolean> {
+export function fetchReportAccepted(context: ReportingContext, payload: Payload): Promise<boolean> {
   const body = JSON.stringify({ runId: context.runId, agent: context.agent, token: context.token, payload });
   return new Promise(resolve => {
     const req = request(context.url, { method: 'POST', headers: { 'content-type': 'application/json' } }, response => {
@@ -48,7 +48,7 @@ interface DeliveryQueue {
   lost: boolean;
 }
 
-function sharedQueues(agent: string): Map<string, DeliveryQueue> {
+function ensureDeliveryQueues(agent: string): Map<string, DeliveryQueue> {
   const key = Symbol.for(`vibebridge.${agent}.status.delivery`);
   const existing: unknown = Reflect.get(globalThis, key);
   if (existing instanceof Map) return existing;
@@ -57,8 +57,8 @@ function sharedQueues(agent: string): Map<string, DeliveryQueue> {
   return queues;
 }
 
-export function orderedDelivery(context: ReportingContext) {
-  const queues = sharedQueues(context.agent);
+export function createOrderedSender(context: ReportingContext) {
+  const queues = ensureDeliveryQueues(context.agent);
   const queue = queues.get(context.token) ?? { pending: Promise.resolve(), lost: false };
   queues.set(context.token, queue);
   return (payload: Payload | Promise<Payload | undefined>) => {
@@ -66,8 +66,8 @@ export function orderedDelivery(context: ReportingContext) {
       .then(async () => {
         const resolved = await payload;
         if (!resolved) return;
-        if (queue.lost && !(await report(context, { observation: 'lost' }))) return;
-        queue.lost = !(await report(context, resolved));
+        if (queue.lost && !(await fetchReportAccepted(context, { observation: 'lost' }))) return;
+        queue.lost = !(await fetchReportAccepted(context, resolved));
       })
       .catch(() => {
         queue.lost = true;
@@ -76,7 +76,7 @@ export function orderedDelivery(context: ReportingContext) {
   };
 }
 
-async function readAndReport(context: ReportingContext, select: (raw: Payload) => Payload) {
+async function readAndReportHookInput(context: ReportingContext, select: (raw: Payload) => Payload) {
   let input = '',
     size = 0;
   process.stdin.setEncoding('utf8');
@@ -85,7 +85,7 @@ async function readAndReport(context: ReportingContext, select: (raw: Payload) =
     if (size <= 8 * 1024 * 1024) input += chunk;
   }
   if (size > 8 * 1024 * 1024) {
-    await report(context, { observation: 'lost' });
+    await fetchReportAccepted(context, { observation: 'lost' });
     return;
   }
   let payload: Payload;
@@ -97,10 +97,12 @@ async function readAndReport(context: ReportingContext, select: (raw: Payload) =
   } catch {
     payload = { observation: 'lost' };
   }
-  await report(context, payload);
+  await fetchReportAccepted(context, payload);
 }
 
 export function runCommandHookReporter(agent: string, select: (raw: Payload) => Payload) {
-  const context = reportingContext(agent);
-  void (context ? readAndReport(context, select) : Promise.resolve()).catch(() => {}).finally(() => process.exit(0));
+  const context = readReportingContext(agent);
+  void (context ? readAndReportHookInput(context, select) : Promise.resolve())
+    .catch(() => {})
+    .finally(() => process.exit(0));
 }

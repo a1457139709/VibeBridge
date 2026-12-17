@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { Payload } from '../app/main/agent-status/adapter';
 import { copilotStatusAdapter } from '../app/main/agent-status/copilot/status';
-import { statusReporters } from '../app/main/agent-status/status-reporters';
+import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { ProcessingStatus } from '../app/main/runs/processing-status';
 import type { Run } from '../app/shared/model';
 import type { ProcessingState } from '../app/shared/processing-status';
@@ -161,7 +161,7 @@ test('Copilot launches with a private two-file plugin before the user arguments 
     const resources = join(directory, 'resources');
     await mkdir(resources);
     const args = ['--plugin-dir', './mine', '--model', 'user-model', '--', '--plugin-dir=literal'];
-    const prepared = await copilotStatusAdapter.prepare({
+    const prepared = await copilotStatusAdapter.installStatusReporter({
       command: { command: 'copilot', args },
       directory,
       resourceDirectory: resources,
@@ -203,7 +203,7 @@ test('Copilot launches with a private two-file plugin before the user arguments 
 test('a Copilot launch whose plugin cannot be written starts with the original command and shows Error', async t => {
   const directory = await mkdtemp(resolve("work/copilot-status-'$-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const processing = new ProcessingStatus(() => {}, join(directory, 'missing'), statusReporters);
+  const processing = new ProcessingStatus(() => {}, join(directory, 'missing'), statusAdapters);
   t.after(() => processing.close());
   const command = { command: 'copilot', args: ['--model', 'user-model'] };
   assert.deepEqual(await processing.prepare('unprepared', { panelType: 'copilot', command, directory }), {

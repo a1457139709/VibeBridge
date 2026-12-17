@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import { runCommandHookReporter } from '../reporter';
 
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+function toCanonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(toCanonicalJson).join(',')}]`;
   if (value && typeof value === 'object')
     return `{${Object.entries(value)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
+      .map(([key, item]) => `${JSON.stringify(key)}:${toCanonicalJson(item)}`)
       .join(',')}}`;
   return JSON.stringify(value);
 }
@@ -29,7 +29,7 @@ runCommandHookReporter('claude', raw => {
   );
   if (typeof raw.tool_name === 'string' && raw.tool_input && typeof raw.tool_input === 'object') {
     payload.tool_input_hash = createHash('sha256')
-      .update(canonical([raw.tool_name, raw.tool_input]))
+      .update(toCanonicalJson([raw.tool_name, raw.tool_input]))
       .digest('hex');
   }
   if (Array.isArray(raw.background_tasks)) {

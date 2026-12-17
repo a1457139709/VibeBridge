@@ -1,4 +1,4 @@
-import { orderedDelivery, reportingContext } from '../reporter';
+import { createOrderedSender, readReportingContext } from '../reporter';
 
 type Payload = Record<string, unknown>;
 interface Context {
@@ -9,13 +9,13 @@ interface Context {
 interface ExtensionAPI {
   on(name: string, handler: (event: Payload, context: Context) => Promise<void>): void;
 }
-const fieldOf = (value: unknown, name: string): unknown =>
+const findField = (value: unknown, name: string): unknown =>
   typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
 
-export default function install(pi: ExtensionAPI) {
-  const reporting = reportingContext('pi');
+export default function reportPiEvents(pi: ExtensionAPI) {
+  const reporting = readReportingContext('pi');
   if (!reporting) return;
-  const send = orderedDelivery(reporting);
+  const send = createOrderedSender(reporting);
   const events = [
     'session_start',
     'session_switch',
@@ -40,7 +40,10 @@ export default function install(pi: ExtensionAPI) {
       try {
         payload = { type: event.type, isIdle: piContext.isIdle(), hasPendingMessages: piContext.hasPendingMessages() };
         if (name === 'message_end') {
-          payload.message = { role: fieldOf(event.message, 'role'), stopReason: fieldOf(event.message, 'stopReason') };
+          payload.message = {
+            role: findField(event.message, 'role'),
+            stopReason: findField(event.message, 'stopReason'),
+          };
         }
         if (name === 'agent_end') {
           const messages = Array.isArray(event.messages) ? event.messages : [];
