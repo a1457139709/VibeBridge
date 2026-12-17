@@ -156,7 +156,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
   const f = await boundWorkbench('issue-tree');
   try {
     assert.deepEqual(
-      f.workbench.snapshot().projects.find(project => project.id === f.projectId)?.capabilities,
+      f.workbench.buildSnapshot().projects.find(project => project.id === f.projectId)?.capabilities,
       {
         subIssues: true,
         blocking: true,

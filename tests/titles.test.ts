@@ -22,7 +22,7 @@ async function fixture() {
   const workbench = await Workbench.open(directory);
   const events: WorkbenchEvent[] = [];
   workbench.subscribe(event => events.push(event));
-  const settings = workbench.snapshot().settings;
+  const settings = workbench.buildSnapshot().settings;
   settings.launchCommands.codex = {
     command: testNode,
     args: [resolve('tests/fixtures/title-cli.cjs')],
@@ -55,18 +55,18 @@ test('PTY OSC 0 titles survive chunk boundaries into the session title while out
       total: 1,
       counts: panelCounts({ codex: 1 }),
     });
-    const run = runsOf(f.workbench.snapshot())[0];
+    const run = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
     const raw = ' ✳ raw title | project 👩🏽‍💻 ';
     const chunks = ['\x1b', ']0', '; ✳ raw', ' title | project 👩🏽‍💻 ', '\x07'];
     await f.emit(run.id, { id: 'split', chunks, delay: 25 });
     await until(() => f.output(run.id).includes('DONE:split'));
-    assert.equal(runsOf(f.workbench.snapshot())[0].title, '✳ raw title');
+    assert.equal(runsOf(f.workbench.buildSnapshot())[0].title, '✳ raw title');
     assert.ok(f.output(run.id).includes(chunks.join('')), 'the original title bytes remain in terminal output');
     const long = '  ⠋ ' + 'Long title with  spaces 👩🏽‍💻 '.repeat(80) + '| /some/directory  ';
     await f.emit(run.id, { id: 'long', chunks: ['\x1b]2;' + long + '\x07'] });
     await until(() => f.output(run.id).includes('DONE:long'));
-    assert.equal(runsOf(f.workbench.snapshot())[0].title, 'Long title with  spaces 👩🏽‍💻 '.repeat(80).trim());
+    assert.equal(runsOf(f.workbench.buildSnapshot())[0].title, 'Long title with  spaces 👩🏽‍💻 '.repeat(80).trim());
   } finally {
     await f.close();
   }
@@ -81,7 +81,7 @@ test('OSC 2 and OSC 0 publish each session title change once, with split ST term
       total: 1,
       counts: panelCounts({ codex: 1 }),
     });
-    const run = runsOf(f.workbench.snapshot())[0];
+    const run = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
     const chunks = [
       '\x1b]2;◐ First | directory\x1b',
@@ -100,7 +100,7 @@ test('OSC 2 and OSC 0 publish each session title change once, with split ST term
     const from = f.events.length;
     await f.emit(run.id, { id: 'consecutive', chunks, delay: 20 });
     await until(() => f.output(run.id).includes('DONE:consecutive'));
-    assert.equal(runsOf(f.workbench.snapshot())[0].title, 'Final');
+    assert.equal(runsOf(f.workbench.buildSnapshot())[0].title, 'Final');
     assert.deepEqual(
       f.events.slice(from).flatMap(event => (event.kind === 'snapshot' ? [runsOf(event.snapshot)[0].title] : [])),
       ['◐ First', 'Second', undefined, 'Final'],
@@ -122,13 +122,13 @@ test('titles stay with their running instance, reset on directory restart and ne
       total: 2,
       counts: panelCounts({ codex: 2 }),
     });
-    const [first, second] = runsOf(f.workbench.snapshot());
+    const [first, second] = runsOf(f.workbench.buildSnapshot());
     await until(() => [first, second].every(run => f.output(run.id).includes('READY:')));
     await f.emit(first.id, { id: 'first', chunks: ['\x1b]0;First | directory\x07'] });
     await f.emit(second.id, { id: 'second', chunks: ['\x1b]2;Second | directory\x1b\\'] });
     await until(() => f.output(first.id).includes('DONE:first') && f.output(second.id).includes('DONE:second'));
     assert.deepEqual(
-      runsOf(f.workbench.snapshot()).map(run => run.title),
+      runsOf(f.workbench.buildSnapshot()).map(run => run.title),
       ['First', 'Second'],
     );
     await f.workbench.runs.sendInput(
@@ -144,20 +144,20 @@ test('titles stay with their running instance, reset on directory restart and ne
     await until(() => current.every(run => f.output(run.id).includes('READY:')));
     assert.ok(f.output(first.id).includes('Old run late title'), 'old CLI emitted during controlled cleanup');
     assert.ok(
-      runsOf(f.workbench.snapshot()).every(
+      runsOf(f.workbench.buildSnapshot()).every(
         run => run.title === undefined && run.id !== first.id && run.id !== second.id,
       ),
     );
     await f.emit(current[0].id, { id: 'new', chunks: ['\x1b]2;New run title | target\x07'] });
     await until(() => f.output(current[0].id).includes('DONE:new'));
-    assert.equal(runsOf(f.workbench.snapshot()).find(run => run.id === current[0].id)?.title, 'New run title');
+    assert.equal(runsOf(f.workbench.buildSnapshot()).find(run => run.id === current[0].id)?.title, 'New run title');
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
-      assert.deepEqual(runsOf(reopened.snapshot()), []);
+      assert.deepEqual(runsOf(reopened.buildSnapshot()), []);
       await reopened.activateProject(project.id);
-      assert.ok(runsOf(reopened.snapshot()).every(run => run.title === undefined));
-      assert.deepEqual(storedProjects(reopened.snapshot())[0].residentPanels, project.residentPanels);
+      assert.ok(runsOf(reopened.buildSnapshot()).every(run => run.title === undefined));
+      assert.deepEqual(storedProjects(reopened.buildSnapshot())[0].residentPanels, project.residentPanels);
     } finally {
       await reopened.quit();
     }
@@ -178,7 +178,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
       total: 1,
       counts: panelCounts({ codex: 1 }),
     });
-    const first = runsOf(f.workbench.snapshot())[0];
+    const first = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(first.id).includes('READY:'));
     await f.workbench.runs.sendInput(
       first.id,
@@ -186,7 +186,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
     );
     await until(() => /HOST:(\d+)/.test(f.output(first.id)));
     host = Number(firstCapture(f.output(first.id), /HOST:(\d+)/));
-    const settings = f.workbench.snapshot().settings;
+    const settings = f.workbench.buildSnapshot().settings;
     settings.launchCommands.codex.args.push('--initial-title', ' Late title | raw ');
     await f.workbench.saveSettings(settings);
     process.kill(host, 'SIGSTOP');
@@ -199,13 +199,15 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
     const pending = created.launches[0].run;
     assert.equal(pending.state, 'starting');
     assert.equal(pending.title, undefined);
-    assert.equal(statusOf(f.workbench.snapshot(), pending.id), undefined);
-    assert.deepEqual(showing(f.workbench.snapshot(), created.project.id, 'error'), []);
+    assert.equal(statusOf(f.workbench.buildSnapshot(), pending.id), undefined);
+    assert.deepEqual(showing(f.workbench.buildSnapshot(), created.project.id, 'error'), []);
     process.kill(host, 'SIGCONT');
     host = undefined;
-    await until(() => runsOf(f.workbench.snapshot()).some(run => run.id === pending.id && run.title === 'Late title'));
-    assert.equal(runsOf(f.workbench.snapshot()).find(run => run.id === pending.id)?.state, 'running');
-    assert.equal(runsOf(f.workbench.snapshot()).find(run => run.id === first.id)?.title, 'Existing title');
+    await until(() =>
+      runsOf(f.workbench.buildSnapshot()).some(run => run.id === pending.id && run.title === 'Late title'),
+    );
+    assert.equal(runsOf(f.workbench.buildSnapshot()).find(run => run.id === pending.id)?.state, 'running');
+    assert.equal(runsOf(f.workbench.buildSnapshot()).find(run => run.id === first.id)?.title, 'Existing title');
   } finally {
     if (host) process.kill(host, 'SIGCONT');
     await f.close();

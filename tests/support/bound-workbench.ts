@@ -15,7 +15,7 @@ export const openNoFilter: ListFilter = { search: '', state: 'open', labels: [] 
 export const day = (n: number) => new Date(Date.UTC(2026, 0, 1 + n)).toISOString();
 
 export async function bindListed(workbench: Workbench, projectId: string, path: string) {
-  const project = workbench.snapshot().projects.find(item => item.id === projectId);
+  const project = workbench.buildSnapshot().projects.find(item => item.id === projectId);
   assert.ok(project);
   const choices = await workbench.fetchRepositoryChoices(projectId, project.directory);
   const repository = choices.ok && choices.value.repositories.find(item => item.path === path);

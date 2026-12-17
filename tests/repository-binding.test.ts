@@ -42,24 +42,28 @@ test('the repository origin points at is offered by default, and binding writes 
     const [tools, vibeBridge, forge] = choices.value.repositories;
     assert.deepEqual(choices.value.origin, vibeBridge);
     assert.equal(choices.value.account, 'octo');
-    assert.equal(f.workbench.snapshot().projects[0].repository, null, 'offering a default does not bind');
+    assert.equal(f.workbench.buildSnapshot().projects[0].repository, null, 'offering a default does not bind');
 
     await assert.rejects(
       f.workbench.bindRepository(project.id, github('octo/tools')),
       /repositoryNotListed/,
       'a listed path with an ID the forge does not list',
     );
-    assert.equal(f.workbench.snapshot().projects[0].repository, null);
+    assert.equal(f.workbench.buildSnapshot().projects[0].repository, null);
 
     await f.workbench.bindRepository(project.id, { ...tools, path: 'someone/else' });
-    assert.deepEqual(f.workbench.snapshot().projects[0].repository, tools, 'the listed ID binds at its listed path');
+    assert.deepEqual(
+      f.workbench.buildSnapshot().projects[0].repository,
+      tools,
+      'the listed ID binds at its listed path',
+    );
     await f.workbench.bindRepository(project.id, vibeBridge);
-    assert.deepEqual(f.workbench.snapshot().projects[0].repository, vibeBridge, 'binding again rebinds');
+    assert.deepEqual(f.workbench.buildSnapshot().projects[0].repository, vibeBridge, 'binding again rebinds');
     await f.workbench.bindRepository(project.id, forge);
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
-      assert.deepEqual(reopened.snapshot().projects[0].repository, forge);
+      assert.deepEqual(reopened.buildSnapshot().projects[0].repository, forge);
     } finally {
       await reopened.quit();
     }
@@ -108,7 +112,7 @@ test('forge failures are classified into the four kinds and carry the forge text
     assert.ok(!missing.ok);
     assert.equal(missing.error.kind, 'notInstalled');
     await assert.rejects(f.workbench.bindRepository(project.id, github('octo/tools')), /bindListFailed/);
-    assert.equal(f.workbench.snapshot().projects[0].repository, null, 'a failed list check binds nothing');
+    assert.equal(f.workbench.buildSnapshot().projects[0].repository, null, 'a failed list check binds nothing');
   } finally {
     await f.close();
   }
@@ -138,12 +142,12 @@ test('unbinding keeps the project and is stored', async context => {
     const { project } = await f.create('Unbound later');
     await bindListed(f.workbench, project.id, 'octo/tools');
     await f.workbench.unbindRepository(project.id);
-    assert.equal(f.workbench.snapshot().projects[0].repository, null);
-    assert.equal(f.workbench.snapshot().projects[0].name, 'Unbound later');
+    assert.equal(f.workbench.buildSnapshot().projects[0].repository, null);
+    assert.equal(f.workbench.buildSnapshot().projects[0].name, 'Unbound later');
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
-      assert.equal(reopened.snapshot().projects[0].repository, null, 'the unbinding is stored');
+      assert.equal(reopened.buildSnapshot().projects[0].repository, null, 'the unbinding is stored');
     } finally {
       await reopened.quit();
     }
@@ -161,7 +165,7 @@ test('saving a project edit leaves its binding as it was, without gh: an unbound
     const boundDirectory = await mkdtemp(join(f.directory, 'bound-'));
     const bound = (await f.create('Bound', boundDirectory)).project;
     await bindListed(f.workbench, bound.id, 'octo/tools');
-    const tools = f.workbench.snapshot().projects[1].repository;
+    const tools = f.workbench.buildSnapshot().projects[1].repository;
     const moved = await mkdtemp(join(f.directory, 'moved-'));
     setOrigin(moved, 'https://github.com/acme/forge.git');
     double.uninstall();
@@ -173,7 +177,7 @@ test('saving a project edit leaves its binding as it was, without gh: an unbound
       ['Moved', moved, tools],
     ];
     const saved = (workbench: Workbench) =>
-      workbench.snapshot().projects.map(item => [item.name, item.directory, item.repository]);
+      workbench.buildSnapshot().projects.map(item => [item.name, item.directory, item.repository]);
     assert.deepEqual(saved(f.workbench), expected);
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
@@ -194,11 +198,11 @@ test('deleting a bound project removes it for good', async context => {
     const { project } = await f.create('Deleted');
     await bindListed(f.workbench, project.id, 'octo/tools');
     await f.workbench.deleteProject(project.id);
-    assert.deepEqual(f.workbench.snapshot().projects, []);
+    assert.deepEqual(f.workbench.buildSnapshot().projects, []);
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
-      assert.deepEqual(reopened.snapshot().projects, []);
+      assert.deepEqual(reopened.buildSnapshot().projects, []);
     } finally {
       await reopened.quit();
     }

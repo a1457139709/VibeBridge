@@ -35,23 +35,23 @@ export interface DispatchRecord {
   sessionId: string;
 }
 
-function refuseUndeclared(panelType: DispatchableType, panelKind: DispatchPanelKind, method: DispatchMethod) {
+function assertDispatchAvailable(panelType: DispatchableType, panelKind: DispatchPanelKind, method: DispatchMethod) {
   const availability = dispatchAvailability(panelType, panelKind, method);
   if (availability.kind === 'unavailable') throw new Error(envelope(availability.reason));
 }
 
-const bracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
+const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
 export interface DispatchPanels {
-  panel(panelId: string): PanelView | undefined;
-  add(panelType: DispatchableType, initialInstruction: string | undefined): Promise<PanelCreation>;
+  findPanel(panelId: string): PanelView | undefined;
+  addPanel(panelType: DispatchableType, initialInstruction: string | undefined): Promise<PanelCreation>;
 }
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
 
 type UnrecordedDispatch = Omit<DispatchRecord, 'sessionId'>;
 
-const sentNow = (content: DispatchContent): UnrecordedDispatch => ({
+const stampDispatchTime = (content: DispatchContent): UnrecordedDispatch => ({
   ...content,
   dispatchedAt: new Date().toISOString(),
 });
@@ -82,7 +82,7 @@ export class Dispatches {
     private dependencies: DispatchesDependencies,
   ) {}
 
-  withDispatches(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
+  attachDispatchRecords(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
     const where = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
       const project = projects.find(project => project.id === projectId);
       const open = project && projectPanels(project).some(panel => panel.id === panelId);
@@ -146,15 +146,15 @@ export class Dispatches {
     };
     const panelId =
       dispatchPanel.kind === 'new'
-        ? await this.toNewPanel(dispatchContent(dispatchPanel.panelType), method, dispatchPanels)
-        : await this.toPanel(dispatchPanels.panel(dispatchPanel.panelId), dispatchContent, method);
+        ? await this.dispatchToNewPanel(dispatchContent(dispatchPanel.panelType), method, dispatchPanels)
+        : await this.dispatchToExistingPanel(dispatchPanels.findPanel(dispatchPanel.panelId), dispatchContent, method);
     return { method, panelId };
   }
 
-  private async toNewPanel(content: DispatchContent, method: DispatchMethod, dispatchPanels: DispatchPanels) {
-    refuseUndeclared(content.panelType, 'new', method);
-    const dispatch = sentNow(content);
-    const { panel, launch } = await dispatchPanels.add(
+  private async dispatchToNewPanel(content: DispatchContent, method: DispatchMethod, dispatchPanels: DispatchPanels) {
+    assertDispatchAvailable(content.panelType, 'new', method);
+    const dispatch = stampDispatchTime(content);
+    const { panel, launch } = await dispatchPanels.addPanel(
       dispatch.panelType,
       method === DispatchMethod.submit ? dispatch.text : undefined,
     );
@@ -169,7 +169,7 @@ export class Dispatches {
     if (
       !this.dependencies.supervision.registerFirstSessionCallback(
         runId,
-        sessionId => void this.append({ ...dispatch, sessionId }, dropPending),
+        sessionId => void this.recordDispatch({ ...dispatch, sessionId }, dropPending),
         dropPending,
       )
     )
@@ -179,21 +179,21 @@ export class Dispatches {
         runId,
         () =>
           void this.dependencies.supervision
-            .sendInput(runId, bracketedPaste(dispatch.text))
+            .sendInput(runId, toBracketedPaste(dispatch.text))
             .catch(error => this.dependencies.report(errorMessage(error))),
       );
     this.dependencies.changed();
     return panel.id;
   }
 
-  private async toPanel(
+  private async dispatchToExistingPanel(
     panel: PanelView | undefined,
     dispatchContent: (panelType: DispatchableType) => DispatchContent,
     method: DispatchMethod,
   ) {
     if (!panel) throw new Error(message('panelMissing'));
     if (!canReceiveDispatch(panel)) throw new Error(message('dispatchPanelUnavailable'));
-    refuseUndeclared(panel.type, 'existing', method);
+    assertDispatchAvailable(panel.type, 'existing', method);
     const run = panel.run;
     let session: string | undefined;
     let onSessionKnown: SessionReceiver = sessionId => {
@@ -202,15 +202,15 @@ export class Dispatches {
     if (!this.dependencies.supervision.registerFirstSessionCallback(run.id, sessionId => onSessionKnown(sessionId)))
       throw new Error(message('dispatchPanelUnavailable'));
     const content = dispatchContent(panel.type);
-    await this.dependencies.supervision.sendInput(run.id, bracketedPaste(content.text));
+    await this.dependencies.supervision.sendInput(run.id, toBracketedPaste(content.text));
     if (method === DispatchMethod.submit) await this.dependencies.supervision.sendInput(run.id, '\r');
-    const written = sentNow(content);
-    if (session) await this.append({ ...written, sessionId: session });
-    else onSessionKnown = sessionId => void this.append({ ...written, sessionId });
+    const written = stampDispatchTime(content);
+    if (session) await this.recordDispatch({ ...written, sessionId: session });
+    else onSessionKnown = sessionId => void this.recordDispatch({ ...written, sessionId });
     return panel.id;
   }
 
-  private async append(record: DispatchRecord, onStoreAnswered?: () => void) {
+  private async recordDispatch(record: DispatchRecord, onSaveFinished?: () => void) {
     let stored = true;
     try {
       await this.dependencies.store.appendDispatchRecord(record);
@@ -218,12 +218,12 @@ export class Dispatches {
       stored = false;
       this.dependencies.report(errorMessage(error));
     }
-    onStoreAnswered?.();
+    onSaveFinished?.();
     if (stored) this.records.push(record);
     this.dependencies.changed();
   }
 
-  forget(projectId: string) {
+  discardProjectDispatches(projectId: string) {
     this.records = this.records.filter(record => record.projectId !== projectId);
     this.pending = this.pending.filter(({ dispatch }) => dispatch.projectId !== projectId);
   }

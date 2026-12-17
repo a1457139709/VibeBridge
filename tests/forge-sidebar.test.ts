@@ -8,17 +8,17 @@ test('the forge sidebar starts closed, and its open state and width are shared b
   const directory = await testDirectory(context, 'forge-sidebar-persistence');
   let workbench = await Workbench.open(directory);
   try {
-    assert.deepEqual(workbench.snapshot().forgeSidebar, { visible: false, width: 380 });
+    assert.deepEqual(workbench.buildSnapshot().forgeSidebar, { visible: false, width: 380 });
     await workbench.saveSidebar('forgeSidebar', { visible: true, width: 420 });
-    assert.deepEqual(workbench.snapshot().forgeSidebar, { visible: true, width: 420 });
+    assert.deepEqual(workbench.buildSnapshot().forgeSidebar, { visible: true, width: 420 });
     assert.deepEqual(
-      workbench.snapshot().navigation,
+      workbench.buildSnapshot().navigation,
       { visible: true, width: 212 },
       'project navigation keeps its own preferences',
     );
     await workbench.quit();
     workbench = await Workbench.open(directory);
-    assert.deepEqual(workbench.snapshot().forgeSidebar, { visible: true, width: 420 });
+    assert.deepEqual(workbench.buildSnapshot().forgeSidebar, { visible: true, width: 420 });
   } finally {
     await workbench.quit();
   }
@@ -29,11 +29,11 @@ test('the forge sidebar width is at least 300px with no upper bound, and an inva
   const workbench = await Workbench.open(directory);
   try {
     await workbench.saveSidebar('forgeSidebar', { visible: true, width: 10000 });
-    assert.deepEqual(workbench.snapshot().forgeSidebar, { visible: true, width: 10000 });
+    assert.deepEqual(workbench.buildSnapshot().forgeSidebar, { visible: true, width: 10000 });
     await workbench.saveSidebar('forgeSidebar', { visible: false, width: 0 });
-    assert.deepEqual(workbench.snapshot().forgeSidebar, { visible: false, width: 300 });
+    assert.deepEqual(workbench.buildSnapshot().forgeSidebar, { visible: false, width: 300 });
     await assert.rejects(workbench.saveSidebar('forgeSidebar', { visible: true, width: NaN }), /forgeSidebarInvalid/);
-    assert.deepEqual(workbench.snapshot().forgeSidebar, { visible: false, width: 300 });
+    assert.deepEqual(workbench.buildSnapshot().forgeSidebar, { visible: false, width: 300 });
   } finally {
     await workbench.quit();
   }

@@ -70,7 +70,7 @@ test('official reports drive Ready, Busy and Done while terminal activity preser
       project,
       launches: [{ run }],
     } = await f.create();
-    const state = () => statusOf(f.workbench.snapshot(), run.id);
+    const state = () => statusOf(f.workbench.buildSnapshot(), run.id);
     await f.send(run.id, { payload: { hook_event_name: 'SessionStart', source: 'startup' } });
     assert.equal(state(), 'ready');
     await f.send(run.id, { payload: { hook_event_name: 'UserPromptSubmit' } });
@@ -81,7 +81,7 @@ test('official reports drive Ready, Busy and Done while terminal activity preser
     assert.equal(state(), 'done');
     await f.workbench.activateProject(project.id);
     assert.equal(state(), 'done');
-    assert.deepEqual(showing(f.workbench.snapshot(), project.id, 'done'), [[run.panelId, run.id]]);
+    assert.deepEqual(showing(f.workbench.buildSnapshot(), project.id, 'done'), [[run.panelId, run.id]]);
     const snapshots = f.events.flatMap(event => (event.kind === 'snapshot' ? [event.snapshot] : []));
     assert.ok(
       snapshots.some(snapshot =>
@@ -102,7 +102,7 @@ test('only the launch credentials associate a report, and rejected reports publi
     const {
       launches: [{ run: first }, { run: second }],
     } = await f.create('codex', 2);
-    const state = (id: string) => statusOf(f.workbench.snapshot(), id);
+    const state = (id: string) => statusOf(f.workbench.buildSnapshot(), id);
     await f.send(first.id, { payload: { hook_event_name: 'Stop' } });
     await f.send(second.id, { payload: { hook_event_name: 'UserPromptSubmit' } });
     assert.equal(state(first.id), 'done');
@@ -134,7 +134,7 @@ test('a launch configuration that cannot be safely extended starts the original 
       args: [resolve('tests/fixtures/status-cli.cjs'), '-c', 'hooks=1'],
     };
     await f.workbench.saveSettings({
-      launchCommands: { ...f.workbench.snapshot().settings.launchCommands, codex: command },
+      launchCommands: { ...f.workbench.buildSnapshot().settings.launchCommands, codex: command },
     });
     const {
       launches: [{ run }],
@@ -146,7 +146,7 @@ test('a launch configuration that cannot be safely extended starts the original 
     });
     assert.ok(f.output(run.id).includes('CONTEXT:{}'), 'no reporting credentials are issued');
     assert.ok(f.output(run.id).includes('still interactive'));
-    assert.equal(statusOf(f.workbench.snapshot(), run.id), 'error');
+    assert.equal(statusOf(f.workbench.buildSnapshot(), run.id), 'error');
   } finally {
     await f.close();
   }
@@ -167,7 +167,7 @@ test('a Workbench started inside another Workbench terminal passes on none of it
       args: [resolve('tests/fixtures/status-cli.cjs'), '-c', 'hooks=1'],
     };
     await f.workbench.saveSettings({
-      launchCommands: { ...f.workbench.snapshot().settings.launchCommands, codex: command },
+      launchCommands: { ...f.workbench.buildSnapshot().settings.launchCommands, codex: command },
     });
     const {
       launches: [{ run }],
@@ -187,7 +187,7 @@ test('observation loss leaves a usable terminal and recovery requires fresh reli
     const {
       launches: [{ run }],
     } = await f.create('pi');
-    const state = () => statusOf(f.workbench.snapshot(), run.id);
+    const state = () => statusOf(f.workbench.buildSnapshot(), run.id);
     assert.equal(state(), 'error', 'running without an initial observation cannot establish a processing state');
     await f.send(run.id, { payload: { type: 'agent_start' } });
     await f.send(run.id, { payload: { type: 'message_end', message: { role: 'assistant', stopReason: 'stop' } } });
@@ -307,7 +307,7 @@ test('background panels retain independent memberships, exits remove them, and q
   try {
     const { project, launches } = await f.create('codex', 3);
     const [first, second, third] = launches.map(launch => launch.run);
-    const showingIn = (state: ProcessingState) => showing(f.workbench.snapshot(), project.id, state);
+    const showingIn = (state: ProcessingState) => showing(f.workbench.buildSnapshot(), project.id, state);
     const pairs = (...runs: Run[]) => runs.map(run => [run.panelId, run.id]);
     for (const run of launches.map(launch => launch.run))
       await f.send(run.id, { payload: { hook_event_name: 'SessionStart', source: 'startup' } });
@@ -325,9 +325,9 @@ test('background panels retain independent memberships, exits remove them, and q
     assert.deepEqual(showingIn('ready'), []);
     assert.deepEqual(showingIn('done'), pairs(first, second));
     assert.deepEqual(showingIn('needs-input'), pairs(third));
-    assert.deepEqual(showing(f.workbench.snapshot(), other.project.id, 'error'), pairs(other.launches[0].run));
+    assert.deepEqual(showing(f.workbench.buildSnapshot(), other.project.id, 'error'), pairs(other.launches[0].run));
     await f.send(first.id, { payload: { hook_event_name: 'UserPromptSubmit' } });
-    assert.equal(f.workbench.snapshot().activeProjectId, other.project.id);
+    assert.equal(f.workbench.buildSnapshot().activeProjectId, other.project.id);
     assert.deepEqual(showingIn('done'), pairs(second), 'background membership continues updating');
     await f.send(second.id, { payload: { hook_event_name: 'PreToolUse', tool_name: 'request_user_input' } });
     assert.deepEqual(showingIn('needs-input'), pairs(second, third));
@@ -339,31 +339,31 @@ test('background panels retain independent memberships, exits remove them, and q
       await until(
         () =>
           f.workbench
-            .snapshot()
+            .buildSnapshot()
             .projects.find(p => p.id === project.id)
             ?.residentPanels.some(p => p.id === run.panelId) === false,
       );
-      assert.equal(statusOf(f.workbench.snapshot(), run.id), undefined);
+      assert.equal(statusOf(f.workbench.buildSnapshot(), run.id), undefined);
     }
     await f.workbench.closePanel(project.id, third.panelId);
     assert.ok(
       f.workbench
-        .snapshot()
+        .buildSnapshot()
         .projects.find(p => p.id === project.id)
         ?.residentPanels.every(panel => !panel.status),
     );
     await f.workbench.quit();
     const reopened = await Workbench.open(f.directory);
     try {
-      assert.ok(panelViews(reopened.snapshot()).every(panel => !panel.run && !panel.status));
+      assert.ok(panelViews(reopened.buildSnapshot()).every(panel => !panel.run && !panel.status));
       assert.deepEqual(
-        storedProjects(reopened.snapshot()).find(p => p.id === other.project.id)?.residentPanels,
+        storedProjects(reopened.buildSnapshot()).find(p => p.id === other.project.id)?.residentPanels,
         other.project.residentPanels,
       );
       await reopened.activateProject(other.project.id);
-      const fresh = runsOf(reopened.snapshot())[0];
+      const fresh = runsOf(reopened.buildSnapshot())[0];
       assert.notEqual(fresh.id, other.launches[0].run.id);
-      assert.equal(statusOf(reopened.snapshot(), fresh.id), 'error');
+      assert.equal(statusOf(reopened.buildSnapshot(), fresh.id), 'error');
     } finally {
       await reopened.quit();
     }
@@ -391,7 +391,7 @@ test('restarting a panel revokes old report credentials and never inherits Done'
     await until(() => f.output(fresh.id).includes('STATUS-CLI-READY'));
     assert.notEqual(fresh.id, run.id);
     assert.equal(fresh.panelId, run.panelId);
-    assert.equal(statusOf(f.workbench.snapshot(), fresh.id), 'error');
+    assert.equal(statusOf(f.workbench.buildSnapshot(), fresh.id), 'error');
     await f.send(fresh.id, { payload: { hook_event_name: 'SessionStart', source: 'startup' } });
     const response = await fetch(context.url, {
       method: 'POST',
@@ -399,9 +399,9 @@ test('restarting a panel revokes old report credentials and never inherits Done'
     });
     await response.text();
     assert.equal(response.status, 403);
-    assert.equal(statusOf(f.workbench.snapshot(), fresh.id), 'ready');
+    assert.equal(statusOf(f.workbench.buildSnapshot(), fresh.id), 'ready');
     await f.workbench.closePanel(project.id, fresh.panelId);
-    assert.deepEqual(panelViews(f.workbench.snapshot()), []);
+    assert.deepEqual(panelViews(f.workbench.buildSnapshot()), []);
   } finally {
     await f.close();
   }
@@ -412,7 +412,7 @@ test('launch failures use launch feedback and contribute no processing state or 
   try {
     await f.workbench.saveSettings({
       launchCommands: {
-        ...f.workbench.snapshot().settings.launchCommands,
+        ...f.workbench.buildSnapshot().settings.launchCommands,
         codex: { command: join(f.directory, 'missing-cli'), args: [] },
       },
     });
@@ -423,7 +423,7 @@ test('launch failures use launch feedback and contribute no processing state or 
       counts: panelCounts({ codex: 1 }),
     });
     assert.equal(result.launches[0].outcome, 'failed');
-    assert.ok(panelViews(f.workbench.snapshot()).every(panel => !panel.status));
+    assert.ok(panelViews(f.workbench.buildSnapshot()).every(panel => !panel.status));
   } finally {
     await f.close();
   }
@@ -435,8 +435,8 @@ test('a terminal panel runs with no processing state, since its type reports non
     const created = await f.create('terminal');
     assert.equal(created.launches[0].outcome, 'started');
     const run = created.launches[0].run;
-    assert.equal(runsOf(f.workbench.snapshot())[0].state, 'running');
-    assert.equal(statusOf(f.workbench.snapshot(), run.id), undefined);
+    assert.equal(runsOf(f.workbench.buildSnapshot())[0].state, 'running');
+    assert.equal(statusOf(f.workbench.buildSnapshot(), run.id), undefined);
   } finally {
     await f.close();
   }

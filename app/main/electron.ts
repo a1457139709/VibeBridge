@@ -146,13 +146,13 @@ void app.whenReady().then(async () => {
   opening = Workbench.open(app.getPath('userData'), nativeTheme.shouldUseDarkColors);
   void opening.then(
     workbench => {
-      rebuildMenuForLanguage(workbench.snapshot().settings.language);
+      rebuildMenuForLanguage(workbench.buildSnapshot().settings.language);
       workbench.subscribe(event => {
         if (event.kind === 'snapshot' && event.snapshot.settings.language !== language)
           rebuildMenuForLanguage(event.snapshot.settings.language);
       });
-      nativeTheme.themeSource = workbench.snapshot().resolvedTheme;
-      mainWindow.setBackgroundColor(workbench.snapshot().resolvedTheme === 'dark' ? '#141414' : '#f5f5f5');
+      nativeTheme.themeSource = workbench.buildSnapshot().resolvedTheme;
+      mainWindow.setBackgroundColor(workbench.buildSnapshot().resolvedTheme === 'dark' ? '#141414' : '#f5f5f5');
     },
     error => {
       if (error instanceof WorkbenchOpenError) rebuildMenuForLanguage(error.language);
@@ -179,7 +179,7 @@ void app.whenReady().then(async () => {
     ) => DesktopReply<R> | Promise<DesktopReply<R>>;
   };
   const handlers: DesktopHandlers = {
-    fetchSnapshot: workbench => workbench.snapshot(),
+    fetchSnapshot: workbench => workbench.buildSnapshot(),
     createProject: (workbench, draft) => workbench.createProject(draft),
     editProject: (workbench, id, request) => workbench.editProject(id, request),
     deleteProject: (workbench, id) => workbench.deleteProject(id),
@@ -230,7 +230,7 @@ void app.whenReady().then(async () => {
       workbench.subscribe(event => {
         if (!mainWindow.isDestroyed()) mainWindow.webContents.send(workbenchEventChannel, event);
       });
-      const active = workbench.snapshot().activeProjectId;
+      const active = workbench.buildSnapshot().activeProjectId;
       if (active) await workbench.activateProject(active);
     },
   };

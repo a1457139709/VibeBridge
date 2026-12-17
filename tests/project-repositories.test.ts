@@ -53,7 +53,7 @@ async function projectRepositories(
       deleteRepositoryBinding: async id => void written.push(['unbind', id]),
     },
     directory: () => directory,
-    queued: (_projectId, work) => queue.enqueue(work),
+    enqueueProjectOperation: (_projectId, work) => queue.enqueue(work),
     changed: () => changes++,
     emit: event => events.push(event),
   });
@@ -78,7 +78,7 @@ test('binding a repository the fresh list shows stores it at its listed path, dr
   await f.filterShownFromCache();
   await f.repositories.bind(projectId, { ...tools, path: 'someone/else' });
   assert.deepEqual(f.written, [['bind', projectId, tools]]);
-  assert.deepEqual(f.repositories.view(projectId), { repository: tools, ...githubView });
+  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: tools, ...githubView });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined, 'no rows of the repository bound before show');
 });
@@ -123,7 +123,7 @@ for (const [check, state, breakGh, failure] of [
     breakGh(f, context);
     await assert.rejects(f.repositories.bind(projectId, forge), failure);
     assert.deepEqual(f.written, []);
-    assert.deepEqual(f.repositories.view(projectId), { repository: tools, ...githubView });
+    assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: tools, ...githubView });
     assert.equal(f.changes(), 0);
   });
 }
@@ -147,7 +147,7 @@ for (const [where, directoryOf, offered] of [
     const f = await projectRepositories(context, {});
     execFileSync('git', ['init', '-q', f.directory]);
     execFileSync('git', ['-C', f.directory, 'remote', 'add', 'origin', 'https://github.com/octo/tools.git']);
-    const choices = await f.repositories.repositoryChoices(projectId, await directoryOf(context));
+    const choices = await f.repositories.fetchRepositoryChoices(projectId, await directoryOf(context));
     assert.ok(choices.ok);
     assert.deepEqual(choices.value.origin, offered);
   });
@@ -160,7 +160,7 @@ test('unbinding stores it, shows the default forge, drops the cached rows, and a
   await f.repositories.unbind(projectId);
   assert.deepEqual(await f.double.calls(), []);
   assert.deepEqual(f.written, [['unbind', projectId]]);
-  assert.deepEqual(f.repositories.view(projectId), { repository: null, ...githubView });
+  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: null, ...githubView });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined);
 });
@@ -174,7 +174,7 @@ test('correcting after a read located the renamed repository stores the current 
   await f.repositories.correctBindingPath(projectId);
   assert.deepEqual(await f.double.calls(), []);
   assert.deepEqual(f.written, [['bind', projectId, github('octo/tools-x', '7001')]]);
-  assert.deepEqual(f.repositories.view(projectId).repository, github('octo/tools-x', '7001'));
+  assert.deepEqual(f.repositories.buildRepositoryView(projectId).repository, github('octo/tools-x', '7001'));
   assert.equal(f.changes(), 1);
   assert.deepEqual(await f.filterShownFromCache(), openNoFilter, 'the rows stay cached');
 });
@@ -220,31 +220,34 @@ for (const { change, askedUntilReleased, changeBinding, expected } of [
     await f.double.untilAsked(1);
     await f.double.set(renamed);
     await changeBinding(f.repositories);
-    await f.repositories.repositoryChoices(projectId, f.directory);
+    await f.repositories.fetchRepositoryChoices(projectId, f.directory);
     await refreshed;
-    assert.deepEqual(f.repositories.view(projectId).repository, expected);
+    assert.deepEqual(f.repositories.buildRepositoryView(projectId).repository, expected);
   });
 }
 
 test("a dispatch target carries the repository's current path and links issues at it", async context => {
   const f = await projectRepositories(context, { [projectId]: tools }, renamed);
   await f.filterShownFromCache();
-  const { repository, issueUrl } = f.repositories.buildDispatchRepository(projectId);
+  const { repository, issueUrl } = f.repositories.requireDispatchRepository(projectId);
   assert.deepEqual(repository, github('octo/tools-x', '7001'));
   assert.equal(issueUrl(3), 'https://github.com/octo/tools-x/issues/3');
 });
 
 test('an unbound project has no dispatch target and no direct actions', async context => {
   const f = await projectRepositories(context, {});
-  assert.throws(() => f.repositories.buildDispatchRepository(projectId), /noRepositoryBound/);
-  await assert.rejects(f.repositories.act(projectId, { kind: 'reopenIssue', number: 3 }), /noRepositoryBound/);
+  assert.throws(() => f.repositories.requireDispatchRepository(projectId), /noRepositoryBound/);
+  await assert.rejects(
+    f.repositories.runDirectAction(projectId, { kind: 'reopenIssue', number: 3 }),
+    /noRepositoryBound/,
+  );
 });
 
 test('forgetting a project drops its binding and its cached rows without storing anything', async context => {
   const f = await projectRepositories(context, { [projectId]: tools });
   await f.filterShownFromCache();
-  f.repositories.forget(projectId);
-  assert.deepEqual(f.repositories.view(projectId), { repository: null, ...githubView });
+  f.repositories.discardProjectBinding(projectId);
+  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: null, ...githubView });
   assert.equal(await f.filterShownFromCache(), undefined);
   assert.deepEqual(f.written, []);
 });

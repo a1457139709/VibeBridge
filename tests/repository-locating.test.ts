@@ -23,7 +23,7 @@ async function boundToTools(context: test.TestContext, scope: string) {
   const f = await interactiveWorkbench(scope);
   const { project } = await f.create('Located');
   await bindListed(f.workbench, project.id, 'octo/tools');
-  const bound = () => f.workbench.snapshot().projects[0].repository;
+  const bound = () => f.workbench.buildSnapshot().projects[0].repository;
   return { double, f, projectId: project.id, account, id: String(toolsId), bound };
 }
 
@@ -227,7 +227,7 @@ test('a manual refresh after a rename writes the current path to the binding, as
     assert.deepEqual(last?.kind === 'snapshot' && last.snapshot.projects[0].repository, github('octo/tools-x', id));
     await f.workbench.quit();
     reopened = await Workbench.open(f.directory);
-    assert.deepEqual(reopened.snapshot().projects[0].repository, github('octo/tools-x', id));
+    assert.deepEqual(reopened.buildSnapshot().projects[0].repository, github('octo/tools-x', id));
   } finally {
     await reopened?.quit();
     await f.close();
