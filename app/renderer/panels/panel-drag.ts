@@ -7,7 +7,7 @@ import { requireElement, requireValue } from '../common/required';
 const edgeBand = 24;
 const sideNames = { top: 'sideTop', bottom: 'sideBottom', left: 'sideLeft', right: 'sideRight' } as const;
 
-function frozenCopy(element: HTMLElement) {
+function cloneFrozenElement(element: HTMLElement) {
   const copy = element.cloneNode(true);
   if (!(copy instanceof HTMLElement)) throw new Error('A panel copy is not an element');
   copy.inert = true;
@@ -27,8 +27,9 @@ function frozenCopy(element: HTMLElement) {
   return copy;
 }
 
-const inside = (box: DOMRect, x: number, y: number) => x >= box.left && x < box.right && y >= box.top && y < box.bottom;
-const nearest = (box: DOMRect, x: number, y: number): Side =>
+const isInside = (box: DOMRect, x: number, y: number) =>
+  x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+const chooseNearestSide = (box: DOMRect, x: number, y: number): Side =>
   (
     [
       ['left', x - box.left],
@@ -44,9 +45,9 @@ interface DropScene {
   source: string;
 }
 
-export function dropAt({ canvas, residentBoxes, source }: DropScene, x: number, y: number): Drop | undefined {
-  if (!inside(canvas, x, y)) return;
-  const side = nearest(canvas, x, y);
+export function findDropAt({ canvas, residentBoxes, source }: DropScene, x: number, y: number): Drop | undefined {
+  if (!isInside(canvas, x, y)) return;
+  const side = chooseNearestSide(canvas, x, y);
   if (
     (side === 'left'
       ? x - canvas.left
@@ -57,13 +58,13 @@ export function dropAt({ canvas, residentBoxes, source }: DropScene, x: number, 
           : canvas.bottom - y) < edgeBand
   )
     return { kind: 'fill', side };
-  const target = residentBoxes.find(({ box }) => inside(box, x, y));
+  const target = residentBoxes.find(({ box }) => isInside(box, x, y));
   if (!target || target.id === source) return;
   const { box } = target;
   const middle = (offset: number, size: number) => offset >= size / 3 && offset <= (size * 2) / 3;
   return middle(x - box.left, box.width) && middle(y - box.top, box.height)
     ? { kind: 'swap', panel: target.id }
-    : { kind: 'split', panel: target.id, side: nearest(box, x, y) };
+    : { kind: 'split', panel: target.id, side: chooseNearestSide(box, x, y) };
 }
 
 export type DragResult = { kind: 'layout'; layout: Layout } | { kind: 'tray' };
@@ -95,13 +96,13 @@ export function createDragPreview({
   const area = canvas.getBoundingClientRect();
   const images = residentPanels.map(panel => {
     const slot = requireElement(canvas, `[data-panel-id="${panel.id}"]`);
-    const element = requireElement(slot, '.agent-panel');
+    const element = requireElement(slot, '.panel-frame');
     return {
       panel,
       element,
       slot: slot.getBoundingClientRect(),
       box: element.getBoundingClientRect(),
-      image: frozenCopy(element),
+      image: cloneFrozenElement(element),
     };
   });
   const resident = images.find(image => image.panel.id === source.id);
@@ -109,7 +110,7 @@ export function createDragPreview({
     panel: source,
     element,
     box: element.getBoundingClientRect(),
-    image: frozenCopy(element),
+    image: cloneFrozenElement(element),
   });
   const dragged = resident ?? trayImage(requireValue(element, 'the dragged tray panel element'));
   const typeName = panelTypeDefinitions[source.type].name;
@@ -176,7 +177,7 @@ export function createDragPreview({
     hidden.classList.add('panel-drag-hidden');
     element.append(
       resident
-        ? framed(frozenCopy(other.image), {
+        ? framed(cloneFrozenElement(other.image), {
             box: dragged.box,
             label: panelTypeDefinitions[other.panel.type].name,
             className: `panel-preview-image ${other.panel.type}`,
@@ -225,9 +226,9 @@ export function createDragPreview({
     document.body.append(preview);
   };
   const target = (x: number, y: number): Target | undefined => {
-    if (trayArea && inside(trayArea, x, y)) return { kind: 'tray' };
-    if (!original) return inside(area, x, y) ? { kind: 'fill', side: nearest(area, x, y) } : undefined;
-    return dropAt(
+    if (trayArea && isInside(trayArea, x, y)) return { kind: 'tray' };
+    if (!original) return isInside(area, x, y) ? { kind: 'fill', side: chooseNearestSide(area, x, y) } : undefined;
+    return findDropAt(
       {
         canvas: dropArea,
         residentBoxes: images.map(image => ({ id: image.panel.id, box: image.slot })),
@@ -246,7 +247,7 @@ export function createDragPreview({
       if (!resident) canvas.classList.add('placing');
       for (const slot of covering) slot.classList.add('panel-drag-hidden');
       dragged.element.classList.add('panel-drag-hidden');
-      ghost = framed(frozenCopy(dragged.image), {
+      ghost = framed(cloneFrozenElement(dragged.image), {
         box: dragged.box,
         label: t('draggingPanel', { panelType: typeName }),
         className: `panel-drag-image ${source.type}`,
@@ -260,7 +261,7 @@ export function createDragPreview({
   };
   return {
     move,
-    result(release: PointerEvent): DragResult | undefined {
+    finishMove(release: PointerEvent): DragResult | undefined {
       move(release);
       return moving ? next : undefined;
     },

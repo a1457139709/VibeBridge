@@ -1,6 +1,6 @@
 import { type Layout, Axis } from '../../shared/model';
 import { layoutBoxes, type Divider } from '../../shared/layout';
-import { panelMinimumSize } from './panel-measurement';
+import { measurePanelMinimumSize } from './panel-measurement';
 import { requireElement, requireValue } from '../common/required';
 
 export function createResizePreview({
@@ -8,13 +8,13 @@ export function createResizePreview({
   canvas,
   layout,
   divider,
-  present,
+  showLayout,
 }: {
   event: PointerEvent;
   canvas: HTMLElement;
   layout: Layout;
   divider: Divider;
-  present(layout: Layout): void;
+  showLayout(layout: Layout): void;
 }) {
   const positions = layoutBoxes(layout);
   const bounds = canvas.getBoundingClientRect();
@@ -34,9 +34,9 @@ export function createResizePreview({
   const required = (id: string, share: number) => {
     const box = requireValue(positions.panels.get(id), `panel ${id} in the layout`);
     const slot = requireElement(canvas, `[data-panel-id="${id}"]`);
-    const panel = requireElement(slot, '.agent-panel');
+    const panel = requireElement(slot, '.panel-frame');
     const slotStyle = getComputedStyle(slot);
-    const minimum = panelMinimumSize(panel);
+    const minimum = measurePanelMinimumSize(panel);
     const row = divider.axis === Axis.row;
     const chrome = row
       ? parseFloat(slotStyle.paddingLeft) + parseFloat(slotStyle.paddingRight)
@@ -64,11 +64,11 @@ export function createResizePreview({
     lower = Math.max(lower, Math.min(node.ratio, firstMinimum));
     upper = Math.min(upper, Math.max(node.ratio, secondMaximum));
     next = candidate;
-    present(next);
+    showLayout(next);
   };
   return {
     move,
-    result(release: PointerEvent) {
+    finishMove(release: PointerEvent) {
       move(release);
       return next;
     },

@@ -2,7 +2,7 @@ import type { Box } from '../../shared/layout';
 
 export type ResidentSlot = 'shown' | 'covered' | 'revealed';
 
-export function residentSlot(
+export function chooseResidentSlot(
   panelId: string,
   box: Box,
   view: { maximized: string | undefined; ephemeralPanelExpanded: boolean },

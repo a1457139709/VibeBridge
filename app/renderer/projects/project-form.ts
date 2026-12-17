@@ -27,7 +27,7 @@ export function usePastedNameProblem() {
   return {
     problem,
     clear: () => setProblem(null),
-    checkPaste(event: ClipboardEvent<HTMLInputElement>) {
+    blockPasteWithControls(event: ClipboardEvent<HTMLInputElement>) {
       if (projectNameHasControls(event.clipboardData.getData('text'))) {
         event.preventDefault();
         setProblem({ kind: 'controls' });

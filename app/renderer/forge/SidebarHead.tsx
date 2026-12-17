@@ -1,6 +1,6 @@
 import { LinkIcon, SyncIcon } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
-import { useRedrawnEvery } from '../common/timer';
+import { useRedrawEvery } from '../common/timer';
 import { RelativeTime } from './ForgeDisplay';
 import type { DataAge } from './data-age';
 
@@ -8,7 +8,7 @@ const ageRedrawInterval = 60_000;
 
 function FetchedAge({ fetchedAt, failed }: { fetchedAt: string; failed: boolean }) {
   const { t } = useLocalization();
-  useRedrawnEvery(ageRedrawInterval);
+  useRedrawEvery(ageRedrawInterval);
   return (
     <RelativeTime
       iso={fetchedAt}

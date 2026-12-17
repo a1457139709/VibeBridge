@@ -3,7 +3,7 @@ import { App } from './Workbench';
 import { requireValue } from './common/required';
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
-import './panels/agent-panel.css';
+import './panels/panel-slot.css';
 import './settings/settings-page.css';
 import './panels/terminal.css';
 import './common/processing-status.css';

@@ -4,15 +4,15 @@ import type { DesktopAPI } from '../../shared/api';
 import { projectPanels, type PanelView, type ProjectView, type Snapshot, Sidebar } from '../../shared/model';
 import { attentionStateSchema } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import { inputTarget, type PanelLocation } from '../panels/panel-location';
-import { sessionTitle } from '../panels/panel-title';
+import { findInputPanelId, type PanelLocation } from '../panels/panel-location';
+import { formatSessionTitle } from '../panels/panel-title';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import type { WidestOnResize } from '../common/region-widths';
 import { ProjectNavigationItem } from './ProjectManagement';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 
 const nameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-const projectInitial = (name: string) =>
+const formatProjectInitial = (name: string) =>
   nameSegments.segment(name)[Symbol.iterator]().next().value?.segment.toUpperCase() ?? '';
 
 interface Host {
@@ -67,7 +67,7 @@ export function useProjectNavigation(
           {snapshot?.projects.map(project => {
             const expanded = expandedProjects[project.id] ?? snapshot.activeProjectId === project.id;
             const active = page === 'workbench' && snapshot.activeProjectId === project.id;
-            const currentPanelId = active ? inputTarget(host.view(project.id)) : undefined;
+            const currentPanelId = active ? findInputPanelId(host.view(project.id)) : undefined;
             const count = projectPanels(project).length;
             return (
               <section key={project.id} className="project-group" data-project-id={project.id}>
@@ -88,7 +88,7 @@ export function useProjectNavigation(
                     onClick={() => host.openProject(project.id)}
                   >
                     <span className="project-initial" aria-hidden="true">
-                      {projectInitial(project.name)}
+                      {formatProjectInitial(project.name)}
                     </span>
                     <span className="project-name">{project.name}</span>
                     <small>{count}</small>
@@ -109,7 +109,7 @@ export function useProjectNavigation(
                 {expanded && !!project.ephemeralPanels.length && (
                   <EphemeralGroup
                     project={project}
-                    shownPanelId={currentPanelId}
+                    currentPanelId={currentPanelId}
                     expanded={!!expandedEphemeralGroups[project.id]}
                     toggle={() =>
                       setExpandedEphemeralGroups(previous => ({ ...previous, [project.id]: !previous[project.id] }))
@@ -156,7 +156,7 @@ export function useProjectNavigation(
 
 function PanelLink({ panel, current, locate }: { panel: PanelView; current: boolean; locate(): void }) {
   const { t } = useLocalization();
-  const title = sessionTitle(t, panel);
+  const title = formatSessionTitle(t, panel);
   const { status } = panel;
   const label = status ? t('panelStateTitle', { state: t(status), title }) : title;
   return (
@@ -181,13 +181,13 @@ function PanelLink({ panel, current, locate }: { panel: PanelView; current: bool
 
 function EphemeralGroup({
   project,
-  shownPanelId,
+  currentPanelId,
   expanded,
   toggle,
   locate,
 }: {
   project: ProjectView;
-  shownPanelId: string | undefined;
+  currentPanelId: string | undefined;
   expanded: boolean;
   toggle(): void;
   locate(panelId: string): void;
@@ -228,7 +228,7 @@ function EphemeralGroup({
             <PanelLink
               key={panel.id}
               panel={panel}
-              current={shownPanelId === panel.id}
+              current={currentPanelId === panel.id}
               locate={() => locate(panel.id)}
             />
           ))}

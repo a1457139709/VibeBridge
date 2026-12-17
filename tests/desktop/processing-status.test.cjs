@@ -40,7 +40,7 @@ module.exports = {
     const geometryProblems = async () => {
       const problems = [];
       const result = await evaluate(`(() => {
-        const panels = [...document.querySelectorAll('.canvas .agent-panel')].filter(panel => panel.checkVisibility());
+        const panels = [...document.querySelectorAll('.canvas .panel-frame')].filter(panel => panel.checkVisibility());
         return panels.map(panel => {
           const icon = panel.querySelector('.processing-status'), mark = panel.querySelector('.agent-mark');
           const a = icon.getBoundingClientRect(), b = mark.getBoundingClientRect(), bounds = panel.getBoundingClientRect();
@@ -183,7 +183,7 @@ module.exports = {
         await until(
           () =>
             evaluate(
-              `document.querySelector('[data-panel-id="${runs[0].panelId}"] .agent-panel').dataset.compactLayout === '${presentation}'`,
+              `document.querySelector('[data-panel-id="${runs[0].panelId}"] .panel-frame').dataset.compactLayout === '${presentation}'`,
             ),
           `first panel uses the ${presentation} compact presentation`,
         );

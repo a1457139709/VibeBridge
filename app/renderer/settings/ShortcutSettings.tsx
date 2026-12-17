@@ -17,7 +17,7 @@ export function ShortcutSettings({
   setSearch,
   recording,
   setRecording,
-  fieldError,
+  formatFieldError,
   changeDraft,
 }: {
   shortcuts: Settings['shortcuts'];
@@ -25,7 +25,7 @@ export function ShortcutSettings({
   setSearch(search: string): void;
   recording: ShortcutAction | undefined;
   setRecording(action?: ShortcutAction): void;
-  fieldError(field: string): string;
+  formatFieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
 }) {
   const { t, text } = useLocalization();
@@ -53,7 +53,7 @@ export function ShortcutSettings({
       {actions.map(action => {
         const groupIndex = conflicts.findIndex(group => group.actions.includes(action));
         const conflict = conflicts[groupIndex];
-        const issue = fieldError(`shortcuts.${action}`);
+        const issue = formatFieldError(`shortcuts.${action}`);
         return (
           <div
             className={`shortcut-row ${conflict ? 'shortcut-conflict' : ''}`}
