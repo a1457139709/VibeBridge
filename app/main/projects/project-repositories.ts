@@ -10,7 +10,7 @@ import {
 import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
 import { ForgeSidebarData } from '../forge/forge-sidebar-data';
 import { defaultForge, type Forges } from '../forge/forges';
-import { originUrl } from '../forge/origin';
+import { readOriginUrl } from '../forge/origin';
 import type { ProjectStore } from '../persistence/storage';
 
 interface ProjectRepositoriesDependencies {
@@ -57,13 +57,13 @@ export class ProjectRepositories {
     directory = this.dependencies.directory(projectId),
   ): Promise<ForgeResult<RepositoryChoices>> {
     const bound = this.bound(projectId);
-    const origin = await originUrl(directory);
+    const origin = await readOriginUrl(directory);
     const forge = this.forgeOf(bound);
-    return forge.repositoryChoices(bound?.host ?? forge.defaultHost, origin);
+    return forge.fetchRepositoryChoices(bound?.host ?? forge.defaultHost, origin);
   }
   async bind(projectId: string, repository: RepositoryReference) {
     const forge = this.forgeOf(repository);
-    const listing = await forge.listedRepository(repository);
+    const listing = await forge.fetchListedRepository(repository);
     if (!listing.ok) {
       const reason = forgeErrorText(listing.error, forge.description.forge.cli);
       throw new Error(message('bindListFailed', { reason: nestedMessage(reason) }));
@@ -89,7 +89,7 @@ export class ProjectRepositories {
     return this.dependencies.queued(projectId, async () => {
       const bound = this.bound(projectId);
       if (!bound) return;
-      const current = this.forgeOf(bound).currentRepository(bound);
+      const current = this.forgeOf(bound).toCurrentRepository(bound);
       if (current.path === bound.path) return;
       await this.dependencies.store.bind(projectId, current);
       this.bindings.set(projectId, current);
@@ -98,7 +98,7 @@ export class ProjectRepositories {
   }
   async act(projectId: string, action: DirectAction): Promise<ForgeResult<string>> {
     const repository = this.required(projectId);
-    return this.forgeOf(repository).act(repository, action);
+    return this.forgeOf(repository).runDirectAction(repository, action);
   }
   buildDispatchRepository(projectId: string): {
     repository: RepositoryReference;
@@ -106,8 +106,8 @@ export class ProjectRepositories {
   } {
     const bound = this.required(projectId);
     const forge = this.forgeOf(bound);
-    const repository = forge.currentRepository(bound);
-    return { repository, issueUrl: number => forge.issueUrl(repository, number) };
+    const repository = forge.toCurrentRepository(bound);
+    return { repository, issueUrl: number => forge.buildIssueUrl(repository, number) };
   }
   forget(projectId: string) {
     this.bindings.delete(projectId);
