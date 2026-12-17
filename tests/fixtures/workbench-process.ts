@@ -30,7 +30,7 @@ void (async () => {
     counts: panelCounts({ codex: 1 }),
   });
   const run = runsOf(workbench.snapshot())[0];
-  await workbench.runs.input(run.id, 'host orphan');
+  await workbench.runs.sendInput(run.id, 'host orphan');
   const deadline = Date.now() + 5000;
   while (!/ORPHAN:(\d+)/.test(output)) {
     if (Date.now() > deadline) throw new Error('Fixture did not create orphan');

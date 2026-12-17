@@ -104,7 +104,7 @@ export class Dispatches {
       [
         ...this.records.map(record => ({
           record,
-          view: () => view(record, record.sessionId, this.dependencies.supervision.locate(record.sessionId)),
+          view: () => view(record, record.sessionId, this.dependencies.supervision.findPanelLocation(record.sessionId)),
         })),
         ...this.pending.map(({ panelId, dispatch }) => ({
           record: dispatch,
@@ -167,7 +167,7 @@ export class Dispatches {
       this.pending = this.pending.filter(item => item !== pending);
     };
     if (
-      !this.dependencies.supervision.awaitFirstSession(
+      !this.dependencies.supervision.registerFirstSessionCallback(
         runId,
         sessionId => void this.append({ ...dispatch, sessionId }, dropPending),
         dropPending,
@@ -175,11 +175,11 @@ export class Dispatches {
     )
       dropPending();
     if (method === DispatchMethod.fill)
-      this.dependencies.supervision.awaitFirstReady(
+      this.dependencies.supervision.registerFirstReadyCallback(
         runId,
         () =>
           void this.dependencies.supervision
-            .input(runId, bracketedPaste(dispatch.text))
+            .sendInput(runId, bracketedPaste(dispatch.text))
             .catch(error => this.dependencies.report(errorMessage(error))),
       );
     this.dependencies.changed();
@@ -199,11 +199,11 @@ export class Dispatches {
     let onSessionKnown: SessionReceiver = sessionId => {
       session = sessionId;
     };
-    if (!this.dependencies.supervision.awaitFirstSession(run.id, sessionId => onSessionKnown(sessionId)))
+    if (!this.dependencies.supervision.registerFirstSessionCallback(run.id, sessionId => onSessionKnown(sessionId)))
       throw new Error(message('dispatchPanelUnavailable'));
     const content = dispatchContent(panel.type);
-    await this.dependencies.supervision.input(run.id, bracketedPaste(content.text));
-    if (method === DispatchMethod.submit) await this.dependencies.supervision.input(run.id, '\r');
+    await this.dependencies.supervision.sendInput(run.id, bracketedPaste(content.text));
+    if (method === DispatchMethod.submit) await this.dependencies.supervision.sendInput(run.id, '\r');
     const written = sentNow(content);
     if (session) await this.append({ ...written, sessionId: session });
     else onSessionKnown = sessionId => void this.append({ ...written, sessionId });

@@ -106,7 +106,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
     });
     const run = runsOf(workbench.snapshot())[0];
     await until(() => output.includes('READY:'));
-    await workbench.runs.input(run.id, 'resist stream');
+    await workbench.runs.sendInput(run.id, 'resist stream');
     await until(() => output.length >= 128 * 1024);
     const started = Date.now();
     await workbench.quit();

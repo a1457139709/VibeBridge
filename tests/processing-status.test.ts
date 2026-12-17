@@ -53,7 +53,7 @@ async function fixture() {
     },
     async send(runId: string, message: Record<string, unknown>) {
       const id = String(++next);
-      await workbench.runs.input(runId, JSON.stringify({ ...message, id }) + '\n');
+      await workbench.runs.sendInput(runId, JSON.stringify({ ...message, id }) + '\n');
       await until(() => output(runId).includes(`ACK:${id}\r\n`));
     },
     close: async () => {
@@ -221,7 +221,7 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
     statusAdapters,
   );
   try {
-    const { extraEnvironment } = await processing.prepare('silent', {
+    const { extraEnvironment } = await processing.startObservingRun('silent', {
       panelType: 'pi',
       command: { command: 'pi', args: [] },
       directory,
@@ -242,14 +242,14 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
     const run: Run = { id: 'silent', projectId: 'project', panelId: 'panel', state: 'running' };
     processing.trackRunState(run);
     assert.equal(await report({ type: 'agent_start', isIdle: false, hasPendingMessages: false }), 204);
-    assert.equal(processing.status(run, 'pi'), 'busy');
+    assert.equal(processing.findProcessingState(run, 'pi'), 'busy');
     assert.equal(await report({ type: 'session_shutdown' }), 204);
-    assert.equal(processing.status(run, 'pi'), 'error');
+    assert.equal(processing.findProcessingState(run, 'pi'), 'error');
     const published = changes;
     t.mock.timers.tick(24 * 60 * 60 * 1000);
-    assert.equal(processing.status(run, 'pi'), 'error', 'silence does not restore Busy');
+    assert.equal(processing.findProcessingState(run, 'pi'), 'error', 'silence does not restore Busy');
     processing.trackRunState(run);
-    assert.equal(processing.status(run, 'pi'), 'error', 'a running lifecycle fact does not restore Busy');
+    assert.equal(processing.findProcessingState(run, 'pi'), 'error', 'a running lifecycle fact does not restore Busy');
     assert.equal(changes, published, 'nothing is published without a report');
   } finally {
     await processing.close();
@@ -261,23 +261,23 @@ test('a panel type without a status reporter launches unchanged and has no proce
   const processing = new ProcessingStatus(() => {}, directory, { pi: statusAdapters.pi });
   t.after(() => processing.close());
   const command = { command: 'claude', args: ['--resume'] };
-  assert.deepEqual(await processing.prepare('unreported', { panelType: 'claude', command, directory }), {
+  assert.deepEqual(await processing.startObservingRun('unreported', { panelType: 'claude', command, directory }), {
     command,
     extraEnvironment: {},
   });
   const unreported: Run = { id: 'unreported', projectId: 'project', panelId: 'one', state: 'running' };
   processing.trackRunState(unreported);
-  assert.equal(processing.status(unreported, 'claude'), undefined);
+  assert.equal(processing.findProcessingState(unreported, 'claude'), undefined);
   assert.equal(
-    processing.awaitFirstSession(unreported.id, () => {}),
+    processing.registerFirstSessionCallback(unreported.id, () => {}),
     false,
   );
   assert.equal(
-    processing.awaitFirstReady(unreported.id, () => {}),
+    processing.registerFirstReadyCallback(unreported.id, () => {}),
     false,
   );
 
-  const { extraEnvironment } = await processing.prepare('reported', {
+  const { extraEnvironment } = await processing.startObservingRun('reported', {
     panelType: 'pi',
     command: { command: 'pi', args: [] },
     directory,
@@ -288,7 +288,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
   const reported: Run = { id: 'reported', projectId: 'project', panelId: 'two', state: 'running' };
   processing.trackRunState(reported);
   assert.equal(
-    processing.awaitFirstReady(reported.id, () => {}),
+    processing.registerFirstReadyCallback(reported.id, () => {}),
     true,
   );
   const report = async (payload: Record<string, unknown>) => {
@@ -297,9 +297,9 @@ test('a panel type without a status reporter launches unchanged and has no proce
     return response.status;
   };
   assert.equal(await report({ type: 'agent_start' }), 204);
-  assert.equal(processing.status(reported, 'pi'), 'busy');
+  assert.equal(processing.findProcessingState(reported, 'pi'), 'busy');
   assert.equal(await report({ observation: 'lost' }), 204);
-  assert.equal(processing.status(reported, 'pi'), 'error');
+  assert.equal(processing.findProcessingState(reported, 'pi'), 'error');
 });
 
 test('background panels retain independent memberships, exits remove them, and quitting preserves only configuration', async () => {
@@ -335,7 +335,7 @@ test('background panels retain independent memberships, exits remove them, and q
       [first, 0],
       [second, 2],
     ] as const) {
-      await f.workbench.runs.input(run.id, JSON.stringify({ exit: code }) + '\n');
+      await f.workbench.runs.sendInput(run.id, JSON.stringify({ exit: code }) + '\n');
       await until(
         () =>
           f.workbench

@@ -53,7 +53,7 @@ export class ProcessingStatus {
     private adapters: Partial<Record<PanelType, StatusAdapter>>,
   ) {}
 
-  async prepare(
+  async startObservingRun(
     runId: string,
     { panelType, command, directory }: ObservedLaunch,
   ): Promise<{ command: LaunchCommand; extraEnvironment: Record<string, string> }> {
@@ -73,7 +73,7 @@ export class ProcessingStatus {
         interpreter: adapter.createInterpreter(),
       };
       this.observations.set(runId, observation);
-      const url = await (this.endpoint ??= this.listen());
+      const url = await (this.endpoint ??= this.startReportServer());
       const prepared = await adapter.installStatusReporter({
         command,
         directory,
@@ -96,13 +96,13 @@ export class ProcessingStatus {
     const observation = this.observations.get(run.id);
     if (!observation) return;
     observation.running = run.state === RunState.running;
-    if (run.state === RunState.failed || run.state === RunState.stopped) this.release(run.id);
+    if (run.state === RunState.failed || run.state === RunState.stopped) this.stopObservingRun(run.id);
   }
-  stopAccepting(runId: string) {
+  stopAcceptingReports(runId: string) {
     const observation = this.observations.get(runId);
     if (observation) observation.accepting = false;
   }
-  release(runId: string) {
+  stopObservingRun(runId: string) {
     const observation = this.observations.get(runId);
     this.observations.delete(runId);
     for (const wait of observation?.sessionWaits.splice(0) ?? []) wait.onReleased?.();
@@ -116,11 +116,11 @@ export class ProcessingStatus {
     }
   }
 
-  sessionId(runId: string) {
+  findSessionId(runId: string) {
     return this.observations.get(runId)?.sessionId;
   }
 
-  awaitFirstSession(runId: string, handOver: SessionReceiver, onReleased?: () => void) {
+  registerFirstSessionCallback(runId: string, handOver: SessionReceiver, onReleased?: () => void) {
     const observation = this.observations.get(runId);
     if (!observation) return false;
     if (observation.sessionId) handOver(observation.sessionId);
@@ -128,7 +128,7 @@ export class ProcessingStatus {
     return true;
   }
 
-  awaitFirstReady(runId: string, onFirstReady: () => void) {
+  registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
     const observation = this.observations.get(runId);
     if (!observation) return false;
     if (observation.reportedReady) onFirstReady();
@@ -136,12 +136,12 @@ export class ProcessingStatus {
     return true;
   }
 
-  status(run: Run, panelType: PanelType): ProcessingState | undefined {
+  findProcessingState(run: Run, panelType: PanelType): ProcessingState | undefined {
     if (!this.adapters[panelType] || run.state !== RunState.running) return undefined;
     return this.observations.get(run.id)?.state ?? 'error';
   }
 
-  private listen(): Promise<string> {
+  private startReportServer(): Promise<string> {
     return new Promise((resolve, reject) => {
       const server = (this.server = createServer((request, response) => {
         if (request.method !== 'POST' || request.url !== '/events') {
@@ -162,7 +162,7 @@ export class ProcessingStatus {
         request.on('end', () => {
           if (size > 64 * 1024) return;
           try {
-            response.writeHead(this.receive(JSON.parse(body))).end();
+            response.writeHead(this.acceptReport(JSON.parse(body))).end();
           } catch {
             response.writeHead(400).end();
           }
@@ -184,7 +184,7 @@ export class ProcessingStatus {
     });
   }
 
-  private receive(value: unknown): number {
+  private acceptReport(value: unknown): number {
     const event = report.safeParse(value);
     if (!event.success) return 400;
     const credentials = launchCredentials.safeParse(event.data);
@@ -218,7 +218,7 @@ export class ProcessingStatus {
   }
 
   async close() {
-    for (const runId of this.observations.keys()) this.release(runId);
+    for (const runId of this.observations.keys()) this.stopObservingRun(runId);
     const server = this.server;
     if (server) {
       server.closeAllConnections();

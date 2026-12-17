@@ -38,7 +38,7 @@ async function fixture() {
         .map(e => (e.kind === 'output' ? e.data : ''))
         .join(''),
     emit: (runId: string, titleCommand: { id: string; chunks: string[]; delay?: number }) =>
-      workbench.runs.input(runId, JSON.stringify(titleCommand) + '\n'),
+      workbench.runs.sendInput(runId, JSON.stringify(titleCommand) + '\n'),
     close: async () => {
       await workbench.quit();
       await rm(directory, { recursive: true, force: true });
@@ -131,7 +131,7 @@ test('titles stay with their running instance, reset on directory restart and ne
       runsOf(f.workbench.snapshot()).map(run => run.title),
       ['First', 'Second'],
     );
-    await f.workbench.runs.input(
+    await f.workbench.runs.sendInput(
       first.id,
       JSON.stringify({ id: 'termination', onTerminate: 'Old run late title' }) + '\n',
     );
@@ -180,7 +180,7 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
     });
     const first = runsOf(f.workbench.snapshot())[0];
     await until(() => f.output(first.id).includes('READY:'));
-    await f.workbench.runs.input(
+    await f.workbench.runs.sendInput(
       first.id,
       JSON.stringify({ id: 'host', host: true, chunks: ['\x1b]2;Existing title | directory\x07'] }) + '\n',
     );
