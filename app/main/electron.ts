@@ -189,16 +189,16 @@ void app.whenReady().then(async () => {
     unbindRepository: (workbench, id) => workbench.unbindRepository(id),
     showForgeList: (workbench, id, view) => workbench.repositories.sidebar.showList(id, view),
     reportForgeSidebarPresence: (workbench, presence) => workbench.repositories.sidebar.reportPresence(presence),
-    loadMoreForgeList: (workbench, id) => workbench.repositories.sidebar.loadMore(id),
-    showForgeItems: (workbench, id, numbers) => workbench.repositories.sidebar.showItems(id, numbers),
+    loadMoreForgeList: (workbench, id) => workbench.repositories.sidebar.fetchNextPage(id),
+    showForgeItems: (workbench, id, numbers) => workbench.repositories.sidebar.recordItemsInView(id, numbers),
     refreshForgeList: async (workbench, id) => {
       await workbench.refreshForgeList(id);
       await workbench.correctBindingPath(id);
     },
     showRepositoryChoices: (workbench, id) => workbench.repositories.sidebar.showRepositoryChoices(id),
     showForgeDetail: (workbench, id, item) => workbench.repositories.sidebar.showDetail(id, item),
-    reportForgeRowResting: (workbench, id, item) => workbench.repositories.sidebar.reportRestingOn(id, item),
-    reportForgeItemChanged: (workbench, id, item) => workbench.repositories.sidebar.reloadChanged(id, item),
+    reportForgeRowResting: (workbench, id, item) => workbench.repositories.sidebar.scheduleDetailPrefetch(id, item),
+    reportForgeItemChanged: (workbench, id, item) => workbench.repositories.sidebar.refetchChangedItem(id, item),
     dispatch: (workbench, id, request) => workbench.dispatch(id, request),
     performDirectAction: (workbench, id, action) => workbench.performDirectAction(id, action),
     activateProject: (workbench, id) => workbench.activateProject(id),

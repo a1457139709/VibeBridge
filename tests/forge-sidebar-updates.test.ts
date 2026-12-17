@@ -33,8 +33,8 @@ test('a background update searches the first page again and rereads the listed i
   try {
     await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
-    await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.loadMore(f.projectId));
-    await f.workbench.repositories.sidebar.showItems(f.projectId, [3, 2, 1]);
+    await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId));
+    await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [3, 2, 1]);
     await double.set({
       ...forgeAccount,
       issues: thirtyIssues
@@ -95,7 +95,7 @@ test('the visible pull request rows are read by number, in the shape the list pa
   try {
     await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId, { tab: 'pullRequests' });
-    await f.workbench.repositories.sidebar.showItems(f.projectId, [12]);
+    await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [12]);
     const merged = pull(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
     await double.set({ ...forgeAccount, pullRequests: [merged, pull(13)] });
     await double.calls();
@@ -126,9 +126,9 @@ test('the three parts of a background update are asked at once: each waits for t
   try {
     await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
-    await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.loadMore(f.projectId));
+    await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId));
     await shownDetail(f.workbench, f.projectId, { item: { kind: 'issue', number: 30 } });
-    await f.workbench.repositories.sidebar.showItems(f.projectId, [2]);
+    await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [2]);
     await double.set({ ...forgeAccount, issues: thirtyIssues, answerOnceAsked: 3 });
     await double.calls();
     let lists: ForgeLists | undefined;

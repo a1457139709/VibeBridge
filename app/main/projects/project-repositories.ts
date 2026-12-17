@@ -73,7 +73,7 @@ export class ProjectRepositories {
     await this.dependencies.queued(projectId, async () => {
       await this.dependencies.store.bind(projectId, listed);
       this.bindings.set(projectId, listed);
-      this.sidebar.forget(projectId);
+      this.sidebar.discardProject(projectId);
       this.dependencies.changed();
     });
   }
@@ -81,7 +81,7 @@ export class ProjectRepositories {
     return this.dependencies.queued(projectId, async () => {
       await this.dependencies.store.unbind(projectId);
       this.bindings.delete(projectId);
-      this.sidebar.forget(projectId);
+      this.sidebar.discardProject(projectId);
       this.dependencies.changed();
     });
   }
@@ -111,6 +111,6 @@ export class ProjectRepositories {
   }
   forget(projectId: string) {
     this.bindings.delete(projectId);
-    this.sidebar.forget(projectId);
+    this.sidebar.discardProject(projectId);
   }
 }

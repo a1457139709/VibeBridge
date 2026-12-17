@@ -81,8 +81,8 @@ test('forgetting a project, as a binding change does, drops its cached rows and 
   const opened = data.showDetail('alpha', { kind: 'issue', number: 1 });
   reads[1].answer(detail(1, 'Old repository'));
   await opened;
-  const reloading = data.reloadChanged('alpha', { kind: 'issue', number: 1 });
-  data.forget('alpha');
+  const reloading = data.refetchChangedItem('alpha', { kind: 'issue', number: 1 });
+  data.discardProject('alpha');
   reads[2].answer(detail(1, 'Old repository again'));
   reads[3].answer(byNumber([{ ...issue(1), title: 'Old repository again' }]));
   await reloading;
@@ -105,7 +105,7 @@ test('a direct action or dispatch reported on an item reads its row by number an
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   reads[1].answer(detail(3, 'Open'));
   await opened;
-  const reloaded = data.reloadChanged('alpha', { kind: 'issue', number: 3 });
+  const reloaded = data.refetchChangedItem('alpha', { kind: 'issue', number: 3 });
   assert.deepEqual(
     reads.slice(2).map(({ query, item, byNumber }) => query ?? item ?? byNumber),
     [
@@ -128,7 +128,7 @@ test('a direct action or dispatch reported on an item reads its row by number an
     ],
     'the row no longer open stays in place with its new state',
   );
-  const dispatched = data.reloadChanged('alpha', { kind: 'issue', number: 2 });
+  const dispatched = data.refetchChangedItem('alpha', { kind: 'issue', number: 2 });
   assert.deepEqual(
     reads.slice(4).map(({ item, byNumber }) => item ?? byNumber),
     [{ kind: 'issue', numbers: [2] }],
@@ -198,7 +198,7 @@ test('a background update that reads a visible row by number does not read it ag
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [3, 2]);
-  await data.showItems('alpha', [3, 2]);
+  await data.recordItemsInView('alpha', [3, 2]);
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   lastOf(reads).answer(detail(3));
   await opened;
@@ -229,7 +229,7 @@ test('a refresh reads the open detail and the list again and no row by number, e
   lastOf(reads).answer(detail(3));
   await opened;
   const count = reads.length;
-  const refreshed = data.refresh('alpha');
+  const refreshed = data.refetchListAndOpenDetail('alpha');
   const closed = { state: 'closed', closedAs: 'completed' } as const;
   reads
     .slice(count)
