@@ -35,7 +35,7 @@ export const parseSource = (file, text) =>
 
 export const readSource = async file => parseSource(file, await readFile(file, 'utf8'));
 
-export const createProgram = files =>
+export const createSyntaxProgram = files =>
   ts.createProgram(files, { noResolve: true, noLib: true, types: [], jsx: ts.JsxEmit.Preserve });
 
 export const toLineNumber = (tree, position) => tree.getLineAndCharacterOfPosition(position).line + 1;
