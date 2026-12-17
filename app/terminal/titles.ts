@@ -1,4 +1,4 @@
-export function observeTitles(onTitle: (title: string) => void) {
+export function createTitleParser(onTitle: (title: string) => void) {
   let state: 'text' | 'escape' | 'command' | 'title' | 'ignore' = 'text';
   let command = '',
     title = '',

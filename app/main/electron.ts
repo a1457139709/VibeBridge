@@ -33,7 +33,7 @@ const loginPathMerged = readLoginEnvironment()
   })
   .catch(() => {});
 
-function updateNativeLanguage(next: Language) {
+function rebuildMenuForLanguage(next: Language) {
   language = next;
   const { t } = localize(language);
   Menu.setApplicationMenu(
@@ -142,20 +142,20 @@ void app.whenReady().then(async () => {
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
-  updateNativeLanguage(language);
+  rebuildMenuForLanguage(language);
   opening = Workbench.open(app.getPath('userData'), nativeTheme.shouldUseDarkColors);
   void opening.then(
     workbench => {
-      updateNativeLanguage(workbench.snapshot().settings.language);
+      rebuildMenuForLanguage(workbench.snapshot().settings.language);
       workbench.subscribe(event => {
         if (event.kind === 'snapshot' && event.snapshot.settings.language !== language)
-          updateNativeLanguage(event.snapshot.settings.language);
+          rebuildMenuForLanguage(event.snapshot.settings.language);
       });
       nativeTheme.themeSource = workbench.snapshot().resolvedTheme;
       mainWindow.setBackgroundColor(workbench.snapshot().resolvedTheme === 'dark' ? '#141414' : '#f5f5f5');
     },
     error => {
-      if (error instanceof WorkbenchOpenError) updateNativeLanguage(error.language);
+      if (error instanceof WorkbenchOpenError) rebuildMenuForLanguage(error.language);
       return dialog.showMessageBox(mainWindow, {
         type: 'error',
         message: localize(language).t('workbenchReadFailed'),
@@ -210,7 +210,7 @@ void app.whenReady().then(async () => {
     saveSidebar: (workbench, sidebar, preferences) => workbench.saveSidebar(sidebar, preferences),
     saveSettings: (workbench, settings) => workbench.saveSettings(settings),
     checkCommand: (workbench, command) => workbench.runs.checkCommand(command),
-    sendInput: (workbench, run, data) => workbench.runs.input(run, data),
+    sendInput: (workbench, run, data) => workbench.runs.sendInput(run, data),
     resizeRun: (workbench, run, size) => workbench.runs.resize(run, size),
     chooseDirectory: async () => {
       const { t } = localize(language);

@@ -9,13 +9,13 @@ import {
   type DesktopRequest,
 } from '../shared/api';
 
-const forward = (request: DesktopRequest) => {
+const createForwarder = (request: DesktopRequest) => {
   const channel = desktopChannel(request);
   return isRepliedRequest(request)
     ? (...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
     : (...args: unknown[]) => ipcRenderer.send(channel, ...args);
 };
-const forwards = Object.fromEntries(desktopRequestNames.map(request => [request, forward(request)]));
+const forwards = Object.fromEntries(desktopRequestNames.map(request => [request, createForwarder(request)]));
 const beyondForwarding: Pick<DesktopAPI, 'saveSettings' | 'subscribe'> = {
   saveSettings: settings =>
     ipcRenderer.invoke(desktopChannel('saveSettings'), settings).catch(() => ({

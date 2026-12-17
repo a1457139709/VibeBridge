@@ -14,10 +14,10 @@ export class ExecutableNotFound extends Error {
   }
 }
 
-const execute = promisify(execFile);
+const runFile = promisify(execFile);
 export async function readLoginEnvironment(): Promise<Record<string, string>> {
   const shell = process.env.SHELL || '/bin/zsh';
-  const { stdout } = await execute(shell, ['-ilc', "printf '\\0VIBEBRIDGE_ENV\\0'; /usr/bin/env -0"], {
+  const { stdout } = await runFile(shell, ['-ilc', "printf '\\0VIBEBRIDGE_ENV\\0'; /usr/bin/env -0"], {
     timeout: 5000,
     maxBuffer: 1024 * 1024,
   });

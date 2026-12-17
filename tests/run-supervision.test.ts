@@ -23,7 +23,7 @@ test('a panel type without a status reporter launches as started and shows no pr
   const launch = await f.start();
   assert.equal(launch.outcome, 'started');
   assert.equal(f.run(launch.run.id)?.state, 'running');
-  assert.equal(f.supervision.panelView(f.project.residentPanels[0]).status, undefined);
+  assert.equal(f.supervision.toPanelView(f.project.residentPanels[0]).status, undefined);
 });
 
 test('a reporting panel type whose observation could not be set up launches as started and shows Error', async context => {
@@ -37,7 +37,7 @@ test('a reporting panel type whose observation could not be set up launches as s
   });
   const launch = await f.start();
   assert.equal(launch.outcome, 'started');
-  assert.equal(f.supervision.panelView(f.project.residentPanels[0]).status, 'error');
+  assert.equal(f.supervision.toPanelView(f.project.residentPanels[0]).status, 'error');
 });
 
 test('a failed launch reports launch failure and releases its observation at once', async context => {

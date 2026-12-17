@@ -63,7 +63,7 @@ export const hostRequestSchema = z.union([
   z.object({ operation: z.literal('output-consumed'), value: z.object({ runId: z.string(), characters: z.number() }) }),
 ]);
 export type HostRequest = z.infer<typeof hostRequestSchema>;
-export const requestIdOf = (value: unknown) => z.object({ id: requestIdSchema }).safeParse(value).data?.id;
+export const findRequestId = (value: unknown) => z.object({ id: requestIdSchema }).safeParse(value).data?.id;
 
 export const hostReportSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('event'), event: terminalEventSchema }),

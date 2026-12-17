@@ -16,7 +16,7 @@ import type { ProjectStore } from '../persistence/storage';
 interface ProjectRepositoriesDependencies {
   forges: Forges;
   stored: Record<string, RepositoryReference>;
-  store: Pick<ProjectStore, 'bind' | 'unbind'>;
+  store: Pick<ProjectStore, 'saveRepositoryBinding' | 'deleteRepositoryBinding'>;
   directory: (projectId: string) => string;
   queued: <T>(projectId: string, work: () => Promise<T>) => Promise<T>;
   changed: () => void;
@@ -71,7 +71,7 @@ export class ProjectRepositories {
     const listed = listing.value;
     if (!listed) throw new Error(message('repositoryNotListed'));
     await this.dependencies.queued(projectId, async () => {
-      await this.dependencies.store.bind(projectId, listed);
+      await this.dependencies.store.saveRepositoryBinding(projectId, listed);
       this.bindings.set(projectId, listed);
       this.sidebar.forget(projectId);
       this.dependencies.changed();
@@ -79,7 +79,7 @@ export class ProjectRepositories {
   }
   unbind(projectId: string) {
     return this.dependencies.queued(projectId, async () => {
-      await this.dependencies.store.unbind(projectId);
+      await this.dependencies.store.deleteRepositoryBinding(projectId);
       this.bindings.delete(projectId);
       this.sidebar.forget(projectId);
       this.dependencies.changed();
@@ -91,7 +91,7 @@ export class ProjectRepositories {
       if (!bound) return;
       const current = this.forgeOf(bound).currentRepository(bound);
       if (current.path === bound.path) return;
-      await this.dependencies.store.bind(projectId, current);
+      await this.dependencies.store.saveRepositoryBinding(projectId, current);
       this.bindings.set(projectId, current);
       this.dependencies.changed();
     });
