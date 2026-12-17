@@ -22,7 +22,7 @@ const events = [
   'errorOccurred',
 ];
 
-async function installStatusReporter({ command, resourceDirectory }: Launch): Promise<PreparedLaunch> {
+async function addStatusReporter({ command, resourceDirectory }: Launch): Promise<PreparedLaunch> {
   const plugin = await mkdtemp(join(resolve(resourceDirectory), 'copilot-status-'));
   const cleanup = () => rm(plugin, { recursive: true, force: true });
   try {
@@ -86,6 +86,6 @@ class CopilotInterpreter implements StatusInterpreter {
 }
 
 export const copilotStatusAdapter: StatusAdapter = {
-  installStatusReporter,
+  addStatusReporter,
   createInterpreter: () => new CopilotInterpreter(),
 };

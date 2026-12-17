@@ -186,7 +186,7 @@ class CodexInterpreter implements StatusInterpreter {
 }
 
 export const codexStatusAdapter: StatusAdapter = {
-  async installStatusReporter({ command }) {
+  async addStatusReporter({ command }) {
     return { command: addReporterHooksAndDisableDaemon(command) };
   },
   createInterpreter: () => new CodexInterpreter(),

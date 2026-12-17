@@ -26,7 +26,7 @@ export function readReportingContext(agent: string): ReportingContext | undefine
   }
 }
 
-export function fetchReportAccepted(context: ReportingContext, payload: Payload): Promise<boolean> {
+export function postReport(context: ReportingContext, payload: Payload): Promise<boolean> {
   const body = JSON.stringify({ runId: context.runId, agent: context.agent, token: context.token, payload });
   return new Promise(resolve => {
     const req = request(context.url, { method: 'POST', headers: { 'content-type': 'application/json' } }, response => {
@@ -66,8 +66,8 @@ export function createOrderedSender(context: ReportingContext) {
       .then(async () => {
         const resolved = await payload;
         if (!resolved) return;
-        if (queue.lost && !(await fetchReportAccepted(context, { observation: 'lost' }))) return;
-        queue.lost = !(await fetchReportAccepted(context, resolved));
+        if (queue.lost && !(await postReport(context, { observation: 'lost' }))) return;
+        queue.lost = !(await postReport(context, resolved));
       })
       .catch(() => {
         queue.lost = true;
@@ -85,7 +85,7 @@ async function readAndReportHookInput(context: ReportingContext, select: (raw: P
     if (size <= 8 * 1024 * 1024) input += chunk;
   }
   if (size > 8 * 1024 * 1024) {
-    await fetchReportAccepted(context, { observation: 'lost' });
+    await postReport(context, { observation: 'lost' });
     return;
   }
   let payload: Payload;
@@ -97,7 +97,7 @@ async function readAndReportHookInput(context: ReportingContext, select: (raw: P
   } catch {
     payload = { observation: 'lost' };
   }
-  await fetchReportAccepted(context, payload);
+  await postReport(context, payload);
 }
 
 export function runCommandHookReporter(agent: string, select: (raw: Payload) => Payload) {

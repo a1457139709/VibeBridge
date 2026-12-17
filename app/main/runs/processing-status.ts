@@ -74,7 +74,7 @@ export class ProcessingStatus {
       };
       this.observations.set(runId, observation);
       const url = await (this.endpoint ??= this.startReportServer());
-      const prepared = await adapter.installStatusReporter({
+      const prepared = await adapter.addStatusReporter({
         command,
         directory,
         resourceDirectory: this.resourceDirectory,

@@ -60,7 +60,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       default:
         return 'error';
     }
-    return this.toOutcome();
+    return this.deriveOutcome();
   }
 
   clearOutcomeState() {
@@ -77,14 +77,14 @@ class OpenCodeInterpreter implements StatusInterpreter {
       this.currentSession = undefined;
       this.waits.clear();
       this.state = 'ready';
-      return this.toOutcome();
+      return this.deriveOutcome();
     }
     const sessionID = toNonEmptyString(fact.currentSessionID);
     if (!sessionID || (fact.status !== 'idle' && fact.status !== 'running')) return 'error';
     if (sessionID !== this.currentSession) this.waits.clear();
     this.currentSession = sessionID;
     this.state = fact.status === 'running' ? 'busy' : 'ready';
-    return this.toOutcome();
+    return this.deriveOutcome();
   }
 
   private clearPermissionWaits(sessionID: string) {
@@ -92,7 +92,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       if (wait.kind === 'permission' && wait.sessionID === sessionID) this.waits.delete(id);
   }
 
-  private toOutcome(): Outcome {
+  private deriveOutcome(): Outcome {
     if (this.state === 'busy' && this.waits.size) return 'needs-input';
     return this.state ?? 'error';
   }
@@ -120,7 +120,7 @@ async function readCliJson() {
   }
 }
 
-async function installStatusReporter({ command }: Launch): Promise<PreparedLaunch> {
+async function addStatusReporter({ command }: Launch): Promise<PreparedLaunch> {
   const userConfigurationText = process.env.OPENCODE_CLI_CONFIG_CONTENT;
   const userConfiguration = userConfigurationText ? parseConfiguration(userConfigurationText) : {};
   const existingPlugins =
@@ -137,6 +137,6 @@ async function installStatusReporter({ command }: Launch): Promise<PreparedLaunc
 const longestEnvironmentValue = 32_767;
 
 export const openCodeStatusAdapter: StatusAdapter = {
-  installStatusReporter,
+  addStatusReporter,
   createInterpreter: () => new OpenCodeInterpreter(),
 };

@@ -19,7 +19,7 @@ export interface Forge {
   readonly description: ForgeDescription;
   fetchRepositoryChoices(host: string, originUrl: string | null): Promise<ForgeResult<RepositoryChoices>>;
   fetchListedRepository(repository: RepositoryReference): Promise<ForgeResult<RepositoryReference | null>>;
-  toCurrentRepository(repository: RepositoryReference): RepositoryReference;
+  chooseCurrentRepository(repository: RepositoryReference): RepositoryReference;
   buildIssueUrl(repository: RepositoryReference, number: number): string;
   fetchIssuePage(repository: RepositoryReference, query: ListQuery): Promise<ForgeResult<ListPage<ListedIssue>>>;
   fetchPullRequestPage(

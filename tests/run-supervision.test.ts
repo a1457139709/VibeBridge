@@ -130,7 +130,7 @@ test('stopping a panel is a controlled stop, and released panels drop their runs
   assert.equal(await f.report(closed.id), 403);
   f.terminal.answer = 'none';
   const { run: pending } = await f.start(f.project.residentPanels[1]);
-  f.supervision.releasePanels([pending.panelId]);
+  f.supervision.discardPanelRuns([pending.panelId]);
   assert.equal(f.run(pending.id), undefined);
   assert.equal(
     await f.report(pending.id),

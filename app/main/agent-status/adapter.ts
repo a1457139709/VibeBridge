@@ -17,7 +17,7 @@ export interface PreparedLaunch {
 }
 
 export interface StatusAdapter {
-  installStatusReporter(launch: Launch): Promise<PreparedLaunch>;
+  addStatusReporter(launch: Launch): Promise<PreparedLaunch>;
   createInterpreter(): StatusInterpreter;
 }
 

@@ -33,7 +33,7 @@ const loginPathMerged = readLoginEnvironment()
   })
   .catch(() => {});
 
-function rebuildMenuForLanguage(next: Language) {
+function applyLanguage(next: Language) {
   language = next;
   const { t } = createLocalization(language);
   Menu.setApplicationMenu(
@@ -142,20 +142,20 @@ void app.whenReady().then(async () => {
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
-  rebuildMenuForLanguage(language);
+  applyLanguage(language);
   opening = Workbench.open(app.getPath('userData'), nativeTheme.shouldUseDarkColors);
   void opening.then(
     workbench => {
-      rebuildMenuForLanguage(workbench.buildSnapshot().settings.language);
+      applyLanguage(workbench.buildSnapshot().settings.language);
       workbench.subscribe(event => {
         if (event.kind === 'snapshot' && event.snapshot.settings.language !== language)
-          rebuildMenuForLanguage(event.snapshot.settings.language);
+          applyLanguage(event.snapshot.settings.language);
       });
       nativeTheme.themeSource = workbench.buildSnapshot().resolvedTheme;
       mainWindow.setBackgroundColor(workbench.buildSnapshot().resolvedTheme === 'dark' ? '#141414' : '#f5f5f5');
     },
     error => {
-      if (error instanceof WorkbenchOpenError) rebuildMenuForLanguage(error.language);
+      if (error instanceof WorkbenchOpenError) applyLanguage(error.language);
       return dialog.showMessageBox(mainWindow, {
         type: 'error',
         message: createLocalization(language).t('workbenchReadFailed'),

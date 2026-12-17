@@ -1,6 +1,6 @@
 import type { Launch, Outcome, Payload, PreparedLaunch, StatusAdapter, StatusInterpreter } from '../adapter';
 
-const installStatusReporter = async ({ command }: Launch): Promise<PreparedLaunch> => ({ command });
+const addStatusReporter = async ({ command }: Launch): Promise<PreparedLaunch> => ({ command });
 
 const isFromSubAgent = (fact: Payload) =>
   fact.rootConversationId !== undefined && fact.rootConversationId !== fact.conversationId;
@@ -52,6 +52,6 @@ class AntigravityInterpreter implements StatusInterpreter {
 }
 
 export const antigravityStatusAdapter: StatusAdapter = {
-  installStatusReporter,
+  addStatusReporter,
   createInterpreter: () => new AntigravityInterpreter(),
 };
