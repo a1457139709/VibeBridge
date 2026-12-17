@@ -32,7 +32,7 @@ export const shortcutNames: Record<ShortcutAction, string> = {
   openDispatchMenu: message('openDispatchMenu'),
   locateDispatchedPanel: message('locateDispatchedPanel'),
 };
-export const defaultShortcuts = (): Shortcuts => ({
+export const buildDefaultShortcuts = (): Shortcuts => ({
   previousProject: 'Command+Shift+[',
   nextProject: 'Command+Shift+]',
   previousPanel: 'Command+[',
@@ -75,7 +75,7 @@ const codeKeys: Record<string, string> = {
   Minus: '-',
   Equal: '=',
 };
-const validKey = (key: string) =>
+const isValidKey = (key: string) =>
   /^[A-Z0-9]$/.test(key) ||
   Object.values(codeKeys).includes(key) ||
   [
@@ -95,13 +95,13 @@ const validKey = (key: string) =>
   ].includes(key) ||
   /^F([1-9]|1[0-9]|2[0-4])$/.test(key);
 
-export function shortcutFormatError(binding: unknown): string | undefined {
+export function findShortcutFormatError(binding: unknown): string | undefined {
   if (typeof binding !== 'string') return message('shortcutInvalid');
   const parts = binding.split('+'),
     key = parts.pop() ?? '';
   const modifiers = ['Command', 'Control', 'Alt', 'Shift'].filter(modifier => parts.includes(modifier));
   if (
-    !validKey(key) ||
+    !isValidKey(key) ||
     !parts.some(modifier => ['Command', 'Control', 'Alt'].includes(modifier)) ||
     [...modifiers, key].join('+') !== binding
   )
@@ -113,7 +113,7 @@ export interface ShortcutConflict {
   actions: ShortcutAction[];
   systemAction?: string;
 }
-export function shortcutConflictMessage(conflict: ShortcutConflict, excludedAction?: ShortcutAction): string {
+export function buildShortcutConflictMessage(conflict: ShortcutConflict, excludedAction?: ShortcutAction): string {
   const actions = conflict.actions
     .filter(action => action !== excludedAction)
     .map(action => nestedMessage(shortcutNames[action]));
@@ -121,11 +121,11 @@ export function shortcutConflictMessage(conflict: ShortcutConflict, excludedActi
     actions.push(nestedMessage(message('systemShortcut', { action: nestedMessage(conflict.systemAction) })));
   return message('shortcutConflict', { actions });
 }
-export function shortcutConflicts(shortcuts: Shortcuts): ShortcutConflict[] {
+export function findShortcutConflicts(shortcuts: Shortcuts): ShortcutConflict[] {
   const groups = new Map<string, ShortcutAction[]>();
   for (const action of shortcutActionSchema.options) {
     const binding = shortcuts?.[action];
-    if (shortcutFormatError(binding)) continue;
+    if (findShortcutFormatError(binding)) continue;
     groups.set(binding, [...(groups.get(binding) ?? []), action]);
   }
   return [...groups]
@@ -133,23 +133,23 @@ export function shortcutConflicts(shortcuts: Shortcuts): ShortcutConflict[] {
     .map(([binding, actions]) => ({ binding, actions, systemAction: reserved[binding] }));
 }
 
-export const withoutShortcutModifier = (event: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey'>) =>
+export const hasNoShortcutModifier = (event: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey'>) =>
   !(event.metaKey || event.ctrlKey || event.altKey);
 
-export function shortcutFromEvent(
+export function toShortcutBinding(
   event: Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'isComposing'>,
 ): string | undefined {
-  if (event.isComposing || withoutShortcutModifier(event)) return;
+  if (event.isComposing || hasNoShortcutModifier(event)) return;
   const key =
     codeKeys[event.code] ??
     (/^(Key[A-Z]|Digit[0-9])$/.test(event.code) ? event.code.replace(/^(Key|Digit)/, '') : event.code);
-  if (!validKey(key)) return;
+  if (!isValidKey(key)) return;
   return [event.metaKey && 'Command', event.ctrlKey && 'Control', event.altKey && 'Alt', event.shiftKey && 'Shift', key]
     .filter(Boolean)
     .join('+');
 }
 
-export function displayShortcut(binding: string): string {
+export function formatShortcut(binding: string): string {
   return binding
     .replace('Command+', '⌘ ')
     .replace('Control+', '⌃ ')

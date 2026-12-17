@@ -4,7 +4,7 @@ import type { ReportNotice } from '../common/Notices';
 import { RelativeTime, formatRelativeTime } from '../forge/ForgeDisplay';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '../../shared/panel-types';
-import { displayShortcut } from '../../shared/settings/shortcuts';
+import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { DispatchRecordView } from '../../shared/dispatch';
 import { toErrorMessage } from '../../shared/caught-error';
 import './dispatch.css';
@@ -32,7 +32,7 @@ function DispatchSkill({ record, host }: { record: DispatchRecordView; host: Dis
       data-hint={t('dispatchSkillLocatable', {
         skill,
         age,
-        shortcut: displayShortcut(host.locateShortcut),
+        shortcut: formatShortcut(host.locateShortcut),
       })}
       onClick={event => {
         event.stopPropagation();

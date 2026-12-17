@@ -3,10 +3,10 @@ import { mock } from 'node:test';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../../app/renderer/settings/SettingsPage';
-import { defaultSettings } from '../../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../../app/shared/settings/settings';
 import { t } from './localization';
 
-export function renderSettings(settings = defaultSettings()) {
+export function renderSettings(settings = buildDefaultSettings()) {
   const ref = createRef<SettingsPageActions>();
   const report = mock.fn();
   render(

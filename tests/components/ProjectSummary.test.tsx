@@ -6,7 +6,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { ProjectSummary, type ProjectSummaryActions } from '../../app/renderer/workspace/ProjectSummary';
 import { Localization } from '../../app/renderer/common/Localization';
-import { defaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/shared/model';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { provideWorkbench } from './support/workbench';
@@ -43,7 +43,7 @@ function fixture() {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: false, width: 380 },
     activeProjectId: 'project',
-    settings: defaultSettings(),
+    settings: buildDefaultSettings(),
     settingsConflicts: [],
     startupTheme: 'light',
     resolvedTheme: 'light',

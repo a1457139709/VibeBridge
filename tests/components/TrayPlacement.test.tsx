@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { t } from './support/localization';
-import { defaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { PanelPlacement, Snapshot } from '../../app/shared/model';
 import type { WorkbenchEvent } from '../../app/shared/model';
 import { deferred, provideWorkbench } from './support/workbench';
@@ -41,7 +41,7 @@ function renderWorkbench(resident = false) {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: false, width: 380 },
     activeProjectId: 'project',
-    settings: defaultSettings(),
+    settings: buildDefaultSettings(),
     settingsConflicts: [],
     startupTheme: 'light',
     resolvedTheme: 'light',

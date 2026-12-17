@@ -4,15 +4,15 @@ import { join } from 'node:path';
 import type { Settings } from '../../shared/model';
 
 import {
-  defaultSettings,
-  readSettings,
+  buildDefaultSettings,
+  parseStoredSettings,
   settingsCategories,
-  settingsIssues,
+  validateSettings,
   type SettingsSaveResult,
 } from '../../shared/settings/settings';
 import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../../shared/caught-error';
 import { SerialQueue } from '../serial-queue';
-export { defaultSettings } from '../../shared/settings/settings';
+export { buildDefaultSettings } from '../../shared/settings/settings';
 
 export class SettingsFile {
   private writes = new SerialQueue();
@@ -20,9 +20,9 @@ export class SettingsFile {
   constructor(private directory: string) {}
   async read(): Promise<Settings> {
     try {
-      return readSettings(JSON.parse(await readFile(join(this.directory, 'settings.json'), 'utf8')));
+      return parseStoredSettings(JSON.parse(await readFile(join(this.directory, 'settings.json'), 'utf8')));
     } catch (error) {
-      if (findErrorCode(error) === 'ENOENT') return defaultSettings();
+      if (findErrorCode(error) === 'ENOENT') return buildDefaultSettings();
       this.readable = false;
       throw new Error(message('settingsReadFailed', { reason: nestedMessage(toErrorMessage(error)) }), {
         cause: error,
@@ -37,7 +37,7 @@ export class SettingsFile {
     const saving = settingsCategories
       .filter(category => category.keys.some(key => key in patch))
       .map(category => category.id);
-    const issues = settingsIssues(settings).filter(issue => saving.includes(issue.category));
+    const issues = validateSettings(settings).filter(issue => saving.includes(issue.category));
     if (issues.length) return { ok: false, kind: 'validation', issues };
     try {
       await this.write(settings);

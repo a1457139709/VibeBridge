@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { SidebarCollapseIcon, SidebarExpandIcon } from '@primer/octicons-react';
-import { displayShortcut, type IssueShortcutAction } from '../../shared/settings/shortcuts';
+import { formatShortcut, type IssueShortcutAction } from '../../shared/settings/shortcuts';
 import type { DesktopAPI } from '../../shared/api';
 import { type ProjectView, type Snapshot, Coexistence, Sidebar } from '../../shared/model';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
@@ -114,7 +114,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
       <button
         className="forge-sidebar-toggle"
         aria-label={label}
-        data-hint={toggleShortcut ? `${label} (${displayShortcut(toggleShortcut)})` : label}
+        data-hint={toggleShortcut ? `${label} (${formatShortcut(toggleShortcut)})` : label}
         aria-expanded={sidebarOpen}
         disabled={!project}
         onClick={toggle}

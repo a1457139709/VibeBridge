@@ -24,8 +24,8 @@ import {
 } from '../shared/model';
 import type { PanelType } from '../shared/panel-types';
 import { ProjectStore } from './persistence/storage';
-import { SettingsFile, defaultSettings } from './persistence/settings';
-import { settingsConflicts, type SettingsSaveResult } from '../shared/settings/settings';
+import { SettingsFile, buildDefaultSettings } from './persistence/settings';
+import { findSettingsConflicts, type SettingsSaveResult } from '../shared/settings/settings';
 import { RunSupervision } from './runs/run-supervision';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
@@ -59,7 +59,7 @@ export class Workbench {
     forgeSidebar: { ...sidebars.forgeSidebar.defaults },
     projects: [],
     activeProjectId: null,
-    settings: defaultSettings(),
+    settings: buildDefaultSettings(),
     settingsConflicts: [],
     startupTheme: Theme.system,
     resolvedTheme: 'light',
@@ -118,7 +118,7 @@ export class Workbench {
   }
   static async open(dataDirectory: string, systemDark = false) {
     const settingsFile = new SettingsFile(dataDirectory);
-    let settings = defaultSettings();
+    let settings = buildDefaultSettings();
     const errors: string[] = [];
     try {
       settings = await settingsFile.read();
@@ -130,7 +130,11 @@ export class Workbench {
       store = await ProjectStore.open(dataDirectory);
       const { bindings, dispatches, ...projects } = await store.readStoredContent();
       const workbench = new Workbench({ dataDirectory, store, settingsFile, stored: { bindings, dispatches } });
-      Object.assign(workbench.state, projects, { settings, settingsConflicts: settingsConflicts(settings), errors });
+      Object.assign(workbench.state, projects, {
+        settings,
+        settingsConflicts: findSettingsConflicts(settings),
+        errors,
+      });
       workbench.state.startupTheme = settings.theme;
       workbench.state.resolvedTheme =
         workbench.state.startupTheme === Theme.system ? (systemDark ? 'dark' : 'light') : workbench.state.startupTheme;
@@ -329,7 +333,7 @@ export class Workbench {
       const result = await this.settingsFile.savePatch(this.state.settings, update);
       if (result.ok) {
         this.state.settings = structuredClone(result.settings);
-        this.state.settingsConflicts = settingsConflicts(result.settings);
+        this.state.settingsConflicts = findSettingsConflicts(result.settings);
         this.publishSnapshot();
       }
       return result;

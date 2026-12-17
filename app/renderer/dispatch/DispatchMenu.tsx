@@ -7,10 +7,15 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { listProjectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../shared/panel-types';
-import { commandDispatchMethod, commandText, workflows, type WorkflowCommand } from '../../shared/settings/workflows';
+import {
+  chooseCommandDispatchMethod,
+  buildCommandInstruction,
+  workflows,
+  type WorkflowCommand,
+} from '../../shared/settings/workflows';
 import { DispatchMethod, dispatchMethodLabels, invertedDispatchMethod } from '../../shared/dispatch-method';
 import { canReceiveDispatch, type DispatchRequest, type DispatchPanel } from '../../shared/dispatch';
-import { displayShortcut } from '../../shared/settings/shortcuts';
+import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { toErrorMessage } from '../../shared/caught-error';
@@ -101,7 +106,7 @@ export function DispatchButton({
 }) {
   const { t } = useLocalization();
   const button = useRef<HTMLButtonElement>(null);
-  const openMenuLabel = displayShortcut(host.openMenuShortcut);
+  const openMenuLabel = formatShortcut(host.openMenuShortcut);
   return (
     <div className={dispatchClass} onClick={event => event.stopPropagation()}>
       <button
@@ -178,7 +183,7 @@ function DispatchMenu({
     );
   const workflowCount = new Set(commands.map(command => command.workflowId)).size;
   const resolveDispatchMethod = ({ workflowId, command }: MenuCommand, inverted: boolean) => {
-    const configured = commandDispatchMethod(host.workflows, workflowId, command.id);
+    const configured = chooseCommandDispatchMethod(host.workflows, workflowId, command.id);
     return inverted ? invertedDispatchMethod(configured) : configured;
   };
   const resolveShownMethod = (command: MenuCommand) => resolveDispatchMethod(command, inverting);
@@ -410,7 +415,7 @@ function DispatchMenu({
           {cursorPanel && cursorAvailability?.kind === 'available' && (
             <div className="dispatch-preview">
               <code>
-                {commandText(cursorPanel.panelType, expanded.command, {
+                {buildCommandInstruction(cursorPanel.panelType, expanded.command, {
                   url: `…#${issue.number}`,
                   number: issue.number,
                   title: issue.title,

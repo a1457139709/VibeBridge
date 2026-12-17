@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
-import { defaultShortcuts, displayShortcut } from '../../app/shared/settings/shortcuts';
-import { commandText, workflows } from '../../app/shared/settings/workflows';
+import { buildDefaultShortcuts, formatShortcut } from '../../app/shared/settings/shortcuts';
+import { buildCommandInstruction, workflows } from '../../app/shared/settings/workflows';
 import { dispatchableTypes, type DispatchableType } from '../../app/shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
@@ -45,7 +45,7 @@ const implementCommand = requireValue(
 );
 const preview = () => selectElement('.dispatch-preview', targetsMenu(implement));
 const previewOf = (panelType: DispatchableType) =>
-  commandText(panelType, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
+  buildCommandInstruction(panelType, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
 const anyImplement = commandNamed(implement);
 const submitImplement = commandNamed(implement, ['submit']);
 
@@ -230,7 +230,7 @@ test("an issue row shows only its latest dispatch's skill: a link to its panel w
     t('dispatchSkillLocatable', {
       skill: grillMe,
       age: t('hoursAgo', { count: 2 }),
-      shortcut: displayShortcut(defaultShortcuts().locateDispatchedPanel),
+      shortcut: formatShortcut(buildDefaultShortcuts().locateDispatchedPanel),
     }),
   );
   assert.equal(row(9).querySelectorAll('.dispatch-skill').length, 1, 'earlier dispatches do not show');

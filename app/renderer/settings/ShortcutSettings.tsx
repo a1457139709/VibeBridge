@@ -1,12 +1,12 @@
 import { useLocalization } from '../common/Localization';
 import {
-  defaultShortcuts,
-  displayShortcut,
+  buildDefaultShortcuts,
+  formatShortcut,
   shortcutActionSchema,
-  shortcutFromEvent,
-  shortcutConflicts,
+  toShortcutBinding,
+  findShortcutConflicts,
   shortcutNames,
-  withoutShortcutModifier,
+  hasNoShortcutModifier,
   type ShortcutAction,
 } from '../../shared/settings/shortcuts';
 import type { Settings } from '../../shared/model';
@@ -29,12 +29,12 @@ export function ShortcutSettings({
   changeDraft(patch: Partial<Settings>): void;
 }) {
   const { t, text } = useLocalization();
-  const defaults = defaultShortcuts();
-  const conflicts = shortcutConflicts(shortcuts);
+  const defaults = buildDefaultShortcuts();
+  const conflicts = findShortcutConflicts(shortcuts);
   const conflictColors = ['#bb493b', '#8960b4', '#33778f', '#927127', '#b14178', '#467944', '#5559b4', '#b56722'];
   const query = search.trim().toLowerCase();
   const actions = shortcutActionSchema.options.filter(action =>
-    `${text(shortcutNames[action])} ${shortcuts[action]} ${displayShortcut(shortcuts[action])}`
+    `${text(shortcutNames[action])} ${shortcuts[action]} ${formatShortcut(shortcuts[action])}`
       .toLowerCase()
       .includes(query),
   );
@@ -62,7 +62,7 @@ export function ShortcutSettings({
           >
             <div>
               <label htmlFor={`shortcut-${action}`}>{text(shortcutNames[action])}</label>
-              <small>{t('shortcutDefault', { binding: displayShortcut(defaults[action]) })}</small>
+              <small>{t('shortcutDefault', { binding: formatShortcut(defaults[action]) })}</small>
               {issue && (
                 <p id={`conflict-${action}`} className="shortcut-conflict-message error-text">
                   {issue}
@@ -77,11 +77,11 @@ export function ShortcutSettings({
               aria-describedby={issue ? `conflict-${action}` : undefined}
               data-hint={shortcuts[action]}
               readOnly
-              value={recording === action ? t('shortcutRecording') : displayShortcut(shortcuts[action])}
+              value={recording === action ? t('shortcutRecording') : formatShortcut(shortcuts[action])}
               onFocus={() => setRecording(action)}
               onBlur={() => setRecording(undefined)}
               onKeyDown={event => {
-                if (event.key === 'Tab' && withoutShortcutModifier(event)) return;
+                if (event.key === 'Tab' && hasNoShortcutModifier(event)) return;
                 event.preventDefault();
                 event.stopPropagation();
                 if (event.key === 'Escape') {
@@ -90,7 +90,7 @@ export function ShortcutSettings({
                   return;
                 }
                 if (event.repeat) return;
-                const binding = shortcutFromEvent(event.nativeEvent);
+                const binding = toShortcutBinding(event.nativeEvent);
                 if (!binding) return;
                 changeDraft({ shortcuts: { ...shortcuts, [action]: binding } });
                 setRecording(undefined);
