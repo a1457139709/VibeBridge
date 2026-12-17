@@ -19,7 +19,7 @@ const atFetchedFirst = (context: TestContext) =>
   context.mock.timers.enable({ apis: ['Date', 'setInterval'], now: Date.parse(fetchedFirst) });
 const behind = { visible: true, foreground: false, projectId: 'alpha' };
 const inFront = { ...behind, foreground: true };
-const failedPage = { ok: false, failure: { kind: 'transient', detail: 'HTTP 502', forge }, account: null } as const;
+const failedPage = { ok: false, error: { kind: 'transient', detail: 'HTTP 502' } } as const;
 const minutesLater = (count: number) => new Date(Date.parse(fetchedFirst) + count * minute).toISOString();
 
 test('a list loaded for the first time was fetched when its answer came', async context => {
@@ -170,7 +170,7 @@ test('each filter carries when its own list was fetched, and the cached view sho
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(2), 'a new filter brings its own time');
   context.mock.timers.tick(2 * minute);
   const pullRequests = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
-  lastOf(reads).answer({ ...page([]), items: [] });
+  lastOf(reads).answer(page([]));
   await pullRequests;
   assert.equal(lists()?.pullRequests.loaded?.fetchedAt, minutesLater(4), 'the other tab carries its own');
   assert.equal(lists()?.issues.loaded?.fetchedAt, minutesLater(2), 'and leaves the issues their own');

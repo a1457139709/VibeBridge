@@ -47,7 +47,7 @@ module.exports = {
     const [run] = runsOf(snapshot);
     await evaluate(`(async () => window.workbench.bindRepository(${JSON.stringify(project.id)},
       (await window.workbench.fetchRepositoryChoices(${JSON.stringify(project.id)}, ${JSON.stringify(project.directory)}))
-        .repositories.find(item => item.path === 'octo/desktop')))()`);
+        .value.repositories.find(item => item.path === 'octo/desktop')))()`);
     await evaluate(`window.workbench.addPanel(${JSON.stringify(project.id)}, 'codex')`);
     await until(
       async () => !!(await evaluate('!!document.querySelector(".panel-tray .tray-card")')),

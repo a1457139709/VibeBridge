@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
-import type { IssueDetailResult, ListFilter, PullRequestDetailResult } from '../../app/shared/forge/forge';
-import type { DetailItem, DetailResult, ForgeLists, ForgeListView } from '../../app/shared/forge/sidebar-data';
+import type { ForgeResult, IssueDetail, ListFilter, PullRequestDetail } from '../../app/shared/forge/forge';
+import {
+  isIssueDetail,
+  type DetailItem,
+  type DetailResult,
+  type ForgeLists,
+  type ForgeListView,
+} from '../../app/shared/forge/sidebar-data';
 import type { Workbench } from '../../app/main/workbench';
 import { interactiveWorkbench } from './interactive-workbench';
 
@@ -12,7 +18,7 @@ export async function bindListed(workbench: Workbench, projectId: string, path: 
   const project = workbench.snapshot().projects.find(item => item.id === projectId);
   assert.ok(project);
   const choices = await workbench.fetchRepositoryChoices(projectId, project.directory);
-  const repository = choices.ok && choices.repositories.find(item => item.path === path);
+  const repository = choices.ok && choices.value.repositories.find(item => item.path === path);
   if (!repository) throw new Error(`The forge does not list ${path}`);
   return workbench.bindRepository(projectId, repository);
 }
@@ -72,17 +78,25 @@ export async function shownDetail(
   if (!shown) throw new Error('The detail did not settle');
   return shown;
 }
-export async function issueDetail(workbench: Workbench, projectId: string, number: number): Promise<IssueDetailResult> {
-  const result = await shownDetail(workbench, projectId, { item: { kind: 'issue', number } });
-  if ('pullRequest' in result) throw new Error(`The detail shows pull request ${number}`);
-  return result;
+export async function issueDetail(
+  workbench: Workbench,
+  projectId: string,
+  number: number,
+): Promise<ForgeResult<IssueDetail>> {
+  const item: DetailItem = { kind: 'issue', number };
+  const result = await shownDetail(workbench, projectId, { item });
+  if (!result.ok) return result;
+  if (!isIssueDetail(result.value)) throw new Error(`The detail shows pull request ${number}`);
+  return { ok: true, value: result.value };
 }
 export async function pullRequestDetail(
   workbench: Workbench,
   projectId: string,
   number: number,
-): Promise<PullRequestDetailResult> {
-  const result = await shownDetail(workbench, projectId, { item: { kind: 'pullRequest', number } });
-  if ('issue' in result) throw new Error(`The detail shows issue ${number}`);
-  return result;
+): Promise<ForgeResult<PullRequestDetail>> {
+  const item: DetailItem = { kind: 'pullRequest', number };
+  const result = await shownDetail(workbench, projectId, { item });
+  if (!result.ok) return result;
+  if (isIssueDetail(result.value)) throw new Error(`The detail shows issue ${number}`);
+  return { ok: true, value: result.value };
 }

@@ -2,15 +2,16 @@ import { useCallback, useState, type MouseEvent, type PointerEvent as ReactPoint
 import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
 import { nestedMessage } from '../../shared/messages';
-import type {
-  DirectAction,
-  DirectActionResult,
-  ForgeFailure,
-  ForgeLinks,
-  IssueDetail,
-  RepositoryReference,
+import {
+  forgeErrorText,
+  type DirectAction,
+  type ForgeError,
+  type ForgeLinks,
+  type ForgeResult,
+  type IssueDetail,
+  type RepositoryReference,
 } from '../../shared/forge/forge';
-import { detailIn, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
+import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
 import type { ProjectView } from '../../shared/model';
 import { linkedItem } from './ForgeDisplay';
 import { idleActions, type Actions, type ActionState } from './DirectActions';
@@ -30,7 +31,7 @@ interface Props {
   open(item: DetailItem): void;
   retry(): void;
   reportChanged(item: DetailItem): void;
-  showForgeFailure(failure: ForgeFailure): void;
+  showForgeError(error: ForgeError): void;
   issueDispatch(issue: IssueDetail): IssueDispatch;
 }
 
@@ -49,7 +50,7 @@ export function ForgeDetailPane({
   open,
   retry,
   reportChanged,
-  showForgeFailure,
+  showForgeError,
   issueDispatch,
 }: Props) {
   const { t, text } = useLocalization();
@@ -82,24 +83,22 @@ export function ForgeDetailPane({
   const forItem = loaded?.item.kind === kind && loaded.item.number === number ? loaded : null;
   const result = forItem?.result ?? null;
   const stale = forItem?.failed ?? null;
-  const loadedItem = result?.ok ? detailIn(result) : null;
+  const loadedItem = result?.ok ? result.value : null;
   const perform = async (action: DirectAction) => {
     const performedIn = shownDocument;
     setActionState({ performing: action, failed: null });
-    let result: DirectActionResult;
+    let result: ForgeResult<string>;
     try {
       result = await window.workbench.performDirectAction(project.id, action);
     } catch (error) {
-      result = {
-        ok: false,
-        failure: { kind: 'transient', detail: text(errorMessage(error)), forge: project.forge },
-      };
+      if (performedIn?.isConnected)
+        setActionState({ performing: null, failed: { action, detail: text(errorMessage(error)) } });
+      return;
     }
     if (!performedIn?.isConnected) return;
     if (result.ok) reportChanged(item);
-    else if (result.failure.kind === 'notInstalled' || result.failure.kind === 'loggedOut')
-      showForgeFailure(result.failure);
-    else setActionState({ performing: null, failed: { action, detail: result.failure.detail } });
+    else if (result.error.kind === 'notInstalled' || result.error.kind === 'loggedOut') showForgeError(result.error);
+    else setActionState({ performing: null, failed: { action, detail: result.error.detail } });
   };
   const actions: Actions = {
     ...actionState,
@@ -138,7 +137,7 @@ export function ForgeDetailPane({
           ×
         </button>
       </header>
-      {stale && <StaleNotice detail={text(stale.detail)} retry={retry} />}
+      {stale && <StaleNotice detail={text(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
       <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={showDocument} tabIndex={-1}>
         {!result ? (
           <p className="forge-empty" role="status">
@@ -147,7 +146,10 @@ export function ForgeDetailPane({
         ) : !result.ok ? (
           <div className="forge-sidebar-state">
             <p role="alert">
-              {t('detailLoadFailed', { number, reason: nestedMessage(result.failure.detail || result.failure.kind) })}
+              {t('detailLoadFailed', {
+                number,
+                reason: nestedMessage(forgeErrorText(result.error, project.forge.cli)),
+              })}
             </p>
             <button
               onClick={() => {
@@ -158,21 +160,21 @@ export function ForgeDetailPane({
               {t('retry')}
             </button>
           </div>
-        ) : 'issue' in result ? (
+        ) : isIssueDetail(result.value) ? (
           <IssueDocument
             project={project}
-            issue={result.issue}
+            issue={result.value}
             open={open}
-            followLink={followLink(result.issue.links)}
+            followLink={followLink(result.value.links)}
             actions={actions}
-            dispatch={issueDispatch(result.issue)}
+            dispatch={issueDispatch(result.value)}
           />
         ) : (
           <PullRequestDocument
             project={project}
-            pullRequest={result.pullRequest}
+            pullRequest={result.value}
             open={open}
-            followLink={followLink(result.pullRequest.links)}
+            followLink={followLink(result.value.links)}
             actions={actions}
           />
         )}

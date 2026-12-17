@@ -45,7 +45,7 @@ module.exports = {
     await click(project.name);
     await evaluate(`(async () => window.workbench.bindRepository(${JSON.stringify(project.id)},
       (await window.workbench.fetchRepositoryChoices(${JSON.stringify(project.id)}, ${JSON.stringify(project.directory)}))
-        .repositories.find(item => item.path === 'octo/desktop')))()`);
+        .value.repositories.find(item => item.path === 'octo/desktop')))()`);
     await startCollectingRunOutput(evaluate);
     const check = require('./support/status-display.cjs')({ evaluate, until });
     let sequence = 0;

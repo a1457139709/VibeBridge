@@ -32,7 +32,7 @@ before(() => {
 async function openIssue(issue: IssueDetail, capabilities: Partial<ForgeCapabilities> = {}) {
   const shown = renderWorkbench([summary(issue.number)], testForgeCapabilitiesWith(capabilities));
   await shown.user.click(await row(`Issue ${issue.number}`));
-  (await shown.request(1)).answer({ ok: true, issue });
+  (await shown.request(1)).answer({ ok: true, value: issue });
   await detailHeading(pane(), issue.title, issue.number);
   return shown;
 }

@@ -133,7 +133,7 @@ test('the Pull requests tab sends its own search, state and labels, and Refresh 
 
 test('a pull request page failure keeps the rows under a stale notice, and fills the sidebar when there were none', async () => {
   const { user, request } = await onPullRequests();
-  (await request(2)).answer(failed('transient', 'HTTP 502: Bad Gateway'));
+  (await request(2)).answer(failed({ kind: 'transient', detail: 'HTTP 502: Bad Gateway' }));
   await waitFor(() =>
     assert.ok(alertMessages().includes(t('pullRequestsLoadFailed', { reason: 'HTTP 502: Bad Gateway' }))),
   );
@@ -143,7 +143,7 @@ test('a pull request page failure keeps the rows under a stale notice, and fills
   retried.answer(page([pullRequest(1)]));
   await waitFor(() => assert.deepEqual(rows(), ['Change 1']));
   await user.click(refresh());
-  (await request(4)).answer(failed('transient', 'API rate limit exceeded'));
+  (await request(4)).answer(failed({ kind: 'transient', detail: 'API rate limit exceeded' }));
   await waitFor(() => assert.ok(statusMessages().includes(t('dataMayBeStale'))));
   assert.deepEqual(rows(), ['Change 1'], 'the old rows stay');
   await user.click(staleRetry());
@@ -154,7 +154,7 @@ test('a pull request page failure keeps the rows under a stale notice, and fills
 
 test('a logged-out forge CLI on the Pull requests tab fills the sidebar, and Retry reloads pull requests', async () => {
   const { user, request } = await onPullRequests();
-  (await request(2)).answer(failed('loggedOut', 'HTTP 401: Bad credentials'));
+  (await request(2)).answer(failed({ kind: 'loggedOut', detail: 'HTTP 401: Bad credentials' }));
   await within(forgeSidebar()).findByRole('button', { name: t('copyCommand', { command: testForge.loginCommand }) });
   assert.equal(
     within(forgeSidebar()).queryByRole('tab', { name: t('pullRequestsTab') }),

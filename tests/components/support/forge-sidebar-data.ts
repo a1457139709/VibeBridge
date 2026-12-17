@@ -1,72 +1,61 @@
+import { fromPartial } from '@total-typescript/shoehorn';
 import type { DesktopAPI } from '../../../app/shared/api';
 import type {
-  ForgeFailure,
-  IssueDetailResult,
-  IssuePage,
-  IssuesByNumber,
+  ForgeResult,
+  IssueDetail,
+  ListPage,
   ListQuery,
-  PullRequestDetailResult,
-  PullRequestPage,
-  PullRequestsByNumber,
+  ListedIssue,
+  PullRequestDetail,
+  PullRequestSummary,
   RepositoryChoices,
   RepositoryReference,
 } from '../../../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../../../app/shared/forge/sidebar-data';
 import type { WorkbenchEvent } from '../../../app/shared/model';
+import type { Forge } from '../../../app/main/forge/forge';
+import type { Forges } from '../../../app/main/forge/forges';
 import { ForgeSidebarData } from '../../../app/main/forge/forge-sidebar-data';
-import { errorMessage } from '../../../app/shared/caught-error';
-import { testForge, testForgeRepository } from './forge';
+import { testForgeId, testForgeRepository } from './forge';
 
 export interface ForgeAnswers {
-  issuePage?(projectId: string, query: ListQuery): Promise<IssuePage>;
-  pullRequestPage?(projectId: string, query: ListQuery): Promise<PullRequestPage>;
-  issuesByNumber?(projectId: string, numbers: number[]): Promise<IssuesByNumber>;
-  pullRequestsByNumber?(projectId: string, numbers: number[]): Promise<PullRequestsByNumber>;
-  repositoryChoices?(projectId: string, directory: string): Promise<RepositoryChoices>;
-  issueDetail?: ((projectId: string, number: number) => Promise<IssueDetailResult>) | undefined;
-  pullRequestDetail?: ((projectId: string, number: number) => Promise<PullRequestDetailResult>) | undefined;
+  issuePage?(projectId: string, query: ListQuery): Promise<ForgeResult<ListPage<ListedIssue>>>;
+  pullRequestPage?(projectId: string, query: ListQuery): Promise<ForgeResult<ListPage<PullRequestSummary>>>;
+  issuesByNumber?(projectId: string, numbers: number[]): Promise<ForgeResult<ListedIssue[]>>;
+  pullRequestsByNumber?(projectId: string, numbers: number[]): Promise<ForgeResult<PullRequestSummary[]>>;
+  repositoryChoices?(projectId: string, directory: string): Promise<ForgeResult<RepositoryChoices>>;
+  issueDetail?: ((projectId: string, number: number) => Promise<ForgeResult<IssueDetail>>) | undefined;
+  pullRequestDetail?: ((projectId: string, number: number) => Promise<ForgeResult<PullRequestDetail>>) | undefined;
 }
 
-type Failed = { ok: false; failure: ForgeFailure };
-
-const transientFailure = (error: unknown): Failed => ({
-  ok: false,
-  failure: { kind: 'transient', detail: errorMessage(error), forge: testForge },
-});
-const folded = <T>(read: string, answering: Promise<T> | undefined): Promise<T | Failed> =>
-  (answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`))).catch(transientFailure);
-const foldedWithAccount = <T>(
-  read: string,
-  answering: Promise<T> | undefined,
-): Promise<T | (Failed & { account: null })> =>
-  (answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`))).catch(error => ({
-    ...transientFailure(error),
-    account: null,
-  }));
+const answered = <T>(read: string, answering: Promise<T> | undefined): Promise<T> =>
+  answering ?? Promise.reject(new Error(`Unexpected forge read: ${read}`));
 
 export function forgeSidebarData(
   answers: ForgeAnswers,
   emit: (event: ForgeSidebarEvent) => void,
   directoryOf: (projectId: string) => string = projectId => `/work/${projectId}`,
 ) {
-  const projectOf = (repository: RepositoryReference | null) => repository?.id ?? '';
+  const projectOf = (repository: RepositoryReference) => repository.id;
+  const forge: Partial<Forge> = {
+    issues: (repository, query) => answered('issuePage', answers.issuePage?.(projectOf(repository), query)),
+    pullRequests: (repository, query) =>
+      answered('pullRequestPage', answers.pullRequestPage?.(projectOf(repository), query)),
+    issuesByNumber: (repository, numbers) =>
+      answered('issuesByNumber', answers.issuesByNumber?.(projectOf(repository), numbers)),
+    pullRequestsByNumber: (repository, numbers) =>
+      answered('pullRequestsByNumber', answers.pullRequestsByNumber?.(projectOf(repository), numbers)),
+    issue: (repository, number) => answered('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
+    pullRequest: (repository, number) =>
+      answered('pullRequestDetail', answers.pullRequestDetail?.(projectOf(repository), number)),
+  };
   const data = new ForgeSidebarData(
+    fromPartial<Forges>({ [testForgeId]: fromPartial<Forge>(forge) }),
     {
-      issuePage: (repository, query) =>
-        foldedWithAccount('issuePage', answers.issuePage?.(projectOf(repository), query)),
-      pullRequestPage: (repository, query) =>
-        foldedWithAccount('pullRequestPage', answers.pullRequestPage?.(projectOf(repository), query)),
-      issuesByNumber: (repository, numbers) =>
-        foldedWithAccount('issuesByNumber', answers.issuesByNumber?.(projectOf(repository), numbers)),
-      pullRequestsByNumber: (repository, numbers) =>
-        foldedWithAccount('pullRequestsByNumber', answers.pullRequestsByNumber?.(projectOf(repository), numbers)),
-      repositoryChoices: (repository, directory) =>
-        folded('repositoryChoices', answers.repositoryChoices?.(projectOf(repository), directory)),
-      issueDetail: (repository, number) => folded('issueDetail', answers.issueDetail?.(projectOf(repository), number)),
-      pullRequestDetail: (repository, number) =>
-        folded('pullRequestDetail', answers.pullRequestDetail?.(projectOf(repository), number)),
+      boundRepository: projectId => testForgeRepository(`octo/${projectId}`, projectId),
+      repositoryChoices: projectId =>
+        answered('repositoryChoices', answers.repositoryChoices?.(projectId, directoryOf(projectId))),
     },
-    { boundRepository: projectId => testForgeRepository(`octo/${projectId}`, projectId), directory: directoryOf },
     event => queueMicrotask(() => emit(event)),
   );
   return {

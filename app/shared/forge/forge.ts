@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { message } from '../messages';
 
 export const forgeIdSchema = z.enum(['github']);
 export type ForgeId = z.infer<typeof forgeIdSchema>;
@@ -19,8 +20,13 @@ export const repositoryReferenceSchema = z.object({
 export const sameRepository = (a: RepositoryReference | null, b: RepositoryReference | null) =>
   a === b || (!!a && !!b && a.forge === b.forge && a.host === b.host && a.id === b.id);
 
-export const originElsewhereThanBinding = (bound: RepositoryReference | null, choices: RepositoryChoices | undefined) =>
-  bound && choices?.ok && choices.origin && !sameRepository(choices.origin, bound) ? choices.origin : null;
+export const originElsewhereThanBinding = (
+  bound: RepositoryReference | null,
+  choices: ForgeResult<RepositoryChoices> | null | undefined,
+) =>
+  bound && choices?.ok && choices.value.origin && !sameRepository(choices.value.origin, bound)
+    ? choices.value.origin
+    : null;
 
 export interface ForgeCapabilities {
   subIssues: boolean;
@@ -46,22 +52,21 @@ export interface ForgeDescription {
   capabilities: ForgeCapabilities;
 }
 
-export type ForgeFailureKind = 'notInstalled' | 'loggedOut' | 'inaccessible' | 'transient';
-export interface ForgeFailure {
-  kind: ForgeFailureKind;
-  detail: string;
-  forge: ForgePresentation;
-}
+export type ForgeError =
+  | { kind: 'notInstalled' }
+  | { kind: 'loggedOut'; detail: string }
+  | { kind: 'inaccessible'; detail: string; account: string | null }
+  | { kind: 'transient'; detail: string };
 
-export type RepositoryChoices =
-  | {
-      ok: true;
-      forge: ForgePresentation;
-      account: string;
-      repositories: RepositoryReference[];
-      origin: RepositoryReference | null;
-    }
-  | { ok: false; failure: ForgeFailure };
+export type ForgeResult<T> = { ok: true; value: T } | { ok: false; error: ForgeError };
+export const forgeErrorText = (error: ForgeError, cli: string) =>
+  error.kind === 'notInstalled' ? message('forgeNotInstalled', { cli }) : error.detail;
+
+export interface RepositoryChoices {
+  account: string;
+  repositories: RepositoryReference[];
+  origin: RepositoryReference | null;
+}
 
 export interface ForgeLabel {
   name: string;
@@ -124,12 +129,6 @@ export interface ListPage<Item> {
   labels: ForgeLabel[];
   counts: ListCounts;
 }
-export type Page<Item> = ({ ok: true } & ListPage<Item>) | { ok: false; failure: ForgeFailure; account: string | null };
-export type IssuePage = Page<ListedIssue>;
-export type PullRequestPage = Page<PullRequestSummary>;
-export type ItemsByNumber<Item> = { ok: true; items: Item[] } | Extract<Page<Item>, { ok: false }>;
-export type IssuesByNumber = ItemsByNumber<ListedIssue>;
-export type PullRequestsByNumber = ItemsByNumber<PullRequestSummary>;
 
 export interface IssueReference {
   number: number;
@@ -190,7 +189,6 @@ export interface IssueDetail extends Omit<IssueSummary, 'blockedBy' | 'unlistedB
 export const itemNumberSchema = z.number().int().positive();
 export const itemsPerRead = 100;
 export const itemNumbersSchema = z.array(itemNumberSchema).max(itemsPerRead);
-export type IssueDetailResult = { ok: true; issue: IssueDetail } | { ok: false; failure: ForgeFailure };
 
 export type ReviewVerdict = 'approved' | 'changesRequested' | 'commented' | 'dismissed';
 export interface TimelineEntry extends ForgeComment {
@@ -254,9 +252,6 @@ export interface PullRequestDetail extends Omit<PullRequestSummary, 'checks'> {
   mergeOptions: { methods: MergeMethod[]; defaultMethod: MergeMethod; queue: boolean };
   canWrite: boolean;
 }
-export type PullRequestDetailResult =
-  | { ok: true; pullRequest: PullRequestDetail }
-  | { ok: false; failure: ForgeFailure };
 
 export const closeReasonSchema = z.enum(['completed', 'notPlanned']);
 export type CloseReason = z.infer<typeof closeReasonSchema>;
@@ -269,4 +264,3 @@ export const directActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('reopenPullRequest'), number: itemNumberSchema }),
 ]);
 export type DirectAction = z.infer<typeof directActionSchema>;
-export type DirectActionResult = { ok: true; detail: string } | { ok: false; failure: ForgeFailure };

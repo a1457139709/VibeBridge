@@ -194,13 +194,13 @@ test('a failed read of the rendered rows shows beside the rows once the first pa
   await data.showItems('alpha', [1]);
   await data.reportPresence({ ...inFront, foreground: false });
   const updated = data.reportPresence(inFront);
-  const failure = { kind: 'transient', detail: 'HTTP 502', forge } as const;
-  reads[2].answer({ ok: false, failure, account: null });
+  const failure = { kind: 'transient', detail: 'HTTP 502' } as const;
+  reads[2].answer({ ok: false, error: failure });
   await answersTakenIn();
   reads[1].answer(page([2, 1]));
   await updated;
   assert.deepEqual(numbers(lists()), [2, 1], 'the rows stay');
-  assert.deepEqual(lists()?.issues.failed?.failure, failure, 'the data may be stale');
+  assert.deepEqual(lists()?.issues.failed?.error, failure, 'the data may be stale');
   await answersTakenIn();
   assert.equal(reads.length, 3, 'nothing retries the failed read');
 });

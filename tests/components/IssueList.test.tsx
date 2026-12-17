@@ -5,7 +5,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { testForge, testForgeRepository } from './support/forge';
-import type { RepositoryChoices } from '../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices } from '../../app/shared/forge/forge';
 import {
   bug,
   failed,
@@ -77,7 +77,7 @@ test('Refresh is unavailable and shows progress while a request runs, and reload
 
 test('a missing forge CLI fills the sidebar with install instructions, and Retry refreshes', async () => {
   const { user, request } = renderWorkbench();
-  (await request(1)).answer(failed('notInstalled'));
+  (await request(1)).answer(failed({ kind: 'notInstalled' }));
   const link = await within(forgeSidebar()).findByRole('link', { name: t('installInstructions') });
   assert.equal(link.getAttribute('href'), testForge.installUrl);
   assert.ok(alertMessages().includes(t('forgeCliMissing', { cli: testForge.cli })));
@@ -93,7 +93,7 @@ test('a missing forge CLI fills the sidebar with install instructions, and Retry
 
 test('a logged-out forge CLI offers to copy the login command and Retry', async () => {
   const { user, request } = renderWorkbench();
-  (await request(1)).answer(failed('loggedOut', 'HTTP 401: Bad credentials'));
+  (await request(1)).answer(failed({ kind: 'loggedOut', detail: 'HTTP 401: Bad credentials' }));
   await user.click(
     await within(forgeSidebar()).findByRole('button', {
       name: t('copyCommand', { command: testForge.loginCommand }),
@@ -107,7 +107,9 @@ test('a logged-out forge CLI offers to copy the login command and Retry', async 
 
 test('an inaccessible repository names the account and offers Retry and Change binding, which opens the change-binding page', async () => {
   const { user, request } = renderWorkbench();
-  (await request(1)).answer(failed('inaccessible', 'GraphQL: Could not resolve to a Repository', 'ada'));
+  (await request(1)).answer(
+    failed({ kind: 'inaccessible', detail: 'GraphQL: Could not resolve to a Repository', account: 'ada' }),
+  );
   await waitFor(() =>
     assert.ok(
       alertMessages().includes(
@@ -116,7 +118,9 @@ test('an inaccessible repository names the account and offers Retry and Change b
     ),
   );
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('retry') }));
-  (await request(2)).answer(failed('inaccessible', 'GraphQL: Could not resolve to a Repository', null));
+  (await request(2)).answer(
+    failed({ kind: 'inaccessible', detail: 'GraphQL: Could not resolve to a Repository', account: null }),
+  );
   await waitFor(() =>
     assert.ok(
       alertMessages().includes(t('repositoryInaccessibleNoAccount', { repository: 'ada/alpha', cli: testForge.cli })),
@@ -136,17 +140,18 @@ test('an inaccessible repository names the account and offers Retry and Change b
   );
 });
 
-async function changeBindingPage(choices?: () => Promise<RepositoryChoices>) {
+async function changeBindingPage(choices?: () => Promise<ForgeResult<RepositoryChoices>>) {
   const calls: unknown[] = [];
   const rendered = renderWorkbench(undefined, {
     fetchRepositoryChoices:
       choices ??
       (async () => ({
         ok: true,
-        forge: testForge,
-        account: 'ada',
-        origin: testForgeRepository('ada/renamed'),
-        repositories: ['ada/alpha', 'ada/renamed'].map(path => testForgeRepository(path)),
+        value: {
+          account: 'ada',
+          origin: testForgeRepository('ada/renamed'),
+          repositories: ['ada/alpha', 'ada/renamed'].map(path => testForgeRepository(path)),
+        },
       })),
     bindRepository: async (id, repository) => {
       calls.push(['bind', id, repository]);
@@ -206,13 +211,14 @@ test('picking another repository states what rebinding does, and Rebind to Y reb
 test('a bound repository the forge lists at a new path is listed once, there, as the current one, and Rebind stays unavailable', async () => {
   await changeBindingPage(async () => ({
     ok: true,
-    forge: testForge,
-    account: 'ada',
-    origin: testForgeRepository('ada/renamed'),
-    repositories: [
-      testForgeRepository('ada/alpha-x', testForgeRepository('ada/alpha').id),
-      testForgeRepository('ada/renamed'),
-    ],
+    value: {
+      account: 'ada',
+      origin: testForgeRepository('ada/renamed'),
+      repositories: [
+        testForgeRepository('ada/alpha-x', testForgeRepository('ada/alpha').id),
+        testForgeRepository('ada/renamed'),
+      ],
+    },
   }));
   const options = await within(forgeSidebar()).findAllByRole('option');
   assert.deepEqual(
@@ -240,7 +246,7 @@ test('a binding changed elsewhere while the change-binding page shows returns th
 test('Unbind states what unbinding does before its own Unbind carries it out, Cancel steps back, and it works without gh', async () => {
   const { user, calls } = await changeBindingPage(async () => ({
     ok: false,
-    failure: { kind: 'notInstalled', detail: '', forge: testForge },
+    error: { kind: 'notInstalled' },
   }));
   await waitFor(() => assert.ok(alertMessages().includes(t('forgeNotInstalled', { cli: testForge.cli }))));
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('unbind') }));
@@ -263,14 +269,14 @@ test('Unbind states what unbinding does before its own Unbind carries it out, Ca
 
 test('a transient failure keeps the rows under a stale notice, and fills the sidebar when there were none', async () => {
   const { user, request } = renderWorkbench();
-  (await request(1)).answer(failed('transient', 'HTTP 502: Bad Gateway'));
+  (await request(1)).answer(failed({ kind: 'transient', detail: 'HTTP 502: Bad Gateway' }));
   await waitFor(() => assert.ok(alertMessages().includes(t('issuesLoadFailed', { reason: 'HTTP 502: Bad Gateway' }))));
   assert.equal(within(forgeSidebar()).queryByRole('tab', { name: t('issuesTab') }), null);
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('retry') }));
   (await request(2)).answer(page([issue(1)]));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 1']));
   await user.click(refresh());
-  (await request(3)).answer(failed('transient', 'API rate limit exceeded'));
+  (await request(3)).answer(failed({ kind: 'transient', detail: 'API rate limit exceeded' }));
   await waitFor(() => assert.ok(statusMessages().includes(t('dataMayBeStale'))));
   assert.deepEqual(rows(), ['Issue 1'], 'the old rows stay');
   await user.click(staleRetry());
@@ -292,15 +298,6 @@ test('Load more pages the filter of the rows shown, even while a new search is s
   assert.deepEqual(searched.query, { filter: { search: 'x', state: 'open', labels: [] }, cursor: null });
   searched.answer(page([issue(5)]));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 5']));
-});
-
-test('a request that fails outside the forge fills the sidebar with its reason and Retry', async () => {
-  const { user, request } = renderWorkbench();
-  (await request(1)).fail(new Error('No repository bound'));
-  await waitFor(() => assert.ok(alertMessages().includes(t('issuesLoadFailed', { reason: 'No repository bound' }))));
-  await user.click(within(forgeSidebar()).getByRole('button', { name: t('retry') }));
-  (await request(2)).answer(page([issue(1)]));
-  await waitFor(() => assert.deepEqual(rows(), ['Issue 1']));
 });
 
 test('the current issue row is the one highlight: strong while the list has focus, faint once it does not, and its title has no focus ring', async () => {

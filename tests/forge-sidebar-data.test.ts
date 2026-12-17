@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ForgeSidebarData } from '../app/main/forge/forge-sidebar-data';
-import type { RepositoryChoices } from '../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices } from '../app/shared/forge/forge';
 import type { ShownRepositoryChoices } from '../app/shared/forge/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { boundTo, detail, forge, numbers, page, sidebarData } from './support/forge-sidebar-fixtures';
@@ -28,10 +28,10 @@ test('a failure after rows keeps them beside it, and the next page that loads cl
   await shown;
   const refreshed = data.refresh('alpha');
   assert.deepEqual(reads[1].query, { filter: openNoFilter, cursor: null });
-  reads[1].answer({ ok: false, failure: { kind: 'transient', detail: 'HTTP 502', forge }, account: null });
+  reads[1].answer({ ok: false, error: { kind: 'transient', detail: 'HTTP 502' } });
   await refreshed;
   assert.deepEqual(numbers(lists()), [1]);
-  assert.deepEqual(lists()?.issues.failed?.failure, { kind: 'transient', detail: 'HTTP 502', forge });
+  assert.deepEqual(lists()?.issues.failed?.error, { kind: 'transient', detail: 'HTTP 502' });
   const again = data.refresh('alpha');
   reads[2].answer(page([2]));
   await again;
@@ -49,16 +49,13 @@ test('an unbound project gets no lists or detail and the forge is asked nothing'
   assert.equal(shownDetail(), undefined);
 });
 
-test('the repositories to bind are read from the project directory, starting at the bound repository if any', () => {
-  const { data, reads } = sidebarData({ unbound: ['beta'] });
+test('the repositories to bind are asked of the project they are shown for', () => {
+  const { data, reads } = sidebarData();
   void data.showRepositoryChoices('alpha');
   void data.showRepositoryChoices('beta');
   assert.deepEqual(
-    reads.map(read => [read.repository, read.directory]),
-    [
-      [boundTo('alpha'), '/work/alpha'],
-      [null, '/work/beta'],
-    ],
+    reads.map(read => read.projectId),
+    ['alpha', 'beta'],
   );
 });
 
@@ -82,7 +79,7 @@ test('Load more continues the filter of the rows shown, and the cache holds rows
   await data.loadMore('alpha');
   assert.equal(reads.length, 2, 'the last page has no more to load');
   const pullRequests = data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
-  reads[2].answer({ ...page([]), items: [] });
+  reads[2].answer(page([]));
   await pullRequests;
   assert.deepEqual(numbers(lists()), [9, 8], 'the issues tab keeps its rows while another tab shows');
   assert.deepEqual(lists()?.pullRequests.loaded?.items, []);
@@ -90,20 +87,23 @@ test('Load more continues the filter of the rows shown, and the cache holds rows
 
 test('the repositories a project can bind are read once per call, only the latest read settles, and a failed read carries its reason', async () => {
   const { data, reads, choices } = sidebarData();
-  const listed: RepositoryChoices = { ok: true, forge, account: 'octo', repositories: [], origin: null };
+  const listed: ForgeResult<RepositoryChoices> = {
+    ok: true,
+    value: { account: 'octo', repositories: [], origin: null },
+  };
   const first = data.showRepositoryChoices('alpha');
   assert.equal(choices(), null, 'null while reading');
   const retried = data.showRepositoryChoices('alpha');
   assert.equal(reads.length, 2);
   reads[1].answer(listed);
   await retried;
-  reads[0].answer({ ok: false, failure: { kind: 'transient', detail: 'stale', forge } });
+  reads[0].answer({ ok: false, error: { kind: 'transient', detail: 'stale' } });
   await first;
   assert.deepEqual(choices(), listed satisfies ShownRepositoryChoices);
   const failing = data.showRepositoryChoices('alpha');
-  reads[2].answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
+  reads[2].answer({ ok: false, error: { kind: 'transient', detail: 'gh exited' } });
   await failing;
-  assert.deepEqual(choices(), { ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
+  assert.deepEqual(choices(), { ok: false, error: { kind: 'transient', detail: 'gh exited' } });
 });
 
 test('forgetting a project, as a binding change does, drops its lists and choices with the answers still on their way', async () => {
@@ -113,7 +113,7 @@ test('forgetting a project, as a binding change does, drops its lists and choice
   data.forget('alpha');
   const count = events.length;
   reads[0].answer(page([1]));
-  reads[1].answer({ ok: true, forge, account: 'octo', repositories: [], origin: null });
+  reads[1].answer({ ok: true, value: { account: 'octo', repositories: [], origin: null } });
   await Promise.all([shown, choices]);
   assert.equal(events.length, count, 'nothing is pushed for a forgotten project');
   await data.refresh('alpha');
@@ -129,11 +129,11 @@ test('the detail pushes the answer for the item declared, and only the latest de
   reads[0].answer(detail(3));
   await first;
   assert.equal(shownDetail(), undefined, 'the answer for an item no longer declared is dropped');
-  reads[1].answer({ ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } });
+  reads[1].answer({ ok: false, error: { kind: 'transient', detail: 'gh exited' } });
   await second;
   assert.deepEqual(shownDetail(), {
     item: { kind: 'pullRequest', number: 12 },
-    result: { ok: false, failure: { kind: 'transient', detail: 'gh exited', forge } },
+    result: { ok: false, error: { kind: 'transient', detail: 'gh exited' } },
     failed: null,
   });
   const closed = data.showDetail('alpha', { kind: 'issue', number: 4 });
@@ -268,11 +268,15 @@ test('with no rows shown a refresh reloads the first page only', async () => {
 test('a failed reread of the open detail keeps its shown answer beside the failure; with none shown the failure shows', async () => {
   const { data, reads, shownDetail } = sidebarData();
   const item = { kind: 'issue', number: 3 } as const;
-  const failure = { kind: 'transient', detail: 'HTTP 502', forge } as const;
+  const failure = { kind: 'transient', detail: 'HTTP 502' } as const;
   const failing = data.showDetail('alpha', item);
-  reads[0].answer({ ok: false, failure });
+  reads[0].answer({ ok: false, error: failure });
   await failing;
-  assert.deepEqual(shownDetail(), { item, result: { ok: false, failure }, failed: null }, 'nothing is cached to show');
+  assert.deepEqual(
+    shownDetail(),
+    { item, result: { ok: false, error: failure }, failed: null },
+    'nothing is cached to show',
+  );
   const opened = data.showDetail('alpha', item);
   reads[1].answer(detail(3, 'Before'));
   await opened;
@@ -283,7 +287,7 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
   };
   for (const [reread, start] of Object.entries(rereads)) {
     const settled = start();
-    lastOf(reads).answer({ ok: false, failure });
+    lastOf(reads).answer({ ok: false, error: failure });
     await settled;
     assert.deepEqual(
       shownDetail(),

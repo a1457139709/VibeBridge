@@ -1,6 +1,6 @@
 # Forge 藏在接口后面，每个 Forge 一个适配器
 
-仓库绑定、issue 与 pull request 视图、派发都要读写 Forge。工作台只通过一个与具体 Forge 无关的 **Forge 接口**使用它，每个 Forge 一个适配器，放在一张封闭的表里。接入新的 Forge 只新增一个适配器。项目侧的边界在 `ProjectRepositories`：`ForgeAccess` 只认仓库引用，绑定的读写和校正规则都在 `ProjectRepositories` 里。
+仓库绑定、issue 与 pull request 视图、派发都要读写 Forge。工作台只通过一个与具体 Forge 无关的 **Forge 接口**使用它，每个 Forge 一个适配器，放在一张封闭的表里。接入新的 Forge 只新增一个适配器。
 
 - **仓库引用 = Forge ID + 主机 + 仓库 ID + 仓库路径**。前三项确定是哪个仓库，判断两个引用是否同一个仓库只比较这三项：
   - 主机是仓库所在的 Forge 实例。自建实例的仓库 ID 只在本实例内唯一，所以引用要带主机。

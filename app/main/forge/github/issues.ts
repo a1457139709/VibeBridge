@@ -1,7 +1,28 @@
 import { z } from 'zod';
-import type { IssueDetail, RelatedIssue, SubIssue } from '../../shared/forge/forge';
-import { graphql } from './github-cli';
 import {
+  CloseReason,
+  type DirectAction,
+  type IssueDetail,
+  type IssueSummary,
+  type ListedIssue,
+  type ListQuery,
+  type RelatedIssue,
+  type SubIssue,
+} from '../../../shared/forge/forge';
+import { DetailItemKind } from '../../../shared/forge/sidebar-data';
+import {
+  answeringFields,
+  answeringSchema,
+  byNumber,
+  graphql,
+  listPage,
+  listPageQuery,
+  listPageSchema,
+  type Answered,
+  type RepositoryAt,
+} from './client';
+import {
+  GithubIssueState,
   blockerFields,
   blockerReference,
   blockerSchema,
@@ -22,10 +43,104 @@ import {
   relatedLimit,
   repositoryLinks,
   repositorySchema,
+  samePath,
   unlistedOpenBlockers,
   viewerPermission,
-} from './github-fields';
-import { answeringFields, answeringSchema, type Answered, type RepositoryAt } from './github-location';
+} from './fields';
+
+const issueSchema = z.object({
+  number: z.number(),
+  title: z.string(),
+  ...issueStateFields,
+  createdAt: z.string(),
+  labels: z.object({ nodes: z.array(labelSchema) }),
+  repository: repositorySchema,
+  blockedBy: z.object({ nodes: z.array(blockerSchema) }),
+  issueDependenciesSummary: z.object({ blockedBy: z.number() }),
+});
+const listedIssueSchema = issueSchema.extend({
+  url: z.string(),
+  parent: z.object({ number: z.number(), repository: repositorySchema }).nullable(),
+  subIssuesSummary: z.object({ total: z.number(), completed: z.number() }),
+  subIssues: z.object({ nodes: z.array(issueSchema) }),
+});
+const issuePageSchema = listPageSchema(listedIssueSchema);
+const issueFields = `number title state stateReason createdAt labels(first: 20) { nodes { name color } } repository { nameWithOwner }
+      blockedBy(first: 20) { nodes { ${blockerFields} } } issueDependenciesSummary { blockedBy }`;
+const listedIssueFields = `${issueFields} url
+      parent { number repository { nameWithOwner } }
+      subIssuesSummary { total completed }
+      subIssues(first: ${relatedLimit}) { nodes { ${issueFields} } }`;
+const issuePageQuery = listPageQuery(`... on Issue { ${listedIssueFields} }`);
+
+function issueSummary(issue: z.infer<typeof issueSchema>, path: string): IssueSummary {
+  return {
+    number: issue.number,
+    title: issue.title,
+    ...issueState(issue),
+    createdAt: issue.createdAt,
+    labels: issue.labels.nodes,
+    blockedBy: issue.blockedBy.nodes
+      .filter(blocker => blocker.state === GithubIssueState.OPEN)
+      .map(blocker => blockerReference(blocker, path)),
+    unlistedBlockers: unlistedOpenBlockers(issue.blockedBy.nodes, issue.issueDependenciesSummary.blockedBy),
+  };
+}
+
+function listedIssue(issue: z.infer<typeof listedIssueSchema>, path: string): ListedIssue {
+  return {
+    ...issueSummary(issue, path),
+    url: issue.url,
+    parent: issue.parent && samePath(issue.parent.repository.nameWithOwner, path) ? issue.parent.number : null,
+    subIssues: {
+      closed: issue.subIssuesSummary.completed,
+      total: issue.subIssuesSummary.total,
+      issues: issue.subIssues.nodes
+        .filter(child => samePath(child.repository.nameWithOwner, path))
+        .map(child => issueSummary(child, path)),
+      unlisted: Math.max(0, issue.subIssuesSummary.total - issue.subIssues.nodes.length),
+    },
+  };
+}
+
+export async function issuePage(at: RepositoryAt, query: ListQuery) {
+  const { data, frame } = await listPage(
+    at,
+    { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
+    query,
+  );
+  return {
+    answeredBy: data.repository,
+    data: { items: data.search.nodes.map(issue => listedIssue(issue, at.path)), ...frame },
+  };
+}
+
+export async function issuesByNumber(at: RepositoryAt, numbers: number[]) {
+  const read = await byNumber(
+    at,
+    { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
+    numbers,
+  );
+  return { answeredBy: read.repository, data: read.items.map(issue => listedIssue(issue, at.path)) };
+}
+
+type IssueAction = Extract<DirectAction, { kind: 'closeIssue' | 'reopenIssue' }>;
+
+export const issueActionArgs = (action: IssueAction): string[] => {
+  const number = String(action.number);
+  switch (action.kind) {
+    case 'closeIssue':
+      return [
+        'issue',
+        'close',
+        number,
+        '--reason',
+        action.reason === CloseReason.completed ? 'completed' : 'not planned',
+      ];
+    case 'reopenIssue':
+      return ['issue', 'reopen', number];
+  }
+};
 
 const relatedIssueSchema = issueReferenceSchema.extend({ repository: repositorySchema });
 const relatedIssueFields = `${issueReferenceFields} repository { nameWithOwner }`;

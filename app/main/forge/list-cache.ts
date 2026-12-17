@@ -1,5 +1,5 @@
 import { LatestRequest } from '../../shared/latest-request';
-import { sameFilter, type ItemsByNumber, type ListFilter, type Page } from '../../shared/forge/forge';
+import { sameFilter, type ForgeResult, type ListFilter, type ListPage } from '../../shared/forge/forge';
 import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../shared/forge/sidebar-data';
 
 export interface CachedLists {
@@ -50,7 +50,7 @@ interface PagedTabList<Item> {
 interface PagesToJoin<Item> {
   filter: ListFilter;
   joining: Joining;
-  last: Page<Item>;
+  last: ForgeResult<ListPage<Item>>;
   items: Item[];
   fetchedPageEnds: number[];
 }
@@ -60,7 +60,7 @@ export function joinedPages<Item extends { number: number }>(
   { filter, joining, last, items, fetchedPageEnds }: PagesToJoin<Item>,
 ): PagedTabList<Item> {
   if (!last.ok) return { tabList: { ...previous, failed: last }, pageEnds: previousEnds };
-  const { ok: _, ...page } = last;
+  const page = last.value;
   const held = previous.loaded && sameFilter(previous.loaded.filter, filter) ? previous.loaded : null;
   if (joining === 'append' && held) {
     const numbers = new Set(held.items.map(item => item.number));
@@ -101,11 +101,11 @@ export function pagesThroughView(cached: CachedLists) {
 
 export function updatedWithListedItems<Item extends { number: number }>(
   tabList: TabList<Item>,
-  listedItemsRead: ItemsByNumber<Item> | null,
+  listedItemsRead: ForgeResult<Item[]> | null,
 ): TabList<Item> {
   const { loaded, failed } = tabList;
   if (!loaded) return tabList;
   if (listedItemsRead && !listedItemsRead.ok) return { loaded, failed: failed ?? listedItemsRead };
-  const items = listedItemsRead ? replacedInPlace(loaded.items, listedItemsRead.items) : loaded.items;
+  const items = listedItemsRead ? replacedInPlace(loaded.items, listedItemsRead.value) : loaded.items;
   return { failed, loaded: { ...loaded, items, fetchedAt: failed ? loaded.fetchedAt : fetchedNow() } };
 }

@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { type Project, type ProjectEditResult, type ProjectView, RunState } from '../../shared/model';
-import { originElsewhereThanBinding, type RepositoryChoices } from '../../shared/forge/forge';
+import { originElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../shared/forge/forge';
 import { projectNameMessage, projectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
@@ -144,13 +144,12 @@ export function ProjectEditor({
     : '';
   const changedDirectory = directoryField.changed;
   const edited = name.trim() !== original.name || directoryInput !== original.directory;
-  const choices = useRequestResult<RepositoryChoices | undefined>(
+  const choices = useRequestResult<ForgeResult<RepositoryChoices> | undefined>(
     (boundRepository && directoryField.changed && directoryField.directory) || undefined,
     directory => window.workbench.fetchRepositoryChoices(project.id, directory),
     () => undefined,
   );
-  const listed = choices?.ok ? choices : undefined;
-  const originElsewhere = originElsewhereThanBinding(boundRepository, listed);
+  const originElsewhere = originElsewhereThanBinding(boundRepository, choices);
   const canSave = !busy && !choosing && directoryField.canSave && !nameProblem;
   async function save(restart: boolean) {
     if (!canSave) return;
