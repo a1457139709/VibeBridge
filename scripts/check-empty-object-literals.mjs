@@ -4,11 +4,11 @@ import ts from '@typescript/typescript6';
 
 const failures = [];
 
-async function checkDirectory(directory) {
+async function checkEmptyObjectLiterals(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const file = join(directory, entry.name);
     if (entry.isDirectory()) {
-      await checkDirectory(file);
+      await checkEmptyObjectLiterals(file);
     } else if (entry.isFile() && /\.(?:[cm]?ts|tsx)$/.test(entry.name)) {
       const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = node => {
@@ -30,7 +30,7 @@ async function checkDirectory(directory) {
 }
 
 try {
-  for (const directory of ['app', 'tests', 'scripts']) await checkDirectory(directory);
+  for (const directory of ['app', 'tests', 'scripts']) await checkEmptyObjectLiterals(directory);
   if (failures.length) {
     console.error(`A variable initialized to {} declares its type:\n${failures.join('\n')}
 

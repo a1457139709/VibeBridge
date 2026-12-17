@@ -9,7 +9,7 @@ async function readBaseline(baselineFile) {
   }
 }
 
-export async function holdToBaseline({ baselineFile, found, counted, explanation, updateCommand }) {
+export async function ratchetBaseline({ baselineFile, found, counted, explanation, updateCommand }) {
   let allowance = await readBaseline(baselineFile);
   if (process.argv.includes('--update')) {
     const lowered = {};

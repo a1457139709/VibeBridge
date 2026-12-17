@@ -18,16 +18,16 @@ const allowed = new Map([
 ]);
 const failures = [];
 
-const emptyCallback = node =>
+const isEmptyCallback = node =>
   (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
   ts.isBlock(node.body) &&
   node.body.statements.length === 0;
 
-async function checkDirectory(directory) {
+async function checkEmptyCatchCallbacks(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const file = join(directory, entry.name);
     if (entry.isDirectory()) {
-      await checkDirectory(file);
+      await checkEmptyCatchCallbacks(file);
     } else if (entry.isFile() && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(entry.name) && !allowed.has(file)) {
       const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = node => {
@@ -36,7 +36,7 @@ async function checkDirectory(directory) {
           ts.isPropertyAccessExpression(node.expression) &&
           node.expression.name.text === 'catch' &&
           node.arguments.length > 0 &&
-          emptyCallback(node.arguments[0])
+          isEmptyCallback(node.arguments[0])
         ) {
           const { line, character } = source.getLineAndCharacterOfPosition(node.expression.name.getStart(source));
           failures.push(`${file}:${line + 1}:${character + 1}: ${node.getText(source)}`);
@@ -49,7 +49,7 @@ async function checkDirectory(directory) {
 }
 
 try {
-  for (const directory of ['app', 'tests', 'scripts']) await checkDirectory(directory);
+  for (const directory of ['app', 'tests', 'scripts']) await checkEmptyCatchCallbacks(directory);
   if (failures.length) {
     console.error(`A .catch callback is never empty:\n${failures.join('\n')}
 

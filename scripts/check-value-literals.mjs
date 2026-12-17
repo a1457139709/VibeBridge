@@ -3,14 +3,14 @@ import ts from '@typescript/typescript6';
 
 const failures = [];
 
-function loadProgram() {
+function createProgramFromTsconfig() {
   const configFile = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
   if (configFile.error) throw new Error(ts.flattenDiagnosticMessageText(configFile.error.messageText, '\n'));
   const config = ts.parseJsonConfigFileContent(configFile.config, ts.sys, process.cwd());
   return ts.createProgram(config.fileNames, config.options);
 }
 
-const sourceFiles = program =>
+const listAppSources = program =>
   program
     .getSourceFiles()
     .filter(source => !source.isDeclarationFile && relative(process.cwd(), source.fileName).startsWith('app/'));
@@ -22,9 +22,9 @@ const isZodEnumCall = node =>
   ts.isIdentifier(node.expression.expression) &&
   node.expression.expression.text === 'z';
 
-const constantName = schemaName => schemaName[0].toUpperCase() + schemaName.slice(1, -'Schema'.length);
+const toConstantName = schemaName => schemaName[0].toUpperCase() + schemaName.slice(1, -'Schema'.length);
 
-function enumValues(checker, call) {
+function listEnumValues(checker, call) {
   const enumObject = checker.getTypeAtLocation(call).getProperty('enum');
   if (!enumObject) return [];
   return checker
@@ -34,21 +34,21 @@ function enumValues(checker, call) {
     .map(type => type.value);
 }
 
-const unwrapped = node =>
-  ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node) ? unwrapped(node.expression) : node;
+const unwrapExpression = node =>
+  ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node) ? unwrapExpression(node.expression) : node;
 
 const isStringConstArray = node =>
   ts.isAsExpression(node) &&
   ts.isConstTypeReference(node.type) &&
-  ts.isArrayLiteralExpression(unwrapped(node.expression)) &&
-  unwrapped(node.expression).elements.length > 0 &&
-  unwrapped(node.expression).elements.every(ts.isStringLiteralLike);
+  ts.isArrayLiteralExpression(unwrapExpression(node.expression)) &&
+  unwrapExpression(node.expression).elements.length > 0 &&
+  unwrapExpression(node.expression).elements.every(ts.isStringLiteralLike);
 
 const isStringConstObject = node =>
   ts.isAsExpression(node) &&
   ts.isConstTypeReference(node.type) &&
-  ts.isObjectLiteralExpression(unwrapped(node.expression)) &&
-  unwrapped(node.expression).properties.some(
+  ts.isObjectLiteralExpression(unwrapExpression(node.expression)) &&
+  unwrapExpression(node.expression).properties.some(
     property => ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer),
   );
 
@@ -59,7 +59,7 @@ const isOptionsOfSchema = node =>
   ts.isIdentifier(node.expression) &&
   node.expression.text.endsWith('Schema');
 
-function schemaDeclaration(call) {
+function findSchemaDeclaration(call) {
   const declaration = call.parent;
   return ts.isVariableDeclaration(declaration) &&
     declaration.initializer === call &&
@@ -75,7 +75,7 @@ const isExported = statement =>
   statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
 
 function exportsTypeAndValues(source, schemaName) {
-  const name = constantName(schemaName);
+  const name = toConstantName(schemaName);
   const exported = source.statements.filter(isExported);
   const type = exported.some(statement => ts.isTypeAliasDeclaration(statement) && statement.name.text === name);
   const values = exported.some(
@@ -92,30 +92,31 @@ function exportsTypeAndValues(source, schemaName) {
   return type && values;
 }
 
-function restatedValues(checker, argument) {
+function hasRestatedValues(checker, argument) {
   if (!argument || !ts.isIdentifier(argument)) return false;
   const declaration = checker.getSymbolAtLocation(argument)?.valueDeclaration;
   return Boolean(
     declaration &&
     ts.isVariableDeclaration(declaration) &&
     declaration.initializer &&
-    isStringConstArray(unwrapped(declaration.initializer)),
+    isStringConstArray(unwrapExpression(declaration.initializer)),
   );
 }
 
-function definitionProblem(checker, call) {
-  const declaration = schemaDeclaration(call);
+function findDefinitionProblem(checker, call) {
+  const declaration = findSchemaDeclaration(call);
   if (isOptionsOfSchema(call.arguments[0])) {
     return call.arguments.length > 1
       ? undefined
       : `pass ${call.arguments[0].expression.text} itself; z.enum of its options is for a field with its own error`;
   }
   if (!declaration) return 'bind it to a top-level const named <name>Schema';
-  const name = constantName(declaration.name.text);
+  const name = toConstantName(declaration.name.text);
   if (!exportsTypeAndValues(call.getSourceFile(), declaration.name.text)) {
     return `export type ${name} = z.infer<typeof ${declaration.name.text}> and export const ${name} = ${declaration.name.text}.enum`;
   }
-  if (restatedValues(checker, call.arguments[0])) return `write the values in z.enum, not in ${call.arguments[0].text}`;
+  if (hasRestatedValues(checker, call.arguments[0]))
+    return `write the values in z.enum, not in ${call.arguments[0].text}`;
   return undefined;
 }
 
@@ -124,25 +125,25 @@ function checkDefinitions(checker, sources) {
   for (const source of sources) {
     const visit = node => {
       if (isZodEnumCall(node)) {
-        const declaration = schemaDeclaration(node);
-        const problem = definitionProblem(checker, node);
+        const declaration = findSchemaDeclaration(node);
+        const problem = findDefinitionProblem(checker, node);
         if (problem)
           failures.push({
             rule: 'z.enum definitions',
-            ...position(source, node),
+            ...toPosition(source, node),
             text: `${node.getText(source)} → ${problem}`,
           });
         if (!isOptionsOfSchema(node.arguments[0])) {
-          const at = position(source, node);
+          const at = toPosition(source, node);
           valueSets.push({
             file: source.fileName,
             named: Boolean(declaration),
             declaration,
             schema: declaration?.name.text,
             constant: declaration
-              ? value => `${constantName(declaration.name.text)}.${value}`
+              ? value => `${toConstantName(declaration.name.text)}.${value}`
               : () => `the named constant of the z.enum at ${at.file}:${at.line}`,
-            values: new Set(enumValues(checker, node)),
+            values: new Set(listEnumValues(checker, node)),
           });
         }
       }
@@ -153,7 +154,7 @@ function checkDefinitions(checker, sources) {
   return valueSets.sort((a, b) => Number(b.named) - Number(a.named));
 }
 
-const isEquality = kind =>
+const isEqualityOperator = kind =>
   [
     ts.SyntaxKind.EqualsEqualsEqualsToken,
     ts.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -172,25 +173,25 @@ function isDiscriminant(checker, objectType, name) {
   );
 }
 
-const comparedType = (checker, expression) =>
+const findComparedType = (checker, expression) =>
   ts.isPropertyAccessExpression(expression) &&
   isDiscriminant(checker, checker.getTypeAtLocation(expression.expression), expression.name.text)
     ? undefined
-    : declaredType(checker, expression);
+    : resolveDeclaredType(checker, expression);
 
-function declaredType(checker, expression) {
+function resolveDeclaredType(checker, expression) {
   const symbol = checker.getSymbolAtLocation(expression);
   return symbol && !(symbol.flags & ts.SymbolFlags.Alias)
     ? checker.getTypeOfSymbol(symbol)
     : checker.getTypeAtLocation(expression);
 }
 
-function referenceType(checker, literal) {
+function findReferenceType(checker, literal) {
   const parent = literal.parent;
-  if (ts.isBinaryExpression(parent) && isEquality(parent.operatorToken.kind)) {
-    return comparedType(checker, parent.left === literal ? parent.right : parent.left);
+  if (ts.isBinaryExpression(parent) && isEqualityOperator(parent.operatorToken.kind)) {
+    return findComparedType(checker, parent.left === literal ? parent.right : parent.left);
   }
-  if (ts.isCaseClause(parent)) return comparedType(checker, parent.parent.parent.expression);
+  if (ts.isCaseClause(parent)) return findComparedType(checker, parent.parent.parent.expression);
   if (ts.isLiteralTypeNode(parent) || isKey(literal)) return undefined;
   return checker.getContextualType(literal);
 }
@@ -200,13 +201,13 @@ const isKey = literal =>
   ts.isComputedPropertyName(literal.parent) ||
   (ts.isElementAccessExpression(literal.parent) && literal.parent.argumentExpression === literal);
 
-function stringMembers(type) {
+function listStringMembers(type) {
   const members = type.isUnion() ? type.types : [type];
   return new Set(members.filter(member => member.isStringLiteral()).map(member => member.value));
 }
 
-function matchingValueSet(valueSets, literal, type) {
-  const members = stringMembers(type);
+function findMatchingValueSet(valueSets, literal, type) {
+  const members = listStringMembers(type);
   return valueSets.find(
     set =>
       set.file !== literal.getSourceFile().fileName &&
@@ -216,7 +217,7 @@ function matchingValueSet(valueSets, literal, type) {
   );
 }
 
-function position(source, node) {
+function toPosition(source, node) {
   const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
   return { file: relative(process.cwd(), source.fileName), line: line + 1, column: character + 1 };
 }
@@ -225,12 +226,12 @@ function checkLiterals(checker, sources, valueSets) {
   for (const source of sources) {
     const visit = node => {
       if (ts.isStringLiteralLike(node)) {
-        const type = referenceType(checker, node);
-        const set = type && matchingValueSet(valueSets, node, type);
+        const type = findReferenceType(checker, node);
+        const set = type && findMatchingValueSet(valueSets, node, type);
         if (set) {
           failures.push({
             rule: 'value literals',
-            ...position(source, node),
+            ...toPosition(source, node),
             text: `${node.getText(source)} → ${set.constant(node.text)}`,
           });
         }
@@ -241,8 +242,8 @@ function checkLiterals(checker, sources, valueSets) {
   }
 }
 
-function listedValueSet(valueSets, array) {
-  const values = unwrapped(array.expression).elements.map(element => element.text);
+function findListedSetReplacement(valueSets, array) {
+  const values = unwrapExpression(array.expression).elements.map(element => element.text);
   const set = valueSets.find(
     set =>
       set.schema &&
@@ -256,8 +257,8 @@ function listedValueSet(valueSets, array) {
     : `[${values.map(set.constant).join(', ')}]`;
 }
 
-function mappedValueSet(valueSets, object) {
-  const literals = unwrapped(object.expression)
+function findMappedValueSet(valueSets, object) {
+  const literals = unwrapExpression(object.expression)
     .properties.filter(property => ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer))
     .map(property => property.initializer.text);
   const values = new Set(literals);
@@ -273,12 +274,12 @@ function mappedValueSet(valueSets, object) {
 function checkMappedSets(sources, valueSets) {
   for (const source of sources) {
     const visit = node => {
-      const set = isStringConstObject(node) && mappedValueSet(valueSets, node);
+      const set = isStringConstObject(node) && findMappedValueSet(valueSets, node);
       if (set) {
         failures.push({
           rule: 'value literals',
-          ...position(source, node),
-          text: `${unwrapped(node.expression).getText(source)} → values ${[...set.values].map(set.constant).join(', ')}`,
+          ...toPosition(source, node),
+          text: `${unwrapExpression(node.expression).getText(source)} → values ${[...set.values].map(set.constant).join(', ')}`,
         });
       }
       ts.forEachChild(node, visit);
@@ -297,7 +298,7 @@ const isBindingOnly = identifier =>
     identifier.parent.expression === identifier &&
     identifier.parent.name.text === 'enum');
 
-function resolvedSymbol(checker, identifier) {
+function resolveSymbol(checker, identifier) {
   const symbol = checker.getSymbolAtLocation(identifier);
   return symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 }
@@ -307,7 +308,7 @@ function checkTypeOnlySets(checker, sources, valueSets) {
   for (const source of sources) {
     const visit = node => {
       if (ts.isIdentifier(node) && node.text.endsWith('Schema') && !isBindingOnly(node))
-        used.add(resolvedSymbol(checker, node));
+        used.add(resolveSymbol(checker, node));
       ts.forEachChild(node, visit);
     };
     visit(source);
@@ -316,8 +317,8 @@ function checkTypeOnlySets(checker, sources, valueSets) {
     if (set.declaration && !used.has(checker.getSymbolAtLocation(set.declaration.name))) {
       failures.push({
         rule: 'type-only sets',
-        ...position(set.declaration.getSourceFile(), set.declaration),
-        text: `${set.schema} → type ${constantName(set.schema)} = ${[...set.values].map(value => `'${value}'`).join(' | ')}`,
+        ...toPosition(set.declaration.getSourceFile(), set.declaration),
+        text: `${set.schema} → type ${toConstantName(set.schema)} = ${[...set.values].map(value => `'${value}'`).join(' | ')}`,
       });
     }
   }
@@ -326,12 +327,12 @@ function checkTypeOnlySets(checker, sources, valueSets) {
 function checkListedSets(sources, valueSets) {
   for (const source of sources) {
     const visit = node => {
-      const listed = isStringConstArray(node) && listedValueSet(valueSets, node);
+      const listed = isStringConstArray(node) && findListedSetReplacement(valueSets, node);
       if (listed) {
         failures.push({
           rule: 'value literals',
-          ...position(source, node),
-          text: `${unwrapped(node.expression).getText(source)} → ${listed}`,
+          ...toPosition(source, node),
+          text: `${unwrapExpression(node.expression).getText(source)} → ${listed}`,
         });
       }
       ts.forEachChild(node, visit);
@@ -349,11 +350,11 @@ function checkExportedArrays(checker, sources) {
         declaration?.getSourceFile() === source &&
         ts.isVariableDeclaration(declaration) &&
         declaration.initializer &&
-        isStringConstArray(unwrapped(declaration.initializer))
+        isStringConstArray(unwrapExpression(declaration.initializer))
       ) {
         failures.push({
           rule: 'string arrays',
-          ...position(source, declaration),
+          ...toPosition(source, declaration),
           text: `${declaration.name.getText(source)} → a z.enum <name>Schema listed with .options`,
         });
       }
@@ -389,7 +390,7 @@ and a field that needs its own error, z.enum(dispatchMethodSchema.options, { err
   },
 ];
 
-function report() {
+function reportFailures() {
   const sections = rules
     .map(({ rule, reason, fix }) => ({ reason, fix, lines: failures.filter(failure => failure.rule === rule) }))
     .filter(section => section.lines.length)
@@ -416,9 +417,9 @@ total: ${failures.length}`);
 }
 
 try {
-  const program = loadProgram();
+  const program = createProgramFromTsconfig();
   const checker = program.getTypeChecker();
-  const sources = sourceFiles(program);
+  const sources = listAppSources(program);
   const valueSets = checkDefinitions(checker, sources);
   checkTypeOnlySets(checker, sources, valueSets);
   checkLiterals(checker, sources, valueSets);
@@ -426,7 +427,7 @@ try {
   checkMappedSets(sources, valueSets);
   checkExportedArrays(checker, sources);
   if (failures.length) {
-    report();
+    reportFailures();
     process.exitCode = 1;
   }
 } catch (error) {

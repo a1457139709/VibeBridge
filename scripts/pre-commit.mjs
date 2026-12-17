@@ -1,5 +1,5 @@
-import { reportFailedChecks, staticChecks } from './static-checks.mjs';
+import { runChecksAndReportFailures, staticChecks } from './static-checks.mjs';
 
-if ((await reportFailedChecks(['check:staged-size'])) || (await reportFailedChecks(staticChecks))) {
+if ((await runChecksAndReportFailures(['check:staged-size'])) || (await runChecksAndReportFailures(staticChecks))) {
   process.exitCode = 1;
 }

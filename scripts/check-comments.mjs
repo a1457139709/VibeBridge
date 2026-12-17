@@ -1,12 +1,12 @@
 import { readdir, readFile } from 'node:fs/promises';
 import ts from '@typescript/typescript6';
-import { lineOf, linesByFile, listSources, parseSource, reportLines } from './source-files.mjs';
+import { toLineNumber, groupLinesByFile, listSources, parseSource, reportLines } from './source-files.mjs';
 
 const roots = ['app', 'scripts', 'tests'];
 const source = /\.(?:[cm]?[jt]s|[jt]sx|css)$/;
 const directive = /^\/[/*]\s*(?:@ts-expect-error|prettier-ignore)\b/;
 
-function scriptCommentLines(file, text) {
+function findScriptCommentLines(file, text) {
   const tree = parseSource(file, text);
   const starts = new Set();
   const collect = ranges => {
@@ -20,10 +20,10 @@ function scriptCommentLines(file, text) {
   visit(tree);
   return [...starts]
     .filter(start => !text.startsWith('#!', start) && !directive.test(text.slice(start)))
-    .map(start => lineOf(tree, start));
+    .map(start => toLineNumber(tree, start));
 }
 
-function styleCommentLines(text) {
+function findStyleCommentLines(text) {
   const lines = [];
   let line = 1;
   let quote = null;
@@ -53,10 +53,10 @@ async function findComments() {
   const found = [];
   for (const file of files) {
     const text = await readFile(file, 'utf8');
-    const lines = file.endsWith('.css') ? styleCommentLines(text) : scriptCommentLines(file, text);
+    const lines = file.endsWith('.css') ? findStyleCommentLines(text) : findScriptCommentLines(file, text);
     found.push(...lines.map(line => [file, line]));
   }
-  return linesByFile(found);
+  return groupLinesByFile(found);
 }
 
 try {
