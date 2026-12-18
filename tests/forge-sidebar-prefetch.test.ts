@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ghDouble } from './support/gh-double';
-import { boundWorkbench, day, forgeAccount, issueDetail } from './support/bound-workbench';
+import { boundToFakeForge, issueDetail } from './support/bound-workbench';
+import { listedIssue } from './support/fake-forge';
 import {
   byNumber,
   detail,
@@ -105,24 +105,24 @@ test('a read ahead that fails shows nothing; opening the item then asks the forg
   });
 });
 
-test('an issue read ahead opens without a gh call', async context => {
-  const double = await ghDouble(context, {
-    ...forgeAccount,
-    issues: [{ number: 3, title: 'Read ahead', state: 'OPEN', createdAt: day(3), labels: [] }],
-  });
-  const f = await boundWorkbench('detail-read-ahead');
+test('an issue read ahead opens without asking the forge again', async context => {
+  const f = await boundToFakeForge('detail-read-ahead', { issues: [listedIssue(3, { title: 'Read ahead' })] });
   try {
     const sidebar = f.workbench.repositories.sidebar;
     await sidebar.reportPresence({ visible: true, foreground: true, projectId: f.projectId });
-    await double.calls();
+    const from = f.forge.requests.length;
     context.mock.timers.enable({ apis: ['setTimeout'] });
     const rested = sidebar.scheduleDetailPrefetch(f.projectId, three);
     context.mock.timers.tick(150);
     context.mock.timers.reset();
     await rested;
-    assert.equal((await double.calls()).length, 1, 'the rest reads the issue');
+    assert.deepEqual(
+      f.forge.requests.slice(from).map(({ request, asked }) => [request, asked]),
+      [['fetchIssueDetail', 3]],
+      'the rest reads the issue',
+    );
     const shown = await issueDetail(f.workbench, f.projectId, 3);
-    assert.deepEqual([shown.ok && shown.value.title, await double.calls()], ['Read ahead', []]);
+    assert.deepEqual([shown.ok && shown.value.title, f.forge.requests.length], ['Read ahead', from + 1]);
   } finally {
     await f.close();
   }

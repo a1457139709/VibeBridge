@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { Workbench } from '../../app/main/workbench';
+import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
 import type { WorkbenchEvent } from '../../app/shared/model';
 import { panelTypes } from '../../app/shared/panel-types';
 import { testNode } from './test-node';
@@ -22,9 +22,9 @@ export const alive = (pid: number) => {
   }
 };
 
-export async function interactiveWorkbench(scope: string) {
+export async function interactiveWorkbench(scope: string, dependencies: Partial<WorkbenchDependencies> = {}) {
   const directory = await mkdtemp(resolve(`work/${scope}-`));
-  const workbench = await Workbench.open(directory);
+  const workbench = await Workbench.open(directory, false, dependencies);
   const events: WorkbenchEvent[] = [];
   workbench.subscribe(event => events.push(event));
   const settings = workbench.buildSnapshot().settings;

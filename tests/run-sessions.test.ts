@@ -30,7 +30,7 @@ test('a session is not located once its run has ended or its panel is released',
   const { run: released } = await f.start(f.project.residentPanels[1]);
   await f.enter(exiting.id, 'exiting');
   await f.enter(released.id, 'released');
-  f.terminal.event({ kind: 'exit', runId: exiting.id });
+  f.terminal.emitEvent({ kind: 'exit', runId: exiting.id });
   assert.equal(f.supervision.findPanelLocation('exiting'), undefined);
   f.supervision.discardPanelRuns([released.panelId]);
   assert.equal(f.supervision.findPanelLocation('released'), undefined);
@@ -92,7 +92,7 @@ test('a pending dispatch is dropped when its run ends before reporting a session
   const hold = (runId: string) => f.supervision.registerFirstSessionCallback(runId, session => handed.push(session));
   const { run: exiting } = await f.start(f.project.residentPanels[0]);
   assert.equal(hold(exiting.id), true);
-  f.terminal.event({ kind: 'exit', runId: exiting.id });
+  f.terminal.emitEvent({ kind: 'exit', runId: exiting.id });
   assert.equal(
     await f.report(exiting.id, { hook_event_name: 'SessionStart', source: 'startup', session_id: 'late' }),
     403,
@@ -164,7 +164,7 @@ test("waiting for a run's first ready report is dropped when the run ends first,
     f.supervision.registerFirstReadyCallback(run.id, () => readied.push('ended')),
     true,
   );
-  f.terminal.event({ kind: 'exit', runId: run.id });
+  f.terminal.emitEvent({ kind: 'exit', runId: run.id });
   assert.equal(
     f.supervision.registerFirstReadyCallback(run.id, () => readied.push('late')),
     false,
@@ -187,7 +187,7 @@ test('a pending dispatch tells its holder when it is dropped', async context => 
     session => events.push(`handed:${session}`),
     () => events.push('exited'),
   );
-  f.terminal.event({ kind: 'exit', runId: exiting.id });
+  f.terminal.emitEvent({ kind: 'exit', runId: exiting.id });
   const { run: released } = await f.start(f.project.residentPanels[1]);
   f.supervision.registerFirstSessionCallback(
     released.id,
@@ -202,6 +202,6 @@ test('a pending dispatch tells its holder when it is dropped', async context => 
     () => events.push('dropped after hand-over'),
   );
   await f.enter(handed.id, 'first');
-  f.terminal.event({ kind: 'exit', runId: handed.id });
+  f.terminal.emitEvent({ kind: 'exit', runId: handed.id });
   assert.deepEqual(events, ['exited', 'released', 'handed:first']);
 });

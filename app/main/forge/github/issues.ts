@@ -107,11 +107,12 @@ function toListedIssue(issue: z.infer<typeof listedIssueSchema>, path: string): 
 }
 
 export async function fetchIssuePage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await fetchListPage(
-    at,
-    { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
+  const { data, frame } = await fetchListPage(at, {
+    searchType: 'issue',
+    pageQuery: issuePageQuery,
+    schema: issuePageSchema,
     query,
-  );
+  });
   return {
     respondingRepository: data.repository,
     data: { items: data.search.nodes.map(issue => toListedIssue(issue, at.path)), ...frame },
@@ -119,11 +120,12 @@ export async function fetchIssuePage(at: RepositoryAt, query: ListQuery) {
 }
 
 export async function fetchIssuesByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await fetchItemsByNumber(
-    at,
-    { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
+  const read = await fetchItemsByNumber(at, {
+    item: DetailItemKind.issue,
+    fields: listedIssueFields,
+    node: listedIssueSchema,
     numbers,
-  );
+  });
   return { respondingRepository: read.repository, data: read.items.map(issue => toListedIssue(issue, at.path)) };
 }
 
@@ -246,11 +248,11 @@ function toSubIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue
 }
 
 export async function fetchIssueDetail(
-  { host, path }: RepositoryAt,
+  { gh, path }: RepositoryAt,
   number: number,
 ): Promise<RepositoryResponse<IssueDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await fetchGraphql(host, {
+  const { repository } = await fetchGraphql(gh, {
     query: issueDetailQuery,
     variables: { owner, name, number },
     schema: issueDetailSchema,

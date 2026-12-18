@@ -85,6 +85,25 @@ test('Load more continues the filter of the rows shown, and the cache holds rows
   assert.deepEqual(lists()?.pullRequests.loaded?.items, []);
 });
 
+test("Load more keeps the first page's labels, and a refresh takes the labels of its own first page", async () => {
+  const { data, reads, lists } = sidebarData();
+  const labelled = (numbers: number[], cursor: string | null, name: string) => {
+    const answer = page(numbers, cursor);
+    return { ...answer, value: { ...answer.value, labels: [{ name, color: 'ededed' }] } };
+  };
+  const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
+  reads[0].answer(labelled([9], 'next', 'every label'));
+  await shown;
+  const more = data.fetchNextPage('alpha');
+  reads[1].answer(labelled([8], null, 'first page of labels only'));
+  await more;
+  assert.deepEqual(lists()?.issues.loaded?.labels, [{ name: 'every label', color: 'ededed' }]);
+  const refreshed = data.refetchListAndOpenDetail('alpha');
+  reads[2].answer(labelled([9], null, 'read again'));
+  await refreshed;
+  assert.deepEqual(lists()?.issues.loaded?.labels, [{ name: 'read again', color: 'ededed' }]);
+});
+
 test('the repositories a project can bind are read once per call, only the latest read settles, and a failed read carries its reason', async () => {
   const { data, reads, choices } = sidebarData();
   const listed: ForgeResult<RepositoryChoices> = {

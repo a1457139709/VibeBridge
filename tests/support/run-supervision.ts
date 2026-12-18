@@ -1,66 +1,11 @@
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
-import { encodeMessage } from '../../app/shared/messages';
-import { RunSupervision, type SupervisionDependencies, type Terminal } from '../../app/main/runs/run-supervision';
+import { RunSupervision, type SupervisionDependencies } from '../../app/main/runs/run-supervision';
+import { FakeTerminal } from './fake-terminal';
 import { statusAdapters } from '../../app/main/agent-status/status-adapters';
-import type { CommandCheck, Panel, Project, Run, TerminalEvent, WorkbenchEvent } from '../../app/shared/model';
+import type { Panel, Project, Run, WorkbenchEvent } from '../../app/shared/model';
 import { testDirectory } from './directory';
 import { cleanUpAfterFailure } from '../../app/shared/caught-error';
-
-type Start = Parameters<Terminal['start']>[0];
-
-class FakeTerminal implements Terminal {
-  starts: Start[] = [];
-  answer: 'running' | 'failed' | 'none' = 'running';
-  private failure?: Error;
-  constructor(
-    private onEvent: (event: TerminalEvent) => void,
-    private onFailure: (message: string, stopped?: boolean) => void,
-    private onShutdown: () => Promise<void>,
-  ) {}
-  event(event: TerminalEvent) {
-    this.onEvent(event);
-  }
-  crash(reason: string) {
-    this.failure = new Error(reason);
-    this.onFailure(reason, true);
-  }
-  private check() {
-    if (this.failure) throw this.failure;
-  }
-  async start(value: Start): Promise<Run> {
-    this.check();
-    this.starts.push(value);
-    if (this.answer === 'none') throw new Error(encodeMessage('terminalTimeout'));
-    const run: Run = {
-      id: value.id,
-      panelId: value.panelId,
-      projectId: value.projectId,
-      state: this.answer,
-      pid: this.answer === 'running' ? 1 : undefined,
-    };
-    this.event({ kind: 'started', run });
-    return run;
-  }
-  async stop(runId: string) {
-    this.check();
-    this.event({ kind: 'stopping', runId });
-    this.event({ kind: 'exit', runId });
-  }
-  async sendInput() {
-    this.check();
-  }
-  async resize() {
-    this.check();
-  }
-  acknowledgeOutput() {}
-  async checkCommand(): Promise<CommandCheck> {
-    return { available: true, path: '/bin/agent' };
-  }
-  async shutdown() {
-    await this.onShutdown();
-  }
-}
 
 export async function runSupervisionFixture(
   context: TestContext,
