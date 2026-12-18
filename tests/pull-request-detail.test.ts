@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ghDouble } from './support/gh-double';
 import { type GhPullRequest } from './fixtures/fake-github.cjs';
-import { boundWorkbench, day, forgeAccount, pullRequestDetail } from './support/bound-workbench';
+import { createMemoryGithubForge, day, tools, toolsAccount } from './support/memory-gh';
 
 const repositoryUrl = 'https://github.com/octo/tools';
 const bug = { name: 'bug', color: 'd73a4a' };
@@ -14,9 +13,9 @@ const change = (number: number, extra: Partial<GhPullRequest> = {}): GhPullReque
   ...extra,
 });
 
-test('a pull request detail carries its branches, labels, the issues it closes on merge, its body, and where its changes are', async context => {
-  await ghDouble(context, {
-    ...forgeAccount,
+test('a pull request detail carries its branches, labels, the issues it closes on merge, its body, and where its changes are', async () => {
+  const { forge } = createMemoryGithubForge({
+    ...toolsAccount,
     issues: [
       { number: 3, title: 'Spec', state: 'OPEN', createdAt: day(3), labels: [] },
       { number: 4, title: 'Done already', state: 'CLOSED', stateReason: 'COMPLETED', createdAt: day(4), labels: [] },
@@ -33,60 +32,55 @@ test('a pull request detail carries its branches, labels, the issues it closes o
       }),
     ],
   });
-  const f = await boundWorkbench('pull-request-detail-head');
-  try {
-    const result = await pullRequestDetail(f.workbench, f.projectId, 12);
-    assert.ok(result.ok);
-    const { value: pullRequest } = result;
-    assert.deepEqual(
-      {
-        number: pullRequest.number,
-        title: pullRequest.title,
-        state: pullRequest.state,
-        createdAt: pullRequest.createdAt,
-        author: pullRequest.author,
-        labels: pullRequest.labels,
-        url: pullRequest.url,
-        changesUrl: pullRequest.changesUrl,
-        head: pullRequest.head,
-        base: pullRequest.base,
-        body: pullRequest.body,
-        closingIssues: pullRequest.closingIssues,
-        links: pullRequest.links,
-      },
-      {
-        number: 12,
-        title: 'Read-only detail',
-        state: 'open',
-        createdAt: day(12),
-        author: 'mona',
-        labels: [bug],
-        url: `${repositoryUrl}/pull/12`,
-        changesUrl: `${repositoryUrl}/pull/12/files`,
-        head: 'feat/detail',
-        base: 'main',
-        body: '<p>Closes <a href="https://github.com/octo/tools/issues/3">#3</a>.</p>',
-        closingIssues: [
-          { number: 3, title: 'Spec', state: 'open', closedAs: null, url: `${repositoryUrl}/issues/3` },
-          {
-            number: 4,
-            title: 'Done already',
-            state: 'closed',
-            closedAs: 'completed',
-            url: `${repositoryUrl}/issues/4`,
-          },
-        ],
-        links: { issuePrefix: `${repositoryUrl}/issues/`, pullRequestPrefix: `${repositoryUrl}/pull/` },
-      },
-    );
-  } finally {
-    await f.close();
-  }
+  const result = await forge.fetchPullRequestDetail(tools, 12);
+  assert.ok(result.ok);
+  const { value: pullRequest } = result;
+  assert.deepEqual(
+    {
+      number: pullRequest.number,
+      title: pullRequest.title,
+      state: pullRequest.state,
+      createdAt: pullRequest.createdAt,
+      author: pullRequest.author,
+      labels: pullRequest.labels,
+      url: pullRequest.url,
+      changesUrl: pullRequest.changesUrl,
+      head: pullRequest.head,
+      base: pullRequest.base,
+      body: pullRequest.body,
+      closingIssues: pullRequest.closingIssues,
+      links: pullRequest.links,
+    },
+    {
+      number: 12,
+      title: 'Read-only detail',
+      state: 'open',
+      createdAt: day(12),
+      author: 'mona',
+      labels: [bug],
+      url: `${repositoryUrl}/pull/12`,
+      changesUrl: `${repositoryUrl}/pull/12/files`,
+      head: 'feat/detail',
+      base: 'main',
+      body: '<p>Closes <a href="https://github.com/octo/tools/issues/3">#3</a>.</p>',
+      closingIssues: [
+        { number: 3, title: 'Spec', state: 'open', closedAs: null, url: `${repositoryUrl}/issues/3` },
+        {
+          number: 4,
+          title: 'Done already',
+          state: 'closed',
+          closedAs: 'completed',
+          url: `${repositoryUrl}/issues/4`,
+        },
+      ],
+      links: { issuePrefix: `${repositoryUrl}/issues/`, pullRequestPrefix: `${repositoryUrl}/pull/` },
+    },
+  );
 });
 
-test('a pull request timeline holds comments and review summaries in time order, each review with its verdict', async context => {
-  await ghDouble(context, {
-    ...forgeAccount,
+test('a pull request timeline holds comments and review summaries in time order, each review with its verdict', async () => {
+  const { forge } = createMemoryGithubForge({
+    ...toolsAccount,
     pullRequests: [
       change(12, {
         comments: [
@@ -114,25 +108,20 @@ test('a pull request timeline holds comments and review summaries in time order,
       }),
     ],
   });
-  const f = await boundWorkbench('pull-request-detail-timeline');
-  try {
-    const result = await pullRequestDetail(f.workbench, f.projectId, 12);
-    assert.ok(result.ok);
-    assert.deepEqual(
-      result.value.timeline,
-      [
-        { author: 'mona', createdAt: day(13), html: '<p>Handle the draft row.</p>', verdict: 'changesRequested' },
-        { author: 'hubot', createdAt: day(14), html: '<p>Rebased.</p>', verdict: null },
-        { author: 'mona', createdAt: day(15), html: '<p>LGTM</p>', verdict: 'approved' },
-        { author: 'bob', createdAt: day(15), html: '<p>Outdated.</p>', verdict: 'dismissed' },
-        { author: null, createdAt: day(16), html: '<p>From a deleted account.</p>', verdict: null },
-      ],
-      'a review without a summary and an unsubmitted review are left out',
-    );
-    assert.equal(result.value.earlierEntries, 0, 'nothing is older than the timeline');
-  } finally {
-    await f.close();
-  }
+  const result = await forge.fetchPullRequestDetail(tools, 12);
+  assert.ok(result.ok);
+  assert.deepEqual(
+    result.value.timeline,
+    [
+      { author: 'mona', createdAt: day(13), html: '<p>Handle the draft row.</p>', verdict: 'changesRequested' },
+      { author: 'hubot', createdAt: day(14), html: '<p>Rebased.</p>', verdict: null },
+      { author: 'mona', createdAt: day(15), html: '<p>LGTM</p>', verdict: 'approved' },
+      { author: 'bob', createdAt: day(15), html: '<p>Outdated.</p>', verdict: 'dismissed' },
+      { author: null, createdAt: day(16), html: '<p>From a deleted account.</p>', verdict: null },
+    ],
+    'a review without a summary and an unsubmitted review are left out',
+  );
+  assert.equal(result.value.earlierEntries, 0, 'nothing is older than the timeline');
 });
 
 const minute = (n: number) => new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString();
@@ -144,9 +133,9 @@ const review = (n: number, bodyHTML = `<p>Review at ${n}.</p>`) => ({
   bodyHTML,
 });
 
-test('a long pull request timeline holds the latest 100 comments and reviews, and counts both kinds that came before', async context => {
-  await ghDouble(context, {
-    ...forgeAccount,
+test('a long pull request timeline holds the latest 100 comments and reviews, and counts both kinds that came before', async () => {
+  const { forge } = createMemoryGithubForge({
+    ...toolsAccount,
     pullRequests: [
       change(12, {
         comments: Array.from({ length: 150 }, (_, index) => comment(2 * index)),
@@ -165,38 +154,33 @@ test('a long pull request timeline holds the latest 100 comments and reviews, an
       }),
     ],
   });
-  const f = await boundWorkbench('pull-request-detail-long-timeline');
   const detail = async (number: number) => {
-    const result = await pullRequestDetail(f.workbench, f.projectId, number);
+    const result = await forge.fetchPullRequestDetail(tools, number);
     assert.ok(result.ok);
     return result.value;
   };
-  try {
-    const long = await detail(12);
-    assert.deepEqual(
-      [long.timeline.length, long.timeline[0].html, long.timeline.at(-1)?.html, long.earlierEntries],
-      [100, '<p>Comment at 160.</p>', '<p>Review at 299.</p>', 80],
-    );
-    const hidden = await detail(13);
-    assert.deepEqual(
-      [hidden.timeline, hidden.earlierEntries],
-      [[], 6],
-      'comments older than the oldest review GitHub returned wait behind the notice with the review it left out',
-    );
-    const pending = await detail(14);
-    assert.deepEqual(
-      [pending.timeline.length, pending.timeline[0].html, pending.earlierEntries],
-      [100, '<p>Comment at 100.</p>', 51],
-      'an unsubmitted review older than the timeline counts among the earlier entries; a newer one does not',
-    );
-  } finally {
-    await f.close();
-  }
+  const long = await detail(12);
+  assert.deepEqual(
+    [long.timeline.length, long.timeline[0].html, long.timeline.at(-1)?.html, long.earlierEntries],
+    [100, '<p>Comment at 160.</p>', '<p>Review at 299.</p>', 80],
+  );
+  const hidden = await detail(13);
+  assert.deepEqual(
+    [hidden.timeline, hidden.earlierEntries],
+    [[], 6],
+    'comments older than the oldest review GitHub returned wait behind the notice with the review it left out',
+  );
+  const pending = await detail(14);
+  assert.deepEqual(
+    [pending.timeline.length, pending.timeline[0].html, pending.earlierEntries],
+    [100, '<p>Comment at 100.</p>', 51],
+    'an unsubmitted review older than the timeline counts among the earlier entries; a newer one does not',
+  );
 });
 
-test("a pull request detail carries GitHub's merge state, review decision, and how the repository merges", async context => {
-  await ghDouble(context, {
-    ...forgeAccount,
+test("a pull request detail carries GitHub's merge state, review decision, and how the repository merges", async () => {
+  const { forge } = createMemoryGithubForge({
+    ...toolsAccount,
     mergeMethods: { merge: false, squash: true, rebase: true },
     defaultMergeMethod: 'REBASE',
     pullRequests: [
@@ -210,43 +194,38 @@ test("a pull request detail carries GitHub's merge state, review decision, and h
       change(19, { isDraft: true, mergeStateStatus: 'DRAFT' }),
     ],
   });
-  const f = await boundWorkbench('pull-request-detail-merge');
   const detail = async (number: number) => {
-    const result = await pullRequestDetail(f.workbench, f.projectId, number);
+    const result = await forge.fetchPullRequestDetail(tools, number);
     assert.ok(result.ok);
     const { state, mergeState, reviewDecision, mergeOptions } = result.value;
     return { state, mergeState, reviewDecision, mergeOptions };
   };
-  try {
-    assert.deepEqual(await detail(12), {
-      state: 'open',
-      mergeState: 'dirty',
-      reviewDecision: 'changesRequested',
-      mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'rebase', queue: true },
-    });
-    const merge = async (number: number) => {
-      const { mergeState, reviewDecision } = await detail(number);
-      return [mergeState, reviewDecision];
-    };
-    assert.deepEqual(await merge(13), ['clean', 'approved']);
-    assert.deepEqual(await merge(14), ['unknown', 'reviewRequired']);
-    assert.deepEqual(await merge(15), ['hasHooks', null]);
-    assert.deepEqual(await merge(16), ['unstable', null]);
-    assert.deepEqual(await merge(17), ['behind', null]);
-    assert.deepEqual(await merge(18), ['blocked', null]);
-    assert.deepEqual(
-      [(await detail(19)).state, (await detail(19)).mergeState],
-      ['draft', null],
-      'a draft says so through its state alone; the DRAFT merge state GitHub reports for it carries no merge state',
-    );
-  } finally {
-    await f.close();
-  }
+  assert.deepEqual(await detail(12), {
+    state: 'open',
+    mergeState: 'dirty',
+    reviewDecision: 'changesRequested',
+    mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'rebase', queue: true },
+  });
+  const merge = async (number: number) => {
+    const { mergeState, reviewDecision } = await detail(number);
+    return [mergeState, reviewDecision];
+  };
+  assert.deepEqual(await merge(13), ['clean', 'approved']);
+  assert.deepEqual(await merge(14), ['unknown', 'reviewRequired']);
+  assert.deepEqual(await merge(15), ['hasHooks', null]);
+  assert.deepEqual(await merge(16), ['unstable', null]);
+  assert.deepEqual(await merge(17), ['behind', null]);
+  assert.deepEqual(await merge(18), ['blocked', null]);
+  assert.deepEqual(
+    [(await detail(19)).state, (await detail(19)).mergeState],
+    ['draft', null],
+    'a draft says so through its state alone; the DRAFT merge state GitHub reports for it carries no merge state',
+  );
 });
 
-test('a pull request detail lists each check in the order GitHub returns it, with its workflow, raw conclusion, description, whether it is required, its times, and its link', async context => {
-  await ghDouble(context, {
-    ...forgeAccount,
+test('a pull request detail lists each check in the order GitHub returns it, with its workflow, raw conclusion, description, whether it is required, its times, and its link', async () => {
+  const { forge } = createMemoryGithubForge({
+    ...toolsAccount,
     pullRequests: [
       change(12, {
         checks: 'FAILURE',
@@ -278,80 +257,75 @@ test('a pull request detail lists each check in the order GitHub returns it, wit
       change(13),
     ],
   });
-  const f = await boundWorkbench('pull-request-detail-checks');
   const detail = async (number: number) => {
-    const result = await pullRequestDetail(f.workbench, f.projectId, number);
+    const result = await forge.fetchPullRequestDetail(tools, number);
     assert.ok(result.ok);
     return result.value;
   };
-  try {
-    const run = (number: number) => `${repositoryUrl}/runs/${number}`;
-    const none = { workflow: null, description: null, required: false, startedAt: null, completedAt: null };
-    assert.deepEqual((await detail(12)).checks, {
-      state: { outcome: 'failure', tone: 'failed' },
-      counts: [
-        { outcome: 'timedOut', tone: 'failed', count: 1 },
-        { outcome: 'inProgress', tone: 'pending', count: 1 },
-        { outcome: 'success', tone: 'passed', count: 1 },
-        { outcome: 'skipped', tone: 'neutral', count: 1 },
-        { outcome: 'startupFailure', tone: 'failed', count: 1 },
-        { outcome: 'pending', tone: 'pending', count: 1 },
-        { outcome: 'error', tone: 'failed', count: 1 },
-      ],
-      total: 7,
-      url: `${repositoryUrl}/pull/12/checks`,
-      listed: [
-        {
-          ...none,
-          workflow: 'CI',
-          name: 'unit tests',
-          outcome: 'timedOut',
-          tone: 'failed',
-          description: 'Timed out after 30 minutes',
-          required: true,
-          startedAt: '2026-01-02T10:00:00Z',
-          completedAt: '2026-01-02T10:30:00Z',
-          url: run(0),
-        },
-        {
-          ...none,
-          workflow: 'CI',
-          name: 'e2e',
-          outcome: 'inProgress',
-          tone: 'pending',
-          startedAt: '2026-01-02T10:00:00Z',
-          url: run(1),
-        },
-        { ...none, name: 'lint', outcome: 'success', tone: 'passed', required: true, url: run(2) },
-        { ...none, workflow: 'Docs', name: 'docs', outcome: 'skipped', tone: 'neutral', url: run(3) },
-        { ...none, name: 'deploy', outcome: 'startupFailure', tone: 'failed', url: run(4) },
-        {
-          ...none,
-          name: 'ci/legacy',
-          outcome: 'pending',
-          tone: 'pending',
-          description: 'Waiting for a runner',
-          required: true,
-          url: 'https://ci.example/legacy',
-        },
-        { ...none, name: 'ci/old', outcome: 'error', tone: 'failed', url: null },
-      ],
-    });
-    assert.deepEqual((await detail(13)).checks, {
-      state: null,
-      counts: [],
-      total: 0,
-      url: `${repositoryUrl}/pull/13/checks`,
-      listed: [],
-    });
-  } finally {
-    await f.close();
-  }
+  const run = (number: number) => `${repositoryUrl}/runs/${number}`;
+  const none = { workflow: null, description: null, required: false, startedAt: null, completedAt: null };
+  assert.deepEqual((await detail(12)).checks, {
+    state: { outcome: 'failure', tone: 'failed' },
+    counts: [
+      { outcome: 'timedOut', tone: 'failed', count: 1 },
+      { outcome: 'inProgress', tone: 'pending', count: 1 },
+      { outcome: 'success', tone: 'passed', count: 1 },
+      { outcome: 'skipped', tone: 'neutral', count: 1 },
+      { outcome: 'startupFailure', tone: 'failed', count: 1 },
+      { outcome: 'pending', tone: 'pending', count: 1 },
+      { outcome: 'error', tone: 'failed', count: 1 },
+    ],
+    total: 7,
+    url: `${repositoryUrl}/pull/12/checks`,
+    listed: [
+      {
+        ...none,
+        workflow: 'CI',
+        name: 'unit tests',
+        outcome: 'timedOut',
+        tone: 'failed',
+        description: 'Timed out after 30 minutes',
+        required: true,
+        startedAt: '2026-01-02T10:00:00Z',
+        completedAt: '2026-01-02T10:30:00Z',
+        url: run(0),
+      },
+      {
+        ...none,
+        workflow: 'CI',
+        name: 'e2e',
+        outcome: 'inProgress',
+        tone: 'pending',
+        startedAt: '2026-01-02T10:00:00Z',
+        url: run(1),
+      },
+      { ...none, name: 'lint', outcome: 'success', tone: 'passed', required: true, url: run(2) },
+      { ...none, workflow: 'Docs', name: 'docs', outcome: 'skipped', tone: 'neutral', url: run(3) },
+      { ...none, name: 'deploy', outcome: 'startupFailure', tone: 'failed', url: run(4) },
+      {
+        ...none,
+        name: 'ci/legacy',
+        outcome: 'pending',
+        tone: 'pending',
+        description: 'Waiting for a runner',
+        required: true,
+        url: 'https://ci.example/legacy',
+      },
+      { ...none, name: 'ci/old', outcome: 'error', tone: 'failed', url: null },
+    ],
+  });
+  assert.deepEqual((await detail(13)).checks, {
+    state: null,
+    counts: [],
+    total: 0,
+    url: `${repositoryUrl}/pull/13/checks`,
+    listed: [],
+  });
 });
 
-test('a pull request with more than 100 checks lists the first 100 and still counts every one of them by state', async context => {
-  await ghDouble(context, {
-    ...forgeAccount,
+test('a pull request with more than 100 checks lists the first 100 and still counts every one of them by state', async () => {
+  const { forge } = createMemoryGithubForge({
+    ...toolsAccount,
     pullRequests: [
       change(12, {
         checks: 'FAILURE',
@@ -371,32 +345,27 @@ test('a pull request with more than 100 checks lists the first 100 and still cou
       }),
     ],
   });
-  const f = await boundWorkbench('pull-request-detail-many-checks');
-  try {
-    const result = await pullRequestDetail(f.workbench, f.projectId, 12);
-    assert.ok(result.ok);
-    const { checks } = result.value;
-    assert.deepEqual(
-      [checks.state, checks.counts, checks.total, checks.listed.length, checks.listed.at(-1)?.name],
+  const result = await forge.fetchPullRequestDetail(tools, 12);
+  assert.ok(result.ok);
+  const { checks } = result.value;
+  assert.deepEqual(
+    [checks.state, checks.counts, checks.total, checks.listed.length, checks.listed.at(-1)?.name],
+    [
+      { outcome: 'failure', tone: 'failed' },
       [
-        { outcome: 'failure', tone: 'failed' },
-        [
-          { outcome: 'success', tone: 'passed', count: 115 },
-          { outcome: 'failure', tone: 'failed', count: 1 },
-        ],
-        116,
-        100,
-        'shard 99',
+        { outcome: 'success', tone: 'passed', count: 115 },
+        { outcome: 'failure', tone: 'failed', count: 1 },
       ],
-    );
-  } finally {
-    await f.close();
-  }
+      116,
+      100,
+      'shard 99',
+    ],
+  );
 });
 
-test('a check state GitHub reports that the sidebar does not know reads as its raw value in the neutral group, and the detail still reads', async context => {
-  await ghDouble(context, {
-    ...forgeAccount,
+test('a check state GitHub reports that the sidebar does not know reads as its raw value in the neutral group, and the detail still reads', async () => {
+  const { forge } = createMemoryGithubForge({
+    ...toolsAccount,
     pullRequests: [
       change(12, {
         checks: 'SUPERSEDED',
@@ -408,58 +377,40 @@ test('a check state GitHub reports that the sidebar does not know reads as its r
       }),
     ],
   });
-  const f = await boundWorkbench('pull-request-detail-unknown-checks');
-  try {
-    const result = await pullRequestDetail(f.workbench, f.projectId, 12);
-    assert.ok(result.ok);
-    const { checks } = result.value;
-    const unrecognized = (raw: string) => ({ outcome: 'unrecognized', raw, tone: 'neutral' });
-    assert.deepEqual(
+  const result = await forge.fetchPullRequestDetail(tools, 12);
+  assert.ok(result.ok);
+  const { checks } = result.value;
+  const unrecognized = (raw: string) => ({ outcome: 'unrecognized', raw, tone: 'neutral' });
+  assert.deepEqual(
+    [
+      checks.state,
+      checks.counts,
+      checks.listed.map(({ outcome, tone, ...listed }) => ({
+        outcome,
+        tone,
+        raw: 'raw' in listed ? listed.raw : null,
+      })),
+    ],
+    [
+      unrecognized('SUPERSEDED'),
       [
-        checks.state,
-        checks.counts,
-        checks.listed.map(({ outcome, tone, ...listed }) => ({
-          outcome,
-          tone,
-          raw: 'raw' in listed ? listed.raw : null,
-        })),
+        { ...unrecognized('SUPERSEDED'), count: 1 },
+        { ...unrecognized('PARKED'), count: 1 },
+        { ...unrecognized('RETIRED'), count: 1 },
       ],
-      [
-        unrecognized('SUPERSEDED'),
-        [
-          { ...unrecognized('SUPERSEDED'), count: 1 },
-          { ...unrecognized('PARKED'), count: 1 },
-          { ...unrecognized('RETIRED'), count: 1 },
-        ],
-        [unrecognized('SUPERSEDED'), unrecognized('PARKED'), unrecognized('RETIRED')],
-      ],
-    );
-  } finally {
-    await f.close();
-  }
+      [unrecognized('SUPERSEDED'), unrecognized('PARKED'), unrecognized('RETIRED')],
+    ],
+  );
 });
 
-test('a missing pull request and forge CLI failures come back as forge failures with the forge text', async context => {
-  const double = await ghDouble(context, { ...forgeAccount, pullRequests: [change(1)] });
-  const f = await boundWorkbench('pull-request-detail-failures');
-  const detail = (number: number) => pullRequestDetail(f.workbench, f.projectId, number);
-  try {
-    const missing = await detail(99);
-    assert.ok(!missing.ok);
-    assert.deepEqual(missing.error, {
+test('a missing pull request fails as inaccessible with the forge text and the signed-in account', async () => {
+  const { forge } = createMemoryGithubForge({ ...toolsAccount, pullRequests: [change(1)] });
+  assert.deepEqual(await forge.fetchPullRequestDetail(tools, 99), {
+    ok: false,
+    error: {
       kind: 'inaccessible',
       detail: 'GraphQL: Could not resolve to a PullRequest with the number of 99. (repository.pullRequest)',
-      account: forgeAccount.account,
-    });
-    await double.set({
-      ...forgeAccount,
-      failure: { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login\n' },
-    });
-    const loggedOut = await detail(1);
-    assert.ok(!loggedOut.ok);
-    assert.equal(loggedOut.error.kind, 'loggedOut');
-    await assert.rejects(pullRequestDetail(f.workbench, f.projectId, 0), 'only a positive number is asked for');
-  } finally {
-    await f.close();
-  }
+      account: 'octo',
+    },
+  });
 });

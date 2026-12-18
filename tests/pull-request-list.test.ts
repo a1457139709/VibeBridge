@@ -1,19 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ghDouble } from './support/gh-double';
-import { type GhPullRequest } from './fixtures/fake-github.cjs';
+import { type GhPullRequest, type GhState } from './fixtures/fake-github.cjs';
 import type { ListFilter } from '../app/shared/forge/forge';
-import {
-  boundWorkbench,
-  day,
-  forgeAccount,
-  openNoFilter,
-  refreshList,
-  showList,
-  shownLists,
-} from './support/bound-workbench';
+import { createMemoryGithubForge, day, firstPage, tools, toolsAccount } from './support/memory-gh';
 
-test('showing the tab loads one page of 25 pull requests, newest first, and Load more appends the rest', async context => {
+async function fetchPullRequestPage(state: GhState, filter: Partial<ListFilter> = {}) {
+  const page = await createMemoryGithubForge(state).forge.fetchPullRequestPage(tools, firstPage(filter));
+  assert.ok(page.ok);
+  return page.value;
+}
+
+test('a pull request page holds 25 pull requests, newest first, shaped as rows, and lists no issues', async () => {
   const thirty: GhPullRequest[] = Array.from({ length: 30 }, (_, index) => ({
     number: index + 1,
     title: `Change ${index + 1}`,
@@ -22,48 +19,33 @@ test('showing the tab loads one page of 25 pull requests, newest first, and Load
     author: 'octo',
     labels: [],
   }));
-  await ghDouble(context, {
-    ...forgeAccount,
+  const first = await fetchPullRequestPage({
+    ...toolsAccount,
     pullRequests: thirty,
     issues: [{ number: 31, title: 'Not a change', state: 'OPEN', createdAt: day(40), labels: [] }],
   });
-  const f = await boundWorkbench('pull-request-page');
-  try {
-    const first = (await showList(f.workbench, f.projectId, { tab: 'pullRequests' })).pullRequests.loaded;
-    assert.ok(first);
-    assert.deepEqual(
-      first.items.map(item => item.number),
-      Array.from({ length: 25 }, (_, index) => 30 - index),
-      'issues are not listed',
-    );
-    assert.deepEqual(first.items[0], {
-      number: 30,
-      title: 'Change 30',
-      state: 'open',
-      createdAt: day(29),
-      author: 'octo',
-      checks: 'none',
-      labels: [],
-    });
-    assert.ok(first.nextCursor);
-    const all = (
-      await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId))
-    ).pullRequests.loaded;
-    assert.deepEqual(
-      all?.items.map(item => item.number),
-      Array.from({ length: 30 }, (_, index) => 30 - index),
-    );
-    assert.equal(all?.nextCursor, null, 'the last page has no cursor');
-  } finally {
-    await f.close();
-  }
+  assert.deepEqual(
+    first.items.map(item => item.number),
+    Array.from({ length: 25 }, (_, index) => 30 - index),
+    'issues are not listed',
+  );
+  assert.deepEqual(first.items[0], {
+    number: 30,
+    title: 'Change 30',
+    state: 'open',
+    createdAt: day(29),
+    author: 'octo',
+    checks: 'none',
+    labels: [],
+  });
+  assert.ok(first.nextCursor);
 });
 
-test('a pull request is open, draft, merged or closed with its checks conclusion, and Closed lists merged ones too', async context => {
+test('a pull request is open, draft, merged or closed with its checks conclusion, and Closed lists merged ones too', async () => {
   const bug = { name: 'bug', color: 'd73a4a' },
     docs = { name: 'docs', color: '0075ca' };
-  await ghDouble(context, {
-    ...forgeAccount,
+  const state: GhState = {
+    ...toolsAccount,
     labels: [bug, docs],
     pullRequests: [
       {
@@ -113,110 +95,76 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
         checks: 'EXPECTED',
       },
     ],
-  });
-  const f = await boundWorkbench('pull-request-filters');
-  try {
-    const list = async (filter: Partial<ListFilter>) => {
-      const page = (
-        await showList(f.workbench, f.projectId, { tab: 'pullRequests', filter: { ...openNoFilter, ...filter } })
-      ).pullRequests.loaded;
-      assert.ok(page);
-      return page;
-    };
-    const open = await list({});
-    assert.deepEqual(open.items, [
-      {
-        number: 12,
-        title: 'Expected check',
-        state: 'open',
-        createdAt: day(5),
-        author: 'octo',
-        checks: 'pending',
-        labels: [],
-      },
-      {
-        number: 2,
-        title: 'Draft tray order',
-        state: 'draft',
-        createdAt: day(2),
-        author: 'mona',
-        checks: 'pending',
-        labels: [],
-      },
-      {
-        number: 1,
-        title: 'Fix sidebar refresh',
-        state: 'open',
-        createdAt: day(1),
-        author: 'octo',
-        checks: 'passed',
-        labels: [bug],
-      },
-    ]);
-    assert.deepEqual(open.labels, [bug, docs], 'the page carries the labels the repository defines');
-    assert.deepEqual(open.counts, { open: 3, closed: 2 }, 'closed counts merged ones');
-    const closed = await list({ state: 'closed' });
-    assert.deepEqual(closed.items, [
-      {
-        number: 4,
-        title: 'Dropped idea',
-        state: 'closed',
-        createdAt: day(4),
-        author: null,
-        checks: 'failed',
-        labels: [],
-      },
-      {
-        number: 3,
-        title: 'Sidebar width',
-        state: 'merged',
-        createdAt: day(3),
-        author: 'octo',
-        checks: 'failed',
-        labels: [bug, docs],
-      },
-    ]);
-    assert.deepEqual(
-      (await list({ search: 'sidebar' })).items.map(item => item.number),
-      [1],
-      'words match titles',
-    );
-    assert.deepEqual(
-      (await list({ search: '#12' })).items.map(item => item.number),
-      [12],
-      'a number matches the pull request number',
-    );
-    const labelled = await list({ state: 'closed', labels: ['bug', 'docs'] });
-    assert.deepEqual(
-      labelled.items.map(item => item.number),
-      [3],
-      'every chosen label must be present',
-    );
-    assert.deepEqual(labelled.counts, { open: 0, closed: 1 });
-  } finally {
-    await f.close();
-  }
-});
-
-test("pull request list failures are reported like the issue list's", async context => {
-  const double = await ghDouble(context, forgeAccount);
-  const f = await boundWorkbench('pull-request-failures');
-  try {
-    await double.set({ account: 'octo', repositories: [] });
-    assert.deepEqual((await showList(f.workbench, f.projectId, { tab: 'pullRequests' })).pullRequests.failed, {
-      ok: false,
-      error: {
-        kind: 'inaccessible',
-        detail: "GraphQL: Could not resolve to a Repository with the name 'octo/tools'. (repository)",
-        account: 'octo',
-      },
-    });
-    double.uninstall();
-    assert.deepEqual((await refreshList(f.workbench, f.projectId)).pullRequests.failed, {
-      ok: false,
-      error: { kind: 'notInstalled' },
-    });
-  } finally {
-    await f.close();
-  }
+  };
+  const list = (filter: Partial<ListFilter>) => fetchPullRequestPage(state, filter);
+  const open = await list({});
+  assert.deepEqual(open.items, [
+    {
+      number: 12,
+      title: 'Expected check',
+      state: 'open',
+      createdAt: day(5),
+      author: 'octo',
+      checks: 'pending',
+      labels: [],
+    },
+    {
+      number: 2,
+      title: 'Draft tray order',
+      state: 'draft',
+      createdAt: day(2),
+      author: 'mona',
+      checks: 'pending',
+      labels: [],
+    },
+    {
+      number: 1,
+      title: 'Fix sidebar refresh',
+      state: 'open',
+      createdAt: day(1),
+      author: 'octo',
+      checks: 'passed',
+      labels: [bug],
+    },
+  ]);
+  assert.deepEqual(open.labels, [bug, docs], 'the page carries the labels the repository defines');
+  assert.deepEqual(open.counts, { open: 3, closed: 2 }, 'closed counts merged ones');
+  const closed = await list({ state: 'closed' });
+  assert.deepEqual(closed.items, [
+    {
+      number: 4,
+      title: 'Dropped idea',
+      state: 'closed',
+      createdAt: day(4),
+      author: null,
+      checks: 'failed',
+      labels: [],
+    },
+    {
+      number: 3,
+      title: 'Sidebar width',
+      state: 'merged',
+      createdAt: day(3),
+      author: 'octo',
+      checks: 'failed',
+      labels: [bug, docs],
+    },
+  ]);
+  assert.deepEqual(
+    (await list({ search: 'sidebar' })).items.map(item => item.number),
+    [1],
+    'words match titles',
+  );
+  assert.deepEqual(
+    (await list({ search: '#12' })).items.map(item => item.number),
+    [12],
+    'a number matches the pull request number',
+  );
+  const labelled = await list({ state: 'closed', labels: ['bug', 'docs'] });
+  assert.deepEqual(
+    labelled.items.map(item => item.number),
+    [3],
+    'every chosen label must be present',
+  );
+  assert.deepEqual(labelled.counts, { open: 0, closed: 1 });
 });

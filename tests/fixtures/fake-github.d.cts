@@ -70,7 +70,6 @@ export interface GhState {
   mergeMethods?: { merge?: boolean; squash?: boolean; rebase?: boolean };
   defaultMergeMethod?: 'MERGE' | 'SQUASH' | 'REBASE';
   permission?: 'ADMIN' | 'MAINTAIN' | 'WRITE' | 'TRIAGE' | 'READ';
-  answerOnceAsked?: number;
   failure?: { code: number; stdout?: string; stderr?: string };
   labelPageFailure?: { code: number; stderr?: string };
 }

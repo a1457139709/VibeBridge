@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { DirectAction, ForgeError, ListQuery, RepositoryReference } from '../app/shared/forge/forge';
+import type { DirectAction, ForgeError, ListQuery } from '../app/shared/forge/forge';
 import type { Forge } from '../app/main/forge/forge';
 import type { GhRunner } from '../app/main/forge/github/gh-runner';
 import { createGithubForge } from '../app/main/forge/github/forge';
 import type { GhIssue, GhPullRequest, GhState } from './fixtures/fake-github.cjs';
-import { createMemoryGh } from './support/memory-gh';
+import { createMemoryGh, createMemoryGithubForge, githubRepository, tools } from './support/memory-gh';
 
-const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
 const listQuery: ListQuery = { filter: { search: '', state: 'open', labels: [] }, cursor: null };
 const listed: GhState = {
   account: 'octo',
@@ -16,21 +15,15 @@ const listed: GhState = {
     { id: 7002, path: 'Octo/VibeBridge' },
   ],
 };
-const tools = github('octo/tools', '7001');
-
-function githubForge(state: GhState) {
-  const gh = createMemoryGh(state);
-  return { gh, forge: createGithubForge(gh.runner) };
-}
 
 test('the repositories to bind carry the account, every listed repository, and the one origin points at in its listed spelling', async () => {
-  const { forge } = githubForge(listed);
+  const { forge } = createMemoryGithubForge(listed);
   assert.deepEqual(await forge.fetchRepositoryChoices('github.com', 'git@github.com:octo/vibebridge.git'), {
     ok: true,
     value: {
       account: 'octo',
-      repositories: [github('octo/tools', '7001'), github('Octo/VibeBridge', '7002')],
-      origin: github('Octo/VibeBridge', '7002'),
+      repositories: [githubRepository('octo/tools', '7001'), githubRepository('Octo/VibeBridge', '7002')],
+      origin: githubRepository('Octo/VibeBridge', '7002'),
     },
   });
 });
@@ -41,14 +34,14 @@ for (const [where, originUrl] of [
   ['origin points at a repository the list does not show', 'https://github.com/acme/forge.git'],
 ] as const) {
   test(`the repositories to bind offer no origin when ${where}`, async () => {
-    const choices = await githubForge(listed).forge.fetchRepositoryChoices('github.com', originUrl);
+    const choices = await createMemoryGithubForge(listed).forge.fetchRepositoryChoices('github.com', originUrl);
     assert.ok(choices.ok);
     assert.equal(choices.value.origin, null);
   });
 }
 
 test('gh runs against the host of the repository asked about, with prompts and update notices off', async () => {
-  const { gh, forge } = githubForge(listed);
+  const { gh, forge } = createMemoryGithubForge(listed);
   await forge.fetchRepositoryChoices('ghe.example.com', null);
   const environment = { GH_HOST: 'ghe.example.com', GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' };
   assert.deepEqual(
@@ -58,12 +51,15 @@ test('gh runs against the host of the repository asked about, with prompts and u
 });
 
 test('a listed repository is found by its ID at its listed path, and an unlisted one is null', async () => {
-  const { forge } = githubForge(listed);
-  assert.deepEqual(await forge.fetchListedRepository(github('someone/else', '7001')), {
+  const { forge } = createMemoryGithubForge(listed);
+  assert.deepEqual(await forge.fetchListedRepository(githubRepository('someone/else', '7001')), {
     ok: true,
-    value: github('octo/tools', '7001'),
+    value: githubRepository('octo/tools', '7001'),
   });
-  assert.deepEqual(await forge.fetchListedRepository(github('octo/tools', '9999')), { ok: true, value: null });
+  assert.deepEqual(await forge.fetchListedRepository(githubRepository('octo/tools', '9999')), {
+    ok: true,
+    value: null,
+  });
 });
 
 test('an issue list page searches open issues newest first and pages on with the cursor it returned', async () => {
@@ -74,7 +70,7 @@ test('an issue list page searches open issues newest first and pages on with the
     createdAt: `2026-01-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
     labels: [],
   }));
-  const { forge } = githubForge({ ...listed, issues });
+  const { forge } = createMemoryGithubForge({ ...listed, issues });
   const first = await forge.fetchIssuePage(tools, listQuery);
   assert.ok(first.ok);
   assert.deepEqual(
@@ -97,15 +93,18 @@ test('an issue list page searches open issues newest first and pages on with the
 
 test("a first list page carries every one of the repository's labels, fetched page by page", async () => {
   const labels = Array.from({ length: 230 }, (_, index) => ({ name: `label-${index}`, color: 'ededed' }));
-  const { forge } = githubForge({ ...listed, labels });
+  const { forge } = createMemoryGithubForge({ ...listed, labels });
   const page = await forge.fetchPullRequestPage(tools, listQuery);
   assert.ok(page.ok);
   assert.deepEqual(page.value.labels, labels);
 });
 
 test("a repository's current path in memory is known once a read located it, asking gh nothing more", async () => {
-  const moved = github('octo/moved', '8001');
-  const { gh, forge } = githubForge({ account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] });
+  const moved = githubRepository('octo/moved', '8001');
+  const { gh, forge } = createMemoryGithubForge({
+    account: 'octo',
+    repositories: [{ id: 8001, path: 'octo/moved-x' }],
+  });
   assert.deepEqual(forge.chooseCurrentRepository(moved), moved, 'the bound path stands before a read');
   await forge.fetchIssuePage(moved, listQuery);
   gh.takeCalls();
@@ -115,14 +114,14 @@ test("a repository's current path in memory is known once a read located it, ask
 });
 
 test('a current path one GitHub adapter located is unknown to another, which reads at the bound path', async () => {
-  const moved = github('octo/moved', '8001');
+  const moved = githubRepository('octo/moved', '8001');
   const state: GhState = { account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] };
-  await githubForge(state).forge.fetchIssuePage(moved, listQuery);
-  assert.deepEqual(githubForge(state).forge.chooseCurrentRepository(moved), moved);
+  await createMemoryGithubForge(state).forge.fetchIssuePage(moved, listQuery);
+  assert.deepEqual(createMemoryGithubForge(state).forge.chooseCurrentRepository(moved), moved);
 });
 
 test("a forge's description names it and declares its capabilities", () => {
-  assert.deepEqual(githubForge(listed).forge.description, {
+  assert.deepEqual(createMemoryGithubForge(listed).forge.description, {
     forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
     capabilities: {
       subIssues: true,
@@ -134,7 +133,7 @@ test("a forge's description names it and declares its capabilities", () => {
   });
 });
 
-const gone = github('octo/gone', '9001');
+const gone = githubRepository('octo/gone', '9001');
 const notResolved = "GraphQL: Could not resolve to a Repository with the name 'octo/gone'. (repository)";
 const notFoundById = 'gh: Not Found (HTTP 404)\nHTTP 404: Not Found (https://api.github.com/repositories/9001)';
 const calls: [string, (forge: Forge) => Promise<unknown>, string][] = [
@@ -148,7 +147,7 @@ const calls: [string, (forge: Forge) => Promise<unknown>, string][] = [
 ];
 for (const [call, ask, detail] of calls) {
   test(`${call} of an inaccessible repository carries the signed-in account`, async () => {
-    assert.deepEqual(await ask(githubForge(listed).forge), {
+    assert.deepEqual(await ask(createMemoryGithubForge(listed).forge), {
       ok: false,
       error: { kind: 'inaccessible', detail, account: 'octo' },
     });
@@ -196,7 +195,7 @@ const failures: [string, NonNullable<GhState['failure']>, ForgeError][] = [
 ];
 for (const [cause, failure, error] of failures) {
   test(`gh failing with ${cause} fails the read as ${error.kind}, carrying the forge text unchanged`, async () => {
-    assert.deepEqual(await githubForge({ ...listed, failure }).forge.fetchIssuePage(tools, listQuery), {
+    assert.deepEqual(await createMemoryGithubForge({ ...listed, failure }).forge.fetchIssuePage(tools, listQuery), {
       ok: false,
       error,
     });
@@ -214,7 +213,7 @@ test('gh answering a read with output that is not the expected data fails it as 
 });
 
 test('a forge CLI that is not installed fails with no detail', async () => {
-  const { gh, forge } = githubForge(listed);
+  const { gh, forge } = createMemoryGithubForge(listed);
   gh.uninstall();
   assert.deepEqual(await forge.fetchIssuePage(gone, listQuery), { ok: false, error: { kind: 'notInstalled' } });
 });
@@ -254,7 +253,7 @@ const ghPullRequest = (number: number, extra: Partial<GhPullRequest> = {}): GhPu
 });
 
 test('closing an issue as completed or not planned and reopening it carry back the gh text, and the issue reads back changed', async () => {
-  const { forge } = githubForge({ ...listed, issues: [ghIssue(3), ghIssue(4)] });
+  const { forge } = createMemoryGithubForge({ ...listed, issues: [ghIssue(3), ghIssue(4)] });
   const read = async (number: number) => {
     const result = await forge.fetchIssueDetail(tools, number);
     assert.ok(result.ok);
@@ -278,7 +277,7 @@ test('closing an issue as completed or not planned and reopening it carry back t
 });
 
 test('merging with a method, closing and reopening a pull request carry back the gh text, and the pull request reads back changed', async () => {
-  const { forge } = githubForge({ ...listed, pullRequests: [ghPullRequest(12), ghPullRequest(13)] });
+  const { forge } = createMemoryGithubForge({ ...listed, pullRequests: [ghPullRequest(12), ghPullRequest(13)] });
   const read = async (number: number) => {
     const result = await forge.fetchPullRequestDetail(tools, number);
     assert.ok(result.ok);
@@ -313,7 +312,7 @@ test('a direct action gh refuses fails as transient with the gh text unchanged',
     ],
   };
   const failure = async (state: GhState, action: DirectAction) => {
-    const result = await githubForge(state).forge.runDirectAction(tools, action);
+    const result = await createMemoryGithubForge(state).forge.runDirectAction(tools, action);
     assert.ok(!result.ok);
     return result.error;
   };
@@ -351,7 +350,12 @@ for (const [permission, canWrite] of [
   ['READ', false],
 ] as const)
   test(`an issue and a pull request read with ${permission} permission say whether the account may write`, async () => {
-    const { forge } = githubForge({ ...listed, permission, issues: [ghIssue(3)], pullRequests: [ghPullRequest(12)] });
+    const { forge } = createMemoryGithubForge({
+      ...listed,
+      permission,
+      issues: [ghIssue(3)],
+      pullRequests: [ghPullRequest(12)],
+    });
     const [issueResult, pullResult] = [
       await forge.fetchIssueDetail(tools, 3),
       await forge.fetchPullRequestDetail(tools, 12),
@@ -361,7 +365,7 @@ for (const [permission, canWrite] of [
   });
 
 test('issues read by number have the shape of their rows on a list page', async () => {
-  const { forge } = githubForge({
+  const { forge } = createMemoryGithubForge({
     ...listed,
     issues: [
       ghIssue(2),
@@ -389,7 +393,7 @@ test('issues read by number have the shape of their rows on a list page', async 
 
 test('pull requests read by number have the shape of their rows on a list page', async () => {
   const merged = ghPullRequest(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
-  const { forge } = githubForge({ ...listed, pullRequests: [merged, ghPullRequest(13)] });
+  const { forge } = createMemoryGithubForge({ ...listed, pullRequests: [merged, ghPullRequest(13)] });
   const page = await forge.fetchPullRequestPage(tools, {
     ...listQuery,
     filter: { ...listQuery.filter, state: 'closed' },
