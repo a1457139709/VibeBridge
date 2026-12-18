@@ -20,7 +20,7 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
   const f = await openFakeTerminalWorkbench(context, 'copilot-dispatch', { forges });
   const { directory, workbench } = f;
   const { launchCommands } = workbench.buildSnapshot().settings;
-  await workbench.saveSettings({
+  await workbench.settings.save({
     launchCommands: { ...launchCommands, copilot: { command: 'copilot', args: configured } },
   });
   const {

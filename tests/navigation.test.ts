@@ -23,7 +23,7 @@ test('navigation preferences default open and survive project deletion and reope
     assert.deepEqual(workbench.buildSnapshot().navigation, { visible: true, width: 318 });
     const launchCommands = workbench.buildSnapshot().settings.launchCommands;
     launchCommands.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
-    await workbench.saveSettings({ launchCommands });
+    await workbench.settings.save({ launchCommands });
     const { project } = await workbench.createProject({
       name: 'Navigation persistence',
       directory,

@@ -18,7 +18,7 @@ test('new and legacy settings default to English, while saved Chinese survives r
     await writeFile(`${directory}/settings.json`, JSON.stringify(legacy));
     workbench = await Workbench.open(directory);
     assert.deepEqual(workbench.buildSnapshot().settings, { ...legacy, language: 'en' });
-    assert.equal((await workbench.saveSettings({ language: 'zh-CN' })).ok, true);
+    assert.equal((await workbench.settings.save({ language: 'zh-CN' })).ok, true);
     assert.equal(workbench.buildSnapshot().settings.language, 'zh-CN');
     await workbench.quit();
     workbench = await Workbench.open(directory);
@@ -33,7 +33,7 @@ test('a rejected whole settings submission retains the saved language and report
   const workbench = await Workbench.open(directory);
   try {
     const before = workbench.buildSnapshot().settings;
-    const result = await workbench.saveSettings({
+    const result = await workbench.settings.save({
       language: 'zh-CN',
       theme: 'dark',
       launchCommands: { ...before.launchCommands, codex: { command: '', args: [] } },

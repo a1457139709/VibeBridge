@@ -33,7 +33,7 @@ export async function interactiveWorkbench(scope: string, dependencies: Partial<
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-  await workbench.saveSettings(settings);
+  await workbench.settings.save(settings);
   return {
     directory,
     workbench,

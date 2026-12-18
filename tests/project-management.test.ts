@@ -280,7 +280,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
     });
     settings.launchCommands.codex.command = '/vibebridge-test/missing-agent';
     f.terminal.missingCommands.add(settings.launchCommands.codex.command);
-    await f.workbench.saveSettings(settings);
+    await f.workbench.settings.save(settings);
     const result = await f.workbench.editProject(project.id, {
       edit: { name: 'Mixed moved', directory: target },
       restart: true,

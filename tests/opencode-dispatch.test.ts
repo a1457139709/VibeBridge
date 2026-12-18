@@ -17,7 +17,7 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
   const f = await openFakeTerminalWorkbench(context, 'opencode-dispatch', { forges });
   const { directory, workbench } = f;
   const { launchCommands } = workbench.buildSnapshot().settings;
-  await workbench.saveSettings({
+  await workbench.settings.save({
     launchCommands: { ...launchCommands, opencode: { command: 'opencode', args: configured } },
   });
   const {

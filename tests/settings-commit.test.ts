@@ -10,9 +10,9 @@ test('a settings submission reports every field problem and commits none of its 
   const workbench = await Workbench.open(directory);
   try {
     const before = workbench.buildSnapshot().settings;
-    await workbench.saveSettings(before);
+    await workbench.settings.save(before);
     const original = await readFile(`${directory}/settings.json`, 'utf8');
-    const result = await workbench.saveSettings({
+    const result = await workbench.settings.save({
       launchCommands: { ...before.launchCommands, codex: { command: '', args: [] }, pi: { command: '  ', args: [] } },
       theme: 'dark',
       shortcuts: { ...before.shortcuts, nextPanel: 'Command+C', closePanel: 'Shift+W', settings: 'Command+N' },
@@ -32,7 +32,7 @@ test('a settings submission reports every field problem and commits none of its 
     );
     assert.deepEqual(workbench.buildSnapshot().settings, before);
     assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), original);
-    const saved = await workbench.saveSettings({
+    const saved = await workbench.settings.save({
       launchCommands: { ...before.launchCommands, pi: { command: '/unavailable-but-valid', args: [] } },
       theme: 'dark',
     });
@@ -49,7 +49,7 @@ test('a real whole-submission write failure preserves the file and current setti
   let workbench = await Workbench.open(directory);
   try {
     const before = workbench.buildSnapshot().settings;
-    await workbench.saveSettings(before);
+    await workbench.settings.save(before);
     const original = await readFile(`${directory}/settings.json`, 'utf8');
     const patch = {
       language: 'zh-CN' as const,
@@ -61,7 +61,7 @@ test('a real whole-submission write failure preserves the file and current setti
     await chmod(`${directory}/settings.json`, 0o400);
     await chmod(directory, 0o500);
     try {
-      assert.deepEqual(await workbench.saveSettings(patch), {
+      assert.deepEqual(await workbench.settings.save(patch), {
         ok: false,
         kind: 'storage',
         message: encodeMessage('settingsWriteFailed'),
@@ -72,7 +72,7 @@ test('a real whole-submission write failure preserves the file and current setti
       await chmod(directory, 0o700);
       await chmod(`${directory}/settings.json`, 0o600);
     }
-    const result = await workbench.saveSettings(patch);
+    const result = await workbench.settings.save(patch);
     assert.deepEqual(result, { ok: true, settings: { ...before, ...patch } });
     await workbench.quit();
     workbench = await Workbench.open(directory);
