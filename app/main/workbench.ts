@@ -23,7 +23,6 @@ import {
 import type { PanelType } from '../shared/panel-types';
 import { join } from 'node:path';
 import { Database } from './persistence/database';
-import { forgeSidebarFormat, ProjectStore } from './persistence/storage';
 import {
   buildDeleteRepositoryBindingStatement,
   readRepositoryBindings,
@@ -52,6 +51,7 @@ import {
   dispatchRecordsFormat,
   readDispatchRecords,
 } from './dispatch-storage';
+import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from './sidebar-storage';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
 import { SerialQueue } from './serial-queue';
@@ -65,12 +65,11 @@ export class WorkbenchOpenError extends Error {
   }
 }
 
-const storageFormats = [projectsFormat, repositoryBindingsFormat, forgeSidebarFormat, dispatchRecordsFormat];
+const storageFormats = [projectsFormat, repositoryBindingsFormat, sidebarPreferencesFormat, dispatchRecordsFormat];
 
 interface WorkbenchStorage {
   dataDirectory: string;
   database: Database;
-  store: ProjectStore;
   settings: SettingsModule;
   stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] };
 }
@@ -98,16 +97,14 @@ export class Workbench {
   private quitting = false;
   private quitPromise?: Promise<void>;
   private database: Database;
-  private store: ProjectStore;
   private constructor(
-    { dataDirectory, database, store, settings, stored }: WorkbenchStorage,
+    { dataDirectory, database, settings, stored }: WorkbenchStorage,
     {
       forges = createForges(process.env),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
     }: Partial<WorkbenchDependencies>,
   ) {
     this.database = database;
-    this.store = store;
     this.settings = settings;
     settings.subscribe(() => this.publishSnapshot());
     this.repositories = new ProjectRepositories({
@@ -159,12 +156,11 @@ export class Workbench {
       database = await Database.open(join(dataDirectory, 'projects.sqlite'), storageFormats);
       const projects = await readProjects(database);
       const activeProjectId = await readActiveProjectId(database);
-      const store = new ProjectStore(database);
-      const sidebarPreferences = await store.readStoredContent();
+      const sidebarPreferences = await readSidebarPreferences(database);
       const bindings = await readRepositoryBindings(database, projects);
       const dispatches = await readDispatchRecords(database, projects);
       const workbench = new Workbench(
-        { dataDirectory, database, store, settings, stored: { bindings, dispatches } },
+        { dataDirectory, database, settings, stored: { bindings, dispatches } },
         dependencies,
       );
       Object.assign(workbench.state, sidebarPreferences, {
@@ -366,7 +362,7 @@ export class Workbench {
       const parsed = sidebarPreferencesSchema.safeParse(preferences);
       if (!parsed.success) throw new Error(encodeMessage(invalidMessage));
       const value = { ...parsed.data, width: Math.max(minWidth, parsed.data.width) };
-      await this.store.saveSidebar(sidebar, value);
+      await this.database.write([buildSaveSidebarStatement(sidebar, value)]);
       this.state[sidebar] = value;
       this.publishSnapshot();
     });
