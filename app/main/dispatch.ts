@@ -21,8 +21,8 @@ import type { DispatchableType } from '../shared/panel-types';
 import { checkDispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
-import type { Database } from './persistence/database';
-import { buildAppendDispatchRecordStatement } from './dispatch-storage';
+import type { Database, StoredProject } from './persistence/database';
+import { buildAppendDispatchRecordStatement, readDispatchRecords } from './dispatch-storage';
 import { toErrorMessage } from '../shared/caught-error';
 
 export interface DispatchRecord {
@@ -78,10 +78,11 @@ interface DispatchingProject {
 
 export class Dispatches {
   private pending: PendingDispatch[] = [];
-  constructor(
-    private records: DispatchRecord[],
-    private dependencies: DispatchesDependencies,
-  ) {}
+  private records: DispatchRecord[] = [];
+  constructor(private dependencies: DispatchesDependencies) {}
+  async restoreRecords(projects: StoredProject[]) {
+    this.records = await readDispatchRecords(this.dependencies.database, projects);
+  }
 
   attachDispatchRecords(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
     const where = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {

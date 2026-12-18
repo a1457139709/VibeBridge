@@ -11,16 +11,16 @@ import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
 import { ForgeSidebarData } from '../forge/forge-sidebar-data';
 import { defaultForge, type Forges } from '../forge/forges';
 import { readOriginUrl } from '../forge/origin';
-import type { Database } from '../persistence/database';
+import type { Database, StoredProject } from '../persistence/database';
 import {
   buildDeleteRepositoryBindingStatement,
   buildSaveRepositoryBindingStatement,
+  readRepositoryBindings,
 } from './repository-binding-storage';
 
 interface ProjectRepositoriesDependencies {
   forges: Forges;
-  stored: Record<string, RepositoryReference>;
-  database: Pick<Database, 'write'>;
+  database: Database;
   directory: (projectId: string) => string;
   enqueueProjectOperation: <T>(projectId: string, work: () => Promise<T>) => Promise<T>;
   changed: () => void;
@@ -29,9 +29,8 @@ interface ProjectRepositoriesDependencies {
 
 export class ProjectRepositories {
   readonly sidebar: ForgeSidebarData;
-  private bindings: Map<string, RepositoryReference>;
+  private bindings = new Map<string, RepositoryReference>();
   constructor(private dependencies: ProjectRepositoriesDependencies) {
-    this.bindings = new Map(Object.entries(dependencies.stored));
     this.sidebar = new ForgeSidebarData(
       dependencies.forges,
       {
@@ -40,6 +39,9 @@ export class ProjectRepositories {
       },
       dependencies.emit,
     );
+  }
+  async restoreBindings(projects: StoredProject[]) {
+    this.bindings = await readRepositoryBindings(this.dependencies.database, projects);
   }
   private findBinding(projectId: string) {
     return this.bindings.get(projectId) ?? null;

@@ -29,13 +29,11 @@ const dispatchRowSchema = z.object({
 });
 
 export async function readDispatchRecords(database: Database, projects: StoredProject[]): Promise<DispatchRecord[]> {
-  const projectsById = new Map(projects.map((project): [string, StoredProject] => [project.id, project]));
   const rows = await database.read('SELECT * FROM dispatches_with_skill ORDER BY rowid');
   return rows.flatMap(stored => {
-    const project = projectsById.get(String(stored.project_id));
+    const project = projects.find(({ id }) => id === stored.project_id);
     if (!project) return [];
-    const source = { file: database.file, table: 'dispatches_with_skill', project };
-    const row = parseStoredRow(dispatchRowSchema, stored, source);
+    const row = parseStoredRow(dispatchRowSchema, stored, { database, table: 'dispatches_with_skill', project });
     return [
       {
         projectId: project.id,
