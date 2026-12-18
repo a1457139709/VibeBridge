@@ -26,12 +26,12 @@ import type { PanelType } from '../shared/panel-types';
 import { ProjectStore } from './persistence/storage';
 import { SettingsFile, buildDefaultSettings } from './persistence/settings';
 import { findSettingsConflicts, type SettingsSaveResult } from '../shared/settings/settings';
-import { RunSupervision } from './runs/run-supervision';
+import { RunSupervision, type SupervisionDependencies } from './runs/run-supervision';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
 import { ProjectRepositories } from './projects/project-repositories';
-import { createForges } from './forge/forges';
+import { createForges, type Forges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
@@ -51,6 +51,11 @@ interface WorkbenchStorage {
   store: ProjectStore;
   settingsFile: SettingsFile;
   stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] };
+}
+
+export interface WorkbenchDependencies {
+  createTerminal: SupervisionDependencies['createTerminal'];
+  forges: Forges;
 }
 
 export class Workbench {
@@ -75,7 +80,10 @@ export class Workbench {
   private quitPromise?: Promise<void>;
   private store: ProjectStore;
   private settingsFile: SettingsFile;
-  private constructor({ dataDirectory, store, settingsFile, stored }: WorkbenchStorage) {
+  private constructor(
+    { dataDirectory, store, settingsFile, stored }: WorkbenchStorage,
+    dependencies: Partial<WorkbenchDependencies>,
+  ) {
     this.store = store;
     this.settingsFile = settingsFile;
     this.repositories = new ProjectRepositories({
@@ -91,18 +99,22 @@ export class Workbench {
       changed: () => this.publishSnapshot(),
       emit: event => this.emit(event),
     });
-    this.runs = new RunSupervision(dataDirectory, {
-      onRunsChanged: () => this.publishSnapshot(),
-      onTerminalEvent: event => this.emit(event),
-      onFailure: message => this.reportError(message),
-      onRunExited: run => {
-        if (!this.quitting)
-          void this.enqueueOperation(async () => {
-            if (!this.runs.isExpected(run)) return;
-            await this.panels.removePanel(this.requireProject(run.projectId), run.panelId);
-          }).catch(error => this.reportError(error.message));
+    this.runs = new RunSupervision(
+      dataDirectory,
+      {
+        onRunsChanged: () => this.publishSnapshot(),
+        onTerminalEvent: event => this.emit(event),
+        onFailure: message => this.reportError(message),
+        onRunExited: run => {
+          if (!this.quitting)
+            void this.enqueueOperation(async () => {
+              if (!this.runs.isExpected(run)) return;
+              await this.panels.removePanel(this.requireProject(run.projectId), run.panelId);
+            }).catch(error => this.reportError(error.message));
+        },
       },
-    });
+      dependencies,
+    );
     this.panels = new ProjectPanels({
       store,
       supervision: this.runs,
@@ -116,7 +128,7 @@ export class Workbench {
       report: message => this.reportError(message),
     });
   }
-  static async open(dataDirectory: string, systemDark = false) {
+  static async open(dataDirectory: string, systemDark = false, dependencies: Partial<WorkbenchDependencies> = {}) {
     const settingsFile = new SettingsFile(dataDirectory);
     let settings = buildDefaultSettings();
     const errors: string[] = [];
@@ -129,7 +141,10 @@ export class Workbench {
     try {
       store = await ProjectStore.open(dataDirectory);
       const { bindings, dispatches, ...projects } = await store.readStoredContent();
-      const workbench = new Workbench({ dataDirectory, store, settingsFile, stored: { bindings, dispatches } });
+      const workbench = new Workbench(
+        { dataDirectory, store, settingsFile, stored: { bindings, dispatches } },
+        dependencies,
+      );
       Object.assign(workbench.state, projects, {
         settings,
         settingsConflicts: findSettingsConflicts(settings),
