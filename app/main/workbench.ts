@@ -31,6 +31,7 @@ import { type DirectAction, type RepositoryReference } from '../shared/forge/for
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
+import { readDispatchRecords } from './dispatch-storage';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
 import { SerialQueue } from './serial-queue';
@@ -120,7 +121,7 @@ export class Workbench {
       changed: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches(stored.dispatches, {
-      store,
+      database: store.database,
       supervision: this.runs,
       changed: () => this.publishSnapshot(),
       report: message => this.reportError(message),
@@ -131,7 +132,8 @@ export class Workbench {
     let store: ProjectStore | undefined;
     try {
       store = await ProjectStore.open(dataDirectory);
-      const { bindings, dispatches, ...projects } = await store.readStoredContent();
+      const { bindings, ...projects } = await store.readStoredContent();
+      const dispatches = await readDispatchRecords(store.database, projects.projects);
       const workbench = new Workbench(
         { dataDirectory, store, settings, stored: { bindings, dispatches } },
         dependencies,

@@ -5,6 +5,7 @@ import { createFakeForges, listedIssue, boundRepository } from './support/fake-f
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
 import { ProjectStore } from '../app/main/persistence/storage';
+import { readDispatchRecords } from '../app/main/dispatch-storage';
 import { encodeMessage } from '../app/shared/messages';
 import type { Snapshot } from '../app/shared/model';
 import { firstCapture } from './support/expected';
@@ -124,7 +125,8 @@ test('a dispatch is recorded with the path its repository was at when dispatched
     await f.recorded(1);
     await f.workbench.quit();
     store = await ProjectStore.open(f.directory);
-    const { dispatches } = await store.readStoredContent();
+    const { projects } = await store.readStoredContent();
+    const dispatches = await readDispatchRecords(store.database, projects);
     assert.deepEqual(
       dispatches.map(record => record.repository),
       [{ forge: 'github', host: 'github.com', id: boundRepository.id, path: 'octo/tools-x' }],

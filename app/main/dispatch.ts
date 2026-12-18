@@ -21,7 +21,8 @@ import type { DispatchableType } from '../shared/panel-types';
 import { checkDispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
-import type { ProjectStore } from './persistence/storage';
+import type { Database } from './persistence/database';
+import { buildAppendDispatchRecordStatement } from './dispatch-storage';
 import { toErrorMessage } from '../shared/caught-error';
 
 export interface DispatchRecord {
@@ -62,7 +63,7 @@ interface PendingDispatch {
 }
 
 interface DispatchesDependencies {
-  store: ProjectStore;
+  database: Database;
   supervision: RunSupervision;
   changed: () => void;
   report: (message: string) => void;
@@ -221,7 +222,7 @@ export class Dispatches {
   private async recordDispatch(record: DispatchRecord, onSaveFinished?: () => void) {
     let stored = true;
     try {
-      await this.dependencies.store.appendDispatchRecord(record);
+      await this.dependencies.database.write([buildAppendDispatchRecordStatement(record)]);
     } catch (error) {
       stored = false;
       this.dependencies.report(toErrorMessage(error));
