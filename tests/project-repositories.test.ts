@@ -9,6 +9,11 @@ import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
 import { createFakeForges, forgeErrors, type FakeForge, type FakeForgeContent } from './support/fake-forge';
 import { testDirectory } from './support/directory';
 import { openNoFilter } from './support/bound-workbench';
+import type { SqlStatement } from '../app/main/persistence/database';
+import {
+  buildDeleteRepositoryBindingStatement,
+  buildSaveRepositoryBindingStatement,
+} from '../app/main/projects/repository-binding-storage';
 
 const projectId = 'project';
 const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
@@ -34,16 +39,13 @@ async function projectRepositories(
   const { forge: fake, forges } = createFakeForges(content);
   const directory = await testDirectory(context, 'project-repositories');
   const queue = new SerialQueue();
-  const written: [string, ...unknown[]][] = [];
+  const written: SqlStatement[][] = [];
   const events: ForgeSidebarEvent[] = [];
   let changes = 0;
   const repositories = new ProjectRepositories({
     forges,
     stored,
-    store: {
-      saveRepositoryBinding: async (id, repository) => void written.push(['bind', id, repository]),
-      deleteRepositoryBinding: async id => void written.push(['unbind', id]),
-    },
+    database: { write: async statements => void written.push(statements) },
     directory: () => directory,
     enqueueProjectOperation: (_projectId, work) => queue.enqueue(work),
     changed: () => changes++,
@@ -70,7 +72,7 @@ test('binding a repository the fresh list shows stores it at its listed path, dr
   const f = await projectRepositories(context, { [projectId]: forge });
   await f.filterShownFromCache();
   await f.repositories.bind(projectId, { ...tools, path: 'someone/else' });
-  assert.deepEqual(f.written, [['bind', projectId, tools]]);
+  assert.deepEqual(f.written, [[buildSaveRepositoryBindingStatement(projectId, tools)]]);
   assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: tools, ...f.view });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined, 'no rows of the repository bound before show');
@@ -143,7 +145,7 @@ test('unbinding stores it, shows the default forge, drops the cached rows, and a
   const asked = f.forge.requests.length;
   await f.repositories.unbind(projectId);
   assert.equal(f.forge.requests.length, asked);
-  assert.deepEqual(f.written, [['unbind', projectId]]);
+  assert.deepEqual(f.written, [[buildDeleteRepositoryBindingStatement(projectId)]]);
   assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: null, ...f.view });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined);
@@ -157,7 +159,7 @@ test('correcting after a read located the renamed repository stores the current 
   const asked = f.forge.requests.length;
   await f.repositories.correctBindingPath(projectId);
   assert.equal(f.forge.requests.length, asked);
-  assert.deepEqual(f.written, [['bind', projectId, github('octo/tools-x', '7001')]]);
+  assert.deepEqual(f.written, [[buildSaveRepositoryBindingStatement(projectId, github('octo/tools-x', '7001'))]]);
   assert.deepEqual(f.repositories.buildRepositoryView(projectId).repository, github('octo/tools-x', '7001'));
   assert.equal(f.changes(), 1);
   assert.deepEqual(await f.filterShownFromCache(), openNoFilter, 'the rows stay cached');

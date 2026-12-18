@@ -32,6 +32,7 @@ import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
 import { readDispatchRecords } from './dispatch-storage';
+import { readRepositoryBindings } from './projects/repository-binding-storage';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
 import { SerialQueue } from './serial-queue';
@@ -88,7 +89,7 @@ export class Workbench {
     this.repositories = new ProjectRepositories({
       forges,
       stored: stored.bindings,
-      store,
+      database: store.database,
       directory: projectId => this.requireProject(projectId).directory,
       enqueueProjectOperation: (projectId, work) =>
         this.enqueueOperation(() => {
@@ -132,7 +133,8 @@ export class Workbench {
     let store: ProjectStore | undefined;
     try {
       store = await ProjectStore.open(dataDirectory);
-      const { bindings, ...projects } = await store.readStoredContent();
+      const projects = await store.readStoredContent();
+      const bindings = await readRepositoryBindings(store.database, projects.projects);
       const dispatches = await readDispatchRecords(store.database, projects.projects);
       const workbench = new Workbench(
         { dataDirectory, store, settings, stored: { bindings, dispatches } },
