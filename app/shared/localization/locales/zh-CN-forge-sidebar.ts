@@ -205,7 +205,6 @@ export const chineseForgeSidebar: Record<keyof typeof englishForgeSidebar, strin
   dispatchMethodUnsupported: '{panelType} 不支持{method}到{target}，请换一种派发方式或派发目标。',
   dispatchToNewPanel: '新面板',
   dispatchToExistingPanel: '已有面板',
-  fillUnsupported: '不支持填入',
   unavailablePanelHint: '不可用：Space / 点击不会派发',
   dispatchSkillLocatable: '{skill} · {age} · 点击定位面板（{shortcut}）',
   dispatchSkillGone: '{skill} · {age} · 派发去的会话已不在任何打开的面板上',
