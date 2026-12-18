@@ -1,5 +1,4 @@
 import type { MessageId } from '../messages';
-import { panelTypeDefinitions, type DispatchableType } from '../panel-types';
 import { defaultDispatchMethod, type DispatchMethod } from '../dispatch-method';
 
 export interface WorkflowCommand {
@@ -52,32 +51,3 @@ const buildWorkflowDefaults = (workflow: Workflow): WorkflowSettings => ({
 export const buildDefaultSettingsByWorkflow = (): Record<WorkflowId, WorkflowSettings> => ({
   matt: buildWorkflowDefaults(workflowsById.matt),
 });
-const isWorkflowId = (id: string): id is WorkflowId => workflows.some(workflow => workflow.id === id);
-
-export const findWorkflowCommand = (workflowId: string, commandId: string) => {
-  const workflow = workflows.find(workflow => workflow.id === workflowId);
-  const command: WorkflowCommand | undefined = workflow?.commands.find(command => command.id === commandId);
-  return workflow && command && { workflow, command };
-};
-
-export const chooseCommandDispatchMethod = (
-  settings: Record<WorkflowId, WorkflowSettings>,
-  workflowId: string,
-  commandId: string,
-): DispatchMethod =>
-  (isWorkflowId(workflowId) ? settings[workflowId]?.commands[commandId]?.method : undefined) ?? defaultDispatchMethod;
-
-export interface CommandValues {
-  url: string;
-  number: number;
-  title: string;
-}
-
-export function buildCommandInstruction(
-  panelType: DispatchableType,
-  command: WorkflowCommand,
-  values: CommandValues,
-): string {
-  const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof CommandValues) => String(values[key]));
-  return panelTypeDefinitions[panelType].dispatch.buildSkillInvocation(command.skill, args);
-}

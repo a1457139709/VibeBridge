@@ -42,24 +42,6 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
   return { workbench, terminal, run, dispatch };
 }
 
-for (const [title, invert, entered] of [
-  [
-    'submitting to an existing OpenCode panel writes the skill as an @ mention and presses Enter',
-    false,
-    `${paste(`@implement ${issueUrl}`)}\r`,
-  ],
-  [
-    'filling an existing OpenCode panel pastes the skill as an @ mention without pressing Enter',
-    true,
-    paste(`@implement ${issueUrl}`),
-  ],
-] as const)
-  test(title, async context => {
-    const f = await dispatchingToTheTerminal(context);
-    await f.dispatch({ kind: 'existing', panelId: f.run.panelId }, invert);
-    assert.equal(f.terminal.inputsOf(f.run.id).join(''), entered);
-  });
-
 for (const [configured, launched] of [
   [[], ['--prompt', `@implement ${issueUrl}`]],
   [

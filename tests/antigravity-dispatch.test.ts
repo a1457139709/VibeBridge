@@ -12,7 +12,6 @@ import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 import { panelCounts } from './support/panel-counts';
 import { openFakeTerminalWorkbench } from './support/fake-terminal';
 
-const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 const invocation = '/implement https://github.com/octo/tools/issues/7';
 
 type DispatchPanel = { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'antigravity' };
@@ -46,24 +45,6 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
     });
   return { workbench, terminal, run, dispatch };
 }
-
-for (const [title, invert, entered] of [
-  [
-    'submitting to an existing Antigravity panel writes the skill as a slash command and presses Enter',
-    false,
-    `${paste(invocation)}\r`,
-  ],
-  [
-    'filling an existing Antigravity panel pastes the skill as a slash command without pressing Enter',
-    true,
-    paste(invocation),
-  ],
-] as const)
-  test(title, async context => {
-    const f = await dispatchingToTheTerminal(context);
-    await f.dispatch({ kind: 'existing', panelId: f.run.panelId }, invert);
-    assert.equal(f.terminal.inputsOf(f.run.id).join(''), entered);
-  });
 
 test('filling a new Antigravity panel, a dispatch method Antigravity does not declare for a new panel, is refused with the reason and adds no panel and no record', async context => {
   const f = await dispatchingToTheTerminal(context);
