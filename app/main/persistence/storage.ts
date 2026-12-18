@@ -10,16 +10,16 @@ import {
   type Panel,
   type Project,
 } from '../../shared/model';
-import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
-import { forgeIdSchema, type RepositoryReference } from '../../shared/forge/forge';
-import type { DispatchRecord } from '../dispatch';
+import { panelTypeSchema } from '../../shared/panel-types';
+import type { RepositoryReference } from '../../shared/forge/forge';
+import { storedRepositorySchema, toRepositoryReference } from '../forge/stored-repository';
+import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from '../dispatch-storage';
 import {
   createProjectDataError,
   Database,
   parseStoredRow,
   type SqlStatement,
   type StorageFormat,
-  type StoredProject,
   type StoredRow,
 } from './database';
 
@@ -41,46 +41,10 @@ const forgeSidebarFormat: StorageFormat = {
   definition:
     'CREATE TABLE IF NOT EXISTS forge_sidebar (id INTEGER PRIMARY KEY CHECK(id=1), preferences TEXT NOT NULL);',
 };
-const dispatchRecordsFormat: StorageFormat = {
-  definition: `
-  -- Dispatch Records with the skill dispatched. Records earlier versions stored without the skill, in \`dispatches\`,
-  -- cannot show it: that table is dropped, and nothing else with it. This table has no foreign key because an earlier
-  -- version deletes projects without knowing it: its rows are read only for projects that exist.
-  CREATE TABLE IF NOT EXISTS dispatches_with_skill (project_id TEXT NOT NULL, forge TEXT NOT NULL, host TEXT NOT NULL,
-    repository_id TEXT NOT NULL, path TEXT NOT NULL, issue INTEGER NOT NULL, dispatched_at TEXT NOT NULL, agent TEXT NOT NULL,
-    skill TEXT NOT NULL, text TEXT NOT NULL, session_id TEXT NOT NULL);
-  DROP TABLE IF EXISTS dispatches;
-  -- Dispatches stored without the repository's ID cannot name it (docs/adr/0006-forges-sit-behind-an-interface.md).
-  DROP TABLE IF EXISTS dispatch_records;`,
-};
 const storageFormats = [projectsFormat, repositoryBindingsFormat, forgeSidebarFormat, dispatchRecordsFormat];
 
-const filledSchema = z.string().min(1);
 const projectRowSchema = z.object({ id: z.string(), name: z.string(), directory: z.string(), layout: z.unknown() });
 const panelRowSchema = z.object({ id: z.string(), agent: panelTypeSchema });
-const repositoryRowSchema = z.object({
-  forge: forgeIdSchema,
-  host: filledSchema,
-  repository_id: filledSchema,
-  path: filledSchema,
-});
-const dispatchRowSchema = z.object({
-  issue: z.number(),
-  dispatched_at: z.string(),
-  skill: z.string(),
-  text: z.string(),
-  session_id: z.string(),
-  ...repositoryRowSchema.shape,
-  agent: dispatchableTypeSchema,
-});
-
-const toRepositoryReference = (row: z.infer<typeof repositoryRowSchema>): RepositoryReference => ({
-  forge: row.forge,
-  host: row.host,
-  id: row.repository_id,
-  path: row.path,
-});
-
 const sidebarStorage: Record<Sidebar, { read: string; write: string; location: string }> = {
   navigation: {
     location: 'navigation',
@@ -98,7 +62,6 @@ const sidebarStorage: Record<Sidebar, { read: string; write: string; location: s
 export interface StoredContent extends Record<Sidebar, SidebarPreferences> {
   projects: Project[];
   bindings: Record<string, RepositoryReference>;
-  dispatches: DispatchRecord[];
   activeProjectId: string | null;
 }
 
@@ -108,7 +71,7 @@ const buildActiveProjectStatement = (projectId: string | null): SqlStatement => 
 });
 
 export class ProjectStore {
-  private constructor(private database: Database) {}
+  private constructor(readonly database: Database) {}
   static async open(directory: string) {
     return new ProjectStore(await Database.open(join(directory, 'projects.sqlite'), storageFormats));
   }
@@ -137,32 +100,10 @@ export class ProjectStore {
       const [row] = await this.database.read('SELECT * FROM bound_repositories WHERE project_id=?', [project.id]);
       if (row) {
         const source = { file: this.database.file, table: 'bound_repositories', project };
-        bindings[project.id] = toRepositoryReference(parseStoredRow(repositoryRowSchema, row, source));
+        bindings[project.id] = toRepositoryReference(parseStoredRow(storedRepositorySchema, row, source));
       }
     }
     return bindings;
-  }
-  private async readDispatchRecords(projects: Project[]): Promise<DispatchRecord[]> {
-    const projectsById = new Map(projects.map((project): [string, StoredProject] => [project.id, project]));
-    const rows = await this.database.read('SELECT * FROM dispatches_with_skill ORDER BY rowid');
-    return rows.flatMap(stored => {
-      const project = projectsById.get(String(stored.project_id));
-      if (!project) return [];
-      const source = { file: this.database.file, table: 'dispatches_with_skill', project };
-      const row = parseStoredRow(dispatchRowSchema, stored, source);
-      return [
-        {
-          projectId: project.id,
-          repository: toRepositoryReference(row),
-          issue: row.issue,
-          dispatchedAt: row.dispatched_at,
-          panelType: row.agent,
-          skill: row.skill,
-          text: row.text,
-          sessionId: row.session_id,
-        },
-      ];
-    });
   }
   private async readSidebar(sidebar: Sidebar): Promise<SidebarPreferences> {
     const { read, location: field } = sidebarStorage[sidebar];
@@ -191,7 +132,6 @@ export class ProjectStore {
     return {
       projects,
       bindings: await this.readBindings(projects),
-      dispatches: await this.readDispatchRecords(projects),
       navigation: await this.readSidebar(Sidebar.navigation),
       forgeSidebar: await this.readSidebar(Sidebar.forgeSidebar),
       activeProjectId: activeProject.data,
@@ -222,34 +162,13 @@ export class ProjectStore {
   deleteRepositoryBinding(projectId: string) {
     return this.database.write([{ sql: 'DELETE FROM bound_repositories WHERE project_id=?', parameters: [projectId] }]);
   }
-  appendDispatchRecord(record: DispatchRecord) {
-    const { forge, host, id: repositoryId, path } = record.repository;
-    return this.database.write([
-      {
-        sql: 'INSERT INTO dispatches_with_skill VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        parameters: [
-          record.projectId,
-          forge,
-          host,
-          repositoryId,
-          path,
-          record.issue,
-          record.dispatchedAt,
-          record.panelType,
-          record.skill,
-          record.text,
-          record.sessionId,
-        ],
-      },
-    ]);
-  }
   saveSidebar(sidebar: Sidebar, preferences: SidebarPreferences) {
     return this.database.write([{ sql: sidebarStorage[sidebar].write, parameters: [JSON.stringify(preferences)] }]);
   }
   deleteProject(id: string, nextActiveProjectId: string | null) {
     return this.database.write([
       { sql: 'DELETE FROM panels WHERE project_id=?', parameters: [id] },
-      { sql: 'DELETE FROM dispatches_with_skill WHERE project_id=?', parameters: [id] },
+      buildDeleteProjectDispatchRecordsStatement(id),
       { sql: 'DELETE FROM bound_repositories WHERE project_id=?', parameters: [id] },
       { sql: 'DELETE FROM projects WHERE id=?', parameters: [id] },
       buildActiveProjectStatement(nextActiveProjectId),
