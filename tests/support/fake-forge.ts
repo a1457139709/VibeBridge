@@ -42,6 +42,10 @@ export interface ForgeRequestAsked {
   asked: unknown;
 }
 
+export interface ForgeRequestRecord extends ForgeRequestAsked {
+  answersGivenBefore: number;
+}
+
 export interface FakeRepository {
   id: string;
   path: string;
@@ -112,7 +116,8 @@ export class FakeForge implements Forge {
   origins: Record<string, string>;
   issues: ListedIssue[];
   pullRequests: PullRequestSummary[];
-  readonly requests: ForgeRequestAsked[] = [];
+  readonly requests: ForgeRequestRecord[] = [];
+  answersGiven = 0;
   readonly directActions: { repository: RepositoryReference; action: DirectAction }[] = [];
   private failures = new Map<ForgeRequest, ForgeError | Error>();
   private held: { remaining: number; release: Promise<void> } | null = null;
@@ -145,22 +150,30 @@ export class FakeForge implements Forge {
     });
   }
 
-  private async answer<Value>(
-    asking: ForgeRequestAsked,
-    respond: () => ForgeResult<Value>,
-  ): Promise<ForgeResult<Value>> {
-    this.requests.push(asking);
+  private answer<Value>(asking: ForgeRequestAsked, respond: () => ForgeResult<Value>): Promise<ForgeResult<Value>> {
+    this.requests.push({ ...asking, answersGivenBefore: this.answersGiven });
     for (const waiter of this.waiters.filter(item => this.requests.length >= item.count)) {
       this.waiters.splice(this.waiters.indexOf(waiter), 1);
       waiter.wake();
     }
+    const answering = this.respondAfterHold(asking.request, respond);
+    const countAnswer = () => {
+      this.answersGiven += 1;
+    };
+    answering.then(countAnswer, countAnswer);
+    return answering;
+  }
+  private async respondAfterHold<Value>(
+    request: ForgeRequest,
+    respond: () => ForgeResult<Value>,
+  ): Promise<ForgeResult<Value>> {
     const held = this.held;
     if (held) {
       held.remaining -= 1;
       if (held.remaining === 0) this.held = null;
       await held.release;
     }
-    const failure = this.failures.get(asking.request);
+    const failure = this.failures.get(request);
     if (failure instanceof Error) throw failure;
     if (failure) return { ok: false, error: failure };
     return respond();

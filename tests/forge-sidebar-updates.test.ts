@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { boundToFakeForge, showList, shownDetail, shownLists } from './support/bound-workbench';
 import type { ForgeLists } from '../app/shared/forge/sidebar-data';
 import { listedIssue, pullRequestSummary, type FakeForge } from './support/fake-forge';
-import { answersTakenIn } from './support/forge-sidebar-fixtures';
 
 const thirtyIssues = () => Array.from({ length: 30 }, (_, index) => listedIssue(index + 1));
 
@@ -80,7 +79,7 @@ test('the three parts of a background update are asked at once, before any is an
     await shownDetail(f.workbench, f.projectId, { item: { kind: 'issue', number: 30 } });
     await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [2]);
     const from = f.forge.requests.length;
-    const release = f.forge.holdNextAnswers(3);
+    const answersGiven = f.forge.answersGiven;
     let lists: ForgeLists | undefined;
     const detail = shownDetail(f.workbench, f.projectId, {
       item: { kind: 'issue', number: 30 },
@@ -90,11 +89,14 @@ test('the three parts of a background update are asked at once, before any is an
         );
       },
     });
-    await answersTakenIn();
-    assert.deepEqual(asked(f.forge, from), ['fetchIssueDetail', 'fetchIssuePage', 'fetchIssuesByNumber 2']);
-    release();
     assert.equal((await detail).ok, true);
     assert.equal(lists?.issues.failed, null);
+    assert.deepEqual(asked(f.forge, from), ['fetchIssueDetail', 'fetchIssuePage', 'fetchIssuesByNumber 2']);
+    assert.deepEqual(
+      f.forge.requests.slice(from).map(request => request.answersGivenBefore),
+      [answersGiven, answersGiven, answersGiven],
+      'no part waits for another to be answered',
+    );
   } finally {
     await f.close();
   }
