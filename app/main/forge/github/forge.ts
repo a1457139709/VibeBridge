@@ -9,14 +9,14 @@ import {
   fetchPullRequestsByNumber,
 } from './pull-requests';
 import { fetchListedRepository, fetchRepositoryChoices, RepositoryLocations } from './repositories';
-import { createGhRunner, type GhRunner } from './gh-runner';
+import type { GhRunner } from './gh-runner';
 
 const buildActionArgs = (action: DirectAction) =>
   action.kind === 'closeIssue' || action.kind === 'reopenIssue'
     ? buildIssueActionArgs(action)
     : buildPullRequestActionArgs(action);
 
-export function createGithubForge(runner: GhRunner = createGhRunner(process.env)): Forge {
+export function createGithubForge(runner: GhRunner): Forge {
   const locations = new RepositoryLocations(runner);
   const fetchLocatingAsForgeResult = <T>(
     repository: RepositoryReference,

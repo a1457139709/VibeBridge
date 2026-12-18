@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ghDouble } from './support/gh-double';
-import { bindListed, day, forgeAccount } from './support/bound-workbench';
+import { bindListed } from './support/bound-workbench';
+import { createFakeForges, listedIssue } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { firstCapture } from './support/expected';
 import { Workbench } from '../app/main/workbench';
@@ -15,13 +15,10 @@ const issueUrl = 'https://github.com/octo/tools/issues/7';
 type DispatchPanel = { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'opencode' };
 
 async function dispatchingToTheTerminal(context: test.TestContext, configured: string[] = []) {
-  await ghDouble(context, {
-    ...forgeAccount,
-    issues: [{ number: 7, title: 'Issue 7', state: 'OPEN' as const, createdAt: day(7), labels: [] }],
-  });
+  const { forges } = createFakeForges({ issues: [listedIssue(7)] });
   const directory = await testDirectory(context, 'opencode-dispatch');
   const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, terminals);
+  const workbench = await Workbench.open(directory, false, { ...terminals, forges });
   context.after(() => workbench.quit());
   const { launchCommands } = workbench.buildSnapshot().settings;
   await workbench.saveSettings({
@@ -83,11 +80,8 @@ for (const [configured, launched] of [
   });
 
 async function dispatchingThroughTheHost(context: test.TestContext) {
-  await ghDouble(context, {
-    ...forgeAccount,
-    issues: [{ number: 7, title: 'Issue 7', state: 'OPEN' as const, createdAt: day(7), labels: [] }],
-  });
-  const f = await fixture('opencode');
+  const { forges } = createFakeForges({ issues: [listedIssue(7)] });
+  const f = await fixture('opencode', [], { forges });
   const {
     project,
     launches: [{ run }],

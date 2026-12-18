@@ -10,42 +10,51 @@ import {
   type RepositoryChoices,
   type RepositoryReference,
 } from '../app/shared/forge/forge';
-import { ghDouble } from './support/gh-double';
 import { bindListed, refreshList, showList, shownLists } from './support/bound-workbench';
 import { interactiveWorkbench } from './support/interactive-workbench';
+import { createFakeForges, forgeErrors, toRepositoryReference, type FakeForgeContent } from './support/fake-forge';
+import { createFakeTerminals } from './support/fake-terminal';
 
-const account = { account: 'octo', repositories: ['octo/tools', 'Octo/VibeBridge', 'acme/forge'] };
-const github = (path: string, id = '1'): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
+const account = {
+  account: 'octo',
+  repositories: [
+    { id: 'R_tools', path: 'octo/tools' },
+    { id: 'R_vibebridge', path: 'Octo/VibeBridge' },
+    { id: 'R_forge', path: 'acme/forge' },
+  ],
+  origins: {
+    'git@github.com:octo/vibebridge.git': 'Octo/VibeBridge',
+    'https://github.com/acme/forge.git': 'acme/forge',
+  },
+} satisfies FakeForgeContent;
+const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
 
 function setOrigin(directory: string, url: string) {
   execFileSync('git', ['init', '-q', directory]);
   execFileSync('git', ['-C', directory, 'remote', 'add', 'origin', url]);
 }
 
-test('the repository origin points at is offered by default, and binding writes only a repository a fresh list shows', async context => {
-  await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-binding');
+async function forgeWorkbench(scope: string, content: FakeForgeContent = account) {
+  const { forge, forges } = createFakeForges(content);
+  const terminals = createFakeTerminals();
+  const f = await interactiveWorkbench(scope, { forges, createTerminal: terminals.createTerminal });
+  return { ...f, forge, reopen: () => Workbench.open(f.directory, false, { forges, ...terminals }) };
+}
+
+test('the repository the directory origin points at is offered by default, and binding writes only a repository a fresh list shows', async () => {
+  const f = await forgeWorkbench('repository-binding');
   try {
     setOrigin(f.directory, 'git@github.com:octo/vibebridge.git');
     const { project } = await f.create('Bound');
-    const choices = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-    assert.ok(choices.ok);
-    assert.deepEqual(
-      choices.value.repositories.map(item => [item.forge, item.host, item.path]),
-      account.repositories.map(path => ['github', 'github.com', path]),
-    );
-    assert.equal(
-      new Set(choices.value.repositories.map(item => item.id)).size,
-      3,
-      'each listed repository has its own ID',
-    );
-    const [tools, vibeBridge, forge] = choices.value.repositories;
-    assert.deepEqual(choices.value.origin, vibeBridge);
-    assert.equal(choices.value.account, 'octo');
+    const [tools, vibeBridge, forge] = account.repositories.map(toRepositoryReference);
+    assert.deepEqual(await f.workbench.fetchRepositoryChoices(project.id, f.directory), {
+      ok: true,
+      value: { account: 'octo', repositories: [tools, vibeBridge, forge], origin: vibeBridge },
+    });
     assert.equal(f.workbench.buildSnapshot().projects[0].repository, null, 'offering a default does not bind');
 
     await assert.rejects(
-      f.workbench.bindRepository(project.id, github('octo/tools')),
+      f.workbench.bindRepository(project.id, { ...tools, id: 'R_unlisted' }),
       /repositoryNotListed/,
       'a listed path with an ID the forge does not list',
     );
@@ -61,7 +70,7 @@ test('the repository origin points at is offered by default, and binding writes 
     assert.deepEqual(f.workbench.buildSnapshot().projects[0].repository, vibeBridge, 'binding again rebinds');
     await f.workbench.bindRepository(project.id, forge);
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
+    const reopened = await f.reopen();
     try {
       assert.deepEqual(reopened.buildSnapshot().projects[0].repository, forge);
     } finally {
@@ -72,72 +81,34 @@ test('the repository origin points at is offered by default, and binding writes 
   }
 });
 
-test('forge failures are classified into the four kinds and carry the forge text unchanged', async context => {
-  const double = await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-failures');
-  try {
-    const { project } = await f.create('Failing');
-    const graphqlMissing = JSON.stringify({
-      errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }],
-    });
-    for (const [failure, error] of [
-      [
-        { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login\n' },
-        { kind: 'loggedOut', detail: 'To get started with GitHub CLI, please run:  gh auth login' },
-      ],
-      [
-        { code: 1, stderr: 'HTTP 401: Bad credentials (https://api.github.com/user)\n' },
-        { kind: 'loggedOut', detail: 'HTTP 401: Bad credentials (https://api.github.com/user)' },
-      ],
-      [
-        { code: 1, stderr: 'HTTP 404: Not Found (https://api.github.com/user/repos)\n' },
-        { kind: 'inaccessible', detail: 'HTTP 404: Not Found (https://api.github.com/user/repos)', account: null },
-      ],
-      [
-        { code: 1, stdout: graphqlMissing, stderr: 'GraphQL: Could not resolve to a Repository (repository)\n' },
-        { kind: 'inaccessible', detail: 'GraphQL: Could not resolve to a Repository (repository)', account: null },
-      ],
-      [
-        { code: 1, stderr: 'HTTP 403: API rate limit exceeded 原样\n' },
-        { kind: 'transient', detail: 'HTTP 403: API rate limit exceeded 原样' },
-      ],
-    ] as const) {
-      await double.set({ ...account, failure });
-      const choices = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-      assert.deepEqual(choices, { ok: false, error }, error.detail);
-      await assert.rejects(f.workbench.bindRepository(project.id, github('octo/tools')), /bindListFailed/);
+for (const error of forgeErrors)
+  test(`the repositories to bind fail with the forge's ${error.kind} error unchanged, and binding binds nothing`, async () => {
+    const f = await forgeWorkbench(`repository-${error.kind}`);
+    try {
+      const { project } = await f.create('Failing');
+      f.forge.fail(error, 'fetchRepositoryChoices', 'fetchListedRepository');
+      assert.deepEqual(await f.workbench.fetchRepositoryChoices(project.id, f.directory), { ok: false, error });
+      await assert.rejects(f.workbench.bindRepository(project.id, github('octo/tools', 'R_tools')), /bindListFailed/);
+      assert.equal(f.workbench.buildSnapshot().projects[0].repository, null, 'a failed list check binds nothing');
+    } finally {
+      await f.close();
     }
-    double.uninstall();
-    const missing = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-    assert.ok(!missing.ok);
-    assert.equal(missing.error.kind, 'notInstalled');
-    await assert.rejects(f.workbench.bindRepository(project.id, github('octo/tools')), /bindListFailed/);
-    assert.equal(f.workbench.buildSnapshot().projects[0].repository, null, 'a failed list check binds nothing');
-  } finally {
-    await f.close();
-  }
-});
+  });
 
-test('an unbound project, or one whose directory has no origin on the forge, offers no default', async context => {
-  await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-no-origin');
+test('a project whose directory has no origin offers no default', async () => {
+  const f = await forgeWorkbench('repository-no-origin');
   try {
     const { project } = await f.create('Plain');
     const plain = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
     assert.ok(plain.ok);
     assert.equal(plain.value.origin, null);
-    setOrigin(f.directory, 'https://gitlab.com/octo/tools.git');
-    const elsewhere = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-    assert.ok(elsewhere.ok);
-    assert.equal(elsewhere.value.origin, null);
   } finally {
     await f.close();
   }
 });
 
-test('unbinding keeps the project and is stored', async context => {
-  await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-unbind');
+test('unbinding keeps the project and is stored', async () => {
+  const f = await forgeWorkbench('repository-unbind');
   try {
     const { project } = await f.create('Unbound later');
     await bindListed(f.workbench, project.id, 'octo/tools');
@@ -145,7 +116,7 @@ test('unbinding keeps the project and is stored', async context => {
     assert.equal(f.workbench.buildSnapshot().projects[0].repository, null);
     assert.equal(f.workbench.buildSnapshot().projects[0].name, 'Unbound later');
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
+    const reopened = await f.reopen();
     try {
       assert.equal(reopened.buildSnapshot().projects[0].repository, null, 'the unbinding is stored');
     } finally {
@@ -156,9 +127,8 @@ test('unbinding keeps the project and is stored', async context => {
   }
 });
 
-test('saving a project edit leaves its binding as it was, without gh: an unbound project whose origin is listed stays unbound', async context => {
-  const double = await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-edit-keeps-binding');
+test('saving a project edit leaves its binding as it was, without the forge: an unbound project whose origin is listed stays unbound', async () => {
+  const f = await forgeWorkbench('repository-edit-keeps-binding');
   try {
     setOrigin(f.directory, 'git@github.com:octo/vibebridge.git');
     const unbound = (await f.create('Unbound')).project;
@@ -168,7 +138,7 @@ test('saving a project edit leaves its binding as it was, without gh: an unbound
     const tools = f.workbench.buildSnapshot().projects[1].repository;
     const moved = await mkdtemp(join(f.directory, 'moved-'));
     setOrigin(moved, 'https://github.com/acme/forge.git');
-    double.uninstall();
+    f.forge.fail({ kind: 'notInstalled' });
 
     await f.workbench.editProject(unbound.id, { edit: { name: 'Renamed', directory: f.directory }, restart: false });
     await f.workbench.editProject(bound.id, { edit: { name: 'Moved', directory: moved }, restart: false });
@@ -180,7 +150,7 @@ test('saving a project edit leaves its binding as it was, without gh: an unbound
       workbench.buildSnapshot().projects.map(item => [item.name, item.directory, item.repository]);
     assert.deepEqual(saved(f.workbench), expected);
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
+    const reopened = await f.reopen();
     try {
       assert.deepEqual(saved(reopened), expected, 'the bindings are stored as they were');
     } finally {
@@ -191,16 +161,15 @@ test('saving a project edit leaves its binding as it was, without gh: an unbound
   }
 });
 
-test('deleting a bound project removes it for good', async context => {
-  await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-delete');
+test('deleting a bound project removes it for good', async () => {
+  const f = await forgeWorkbench('repository-delete');
   try {
     const { project } = await f.create('Deleted');
     await bindListed(f.workbench, project.id, 'octo/tools');
     await f.workbench.deleteProject(project.id);
     assert.deepEqual(f.workbench.buildSnapshot().projects, []);
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
+    const reopened = await f.reopen();
     try {
       assert.deepEqual(reopened.buildSnapshot().projects, []);
     } finally {
@@ -211,9 +180,8 @@ test('deleting a bound project removes it for good', async context => {
   }
 });
 
-test('the default comes from the origin of the directory the dialog shows, not only the stored one', async context => {
-  await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-new-directory');
+test('the default comes from the origin of the directory the dialog shows, not only the stored one', async () => {
+  const f = await forgeWorkbench('repository-new-directory');
   try {
     const { project } = await f.create('Moving');
     const moved = await mkdtemp(join(f.directory, 'moved-'));
@@ -221,20 +189,6 @@ test('the default comes from the origin of the directory the dialog shows, not o
     const choices = await f.workbench.fetchRepositoryChoices(project.id, moved);
     assert.ok(choices.ok);
     assert.equal(choices.value.origin?.path, 'acme/forge');
-  } finally {
-    await f.close();
-  }
-});
-
-test('the origin URL matches a listed path in any case and offers it in its listed spelling', async context => {
-  await ghDouble(context, account);
-  const f = await interactiveWorkbench('repository-case');
-  try {
-    setOrigin(f.directory, 'https://github.com/OCTO/vibebridge');
-    const { project } = await f.create('Cased');
-    const choices = await f.workbench.fetchRepositoryChoices(project.id, f.directory);
-    assert.ok(choices.ok);
-    assert.equal(choices.value.origin?.path, 'Octo/VibeBridge');
   } finally {
     await f.close();
   }
@@ -263,78 +217,60 @@ test("Edit project's note names the new directory's origin only when it points a
     assert.equal(findOriginElsewhereThanBinding(bound, choices), null, state);
 });
 
-const toolsId = 7001;
-
-async function boundToTools(context: test.TestContext, scope: string) {
-  const located = { account: 'octo', repositories: [{ id: toolsId, path: 'octo/tools' }, 'acme/forge'] };
-  const double = await ghDouble(context, located);
-  const f = await interactiveWorkbench(scope);
+async function boundToTools(scope: string) {
+  const f = await forgeWorkbench(scope);
   const { project } = await f.create('Located');
   await bindListed(f.workbench, project.id, 'octo/tools');
   const bound = () => f.workbench.buildSnapshot().projects[0].repository;
-  return { double, f, projectId: project.id, account: located, id: String(toolsId), bound };
+  const renameTools = () => (f.forge.repositories = [{ id: 'R_tools', path: 'octo/tools-x' }, account.repositories[2]]);
+  return { f, projectId: project.id, bound, renameTools };
 }
 
-const askedRepositories = (calls: string[][]) =>
-  calls.map(args => {
-    if (args[1] !== 'graphql') return `api ${args[1]}`;
-    const field = (key: string) => args.find(arg => arg.startsWith(`${key}=`))?.slice(key.length + 1);
-    return `graphql ${field('owner')}/${field('name')}`;
-  });
-
-test('reads that find the bound repository deleted leave the binding as it was', async context => {
-  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'repository-deleted');
+test('reads that find the bound repository deleted leave the binding as it was', async () => {
+  const { f, projectId, bound } = await boundToTools('repository-deleted');
   try {
-    await double.set({ ...account, repositories: ['acme/forge'] });
+    f.forge.repositories = [account.repositories[2]];
     const { failed } = (await showList(f.workbench, projectId)).issues;
     assert.equal(failed?.error.kind, 'inaccessible');
-    assert.deepEqual(bound(), github('octo/tools', id));
+    assert.deepEqual(bound(), github('octo/tools', 'R_tools'));
   } finally {
     await f.close();
   }
 });
 
-test('a manual refresh after a rename writes the current path to the binding, asking gh nothing beyond its reads, and the app reopens at that path', async context => {
-  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-corrected');
+test('a manual refresh after a rename writes the current path to the binding, publishes it, and the app reopens at that path', async () => {
+  const { f, projectId, bound, renameTools } = await boundToTools('binding-corrected');
   let reopened: Workbench | undefined;
   try {
     await showList(f.workbench, projectId);
-    await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
-    await double.calls();
+    renameTools();
     await refreshList(f.workbench, projectId);
-    assert.deepEqual(askedRepositories(await double.calls()), [
-      'graphql octo/tools',
-      `api repositories/${id}`,
-      'graphql octo/tools-x',
-    ]);
-    assert.deepEqual(bound(), github('octo/tools-x', id));
+    assert.deepEqual(bound(), github('octo/tools-x', 'R_tools'));
     const [last] = f.events.filter(event => event.kind === 'snapshot').slice(-1);
-    assert.deepEqual(last?.kind === 'snapshot' && last.snapshot.projects[0].repository, github('octo/tools-x', id));
+    assert.deepEqual(
+      last?.kind === 'snapshot' && last.snapshot.projects[0].repository,
+      github('octo/tools-x', 'R_tools'),
+    );
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory);
-    assert.deepEqual(reopened.buildSnapshot().projects[0].repository, github('octo/tools-x', id));
+    reopened = await f.reopen();
+    assert.deepEqual(reopened.buildSnapshot().projects[0].repository, github('octo/tools-x', 'R_tools'));
   } finally {
     await reopened?.quit();
     await f.close();
   }
 });
 
-test('a background update after a rename reads at the current path and leaves the binding as it was', async context => {
-  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-kept-in-background');
+test('a background update after a rename leaves the binding as it was', async () => {
+  const { f, projectId, bound, renameTools } = await boundToTools('binding-kept-in-background');
   try {
     await f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: false, projectId });
     await showList(f.workbench, projectId);
-    await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
-    await double.calls();
+    renameTools();
     const { issues } = await shownLists(f.workbench, projectId, () =>
       f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: true, projectId }),
     );
     assert.equal(issues.failed, null);
-    assert.ok(
-      askedRepositories(await double.calls()).includes('graphql octo/tools-x'),
-      'the update read at the current path',
-    );
-    assert.deepEqual(bound(), github('octo/tools', id));
+    assert.deepEqual(bound(), github('octo/tools', 'R_tools'));
   } finally {
     await f.close();
   }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ghDouble } from './support/gh-double';
-import { bindListed, day, showList } from './support/bound-workbench';
+import { bindListed } from './support/bound-workbench';
+import { createFakeForges, listedIssue, toolsRepository } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
 import { ProjectStore } from '../app/main/persistence/storage';
@@ -12,26 +12,19 @@ import { testDirectory } from './support/directory';
 import { panelCounts } from './support/panel-counts';
 import { createFakeTerminals, waitForSnapshot } from './support/fake-terminal';
 
-const issue = (number: number) => ({
-  number,
-  title: `Issue ${number}`,
-  state: 'OPEN' as const,
-  createdAt: day(number),
-  labels: [],
-});
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
-const toolsId = 9001;
+const other = { id: 'R_other', path: 'octo/other' };
 const recordsIn = (snapshot: Snapshot) => snapshot.projects[0].dispatches;
 
 async function dispatching(context: test.TestContext) {
-  const gh = await ghDouble(context, {
-    account: 'octo',
-    repositories: [{ id: toolsId, path: 'octo/tools' }, 'octo/other'],
-    issues: [issue(7), issue(8)],
+  const { forge, forges } = createFakeForges({
+    repositories: [toolsRepository, other],
+    issues: [listedIssue(7), listedIssue(8)],
   });
   const directory = await testDirectory(context, 'dispatch');
   const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, terminals);
+  const workbench = await Workbench.open(directory, false, { ...terminals, forges });
+  const reopen = () => Workbench.open(directory, false, { ...createFakeTerminals(), forges });
   const terminal = terminals.latest();
   const close = () => workbench.quit();
   try {
@@ -76,7 +69,8 @@ async function dispatching(context: test.TestContext) {
       return panel.run;
     };
     return {
-      gh,
+      forge,
+      reopen,
       directory,
       workbench,
       terminal,
@@ -125,12 +119,7 @@ test('a dispatch is recorded with the path its repository was at when dispatched
   const f = await dispatching(context);
   let store: ProjectStore | undefined;
   try {
-    await f.gh.set({
-      account: 'octo',
-      repositories: [{ id: toolsId, path: 'octo/tools-x' }, 'octo/other'],
-      issues: [issue(7)],
-    });
-    await showList(f.workbench, f.projectId);
+    f.forge.repositories = [{ ...toolsRepository, path: 'octo/tools-x' }, other];
     await f.dispatch(7);
     await f.recorded(1);
     await f.workbench.quit();
@@ -138,7 +127,7 @@ test('a dispatch is recorded with the path its repository was at when dispatched
     const { dispatches } = await store.readStoredContent();
     assert.deepEqual(
       dispatches.map(record => record.repository),
-      [{ forge: 'github', host: 'github.com', id: String(toolsId), path: 'octo/tools-x' }],
+      [{ forge: 'github', host: 'github.com', id: toolsRepository.id, path: 'octo/tools-x' }],
     );
   } finally {
     await store?.close();
@@ -247,7 +236,7 @@ test('records stay after their panel closes and after the app reopens, where no 
       [8, null],
     ]);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    reopened = await f.reopen();
     assert.deepEqual(located(reopened), [
       [7, null],
       [8, null],
@@ -271,7 +260,7 @@ test('rebinding shows only the records of the bound repository and keeps the oth
     assert.deepEqual(located(f.workbench), [[7, f.run.panelId]]);
     await f.workbench.deleteProject(f.projectId);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    reopened = await f.reopen();
     assert.deepEqual(reopened.buildSnapshot().projects, []);
   } finally {
     await reopened?.quit();
@@ -323,7 +312,7 @@ test("a new panel's dispatch locates its panel at once, and is recorded on the f
     await f.startSession(run.id, 'session-new', 'resume');
     assert.deepEqual(located(f.workbench), [[7, run.panelId]]);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    reopened = await f.reopen();
     assert.deepEqual(located(reopened), [[7, null]]);
   } finally {
     await reopened?.quit();
@@ -339,7 +328,7 @@ test('a new panel that ends before reporting a session leaves no record', async 
     await f.workbench.closePanel(f.projectId, run.panelId);
     assert.deepEqual(located(f.workbench), []);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    reopened = await f.reopen();
     assert.deepEqual(located(reopened), []);
   } finally {
     await reopened?.quit();
@@ -373,12 +362,8 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
 });
 
 async function dispatchingThroughTheHost(context: test.TestContext) {
-  await ghDouble(context, {
-    account: 'octo',
-    repositories: [{ id: toolsId, path: 'octo/tools' }],
-    issues: [issue(7)],
-  });
-  const f = await fixture('claude', ['--raw-input', '--late-session']);
+  const { forges } = createFakeForges({ issues: [listedIssue(7)] });
+  const f = await fixture('claude', ['--raw-input', '--late-session'], { forges });
   const { project } = await f.create();
   await bindListed(f.workbench, project.id, 'octo/tools');
   const typed = async (runId: string) => {

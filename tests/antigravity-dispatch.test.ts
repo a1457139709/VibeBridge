@@ -4,8 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { installAntigravityPlugin } from '../scripts/antigravity-plugin.mjs';
-import { ghDouble } from './support/gh-double';
-import { bindListed, day, forgeAccount } from './support/bound-workbench';
+import { bindListed } from './support/bound-workbench';
+import { createFakeForges, listedIssue } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { firstCapture } from './support/expected';
 import { encodeMessage, toNestedMessage } from '../app/shared/messages';
@@ -20,13 +20,10 @@ const invocation = '/implement https://github.com/octo/tools/issues/7';
 type DispatchPanel = { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'antigravity' };
 
 async function dispatchingToTheTerminal(context: test.TestContext, configured: string[] = []) {
-  await ghDouble(context, {
-    ...forgeAccount,
-    issues: [{ number: 7, title: 'Issue 7', state: 'OPEN' as const, createdAt: day(7), labels: [] }],
-  });
+  const { forges } = createFakeForges({ issues: [listedIssue(7)] });
   const directory = await testDirectory(context, 'antigravity-dispatch');
   const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, terminals);
+  const workbench = await Workbench.open(directory, false, { ...terminals, forges });
   context.after(() => workbench.quit());
   const { launchCommands } = workbench.buildSnapshot().settings;
   await workbench.saveSettings({
@@ -104,14 +101,11 @@ for (const [configured, before, after] of [
   });
 
 async function dispatchingThroughTheHost(context: test.TestContext) {
-  await ghDouble(context, {
-    ...forgeAccount,
-    issues: [{ number: 7, title: 'Issue 7', state: 'OPEN' as const, createdAt: day(7), labels: [] }],
-  });
+  const { forges } = createFakeForges({ issues: [listedIssue(7)] });
   const plugins = await mkdtemp(resolve("work/antigravity-plugin-'$-"));
   context.after(() => rm(plugins, { recursive: true, force: true }));
   await installAntigravityPlugin({ plugins, electron: process.execPath, reporters: __dirname });
-  const f = await fixture('antigravity', ['--plugins', plugins]);
+  const f = await fixture('antigravity', ['--plugins', plugins], { forges });
   const {
     project,
     launches: [{ run }],

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ForgeError, ListQuery, RepositoryReference } from '../app/shared/forge/forge';
+import type { DirectAction, ForgeError, ListQuery, RepositoryReference } from '../app/shared/forge/forge';
 import type { Forge } from '../app/main/forge/forge';
 import type { GhRunner } from '../app/main/forge/github/gh-runner';
 import { createGithubForge } from '../app/main/forge/github/forge';
-import type { GhState } from './fixtures/fake-github.cjs';
+import type { GhIssue, GhPullRequest, GhState } from './fixtures/fake-github.cjs';
 import { createMemoryGh } from './support/memory-gh';
 
 const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
@@ -234,4 +234,178 @@ test('an error gh does not name rejects the read instead of passing as a failure
 
 test('an error gh does not name while looking up the account rejects the read', async () => {
   await assert.rejects(breakGh(args => args.includes('user')).fetchIssueDetail(gone, 3), programBug);
+});
+
+const ghIssue = (number: number, extra: Partial<GhIssue> = {}): GhIssue => ({
+  number,
+  title: `Issue ${number}`,
+  state: 'OPEN',
+  createdAt: `2026-01-${String(number).padStart(2, '0')}T00:00:00Z`,
+  labels: [],
+  ...extra,
+});
+const ghPullRequest = (number: number, extra: Partial<GhPullRequest> = {}): GhPullRequest => ({
+  number,
+  title: `Change ${number}`,
+  state: 'OPEN',
+  createdAt: `2026-01-${String(number).padStart(2, '0')}T00:00:00Z`,
+  labels: [],
+  ...extra,
+});
+
+test('closing an issue as completed or not planned and reopening it carry back the gh text, and the issue reads back changed', async () => {
+  const { forge } = githubForge({ ...listed, issues: [ghIssue(3), ghIssue(4)] });
+  const read = async (number: number) => {
+    const result = await forge.fetchIssueDetail(tools, number);
+    assert.ok(result.ok);
+    return [result.value.state, result.value.closedAs];
+  };
+  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'closeIssue', number: 3, reason: 'completed' }), {
+    ok: true,
+    value: '✓ Closed issue octo/tools#3 (Issue 3)',
+  });
+  assert.deepEqual(await read(3), ['closed', 'completed']);
+  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'closeIssue', number: 4, reason: 'notPlanned' }), {
+    ok: true,
+    value: '✓ Closed issue octo/tools#4 (Issue 4)',
+  });
+  assert.deepEqual(await read(4), ['closed', 'notPlanned']);
+  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'reopenIssue', number: 3 }), {
+    ok: true,
+    value: '✓ Reopened issue octo/tools#3 (Issue 3)',
+  });
+  assert.deepEqual(await read(3), ['open', null]);
+});
+
+test('merging with a method, closing and reopening a pull request carry back the gh text, and the pull request reads back changed', async () => {
+  const { forge } = githubForge({ ...listed, pullRequests: [ghPullRequest(12), ghPullRequest(13)] });
+  const read = async (number: number) => {
+    const result = await forge.fetchPullRequestDetail(tools, number);
+    assert.ok(result.ok);
+    return result.value.state;
+  };
+  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'closePullRequest', number: 13 }), {
+    ok: true,
+    value: '✓ Closed pull request octo/tools#13 (Change 13)',
+  });
+  assert.equal(await read(13), 'closed');
+  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'reopenPullRequest', number: 13 }), {
+    ok: true,
+    value: '✓ Reopened pull request octo/tools#13 (Change 13)',
+  });
+  assert.equal(await read(13), 'open');
+  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'merge', number: 12, method: 'squash' }), {
+    ok: true,
+    value: '✓ Squashed and merged pull request octo/tools#12 (Change 12)',
+  });
+  assert.equal(await read(12), 'merged');
+});
+
+test('a direct action gh refuses fails as transient with the gh text unchanged', async () => {
+  const refusing: GhState = {
+    ...listed,
+    mergeMethods: { rebase: false },
+    issues: [ghIssue(3)],
+    pullRequests: [
+      ghPullRequest(12, { mergeStateStatus: 'DIRTY' }),
+      ghPullRequest(13, { state: 'MERGED' }),
+      ghPullRequest(14),
+    ],
+  };
+  const failure = async (state: GhState, action: DirectAction) => {
+    const result = await githubForge(state).forge.runDirectAction(tools, action);
+    assert.ok(!result.ok);
+    return result.error;
+  };
+  assert.deepEqual(await failure(refusing, { kind: 'merge', number: 12, method: 'merge' }), {
+    kind: 'transient',
+    detail: 'X Pull request octo/tools#12 is not mergeable: the merge commit cannot be cleanly created.',
+  });
+  assert.deepEqual(await failure(refusing, { kind: 'reopenPullRequest', number: 13 }), {
+    kind: 'transient',
+    detail: "X Pull request octo/tools#13 (Change 13) can't be reopened because it was already merged",
+  });
+  assert.deepEqual(await failure(refusing, { kind: 'merge', number: 14, method: 'rebase' }), {
+    kind: 'transient',
+    detail: 'GraphQL: Rebase merges are not allowed on this repository. (mergePullRequest)',
+  });
+  assert.deepEqual(await failure(refusing, { kind: 'closeIssue', number: 99, reason: 'completed' }), {
+    kind: 'transient',
+    detail:
+      'GraphQL: Could not resolve to an issue or pull request with the number of 99. (repository.issueOrPullRequest)',
+  });
+  assert.deepEqual(
+    await failure({ ...refusing, permission: 'READ' }, { kind: 'closeIssue', number: 3, reason: 'completed' }),
+    {
+      kind: 'transient',
+      detail: 'GraphQL: octo does not have the correct permissions to execute `CloseIssue` (closeIssue)',
+    },
+  );
+});
+
+for (const [permission, canWrite] of [
+  ['ADMIN', true],
+  ['MAINTAIN', true],
+  ['WRITE', true],
+  ['TRIAGE', false],
+  ['READ', false],
+] as const)
+  test(`an issue and a pull request read with ${permission} permission say whether the account may write`, async () => {
+    const { forge } = githubForge({ ...listed, permission, issues: [ghIssue(3)], pullRequests: [ghPullRequest(12)] });
+    const [issueResult, pullResult] = [
+      await forge.fetchIssueDetail(tools, 3),
+      await forge.fetchPullRequestDetail(tools, 12),
+    ];
+    assert.ok(issueResult.ok && pullResult.ok);
+    assert.deepEqual([issueResult.value.canWrite, pullResult.value.canWrite], [canWrite, canWrite]);
+  });
+
+test('issues read by number have the shape of their rows on a list page', async () => {
+  const { forge } = githubForge({
+    ...listed,
+    issues: [
+      ghIssue(2),
+      ghIssue(3, { state: 'CLOSED', stateReason: 'COMPLETED', labels: [{ name: 'ui', color: '7057ff' }] }),
+    ],
+  });
+  const page = await forge.fetchIssuePage(tools, { ...listQuery, filter: { ...listQuery.filter, state: 'closed' } });
+  const byNumber = await forge.fetchIssuesByNumber(tools, [3]);
+  assert.ok(page.ok && byNumber.ok);
+  assert.deepEqual(byNumber.value, page.value.items);
+  assert.deepEqual(byNumber.value[0], {
+    number: 3,
+    title: 'Issue 3',
+    state: 'closed',
+    closedAs: 'completed',
+    createdAt: '2026-01-03T00:00:00Z',
+    labels: [{ name: 'ui', color: '7057ff' }],
+    openPrerequisites: [],
+    unlistedOpenPrerequisites: 0,
+    url: 'https://github.com/octo/tools/issues/3',
+    parent: null,
+    subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+  });
+});
+
+test('pull requests read by number have the shape of their rows on a list page', async () => {
+  const merged = ghPullRequest(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
+  const { forge } = githubForge({ ...listed, pullRequests: [merged, ghPullRequest(13)] });
+  const page = await forge.fetchPullRequestPage(tools, {
+    ...listQuery,
+    filter: { ...listQuery.filter, state: 'closed' },
+  });
+  const byNumber = await forge.fetchPullRequestsByNumber(tools, [12]);
+  assert.ok(page.ok && byNumber.ok);
+  assert.deepEqual(byNumber.value, page.value.items);
+  assert.deepEqual(byNumber.value, [
+    {
+      number: 12,
+      title: 'Change 12',
+      state: 'merged',
+      createdAt: '2026-01-12T00:00:00Z',
+      author: 'octo',
+      checks: 'passed',
+      labels: [{ name: 'ui', color: '7057ff' }],
+    },
+  ]);
 });

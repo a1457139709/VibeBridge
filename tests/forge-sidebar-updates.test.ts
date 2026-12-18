@@ -1,139 +1,88 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ghDouble } from './support/gh-double';
-import { type GhIssue, type GhPullRequest } from './fixtures/fake-github.cjs';
-import { boundWorkbench, day, forgeAccount, showList, shownDetail, shownLists } from './support/bound-workbench';
+import { boundToFakeForge, showList, shownDetail, shownLists } from './support/bound-workbench';
 import type { ForgeLists } from '../app/shared/forge/sidebar-data';
+import { listedIssue, pullRequestSummary, type FakeForge } from './support/fake-forge';
+import { answersTakenIn } from './support/forge-sidebar-fixtures';
 
-const thirtyIssues: GhIssue[] = Array.from({ length: 30 }, (_, index) => ({
-  number: index + 1,
-  title: `Issue ${index + 1}`,
-  state: 'OPEN',
-  createdAt: day(index),
-  labels: [],
-}));
+const thirtyIssues = () => Array.from({ length: 30 }, (_, index) => listedIssue(index + 1));
 
-const asked = (calls: string[][]) =>
-  calls.map(args => {
-    const query = args.find(arg => arg.startsWith('query='));
-    assert.ok(query, 'every call sends a query');
-    if (args.some(arg => arg.startsWith('search='))) return 'search';
-    const read = [...query.matchAll(/(issue|pullRequest)\(number: (\d+)\)/g)];
-    if (read.length) return `${read[0][1]} ${read.map(match => match[2]).join(',')}`;
-    const number = args.find(arg => arg.startsWith('number='));
-    assert.ok(number, 'a detail read names its number');
-    return `detail ${number.slice('number='.length)}`;
-  });
+const asked = (forge: FakeForge, from: number) =>
+  forge.requests
+    .slice(from)
+    .map(({ request, asked }) => (Array.isArray(asked) ? `${request} ${asked.join(',')}` : request))
+    .sort();
 
 const behind = (projectId: string) => ({ visible: true, foreground: false, projectId });
 const inFront = (projectId: string) => ({ visible: true, foreground: true, projectId });
 
-test('a background update searches the first page again and rereads the listed items in view past it by number, without a search', async context => {
-  const double = await ghDouble(context, { ...forgeAccount, issues: thirtyIssues });
-  const f = await boundWorkbench('visible-rows');
+test('a background update reads the first page again and rereads the listed items in view past it by number', async () => {
+  const f = await boundToFakeForge('visible-rows', { issues: thirtyIssues() });
   try {
     await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
     await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId));
     await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [3, 2, 1]);
-    await double.set({
-      ...forgeAccount,
-      issues: thirtyIssues
-        .filter(issue => issue.number !== 1)
-        .map(issue =>
-          issue.number === 3
-            ? { ...issue, title: 'Closed while scrolled past', state: 'CLOSED', stateReason: 'COMPLETED' }
-            : issue,
-        ),
-    });
-    await double.calls();
+    const closed = listedIssue(3, { title: 'Closed while scrolled past', state: 'closed', closedAs: 'completed' });
+    f.forge.issues = thirtyIssues()
+      .filter(issue => issue.number !== 1)
+      .map(issue => (issue.number === 3 ? closed : issue));
+    const from = f.forge.requests.length;
     const lists = await shownLists(f.workbench, f.projectId, () =>
       f.workbench.repositories.sidebar.reportPresence(inFront(f.projectId)),
     );
-    assert.deepEqual((await double.calls().then(asked)).sort(), ['issue 3,2,1', 'search']);
+    assert.deepEqual(asked(f.forge, from), ['fetchIssuePage', 'fetchIssuesByNumber 3,2,1']);
     assert.ok(lists.issues.loaded);
     const rows = lists.issues.loaded.items;
     assert.equal(rows.length, 30, 'no row is dropped');
     assert.deepEqual(
-      rows.slice(-3).map(({ number, title, state, closedAs }) => ({ number, title, state, closedAs })),
-      [
-        { number: 3, title: 'Closed while scrolled past', state: 'closed', closedAs: 'completed' },
-        { number: 2, title: 'Issue 2', state: 'open', closedAs: null },
-        { number: 1, title: 'Issue 1', state: 'open', closedAs: null },
-      ],
+      rows.slice(-3),
+      [closed, listedIssue(2), listedIssue(1)],
       'a visible row shows its new state where it was; one the forge no longer has stays as it was',
     );
-    assert.deepEqual(rows.at(-3), {
-      number: 3,
-      title: 'Closed while scrolled past',
-      state: 'closed',
-      closedAs: 'completed',
-      createdAt: day(2),
-      labels: [],
-      openPrerequisites: [],
-      unlistedOpenPrerequisites: 0,
-      url: 'https://github.com/octo/tools/issues/3',
-      parent: null,
-      subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
-    });
     assert.equal(lists.issues.failed, null, 'a visible row the forge no longer has is no failure');
   } finally {
     await f.close();
   }
 });
 
-test('the visible pull request rows are read by number, in the shape the list page has', async context => {
-  const pull = (number: number, extra: Partial<GhPullRequest> = {}): GhPullRequest => ({
-    number,
-    title: `Change ${number}`,
-    state: 'OPEN',
-    createdAt: day(number),
-    labels: [],
-    ...extra,
+test('the visible pull request rows are reread by number', async () => {
+  const f = await boundToFakeForge('visible-pull-requests', {
+    pullRequests: [pullRequestSummary(12), pullRequestSummary(13)],
   });
-  const double = await ghDouble(context, { ...forgeAccount, pullRequests: [pull(12), pull(13)] });
-  const f = await boundWorkbench('visible-pull-requests');
   try {
     await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId, { tab: 'pullRequests' });
     await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [12]);
-    const merged = pull(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
-    await double.set({ ...forgeAccount, pullRequests: [merged, pull(13)] });
-    await double.calls();
+    const merged = pullRequestSummary(12, {
+      state: 'merged',
+      checks: 'passed',
+      labels: [{ name: 'ui', color: '7057ff' }],
+    });
+    f.forge.pullRequests = [merged, pullRequestSummary(13)];
+    const from = f.forge.requests.length;
     const lists = await shownLists(f.workbench, f.projectId, () =>
       f.workbench.repositories.sidebar.reportPresence(inFront(f.projectId)),
     );
-    assert.deepEqual((await double.calls().then(asked)).sort(), ['pullRequest 12', 'search']);
-    assert.deepEqual(lists.pullRequests.loaded?.items, [
-      { number: 13, title: 'Change 13', state: 'open', createdAt: day(13), author: 'octo', checks: 'none', labels: [] },
-      {
-        number: 12,
-        title: 'Change 12',
-        state: 'merged',
-        createdAt: day(12),
-        author: 'octo',
-        checks: 'passed',
-        labels: [{ name: 'ui', color: '7057ff' }],
-      },
-    ]);
+    assert.deepEqual(asked(f.forge, from), ['fetchPullRequestPage', 'fetchPullRequestsByNumber 12']);
+    assert.deepEqual(lists.pullRequests.loaded?.items, [pullRequestSummary(13), merged]);
   } finally {
     await f.close();
   }
 });
 
-test('the three parts of a background update are asked at once: each waits for the others to be asked', async context => {
-  const double = await ghDouble(context, { ...forgeAccount, issues: thirtyIssues });
-  const f = await boundWorkbench('parallel-update');
+test('the three parts of a background update are asked at once, before any is answered', async () => {
+  const f = await boundToFakeForge('parallel-update', { issues: thirtyIssues() });
   try {
     await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
     await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId));
     await shownDetail(f.workbench, f.projectId, { item: { kind: 'issue', number: 30 } });
     await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [2]);
-    await double.set({ ...forgeAccount, issues: thirtyIssues, answerOnceAsked: 3 });
-    await double.calls();
+    const from = f.forge.requests.length;
+    const release = f.forge.holdNextAnswers(3);
     let lists: ForgeLists | undefined;
-    const detail = await shownDetail(f.workbench, f.projectId, {
+    const detail = shownDetail(f.workbench, f.projectId, {
       item: { kind: 'issue', number: 30 },
       declare: async () => {
         lists = await shownLists(f.workbench, f.projectId, () =>
@@ -141,9 +90,11 @@ test('the three parts of a background update are asked at once: each waits for t
         );
       },
     });
-    assert.deepEqual((await double.calls().then(asked)).sort(), ['detail 30', 'issue 2', 'search']);
+    await answersTakenIn();
+    assert.deepEqual(asked(f.forge, from), ['fetchIssueDetail', 'fetchIssuePage', 'fetchIssuesByNumber 2']);
+    release();
+    assert.equal((await detail).ok, true);
     assert.equal(lists?.issues.failed, null);
-    assert.equal(detail.ok, true);
   } finally {
     await f.close();
   }

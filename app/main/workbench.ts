@@ -87,7 +87,7 @@ export class Workbench {
     this.store = store;
     this.settingsFile = settingsFile;
     this.repositories = new ProjectRepositories({
-      forges: createForges(),
+      forges: dependencies.forges ?? createForges(process.env),
       stored: stored.bindings,
       store,
       directory: projectId => this.requireProject(projectId).directory,

@@ -1,14 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ProjectRepositories } from '../app/main/projects/project-repositories';
-import childProcess, { execFileSync } from 'node:child_process';
-import { createForges } from '../app/main/forge/forges';
+import { execFileSync } from 'node:child_process';
 import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 import { SerialQueue } from '../app/main/serial-queue';
-import type { RepositoryReference } from '../app/shared/forge/forge';
+import { forgeErrorText, type RepositoryReference } from '../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
-import { ghDouble } from './support/gh-double';
-import { type GhState } from './fixtures/fake-github.cjs';
+import { createFakeForges, forgeErrors, type FakeForge, type FakeForgeContent } from './support/fake-forge';
 import { testDirectory } from './support/directory';
 import { openNoFilter } from './support/bound-workbench';
 
@@ -16,38 +14,31 @@ const projectId = 'project';
 const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
 const tools = github('octo/tools', '7001');
 const forge = github('acme/forge', '7002');
-const account: GhState = {
-  account: 'octo',
+const account: FakeForgeContent = {
   repositories: [
-    { id: 7001, path: 'octo/tools' },
-    { id: 7002, path: 'acme/forge' },
+    { id: '7001', path: 'octo/tools' },
+    { id: '7002', path: 'acme/forge' },
   ],
+  origins: { 'https://github.com/octo/tools.git': 'octo/tools', 'git@github.com:acme/forge.git': 'acme/forge' },
 };
-const renamed: GhState = {
-  ...account,
-  repositories: [
-    { id: 7001, path: 'octo/tools-x' },
-    { id: 7002, path: 'acme/forge' },
-  ],
-};
-const githubView = {
-  forge: { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' },
-  capabilities: createForges().github.description.capabilities,
-};
+const renamed: FakeForge['repositories'] = [
+  { id: '7001', path: 'octo/tools-x' },
+  { id: '7002', path: 'acme/forge' },
+];
 
 async function projectRepositories(
   context: test.TestContext,
   stored: Record<string, RepositoryReference>,
-  state: GhState = account,
+  content: FakeForgeContent = account,
 ) {
-  const double = await ghDouble(context, state);
+  const { forge: fake, forges } = createFakeForges(content);
   const directory = await testDirectory(context, 'project-repositories');
   const queue = new SerialQueue();
   const written: [string, ...unknown[]][] = [];
   const events: ForgeSidebarEvent[] = [];
   let changes = 0;
   const repositories = new ProjectRepositories({
-    forges: createForges(),
+    forges,
     stored,
     store: {
       saveRepositoryBinding: async (id, repository) => void written.push(['bind', id, repository]),
@@ -65,7 +56,8 @@ async function projectRepositories(
     return first?.kind === 'forgeLists' ? first.lists.issues.loaded?.filter : undefined;
   };
   return {
-    double,
+    forge: fake,
+    view: fake.description,
     directory,
     repositories,
     written,
@@ -79,54 +71,43 @@ test('binding a repository the fresh list shows stores it at its listed path, dr
   await f.filterShownFromCache();
   await f.repositories.bind(projectId, { ...tools, path: 'someone/else' });
   assert.deepEqual(f.written, [['bind', projectId, tools]]);
-  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: tools, ...githubView });
+  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: tools, ...f.view });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined, 'no rows of the repository bound before show');
 });
 
 const programBug = new TypeError('a program bug');
-for (const [check, state, breakGh, failure] of [
-  [
-    'the list cannot be read',
-    { ...account, failure: { code: 1, stderr: 'HTTP 502: Bad Gateway\n' } },
-    () => undefined,
-    new Error(encodeMessage('bindListFailed', { reason: toNestedMessage('HTTP 502: Bad Gateway') })),
-  ],
-  [
-    'the forge CLI is not installed',
-    account,
-    (f: Awaited<ReturnType<typeof projectRepositories>>) => f.double.uninstall(),
+type Repositories = Awaited<ReturnType<typeof projectRepositories>>;
+const bindFailures: [string, (f: Repositories) => void, Error][] = [
+  ...forgeErrors.map((error): [string, (f: Repositories) => void, Error] => [
+    `the list fails as ${error.kind}`,
+    (f: Repositories) => f.forge.fail(error, 'fetchListedRepository'),
     new Error(
-      encodeMessage('bindListFailed', { reason: toNestedMessage(encodeMessage('forgeNotInstalled', { cli: 'gh' })) }),
+      encodeMessage('bindListFailed', {
+        reason: toNestedMessage(forgeErrorText(error, 'fake-forge')),
+      }),
     ),
-  ],
+  ]),
   [
     'the list does not show the repository',
-    { ...account, repositories: ['octo/tools'] },
-    () => undefined,
+    f => {
+      f.forge.repositories = [{ id: '7001', path: 'octo/tools' }];
+    },
     new Error(encodeMessage('repositoryNotListed')),
   ],
   [
-    'reading the list hits an error gh does not name',
-    account,
-    (_f: unknown, context: test.TestContext) =>
-      context.mock.method(childProcess, 'execFile', () => {
-        throw programBug;
-      }),
+    'reading the list hits an error the forge does not name',
+    f => f.forge.throwFrom(programBug, 'fetchListedRepository'),
     programBug,
   ],
-] satisfies [
-  string,
-  GhState,
-  (f: Awaited<ReturnType<typeof projectRepositories>>, context: test.TestContext) => unknown,
-  Error,
-][]) {
+];
+for (const [check, breakForge, failure] of bindFailures) {
   test(`binding throws and leaves the binding as it was when ${check}`, async context => {
-    const f = await projectRepositories(context, { [projectId]: tools }, state);
-    breakGh(f, context);
+    const f = await projectRepositories(context, { [projectId]: tools });
+    breakForge(f);
     await assert.rejects(f.repositories.bind(projectId, forge), failure);
     assert.deepEqual(f.written, []);
-    assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: tools, ...githubView });
+    assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: tools, ...f.view });
     assert.equal(f.changes(), 0);
   });
 }
@@ -156,26 +137,26 @@ for (const [where, directoryOf, offered] of [
   });
 }
 
-test('unbinding stores it, shows the default forge, drops the cached rows, and asks gh nothing', async context => {
+test('unbinding stores it, shows the default forge, drops the cached rows, and asks the forge nothing', async context => {
   const f = await projectRepositories(context, { [projectId]: tools });
   await f.filterShownFromCache();
-  await f.double.calls();
+  const asked = f.forge.requests.length;
   await f.repositories.unbind(projectId);
-  assert.deepEqual(await f.double.calls(), []);
+  assert.equal(f.forge.requests.length, asked);
   assert.deepEqual(f.written, [['unbind', projectId]]);
-  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: null, ...githubView });
+  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: null, ...f.view });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined);
 });
 
-test('correcting after a read located the renamed repository stores the current path, keeps the cached rows, and asks gh nothing', async context => {
+test('correcting after a read located the renamed repository stores the current path, keeps the cached rows, and asks the forge nothing', async context => {
   const f = await projectRepositories(context, { [projectId]: tools });
   await f.filterShownFromCache();
-  await f.double.set(renamed);
+  f.forge.repositories = renamed;
   await f.repositories.sidebar.refetchListAndOpenDetail(projectId);
-  await f.double.calls();
+  const asked = f.forge.requests.length;
   await f.repositories.correctBindingPath(projectId);
-  assert.deepEqual(await f.double.calls(), []);
+  assert.equal(f.forge.requests.length, asked);
   assert.deepEqual(f.written, [['bind', projectId, github('octo/tools-x', '7001')]]);
   assert.deepEqual(f.repositories.buildRepositoryView(projectId).repository, github('octo/tools-x', '7001'));
   assert.equal(f.changes(), 1);
@@ -190,24 +171,22 @@ for (const [binding, stored] of [
     const f = await projectRepositories(context, stored);
     await f.filterShownFromCache();
     await f.repositories.sidebar.refetchListAndOpenDetail(projectId);
-    await f.double.calls();
+    const asked = f.forge.requests.length;
     await f.repositories.correctBindingPath(projectId);
-    assert.deepEqual(await f.double.calls(), []);
+    assert.equal(f.forge.requests.length, asked);
     assert.deepEqual(f.written, []);
     assert.equal(f.changes(), 0);
   });
 }
 
-for (const { change, askedUntilReleased, changeBinding, expected } of [
+for (const { change, changeBinding, expected } of [
   {
     change: 'unbinding',
-    askedUntilReleased: 2,
     changeBinding: (repositories: ProjectRepositories) => repositories.unbind(projectId),
     expected: null,
   },
   {
     change: 'rebinding',
-    askedUntilReleased: 3,
     changeBinding: (repositories: ProjectRepositories) => repositories.bind(projectId, forge),
     expected: forge,
   },
@@ -215,22 +194,22 @@ for (const { change, askedUntilReleased, changeBinding, expected } of [
   test(`${change} the project while a manual refresh reads leaves the binding as the user set it`, async context => {
     const f = await projectRepositories(context, { [projectId]: tools });
     await f.filterShownFromCache();
-    await f.double.set({ ...renamed, answerOnceAsked: askedUntilReleased });
-    await f.double.calls();
+    f.forge.repositories = renamed;
+    const asked = f.forge.requests.length;
+    const release = f.forge.holdNextAnswers(1);
     const refreshed = f.repositories.sidebar
       .refetchListAndOpenDetail(projectId)
       .then(() => f.repositories.correctBindingPath(projectId));
-    await f.double.untilAsked(1);
-    await f.double.set(renamed);
+    await f.forge.untilAsked(asked + 1);
     await changeBinding(f.repositories);
-    await f.repositories.fetchRepositoryChoices(projectId, f.directory);
+    release();
     await refreshed;
     assert.deepEqual(f.repositories.buildRepositoryView(projectId).repository, expected);
   });
 }
 
 test("a dispatch target carries the repository's current path and links issues at it", async context => {
-  const f = await projectRepositories(context, { [projectId]: tools }, renamed);
+  const f = await projectRepositories(context, { [projectId]: tools }, { repositories: renamed });
   await f.filterShownFromCache();
   const { repository, issueUrl } = f.repositories.requireDispatchRepository(projectId);
   assert.deepEqual(repository, github('octo/tools-x', '7001'));
@@ -250,7 +229,7 @@ test('forgetting a project drops its binding and its cached rows without storing
   const f = await projectRepositories(context, { [projectId]: tools });
   await f.filterShownFromCache();
   f.repositories.discardProjectBinding(projectId);
-  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: null, ...githubView });
+  assert.deepEqual(f.repositories.buildRepositoryView(projectId), { repository: null, ...f.view });
   assert.equal(await f.filterShownFromCache(), undefined);
   assert.deepEqual(f.written, []);
 });
