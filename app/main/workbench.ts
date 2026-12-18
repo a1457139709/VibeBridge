@@ -23,7 +23,11 @@ import {
 import type { PanelType } from '../shared/panel-types';
 import { join } from 'node:path';
 import { Database } from './persistence/database';
-import { buildDeleteRepositoryBindingStatement, ProjectStore, repositoryBindingsFormat } from './persistence/storage';
+import {
+  buildDeleteRepositoryBindingStatement,
+  readRepositoryBindings,
+  repositoryBindingsFormat,
+} from './projects/repository-binding-storage';
 import {
   buildActiveProjectStatement,
   buildDeletePanelsStatement,
@@ -66,7 +70,6 @@ const storageFormats = [projectsFormat, repositoryBindingsFormat, sidebarPrefere
 interface WorkbenchStorage {
   dataDirectory: string;
   database: Database;
-  store: ProjectStore;
   settings: SettingsModule;
   stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] };
 }
@@ -94,22 +97,20 @@ export class Workbench {
   private quitting = false;
   private quitPromise?: Promise<void>;
   private database: Database;
-  private store: ProjectStore;
   private constructor(
-    { dataDirectory, database, store, settings, stored }: WorkbenchStorage,
+    { dataDirectory, database, settings, stored }: WorkbenchStorage,
     {
       forges = createForges(process.env),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
     }: Partial<WorkbenchDependencies>,
   ) {
     this.database = database;
-    this.store = store;
     this.settings = settings;
     settings.subscribe(() => this.publishSnapshot());
     this.repositories = new ProjectRepositories({
       forges,
       stored: stored.bindings,
-      store,
+      database,
       directory: projectId => this.requireProject(projectId).directory,
       enqueueProjectOperation: (projectId, work) =>
         this.enqueueOperation(() => {
@@ -155,12 +156,11 @@ export class Workbench {
       database = await Database.open(join(dataDirectory, 'projects.sqlite'), storageFormats);
       const projects = await readProjects(database);
       const activeProjectId = await readActiveProjectId(database);
-      const store = new ProjectStore(database);
-      const { bindings } = await store.readStoredContent(projects);
       const sidebarPreferences = await readSidebarPreferences(database);
+      const bindings = await readRepositoryBindings(database, projects);
       const dispatches = await readDispatchRecords(database, projects);
       const workbench = new Workbench(
-        { dataDirectory, database, store, settings, stored: { bindings, dispatches } },
+        { dataDirectory, database, settings, stored: { bindings, dispatches } },
         dependencies,
       );
       Object.assign(workbench.state, sidebarPreferences, {
