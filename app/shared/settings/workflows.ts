@@ -43,11 +43,12 @@ export type WorkflowSettings = {
   enabled: boolean;
   commands: Record<string, { method: DispatchMethod }>;
 };
+export type SettingsByWorkflow = Record<WorkflowId, WorkflowSettings>;
 
 const buildWorkflowDefaults = (workflow: Workflow): WorkflowSettings => ({
   enabled: workflow.enabledByDefault,
   commands: Object.fromEntries(workflow.commands.map(command => [command.id, { method: defaultDispatchMethod }])),
 });
-export const buildDefaultSettingsByWorkflow = (): Record<WorkflowId, WorkflowSettings> => ({
+export const buildDefaultSettingsByWorkflow = (): SettingsByWorkflow => ({
   matt: buildWorkflowDefaults(workflowsById.matt),
 });

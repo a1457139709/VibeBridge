@@ -6,19 +6,18 @@ import {
   listDispatchCommands,
   type DispatchAvailability,
   type DispatchCommand,
-  type SettingsByWorkflow,
 } from '../../shared/dispatch-instruction';
-import { workflows, workflowsById } from '../../shared/settings/workflows';
+import { workflowsById, type SettingsByWorkflow, type WorkflowId } from '../../shared/settings/workflows';
 import type { IssueSummary } from '../../shared/forge/forge';
 
 export interface DispatchMenuState {
   project: Pick<ProjectView, 'residentPanels' | 'ephemeralPanels'>;
-  workflows: SettingsByWorkflow;
+  settingsByWorkflow: SettingsByWorkflow;
   lastDispatchPanels: ReadonlyMap<string, DispatchPanel>;
   expandedCommandKey: string | undefined;
   panelCursor: number | undefined;
   invertMethod: boolean;
-  issue: Pick<IssueSummary, 'number' | 'title'>;
+  issue: Pick<IssueSummary, 'number'>;
 }
 
 export interface MenuDispatchPanel {
@@ -32,10 +31,10 @@ export interface MenuDispatchPanel {
 
 export interface MenuCommand extends DispatchCommand {
   key: string;
-  workflowHeading: (typeof workflows)[number]['name'] | undefined;
+  workflowHeading: (typeof workflowsById)[WorkflowId]['name'] | undefined;
 }
 
-export interface DispatchMenu {
+export interface DispatchMenuModel {
   commands: MenuCommand[];
   expandedCommand: MenuCommand | undefined;
   dispatchPanels: MenuDispatchPanel[];
@@ -81,8 +80,8 @@ const listMenuCommands = (settings: SettingsByWorkflow, invertMethod: boolean): 
   }));
 };
 
-export function presentDispatchMenu(state: DispatchMenuState): DispatchMenu {
-  const commands = listMenuCommands(state.workflows, state.invertMethod);
+export function presentDispatchMenu(state: DispatchMenuState): DispatchMenuModel {
+  const commands = listMenuCommands(state.settingsByWorkflow, state.invertMethod);
   const expandedCommand = commands.find(item => item.key === state.expandedCommandKey);
   if (!expandedCommand)
     return {
@@ -93,12 +92,12 @@ export function presentDispatchMenu(state: DispatchMenuState): DispatchMenu {
       panelCursor: 0,
       preview: undefined,
     };
-  const previewedIssue = { number: state.issue.number, title: state.issue.title, url: `…#${state.issue.number}` };
+  const previewedIssue = { url: `…#${state.issue.number}` };
   const dispatchPanels = listDispatchPanels(state.project).map(entry => ({
     ...entry,
     key: buildDispatchPanelKey(entry.dispatchPanel),
     availability: buildDispatchInstruction(
-      state.workflows,
+      state.settingsByWorkflow,
       {
         workflowId: expandedCommand.workflowId,
         commandId: expandedCommand.command.id,
