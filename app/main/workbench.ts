@@ -21,7 +21,23 @@ import {
   type WorkbenchEvent,
 } from '../shared/model';
 import type { PanelType } from '../shared/panel-types';
-import { ProjectStore } from './persistence/storage';
+import { join } from 'node:path';
+import { Database } from './persistence/database';
+import { forgeSidebarFormat, ProjectStore } from './persistence/storage';
+import {
+  buildDeleteRepositoryBindingStatement,
+  readRepositoryBindings,
+  repositoryBindingsFormat,
+} from './projects/repository-binding-storage';
+import {
+  buildActiveProjectStatement,
+  buildDeletePanelsStatement,
+  buildDeleteProjectStatement,
+  buildSaveProjectStatements,
+  projectsFormat,
+  readActiveProjectId,
+  readProjects,
+} from './projects/project-storage';
 import { SettingsModule } from './settings-module';
 import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from './runs/terminal-client';
@@ -31,8 +47,11 @@ import { type DirectAction, type RepositoryReference } from '../shared/forge/for
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
-import { readDispatchRecords } from './dispatch-storage';
-import { readRepositoryBindings } from './projects/repository-binding-storage';
+import {
+  buildDeleteProjectDispatchRecordsStatement,
+  dispatchRecordsFormat,
+  readDispatchRecords,
+} from './dispatch-storage';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
 import { SerialQueue } from './serial-queue';
@@ -46,8 +65,11 @@ export class WorkbenchOpenError extends Error {
   }
 }
 
+const storageFormats = [projectsFormat, repositoryBindingsFormat, forgeSidebarFormat, dispatchRecordsFormat];
+
 interface WorkbenchStorage {
   dataDirectory: string;
+  database: Database;
   store: ProjectStore;
   settings: SettingsModule;
   stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] };
@@ -75,21 +97,23 @@ export class Workbench {
   private dispatches: Dispatches;
   private quitting = false;
   private quitPromise?: Promise<void>;
+  private database: Database;
   private store: ProjectStore;
   private constructor(
-    { dataDirectory, store, settings, stored }: WorkbenchStorage,
+    { dataDirectory, database, store, settings, stored }: WorkbenchStorage,
     {
       forges = createForges(process.env),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
     }: Partial<WorkbenchDependencies>,
   ) {
+    this.database = database;
     this.store = store;
     this.settings = settings;
     settings.subscribe(() => this.publishSnapshot());
     this.repositories = new ProjectRepositories({
       forges,
       stored: stored.bindings,
-      database: store.database,
+      database,
       directory: projectId => this.requireProject(projectId).directory,
       enqueueProjectOperation: (projectId, work) =>
         this.enqueueOperation(() => {
@@ -116,13 +140,13 @@ export class Workbench {
       { createTerminal },
     );
     this.panels = new ProjectPanels({
-      store,
+      database,
       supervision: this.runs,
       launchCommands: () => this.settings.current.launchCommands,
       changed: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches(stored.dispatches, {
-      database: store.database,
+      database,
       supervision: this.runs,
       changed: () => this.publishSnapshot(),
       report: message => this.reportError(message),
@@ -130,20 +154,27 @@ export class Workbench {
   }
   static async open(dataDirectory: string, dependencies: Partial<WorkbenchDependencies> = {}) {
     const settings = await SettingsModule.open(dataDirectory);
-    let store: ProjectStore | undefined;
+    let database: Database | undefined;
     try {
-      store = await ProjectStore.open(dataDirectory);
-      const projects = await store.readStoredContent();
-      const bindings = await readRepositoryBindings(store.database, projects.projects);
-      const dispatches = await readDispatchRecords(store.database, projects.projects);
+      database = await Database.open(join(dataDirectory, 'projects.sqlite'), storageFormats);
+      const projects = await readProjects(database);
+      const activeProjectId = await readActiveProjectId(database);
+      const store = new ProjectStore(database);
+      const sidebarPreferences = await store.readStoredContent();
+      const bindings = await readRepositoryBindings(database, projects);
+      const dispatches = await readDispatchRecords(database, projects);
       const workbench = new Workbench(
-        { dataDirectory, store, settings, stored: { bindings, dispatches } },
+        { dataDirectory, database, store, settings, stored: { bindings, dispatches } },
         dependencies,
       );
-      Object.assign(workbench.state, projects, { errors: settings.readFailure ? [settings.readFailure] : [] });
+      Object.assign(workbench.state, sidebarPreferences, {
+        projects,
+        activeProjectId,
+        errors: settings.readFailure ? [settings.readFailure] : [],
+      });
       return workbench;
     } catch (error) {
-      if (store) await cleanUpAfterFailure(store.close());
+      if (database) await cleanUpAfterFailure(database.close());
       throw new WorkbenchOpenError(error, settings.current.language);
     }
   }
@@ -210,10 +241,9 @@ export class Workbench {
           this.settings.current.defaultLayout,
         ),
       };
-      await this.store.saveProject(project);
+      await this.database.write([...buildSaveProjectStatements(project), buildActiveProjectStatement(project.id)]);
       this.state.projects.push(project);
       this.state.activeProjectId = project.id;
-      await this.store.saveActiveProject(project.id);
       this.publishSnapshot();
       const launches = await this.panels.startResidentPanelsOnce(project);
       await this.panels.withdrawFailedPanels(project, launches);
@@ -231,7 +261,7 @@ export class Workbench {
       };
       const changedDirectory = project.directory !== next.directory;
       if (!changedDirectory && project.name === next.name) return { project: structuredClone(project), launches: [] };
-      await this.store.saveProject(next);
+      await this.database.write(buildSaveProjectStatements(next));
       Object.assign(project, next);
       this.publishSnapshot();
       const result: ProjectEditResult = { project: structuredClone(project), launches: [] };
@@ -258,7 +288,13 @@ export class Workbench {
         this.state.activeProjectId === id
           ? (this.state.projects[index + 1]?.id ?? this.state.projects[index - 1]?.id ?? null)
           : this.state.activeProjectId;
-      await this.store.deleteProject(id, nextActive);
+      await this.database.write([
+        buildDeletePanelsStatement(id),
+        buildDeleteRepositoryBindingStatement(id),
+        buildDeleteProjectDispatchRecordsStatement(id),
+        buildDeleteProjectStatement(id),
+        buildActiveProjectStatement(nextActive),
+      ]);
       this.state.projects = this.state.projects.filter(item => item.id !== id);
       this.panels.discardProjectPanels(project);
       this.repositories.discardProjectBinding(id);
@@ -303,9 +339,9 @@ export class Workbench {
     return this.enqueueOperation(async () => {
       const project = this.requireProject(id);
       await this.panels.arrangeMissingLayout(project, this.settings.current.defaultLayout);
+      await this.database.write([buildActiveProjectStatement(id)]);
       this.state.activeProjectId = id;
       this.publishSnapshot();
-      await this.store.saveActiveProject(id);
       await this.panels.startResidentPanelsOnce(project);
     });
   }
@@ -352,7 +388,7 @@ export class Workbench {
         error ??= failure;
       }
       try {
-        await this.store.close();
+        await this.database.close();
       } catch (failure) {
         error ??= failure;
       }
