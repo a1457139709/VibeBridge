@@ -7,10 +7,12 @@ export interface GhEnvironment {
   GH_NO_UPDATE_NOTIFIER: '1';
 }
 
-export type GhRun = { kind: 'notFound' } | { kind: 'exited'; code: number | null; stdout: string; stderr: string };
+export type GhProcessOutcome =
+  | { kind: 'notFound' }
+  | { kind: 'exited'; code: number | null; stdout: string; stderr: string };
 
 export interface GhRunner {
-  runGhProcess(args: readonly string[], environment: GhEnvironment): Promise<GhRun>;
+  runGhProcess(args: readonly string[], environment: GhEnvironment): Promise<GhProcessOutcome>;
 }
 
 export function createGhRunner(environment: NodeJS.ProcessEnv): GhRunner {

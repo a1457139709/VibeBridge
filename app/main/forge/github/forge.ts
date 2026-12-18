@@ -1,6 +1,12 @@
 import { ForgeId, MergeMethod, type DirectAction, type RepositoryReference } from '../../../shared/forge/forge';
 import type { Forge } from '../forge';
-import { runGhForStdoutAndStderr, catchAsForgeResult, type RepositoryResponse, type RepositoryAt } from './client';
+import {
+  runGhForStdoutAndStderr,
+  catchAsForgeResult,
+  createHostGh,
+  type RepositoryResponse,
+  type RepositoryAt,
+} from './client';
 import { buildIssueActionArgs, fetchIssueDetail, fetchIssuePage, fetchIssuesByNumber } from './issues';
 import {
   fetchPullRequestDetail,
@@ -21,7 +27,10 @@ export function createGithubForge(runner: GhRunner): Forge {
   const fetchLocatingAsForgeResult = <T>(
     repository: RepositoryReference,
     read: (at: RepositoryAt) => Promise<RepositoryResponse<T>>,
-  ) => catchAsForgeResult(runner, repository.host, () => locations.fetchLocatingRepository(repository, read));
+  ) =>
+    catchAsForgeResult(createHostGh(runner, repository.host), () =>
+      locations.fetchLocatingRepository(repository, read),
+    );
   return {
     id: ForgeId.github,
     defaultHost: 'github.com',
@@ -36,10 +45,12 @@ export function createGithubForge(runner: GhRunner): Forge {
       },
     },
     fetchRepositoryChoices(host, originUrl) {
-      return catchAsForgeResult(runner, host, () => fetchRepositoryChoices(runner, host, originUrl));
+      const gh = createHostGh(runner, host);
+      return catchAsForgeResult(gh, () => fetchRepositoryChoices(gh, originUrl));
     },
     fetchListedRepository(repository) {
-      return catchAsForgeResult(runner, repository.host, () => fetchListedRepository(runner, repository));
+      const gh = createHostGh(runner, repository.host);
+      return catchAsForgeResult(gh, () => fetchListedRepository(gh, repository.id));
     },
     chooseCurrentRepository(repository) {
       return locations.chooseCurrentRepository(repository);
@@ -48,31 +59,27 @@ export function createGithubForge(runner: GhRunner): Forge {
       return `https://${repository.host}/${locations.chooseCurrentRepository(repository).path}/issues/${number}`;
     },
     fetchIssuePage(repository, query) {
-      return fetchLocatingAsForgeResult(repository, at => fetchIssuePage(runner, at, query));
+      return fetchLocatingAsForgeResult(repository, at => fetchIssuePage(at, query));
     },
     fetchPullRequestPage(repository, query) {
-      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestPage(runner, at, query));
+      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestPage(at, query));
     },
     fetchIssuesByNumber(repository, numbers) {
-      return fetchLocatingAsForgeResult(repository, at => fetchIssuesByNumber(runner, at, numbers));
+      return fetchLocatingAsForgeResult(repository, at => fetchIssuesByNumber(at, numbers));
     },
     fetchPullRequestsByNumber(repository, numbers) {
-      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestsByNumber(runner, at, numbers));
+      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestsByNumber(at, numbers));
     },
     fetchIssueDetail(repository, number) {
-      return fetchLocatingAsForgeResult(repository, at => fetchIssueDetail(runner, at, number));
+      return fetchLocatingAsForgeResult(repository, at => fetchIssueDetail(at, number));
     },
     fetchPullRequestDetail(repository, number) {
-      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestDetail(runner, at, number));
+      return fetchLocatingAsForgeResult(repository, at => fetchPullRequestDetail(at, number));
     },
     runDirectAction(repository, action) {
-      return catchAsForgeResult(runner, repository.host, () =>
-        locations.writeLocatingRepository(repository, async ({ host, path }) => {
-          const { stdout, stderr } = await runGhForStdoutAndStderr(runner, host, [
-            ...buildActionArgs(action),
-            '--repo',
-            path,
-          ]);
+      return catchAsForgeResult(createHostGh(runner, repository.host), () =>
+        locations.writeLocatingRepository(repository, async ({ gh, path }) => {
+          const { stdout, stderr } = await runGhForStdoutAndStderr(gh, [...buildActionArgs(action), '--repo', path]);
           return [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');
         }),
       );

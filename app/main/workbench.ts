@@ -26,7 +26,8 @@ import type { PanelType } from '../shared/panel-types';
 import { ProjectStore } from './persistence/storage';
 import { SettingsFile, buildDefaultSettings } from './persistence/settings';
 import { findSettingsConflicts, type SettingsSaveResult } from '../shared/settings/settings';
-import { RunSupervision, type SupervisionDependencies } from './runs/run-supervision';
+import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
+import { TerminalClient } from './runs/terminal-client';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
@@ -54,7 +55,7 @@ interface WorkbenchStorage {
 }
 
 export interface WorkbenchDependencies {
-  createTerminal: SupervisionDependencies['createTerminal'];
+  createTerminal: TerminalFactory;
   forges: Forges;
 }
 
@@ -82,12 +83,15 @@ export class Workbench {
   private settingsFile: SettingsFile;
   private constructor(
     { dataDirectory, store, settingsFile, stored }: WorkbenchStorage,
-    dependencies: Partial<WorkbenchDependencies>,
+    {
+      forges = createForges(process.env),
+      createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
+    }: Partial<WorkbenchDependencies>,
   ) {
     this.store = store;
     this.settingsFile = settingsFile;
     this.repositories = new ProjectRepositories({
-      forges: dependencies.forges ?? createForges(process.env),
+      forges,
       stored: stored.bindings,
       store,
       directory: projectId => this.requireProject(projectId).directory,
@@ -113,7 +117,7 @@ export class Workbench {
             }).catch(error => this.reportError(error.message));
         },
       },
-      dependencies,
+      { createTerminal },
     );
     this.panels = new ProjectPanels({
       store,

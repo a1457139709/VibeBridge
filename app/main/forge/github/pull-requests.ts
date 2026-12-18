@@ -21,7 +21,6 @@ import {
   type RepositoryResponse,
   type RepositoryAt,
 } from './client';
-import type { GhRunner } from './gh-runner';
 import {
   githubStatusStateSchema,
   toLatestChecksConclusion,
@@ -68,8 +67,8 @@ const toPullRequestSummary = (pull: z.infer<typeof listedPullRequestSchema>): Pu
   labels: pull.labels.nodes,
 });
 
-export async function fetchPullRequestPage(runner: GhRunner, at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await fetchListPage(runner, at, {
+export async function fetchPullRequestPage(at: RepositoryAt, query: ListQuery) {
+  const { data, frame } = await fetchListPage(at, {
     searchType: 'pr',
     pageQuery: pullRequestPageQuery,
     schema: pullRequestPageSchema,
@@ -81,8 +80,8 @@ export async function fetchPullRequestPage(runner: GhRunner, at: RepositoryAt, q
   };
 }
 
-export async function fetchPullRequestsByNumber(runner: GhRunner, at: RepositoryAt, numbers: number[]) {
-  const read = await fetchItemsByNumber(runner, at, {
+export async function fetchPullRequestsByNumber(at: RepositoryAt, numbers: number[]) {
+  const read = await fetchItemsByNumber(at, {
     item: DetailItemKind.pullRequest,
     fields: listedPullRequestFields,
     node: listedPullRequestSchema,
@@ -370,12 +369,11 @@ function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
 }
 
 export async function fetchPullRequestDetail(
-  runner: GhRunner,
-  { host, path }: RepositoryAt,
+  { gh, path }: RepositoryAt,
   number: number,
 ): Promise<RepositoryResponse<PullRequestDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await fetchGraphql(runner, host, {
+  const { repository } = await fetchGraphql(gh, {
     query: pullRequestDetailQuery,
     variables: { owner, name, number },
     schema: pullRequestDetailSchema,

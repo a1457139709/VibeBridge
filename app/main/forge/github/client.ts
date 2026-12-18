@@ -8,7 +8,7 @@ import {
   type ListQuery,
 } from '../../../shared/forge/forge';
 import { labelSchema } from './fields';
-import type { GhRunner } from './gh-runner';
+import type { GhProcessOutcome, GhRunner } from './gh-runner';
 
 export class GithubFailure extends Error {
   constructor(
@@ -19,62 +19,60 @@ export class GithubFailure extends Error {
   }
 }
 
-export async function catchAsForgeResult<T>(
-  runner: GhRunner,
-  host: string,
-  call: () => Promise<T>,
-): Promise<ForgeResult<T>> {
+export interface HostGh {
+  host: string;
+  runGhProcess(args: readonly string[]): Promise<GhProcessOutcome>;
+}
+
+export const createHostGh = (runner: GhRunner, host: string): HostGh => ({
+  host,
+  runGhProcess: args =>
+    runner.runGhProcess(args, { GH_HOST: host, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' }),
+});
+
+export async function catchAsForgeResult<T>(gh: HostGh, call: () => Promise<T>): Promise<ForgeResult<T>> {
   try {
     return { ok: true, value: await call() };
   } catch (thrown) {
     if (!(thrown instanceof GithubFailure)) throw thrown;
-    return { ok: false, error: await toForgeErrorFetchingAccount(runner, host, thrown) };
+    return { ok: false, error: await toForgeErrorFetchingAccount(gh, thrown) };
   }
 }
 
 export const accountQuery = ['api', 'user', '--jq', '.login'];
 
-async function fetchAccountIfKnown(runner: GhRunner, host: string) {
+async function fetchAccountIfKnown(gh: HostGh) {
   try {
-    return (await runGh(runner, host, accountQuery)).trim();
+    return (await runGh(gh, accountQuery)).trim();
   } catch (thrown) {
     if (thrown instanceof GithubFailure) return null;
     throw thrown;
   }
 }
 
-async function toForgeErrorFetchingAccount(
-  runner: GhRunner,
-  host: string,
-  { kind, detail }: GithubFailure,
-): Promise<ForgeError> {
+async function toForgeErrorFetchingAccount(gh: HostGh, { kind, detail }: GithubFailure): Promise<ForgeError> {
   if (kind === 'notInstalled') return { kind };
-  if (kind === 'inaccessible') return { kind, detail, account: await fetchAccountIfKnown(runner, host) };
+  if (kind === 'inaccessible') return { kind, detail, account: await fetchAccountIfKnown(gh) };
   return { kind, detail };
 }
 
-export async function runGh(runner: GhRunner, host: string, args: string[]): Promise<string> {
-  return (await runGhForStdoutAndStderr(runner, host, args)).stdout;
+export async function runGh(gh: HostGh, args: string[]): Promise<string> {
+  return (await runGhForStdoutAndStderr(gh, args)).stdout;
 }
 
-export async function runGhForStdoutAndStderr(
-  runner: GhRunner,
-  host: string,
-  args: string[],
-): Promise<{ stdout: string; stderr: string }> {
-  const { failure, stdout, stderr } = await runGhReturningFailure(runner, host, args);
+export async function runGhForStdoutAndStderr(gh: HostGh, args: string[]): Promise<{ stdout: string; stderr: string }> {
+  const { failure, stdout, stderr } = await runGhReturningFailure(gh, args);
   if (failure) throw failure;
   return { stdout, stderr };
 }
 
 async function runGhReturningFailure(
-  runner: GhRunner,
-  host: string,
+  gh: HostGh,
   args: string[],
 ): Promise<{ failure: GithubFailure | null; stdout: string; stderr: string }> {
-  const run = await runner.runGhProcess(args, { GH_HOST: host, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' });
-  if (run.kind === 'notFound') throw new GithubFailure('notInstalled', '');
-  const { code, stdout, stderr } = run;
+  const outcome = await gh.runGhProcess(args);
+  if (outcome.kind === 'notFound') throw new GithubFailure('notInstalled', '');
+  const { code, stdout, stderr } = outcome;
   return { failure: code === 0 ? null : classifyFailure(code, stdout, stderr), stdout, stderr };
 }
 
@@ -90,14 +88,14 @@ function classifyFailure(code: number | null, stdout: string, stderr: string) {
   return new GithubFailure('transient', detail);
 }
 
-export async function fetchGraphql<T>(runner: GhRunner, host: string, request: GraphqlRequest<T>): Promise<T> {
-  const { failure, stdout } = await runGhReturningFailure(runner, host, buildGraphqlArgs(request));
+export async function fetchGraphql<T>(gh: HostGh, request: GraphqlRequest<T>): Promise<T> {
+  const { failure, stdout } = await runGhReturningFailure(gh, buildGraphqlArgs(request));
   if (failure) throw failure;
   return parseGraphqlData(stdout, request.schema);
 }
 
-async function fetchGraphqlAllowingMissing<T>(runner: GhRunner, host: string, request: GraphqlRequest<T>): Promise<T> {
-  const { failure, stdout } = await runGhReturningFailure(runner, host, buildGraphqlArgs(request));
+async function fetchGraphqlAllowingMissing<T>(gh: HostGh, request: GraphqlRequest<T>): Promise<T> {
+  const { failure, stdout } = await runGhReturningFailure(gh, buildGraphqlArgs(request));
   if (failure && !isOnlyMissingItems(stdout)) throw failure;
   return parseGraphqlData(stdout, request.schema);
 }
@@ -134,7 +132,7 @@ export const repositoryIdentityFields = 'databaseId nameWithOwner';
 export const repositoryIdentitySchema = { databaseId: z.number(), nameWithOwner: z.string() };
 
 export interface RepositoryAt {
-  host: string;
+  gh: HostGh;
   path: string;
 }
 
@@ -195,12 +193,11 @@ interface ListPageRequest<T> {
 }
 
 export async function fetchItemsByNumber<Node extends z.ZodType>(
-  runner: GhRunner,
-  { host, path }: RepositoryAt,
+  { gh, path }: RepositoryAt,
   { item, fields, node, numbers }: ByNumberRequest<Node>,
 ) {
   const [owner, name] = path.split('/');
-  const { repository } = await fetchGraphqlAllowingMissing(runner, host, {
+  const { repository } = await fetchGraphqlAllowingMissing(gh, {
     query: buildItemsByNumberQuery(item, fields, numbers),
     variables: { owner, name },
     schema: z.object({ repository: z.object(repositoryIdentitySchema).catchall(node.nullable()) }),
@@ -227,15 +224,11 @@ function buildSearchQuery(path: string, searchType: 'issue' | 'pr', { search, st
   ].join(' ');
 }
 
-async function fetchAllLabels(
-  runner: GhRunner,
-  { host, path }: RepositoryAt,
-  firstPage: z.infer<typeof labelPageSchema>,
-) {
+async function fetchAllLabels({ gh, path }: RepositoryAt, firstPage: z.infer<typeof labelPageSchema>) {
   const [owner, name] = path.split('/');
   const labels = [...firstPage.nodes];
   for (let page = firstPage.pageInfo; page.hasNextPage && page.endCursor !== null;) {
-    const later = await fetchGraphql(runner, host, {
+    const later = await fetchGraphql(gh, {
       query: labelPageQuery,
       variables: { owner, name, after: page.endCursor },
       schema: laterLabelPageSchema,
@@ -247,14 +240,13 @@ async function fetchAllLabels(
 }
 
 export async function fetchListPage<T extends z.infer<ReturnType<typeof buildListPageSchema>>>(
-  runner: GhRunner,
   repository: RepositoryAt,
   { searchType, pageQuery, schema, query }: ListPageRequest<T>,
 ) {
   const { filter, cursor } = query;
-  const { host, path } = repository;
+  const { gh, path } = repository;
   const [owner, name] = path.split('/');
-  const data = await fetchGraphql(runner, host, {
+  const data = await fetchGraphql(gh, {
     query: pageQuery,
     variables: {
       owner,
@@ -267,7 +259,7 @@ export async function fetchListPage<T extends z.infer<ReturnType<typeof buildLis
     schema,
   });
   const labels =
-    cursor === null ? await fetchAllLabels(runner, repository, data.repository.labels) : data.repository.labels.nodes;
+    cursor === null ? await fetchAllLabels(repository, data.repository.labels) : data.repository.labels.nodes;
   return {
     data,
     frame: {
