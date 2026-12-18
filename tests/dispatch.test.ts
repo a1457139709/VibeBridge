@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bindListed } from './support/bound-workbench';
-import { createFakeForges, listedIssue, toolsRepository } from './support/fake-forge';
+import { createFakeForges, listedIssue, boundRepository } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
 import { ProjectStore } from '../app/main/persistence/storage';
@@ -18,7 +18,7 @@ const recordsIn = (snapshot: Snapshot) => snapshot.projects[0].dispatches;
 
 async function dispatching(context: test.TestContext) {
   const { forge, forges } = createFakeForges({
-    repositories: [toolsRepository, other],
+    repositories: [boundRepository, other],
     issues: [listedIssue(7), listedIssue(8)],
   });
   const directory = await testDirectory(context, 'dispatch');
@@ -119,7 +119,7 @@ test('a dispatch is recorded with the path its repository was at when dispatched
   const f = await dispatching(context);
   let store: ProjectStore | undefined;
   try {
-    f.forge.repositories = [{ ...toolsRepository, path: 'octo/tools-x' }, other];
+    f.forge.repositories = [{ ...boundRepository, path: 'octo/tools-x' }, other];
     await f.dispatch(7);
     await f.recorded(1);
     await f.workbench.quit();
@@ -127,7 +127,7 @@ test('a dispatch is recorded with the path its repository was at when dispatched
     const { dispatches } = await store.readStoredContent();
     assert.deepEqual(
       dispatches.map(record => record.repository),
-      [{ forge: 'github', host: 'github.com', id: toolsRepository.id, path: 'octo/tools-x' }],
+      [{ forge: 'github', host: 'github.com', id: boundRepository.id, path: 'octo/tools-x' }],
     );
   } finally {
     await store?.close();

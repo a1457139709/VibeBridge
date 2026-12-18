@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhPullRequest } from './fixtures/fake-github.cjs';
-import { createMemoryGithubForge, day, tools, toolsAccount } from './support/memory-gh';
+import { accountWithBoundRepository, createMemoryGithubForge } from './support/memory-gh';
+import { binding, onDay } from './support/fake-forge';
 
 const repositoryUrl = 'https://github.com/octo/tools';
 const bug = { name: 'bug', color: 'd73a4a' };
@@ -9,16 +10,16 @@ const change = (number: number, extra: Partial<GhPullRequest> = {}): GhPullReque
   number,
   title: `Change ${number}`,
   state: 'OPEN',
-  createdAt: day(number),
+  createdAt: onDay(number),
   ...extra,
 });
 
 test('a pull request detail carries its branches, labels, the issues it closes on merge, its body, and where its changes are', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     issues: [
-      { number: 3, title: 'Spec', state: 'OPEN', createdAt: day(3), labels: [] },
-      { number: 4, title: 'Done already', state: 'CLOSED', stateReason: 'COMPLETED', createdAt: day(4), labels: [] },
+      { number: 3, title: 'Spec', state: 'OPEN', createdAt: onDay(3), labels: [] },
+      { number: 4, title: 'Done already', state: 'CLOSED', stateReason: 'COMPLETED', createdAt: onDay(4), labels: [] },
     ],
     pullRequests: [
       change(12, {
@@ -32,7 +33,7 @@ test('a pull request detail carries its branches, labels, the issues it closes o
       }),
     ],
   });
-  const result = await forge.fetchPullRequestDetail(tools, 12);
+  const result = await forge.fetchPullRequestDetail(binding, 12);
   assert.ok(result.ok);
   const { value: pullRequest } = result;
   assert.deepEqual(
@@ -55,7 +56,7 @@ test('a pull request detail carries its branches, labels, the issues it closes o
       number: 12,
       title: 'Read-only detail',
       state: 'open',
-      createdAt: day(12),
+      createdAt: onDay(12),
       author: 'mona',
       labels: [bug],
       url: `${repositoryUrl}/pull/12`,
@@ -80,27 +81,27 @@ test('a pull request detail carries its branches, labels, the issues it closes o
 
 test('a pull request timeline holds comments and review summaries in time order, each review with its verdict', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     pullRequests: [
       change(12, {
         comments: [
-          { author: 'hubot', createdAt: day(14), bodyHTML: '<p>Rebased.</p>' },
-          { author: null, createdAt: day(16), bodyHTML: '<p>From a deleted account.</p>' },
+          { author: 'hubot', createdAt: onDay(14), bodyHTML: '<p>Rebased.</p>' },
+          { author: null, createdAt: onDay(16), bodyHTML: '<p>From a deleted account.</p>' },
         ],
         reviews: [
           {
             author: 'mona',
             state: 'CHANGES_REQUESTED',
-            submittedAt: day(13),
+            submittedAt: onDay(13),
             bodyHTML: '<p>Handle the draft row.</p>',
           },
-          { author: 'carol', state: 'COMMENTED', submittedAt: day(13), bodyHTML: '' },
-          { author: 'mona', state: 'APPROVED', submittedAt: day(15), bodyHTML: '<p>LGTM</p>' },
-          { author: 'bob', state: 'DISMISSED', submittedAt: day(15), bodyHTML: '<p>Outdated.</p>' },
+          { author: 'carol', state: 'COMMENTED', submittedAt: onDay(13), bodyHTML: '' },
+          { author: 'mona', state: 'APPROVED', submittedAt: onDay(15), bodyHTML: '<p>LGTM</p>' },
+          { author: 'bob', state: 'DISMISSED', submittedAt: onDay(15), bodyHTML: '<p>Outdated.</p>' },
           {
             author: 'octo',
             state: 'PENDING',
-            createdAt: day(14),
+            createdAt: onDay(14),
             submittedAt: null,
             bodyHTML: '<p>Not submitted.</p>',
           },
@@ -108,16 +109,16 @@ test('a pull request timeline holds comments and review summaries in time order,
       }),
     ],
   });
-  const result = await forge.fetchPullRequestDetail(tools, 12);
+  const result = await forge.fetchPullRequestDetail(binding, 12);
   assert.ok(result.ok);
   assert.deepEqual(
     result.value.timeline,
     [
-      { author: 'mona', createdAt: day(13), html: '<p>Handle the draft row.</p>', verdict: 'changesRequested' },
-      { author: 'hubot', createdAt: day(14), html: '<p>Rebased.</p>', verdict: null },
-      { author: 'mona', createdAt: day(15), html: '<p>LGTM</p>', verdict: 'approved' },
-      { author: 'bob', createdAt: day(15), html: '<p>Outdated.</p>', verdict: 'dismissed' },
-      { author: null, createdAt: day(16), html: '<p>From a deleted account.</p>', verdict: null },
+      { author: 'mona', createdAt: onDay(13), html: '<p>Handle the draft row.</p>', verdict: 'changesRequested' },
+      { author: 'hubot', createdAt: onDay(14), html: '<p>Rebased.</p>', verdict: null },
+      { author: 'mona', createdAt: onDay(15), html: '<p>LGTM</p>', verdict: 'approved' },
+      { author: 'bob', createdAt: onDay(15), html: '<p>Outdated.</p>', verdict: 'dismissed' },
+      { author: null, createdAt: onDay(16), html: '<p>From a deleted account.</p>', verdict: null },
     ],
     'a review without a summary and an unsubmitted review are left out',
   );
@@ -135,7 +136,7 @@ const review = (n: number, bodyHTML = `<p>Review at ${n}.</p>`) => ({
 
 test('a long pull request timeline holds the latest 100 comments and reviews, and counts both kinds that came before', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     pullRequests: [
       change(12, {
         comments: Array.from({ length: 150 }, (_, index) => comment(2 * index)),
@@ -155,7 +156,7 @@ test('a long pull request timeline holds the latest 100 comments and reviews, an
     ],
   });
   const detail = async (number: number) => {
-    const result = await forge.fetchPullRequestDetail(tools, number);
+    const result = await forge.fetchPullRequestDetail(binding, number);
     assert.ok(result.ok);
     return result.value;
   };
@@ -180,7 +181,7 @@ test('a long pull request timeline holds the latest 100 comments and reviews, an
 
 test("a pull request detail carries GitHub's merge state, review decision, and how the repository merges", async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     mergeMethods: { merge: false, squash: true, rebase: true },
     defaultMergeMethod: 'REBASE',
     pullRequests: [
@@ -195,7 +196,7 @@ test("a pull request detail carries GitHub's merge state, review decision, and h
     ],
   });
   const detail = async (number: number) => {
-    const result = await forge.fetchPullRequestDetail(tools, number);
+    const result = await forge.fetchPullRequestDetail(binding, number);
     assert.ok(result.ok);
     const { state, mergeState, reviewDecision, mergeOptions } = result.value;
     return { state, mergeState, reviewDecision, mergeOptions };
@@ -225,7 +226,7 @@ test("a pull request detail carries GitHub's merge state, review decision, and h
 
 test('a pull request detail lists each check in the order GitHub returns it, with its workflow, raw conclusion, description, whether it is required, its times, and its link', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     pullRequests: [
       change(12, {
         checks: 'FAILURE',
@@ -258,7 +259,7 @@ test('a pull request detail lists each check in the order GitHub returns it, wit
     ],
   });
   const detail = async (number: number) => {
-    const result = await forge.fetchPullRequestDetail(tools, number);
+    const result = await forge.fetchPullRequestDetail(binding, number);
     assert.ok(result.ok);
     return result.value;
   };
@@ -325,7 +326,7 @@ test('a pull request detail lists each check in the order GitHub returns it, wit
 
 test('a pull request with more than 100 checks lists the first 100 and still counts every one of them by state', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     pullRequests: [
       change(12, {
         checks: 'FAILURE',
@@ -345,7 +346,7 @@ test('a pull request with more than 100 checks lists the first 100 and still cou
       }),
     ],
   });
-  const result = await forge.fetchPullRequestDetail(tools, 12);
+  const result = await forge.fetchPullRequestDetail(binding, 12);
   assert.ok(result.ok);
   const { checks } = result.value;
   assert.deepEqual(
@@ -365,7 +366,7 @@ test('a pull request with more than 100 checks lists the first 100 and still cou
 
 test('a check state GitHub reports that the sidebar does not know reads as its raw value in the neutral group, and the detail still reads', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     pullRequests: [
       change(12, {
         checks: 'SUPERSEDED',
@@ -377,7 +378,7 @@ test('a check state GitHub reports that the sidebar does not know reads as its r
       }),
     ],
   });
-  const result = await forge.fetchPullRequestDetail(tools, 12);
+  const result = await forge.fetchPullRequestDetail(binding, 12);
   assert.ok(result.ok);
   const { checks } = result.value;
   const unrecognized = (raw: string) => ({ outcome: 'unrecognized', raw, tone: 'neutral' });
@@ -404,8 +405,8 @@ test('a check state GitHub reports that the sidebar does not know reads as its r
 });
 
 test('a missing pull request fails as inaccessible with the forge text and the signed-in account', async () => {
-  const { forge } = createMemoryGithubForge({ ...toolsAccount, pullRequests: [change(1)] });
-  assert.deepEqual(await forge.fetchPullRequestDetail(tools, 99), {
+  const { forge } = createMemoryGithubForge({ ...accountWithBoundRepository, pullRequests: [change(1)] });
+  assert.deepEqual(await forge.fetchPullRequestDetail(binding, 99), {
     ok: false,
     error: {
       kind: 'inaccessible',

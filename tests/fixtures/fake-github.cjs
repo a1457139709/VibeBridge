@@ -17,7 +17,7 @@ function answerGh(state, args) {
     },
   };
   try {
-    answerGhWith(state, args, reply);
+    routeGhCommand(state, args, reply);
     return { code: 0, ...output };
   } catch (thrown) {
     if (!(thrown instanceof GhExit)) throw thrown;
@@ -25,7 +25,7 @@ function answerGh(state, args) {
   }
 }
 
-function answerGhWith(state, args, reply) {
+function routeGhCommand(state, args, reply) {
   const repositories = state.repositories.map(entry =>
     typeof entry === 'string'
       ? {

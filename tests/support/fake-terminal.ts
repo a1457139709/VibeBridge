@@ -21,18 +21,18 @@ export class FakeTerminal implements Terminal {
     private onFailure: (message: string, stopped?: boolean) => void,
     private onShutdown: () => Promise<void> = async () => {},
   ) {}
-  event(event: TerminalEvent) {
+  emitEvent(event: TerminalEvent) {
     this.onEvent(event);
   }
   crash(reason: string) {
     this.failure = new Error(reason);
     this.onFailure(reason, true);
   }
-  private check() {
+  private throwIfCrashed() {
     if (this.failure) throw this.failure;
   }
   async start(value: Start): Promise<Run> {
-    this.check();
+    this.throwIfCrashed();
     this.starts.push(value);
     if (this.answer === 'none') throw new Error(encodeMessage('terminalTimeout'));
     const state = this.missingCommands.has(value.command.command) ? 'failed' : this.answer;
@@ -43,22 +43,22 @@ export class FakeTerminal implements Terminal {
       state,
       pid: state === 'running' ? 1 : undefined,
     };
-    this.event({ kind: 'started', run });
+    this.emitEvent({ kind: 'started', run });
     return run;
   }
   async stop(runId: string) {
-    this.check();
+    this.throwIfCrashed();
     this.stops.push(runId);
     if (this.stopAnswer === 'none') throw new Error(encodeMessage('terminalTimeout'));
-    this.event({ kind: 'stopping', runId });
-    this.event({ kind: 'exit', runId });
+    this.emitEvent({ kind: 'stopping', runId });
+    this.emitEvent({ kind: 'exit', runId });
   }
   async sendInput(runId: string, data: string) {
-    this.check();
+    this.throwIfCrashed();
     this.inputs.push({ runId, data });
   }
   async resize(runId: string, size: TerminalSize) {
-    this.check();
+    this.throwIfCrashed();
     this.sizes.push({ runId, size });
   }
   acknowledgeOutput() {}
@@ -109,7 +109,7 @@ export function createFakeTerminals() {
   };
 }
 
-export async function finishQueuedOperations(workbench: Workbench) {
+export async function drainQueueBySavingNavigation(workbench: Workbench) {
   const { navigation } = workbench.buildSnapshot();
   await workbench.saveSidebar('navigation', navigation);
 }

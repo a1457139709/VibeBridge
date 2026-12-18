@@ -12,7 +12,7 @@ import { killUnlessExited } from './support/process-cleanup';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
 import { panelCounts } from './support/panel-counts';
 import { until } from './support/until';
-import { createFakeTerminals, finishQueuedOperations } from './support/fake-terminal';
+import { createFakeTerminals, drainQueueBySavingNavigation } from './support/fake-terminal';
 
 test('an added panel enters the tray, leaving the saved layout and existing runs untouched, and closing it removes it', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
@@ -151,8 +151,8 @@ test('a tray panel whose run exits leaves the tray, and a reopened empty project
       workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id),
       [added.panel.id],
     );
-    terminals.latest().event({ kind: 'exit', runId: added.launch.run.id });
-    await finishQueuedOperations(workbench);
+    terminals.latest().emitEvent({ kind: 'exit', runId: added.launch.run.id });
+    await drainQueueBySavingNavigation(workbench);
     assert.deepEqual(workbench.buildSnapshot().projects[0].ephemeralPanels, []);
   } finally {
     await workbench.quit();

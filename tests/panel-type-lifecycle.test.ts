@@ -9,7 +9,7 @@ import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
 import { until } from './support/until';
-import { createFakeTerminals, finishQueuedOperations } from './support/fake-terminal';
+import { createFakeTerminals, drainQueueBySavingNavigation } from './support/fake-terminal';
 
 test('every panel type is withdrawn when its command cannot start, leaves the tray when its run exits, and stops its run when closed', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
@@ -35,8 +35,8 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
       assert.deepEqual(trayPanelIds(), [], `the failed ${type} addition was withdrawn`);
       await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
       const toExit = await workbench.addPanel(project.id, type);
-      terminal.event({ kind: 'exit', runId: toExit.launch.run.id });
-      await finishQueuedOperations(workbench);
+      terminal.emitEvent({ kind: 'exit', runId: toExit.launch.run.id });
+      await drainQueueBySavingNavigation(workbench);
       assert.deepEqual(trayPanelIds(), [], `the exited ${type} left the tray`);
       const toClose = await workbench.addPanel(project.id, type);
       await workbench.closePanel(project.id, toClose.panel.id);

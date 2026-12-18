@@ -12,7 +12,7 @@ import { pidOf } from './support/expected';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
 import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
 import { panelCounts } from './support/panel-counts';
-import { createFakeTerminals, finishQueuedOperations } from './support/fake-terminal';
+import { createFakeTerminals, drainQueueBySavingNavigation } from './support/fake-terminal';
 import { alive } from './support/interactive-workbench';
 
 async function until(check: () => boolean) {
@@ -98,8 +98,8 @@ test('confirmed projects start one run per panel type in the selected directory 
       }),
       { message: encodeReference({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
     );
-    terminal.event({ kind: 'exit', runId: runs[1].id });
-    await finishQueuedOperations(workbench);
+    terminal.emitEvent({ kind: 'exit', runId: runs[1].id });
+    await drainQueueBySavingNavigation(workbench);
     assert.deepEqual(
       workbench.buildSnapshot().projects[0].residentPanels.map(panel => panel.id),
       project.residentPanels.filter((_, index) => index !== 1).map(panel => panel.id),

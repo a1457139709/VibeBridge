@@ -8,7 +8,7 @@ import { runsOf, storedProjects } from './support/panel-views';
 import { alive, interactiveWorkbench, until } from './support/interactive-workbench';
 import { firstCapture, pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
-import { createFakeTerminals, finishQueuedOperations } from './support/fake-terminal';
+import { createFakeTerminals, drainQueueBySavingNavigation } from './support/fake-terminal';
 import { encodeMessage, encodeReference } from '../app/shared/messages';
 
 const fixture = () => interactiveWorkbench('project-management');
@@ -108,8 +108,8 @@ test('directory restart saves first, restarts in the new directory and preserves
       [target, target],
     );
     assert.deepEqual(storedProjects(f.workbench.buildSnapshot()).find(item => item.id === project.id)?.layout, layout);
-    f.terminal.event({ kind: 'exit', runId: restarted[0].id });
-    await finishQueuedOperations(f.workbench);
+    f.terminal.emitEvent({ kind: 'exit', runId: restarted[0].id });
+    await drainQueueBySavingNavigation(f.workbench);
     assert.equal(f.workbench.buildSnapshot().projects.find(item => item.id === project.id)?.residentPanels.length, 1);
   } finally {
     await f.close();
@@ -369,7 +369,7 @@ test('a terminal stop timeout reports a saved edit and leaves panel records inta
     assert.equal(result.project.directory, target);
     assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
     assert.equal(runsOf(f.workbench.buildSnapshot())[0]?.state, 'running');
-    f.terminal.event({ kind: 'exit', runId: run.id });
+    f.terminal.emitEvent({ kind: 'exit', runId: run.id });
     assert.equal(runsOf(f.workbench.buildSnapshot())[0]?.state, 'stopped');
     assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
   } finally {
@@ -430,8 +430,8 @@ test('a start response timeout returns an explicit per-panel uncertain result wh
     await assert.rejects(f.workbench.deleteProject(project.id), /projectDeleteFailed.*terminalTimeout/);
     assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
     const { id, panelId, projectId } = launch.run;
-    f.terminal.event({ kind: 'started', run: { id, panelId, projectId, state: 'running', pid: 2 } });
-    f.terminal.event({ kind: 'exit', runId: id });
+    f.terminal.emitEvent({ kind: 'started', run: { id, panelId, projectId, state: 'running', pid: 2 } });
+    f.terminal.emitEvent({ kind: 'exit', runId: id });
     assert.deepEqual(
       runsOf(f.workbench.buildSnapshot()).map(run => [run.id === old.id, run.state]),
       [[false, 'stopped']],

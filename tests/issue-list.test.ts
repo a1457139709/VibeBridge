@@ -2,32 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhIssue, type GhState } from './fixtures/fake-github.cjs';
 import type { ListFilter } from '../app/shared/forge/forge';
-import { createMemoryGithubForge, day, firstPage, tools, toolsAccount } from './support/memory-gh';
+import { accountWithBoundRepository, createMemoryGithubForge, firstPageQuery } from './support/memory-gh';
 import { boundToFakeForge, openNoFilter, showList, shownLists } from './support/bound-workbench';
-import { forgeErrors, listedIssue } from './support/fake-forge';
+import { binding, forgeErrors, listedIssue, onDay } from './support/fake-forge';
 
 const thirtyIssues: GhIssue[] = Array.from({ length: 30 }, (_, index) => ({
   number: index + 1,
   title: `Issue ${index + 1}`,
   state: 'OPEN',
-  createdAt: day(index),
+  createdAt: onDay(index),
   labels: [],
 }));
 
 async function fetchIssuePage(state: GhState, filter: Partial<ListFilter> = {}) {
-  const page = await createMemoryGithubForge(state).forge.fetchIssuePage(tools, firstPage(filter));
+  const page = await createMemoryGithubForge(state).forge.fetchIssuePage(binding, firstPageQuery(filter));
   assert.ok(page.ok);
   return page.value;
 }
 
 test('an issue row carries its number, title, state, creation time, labels and link, with no parent, sub-issues or blockers', async () => {
-  const page = await fetchIssuePage({ ...toolsAccount, issues: thirtyIssues });
+  const page = await fetchIssuePage({ ...accountWithBoundRepository, issues: thirtyIssues });
   assert.deepEqual(page.items[0], {
     number: 30,
     title: 'Issue 30',
     state: 'open',
     closedAs: null,
-    createdAt: day(29),
+    createdAt: onDay(29),
     labels: [],
     openPrerequisites: [],
     unlistedOpenPrerequisites: 0,
@@ -41,20 +41,20 @@ test('the search, open or closed state and labels all narrow the page, and a clo
   const bug = { name: 'bug', color: 'd73a4a' },
     ui = { name: 'good first issue', color: '7057ff' };
   const state: GhState = {
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     labels: [bug, ui],
     issues: [
-      { number: 1, title: 'Sidebar refresh spins forever', state: 'OPEN', createdAt: day(1), labels: [bug, ui] },
-      { number: 2, title: 'Sidebar width', state: 'OPEN', createdAt: day(2), labels: [bug] },
+      { number: 1, title: 'Sidebar refresh spins forever', state: 'OPEN', createdAt: onDay(1), labels: [bug, ui] },
+      { number: 2, title: 'Sidebar width', state: 'OPEN', createdAt: onDay(2), labels: [bug] },
       {
         number: 3,
         title: 'Dispatch menu',
         state: 'CLOSED',
         stateReason: 'NOT_PLANNED',
-        createdAt: day(3),
+        createdAt: onDay(3),
         labels: [ui],
       },
-      { number: 12, title: 'Tray order', state: 'OPEN', createdAt: day(4), labels: [] },
+      { number: 12, title: 'Tray order', state: 'OPEN', createdAt: onDay(4), labels: [] },
     ],
   };
   const numbers = async (filter: Partial<ListFilter>) =>
@@ -71,7 +71,7 @@ test('the search, open or closed state and labels all narrow the page, and a clo
     title: 'Dispatch menu',
     state: 'closed',
     closedAs: 'notPlanned',
-    createdAt: day(3),
+    createdAt: onDay(3),
     labels: [ui],
     openPrerequisites: [],
     unlistedOpenPrerequisites: 0,
@@ -89,15 +89,15 @@ test('the search, open or closed state and labels all narrow the page, and a clo
 test("a page carries each issue's parent, its sub-issues with their progress, and only the open issues blocking it", async () => {
   const bug = { name: 'bug', color: 'd73a4a' };
   const page = await fetchIssuePage({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     issues: [
-      { number: 1, title: 'Map', state: 'OPEN', createdAt: day(1), labels: [] },
+      { number: 1, title: 'Map', state: 'OPEN', createdAt: onDay(1), labels: [] },
       {
         number: 2,
         title: 'Done ticket',
         state: 'CLOSED',
         stateReason: 'COMPLETED',
-        createdAt: day(2),
+        createdAt: onDay(2),
         labels: [],
         parent: 1,
       },
@@ -105,7 +105,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
         number: 3,
         title: 'Blocked ticket',
         state: 'OPEN',
-        createdAt: day(3),
+        createdAt: onDay(3),
         labels: [bug],
         parent: 1,
         blockedBy: [
@@ -115,7 +115,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
           { path: 'octo/other', number: 8, title: 'Old', state: 'CLOSED' },
         ],
       },
-      { number: 4, title: 'Blocker', state: 'OPEN', createdAt: day(4), labels: [] },
+      { number: 4, title: 'Blocker', state: 'OPEN', createdAt: onDay(4), labels: [] },
     ],
   });
   const blockers = [
@@ -132,7 +132,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
     title: 'Blocked ticket',
     state: 'open',
     closedAs: null,
-    createdAt: day(3),
+    createdAt: onDay(3),
     labels: [bug],
     openPrerequisites: blockers,
     unlistedOpenPrerequisites: 0,
@@ -150,7 +150,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
         title: 'Done ticket',
         state: 'closed',
         closedAs: 'completed',
-        createdAt: day(2),
+        createdAt: onDay(2),
         labels: [],
         openPrerequisites: [],
         unlistedOpenPrerequisites: 0,
@@ -160,7 +160,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
         title: 'Blocked ticket',
         state: 'open',
         closedAs: null,
-        createdAt: day(3),
+        createdAt: onDay(3),
         labels: [bug],
         openPrerequisites: blockers,
         unlistedOpenPrerequisites: 0,
@@ -177,13 +177,13 @@ test('an issue blocked by more issues than GitHub lists counts the open blockers
     state: 'CLOSED' as const,
   }));
   const page = await fetchIssuePage({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     issues: [
       {
         number: 1,
         title: 'Long wait',
         state: 'OPEN',
-        createdAt: day(1),
+        createdAt: onDay(1),
         labels: [],
         blockedBy: [
           ...closedBlockers,
@@ -208,13 +208,13 @@ test('an issue with more sub-issues than GitHub lists counts them all, counts th
     state: 'OPEN' as const,
   });
   const page = await fetchIssuePage({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     issues: [
       {
         number: 1,
         title: 'Epic',
         state: 'OPEN',
-        createdAt: day(1),
+        createdAt: onDay(1),
         labels: [],
         foreignSubIssues: [foreign(7), foreign(8), foreign(9)],
       },
@@ -222,7 +222,7 @@ test('an issue with more sub-issues than GitHub lists counts them all, counts th
         number: 2,
         title: 'Cross-repository',
         state: 'OPEN',
-        createdAt: day(2),
+        createdAt: onDay(2),
         labels: [],
         foreignSubIssues: [foreign(7)],
       },
@@ -230,7 +230,7 @@ test('an issue with more sub-issues than GitHub lists counts them all, counts th
         number: 100 + index,
         title: `Part ${index}`,
         state: 'CLOSED' as const,
-        createdAt: day(0),
+        createdAt: onDay(0),
         labels: [],
         parent: 1,
       })),
@@ -256,23 +256,27 @@ const manyLabels = Array.from({ length: 230 }, (_, index) => ({
 }));
 
 test('a later list page reads no later label page', async () => {
-  const { gh, forge } = createMemoryGithubForge({ ...toolsAccount, labels: manyLabels, issues: thirtyIssues });
-  const first = await forge.fetchIssuePage(tools, firstPage());
+  const { gh, forge } = createMemoryGithubForge({
+    ...accountWithBoundRepository,
+    labels: manyLabels,
+    issues: thirtyIssues,
+  });
+  const first = await forge.fetchIssuePage(binding, firstPageQuery());
   assert.ok(first.ok);
   const readsOfFirstPage = gh.takeCalls().length;
-  const next = await forge.fetchIssuePage(tools, { ...firstPage(), cursor: first.value.nextCursor });
+  const next = await forge.fetchIssuePage(binding, { ...firstPageQuery(), cursor: first.value.nextCursor });
   assert.ok(next.ok);
   assert.deepEqual([readsOfFirstPage, gh.takeCalls().length], [3, 1], 'the first page reads two later label pages');
 });
 
 test('a later label page that fails fails the list read', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     labels: manyLabels,
     issues: thirtyIssues,
     labelPageFailure: { code: 1, stderr: 'HTTP 502: Bad Gateway (https://api.github.com/graphql)\n' },
   });
-  assert.deepEqual(await forge.fetchIssuePage(tools, firstPage()), {
+  assert.deepEqual(await forge.fetchIssuePage(binding, firstPageQuery()), {
     ok: false,
     error: { kind: 'transient', detail: 'HTTP 502: Bad Gateway (https://api.github.com/graphql)' },
   });

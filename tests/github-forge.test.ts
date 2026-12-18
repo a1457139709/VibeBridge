@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { DirectAction, ForgeError, ListQuery } from '../app/shared/forge/forge';
+import type { DirectAction, ForgeError } from '../app/shared/forge/forge';
 import type { Forge } from '../app/main/forge/forge';
 import type { GhRunner } from '../app/main/forge/github/gh-runner';
 import { createGithubForge } from '../app/main/forge/github/forge';
 import type { GhIssue, GhPullRequest, GhState } from './fixtures/fake-github.cjs';
-import { createMemoryGh, createMemoryGithubForge, githubRepository, tools } from './support/memory-gh';
+import { createMemoryGh, createMemoryGithubForge, firstPageQuery, githubRepository } from './support/memory-gh';
+import { binding } from './support/fake-forge';
 
-const listQuery: ListQuery = { filter: { search: '', state: 'open', labels: [] }, cursor: null };
 const listed: GhState = {
   account: 'octo',
   repositories: [
@@ -71,7 +71,7 @@ test('an issue list page searches open issues newest first and pages on with the
     labels: [],
   }));
   const { forge } = createMemoryGithubForge({ ...listed, issues });
-  const first = await forge.fetchIssuePage(tools, listQuery);
+  const first = await forge.fetchIssuePage(binding, firstPageQuery());
   assert.ok(first.ok);
   assert.deepEqual(
     first.value.items.map(issue => issue.number),
@@ -82,7 +82,7 @@ test('an issue list page searches open issues newest first and pages on with the
   );
   assert.deepEqual(first.value.counts, { open: 30, closed: 0 });
   assert.notEqual(first.value.nextCursor, null);
-  const next = await forge.fetchIssuePage(tools, { ...listQuery, cursor: first.value.nextCursor });
+  const next = await forge.fetchIssuePage(binding, { ...firstPageQuery(), cursor: first.value.nextCursor });
   assert.ok(next.ok);
   assert.deepEqual(
     next.value.items.map(issue => issue.number),
@@ -94,7 +94,7 @@ test('an issue list page searches open issues newest first and pages on with the
 test("a first list page carries every one of the repository's labels, fetched page by page", async () => {
   const labels = Array.from({ length: 230 }, (_, index) => ({ name: `label-${index}`, color: 'ededed' }));
   const { forge } = createMemoryGithubForge({ ...listed, labels });
-  const page = await forge.fetchPullRequestPage(tools, listQuery);
+  const page = await forge.fetchPullRequestPage(binding, firstPageQuery());
   assert.ok(page.ok);
   assert.deepEqual(page.value.labels, labels);
 });
@@ -106,7 +106,7 @@ test("a repository's current path in memory is known once a read located it, ask
     repositories: [{ id: 8001, path: 'octo/moved-x' }],
   });
   assert.deepEqual(forge.chooseCurrentRepository(moved), moved, 'the bound path stands before a read');
-  await forge.fetchIssuePage(moved, listQuery);
+  await forge.fetchIssuePage(moved, firstPageQuery());
   gh.takeCalls();
   assert.deepEqual(forge.chooseCurrentRepository(moved), { ...moved, path: 'octo/moved-x' });
   assert.deepEqual(forge.buildIssueUrl(moved, 3), 'https://github.com/octo/moved-x/issues/3');
@@ -116,7 +116,7 @@ test("a repository's current path in memory is known once a read located it, ask
 test('a current path one GitHub adapter located is unknown to another, which reads at the bound path', async () => {
   const moved = githubRepository('octo/moved', '8001');
   const state: GhState = { account: 'octo', repositories: [{ id: 8001, path: 'octo/moved-x' }] };
-  await createMemoryGithubForge(state).forge.fetchIssuePage(moved, listQuery);
+  await createMemoryGithubForge(state).forge.fetchIssuePage(moved, firstPageQuery());
   assert.deepEqual(createMemoryGithubForge(state).forge.chooseCurrentRepository(moved), moved);
 });
 
@@ -137,8 +137,8 @@ const gone = githubRepository('octo/gone', '9001');
 const notResolved = "GraphQL: Could not resolve to a Repository with the name 'octo/gone'. (repository)";
 const notFoundById = 'gh: Not Found (HTTP 404)\nHTTP 404: Not Found (https://api.github.com/repositories/9001)';
 const calls: [string, (forge: Forge) => Promise<unknown>, string][] = [
-  ['an issue page', forge => forge.fetchIssuePage(gone, listQuery), notResolved],
-  ['a pull request page', forge => forge.fetchPullRequestPage(gone, listQuery), notResolved],
+  ['an issue page', forge => forge.fetchIssuePage(gone, firstPageQuery()), notResolved],
+  ['a pull request page', forge => forge.fetchPullRequestPage(gone, firstPageQuery()), notResolved],
   ['issues by number', forge => forge.fetchIssuesByNumber(gone, [3]), notResolved],
   ['pull requests by number', forge => forge.fetchPullRequestsByNumber(gone, [4]), notResolved],
   ['an issue', forge => forge.fetchIssueDetail(gone, 3), notResolved],
@@ -195,10 +195,13 @@ const failures: [string, NonNullable<GhState['failure']>, ForgeError][] = [
 ];
 for (const [cause, failure, error] of failures) {
   test(`gh failing with ${cause} fails the read as ${error.kind}, carrying the forge text unchanged`, async () => {
-    assert.deepEqual(await createMemoryGithubForge({ ...listed, failure }).forge.fetchIssuePage(tools, listQuery), {
-      ok: false,
-      error,
-    });
+    assert.deepEqual(
+      await createMemoryGithubForge({ ...listed, failure }).forge.fetchIssuePage(binding, firstPageQuery()),
+      {
+        ok: false,
+        error,
+      },
+    );
   });
 }
 
@@ -206,7 +209,7 @@ test('gh answering a read with output that is not the expected data fails it as 
   const runner: GhRunner = {
     runGhProcess: async () => ({ kind: 'exited', code: 0, stdout: 'not json', stderr: '' }),
   };
-  assert.deepEqual(await createGithubForge(runner).fetchIssueDetail(tools, 3), {
+  assert.deepEqual(await createGithubForge(runner).fetchIssueDetail(binding, 3), {
     ok: false,
     error: { kind: 'transient', detail: 'not json' },
   });
@@ -215,7 +218,7 @@ test('gh answering a read with output that is not the expected data fails it as 
 test('a forge CLI that is not installed fails with no detail', async () => {
   const { gh, forge } = createMemoryGithubForge(listed);
   gh.uninstall();
-  assert.deepEqual(await forge.fetchIssuePage(gone, listQuery), { ok: false, error: { kind: 'notInstalled' } });
+  assert.deepEqual(await forge.fetchIssuePage(gone, firstPageQuery()), { ok: false, error: { kind: 'notInstalled' } });
 });
 
 const programBug = new TypeError('a program bug');
@@ -228,7 +231,7 @@ function breakGh(asked: (args: readonly string[]) => boolean) {
 }
 
 test('an error gh does not name rejects the read instead of passing as a failure', async () => {
-  await assert.rejects(breakGh(() => true).fetchIssuePage(gone, listQuery), programBug);
+  await assert.rejects(breakGh(() => true).fetchIssuePage(gone, firstPageQuery()), programBug);
 });
 
 test('an error gh does not name while looking up the account rejects the read', async () => {
@@ -255,21 +258,21 @@ const ghPullRequest = (number: number, extra: Partial<GhPullRequest> = {}): GhPu
 test('closing an issue as completed or not planned and reopening it carry back the gh text, and the issue reads back changed', async () => {
   const { forge } = createMemoryGithubForge({ ...listed, issues: [ghIssue(3), ghIssue(4)] });
   const read = async (number: number) => {
-    const result = await forge.fetchIssueDetail(tools, number);
+    const result = await forge.fetchIssueDetail(binding, number);
     assert.ok(result.ok);
     return [result.value.state, result.value.closedAs];
   };
-  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'closeIssue', number: 3, reason: 'completed' }), {
+  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closeIssue', number: 3, reason: 'completed' }), {
     ok: true,
     value: '✓ Closed issue octo/tools#3 (Issue 3)',
   });
   assert.deepEqual(await read(3), ['closed', 'completed']);
-  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'closeIssue', number: 4, reason: 'notPlanned' }), {
+  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closeIssue', number: 4, reason: 'notPlanned' }), {
     ok: true,
     value: '✓ Closed issue octo/tools#4 (Issue 4)',
   });
   assert.deepEqual(await read(4), ['closed', 'notPlanned']);
-  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'reopenIssue', number: 3 }), {
+  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'reopenIssue', number: 3 }), {
     ok: true,
     value: '✓ Reopened issue octo/tools#3 (Issue 3)',
   });
@@ -279,21 +282,21 @@ test('closing an issue as completed or not planned and reopening it carry back t
 test('merging with a method, closing and reopening a pull request carry back the gh text, and the pull request reads back changed', async () => {
   const { forge } = createMemoryGithubForge({ ...listed, pullRequests: [ghPullRequest(12), ghPullRequest(13)] });
   const read = async (number: number) => {
-    const result = await forge.fetchPullRequestDetail(tools, number);
+    const result = await forge.fetchPullRequestDetail(binding, number);
     assert.ok(result.ok);
     return result.value.state;
   };
-  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'closePullRequest', number: 13 }), {
+  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closePullRequest', number: 13 }), {
     ok: true,
     value: '✓ Closed pull request octo/tools#13 (Change 13)',
   });
   assert.equal(await read(13), 'closed');
-  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'reopenPullRequest', number: 13 }), {
+  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'reopenPullRequest', number: 13 }), {
     ok: true,
     value: '✓ Reopened pull request octo/tools#13 (Change 13)',
   });
   assert.equal(await read(13), 'open');
-  assert.deepEqual(await forge.runDirectAction(tools, { kind: 'merge', number: 12, method: 'squash' }), {
+  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'merge', number: 12, method: 'squash' }), {
     ok: true,
     value: '✓ Squashed and merged pull request octo/tools#12 (Change 12)',
   });
@@ -312,7 +315,7 @@ test('a direct action gh refuses fails as transient with the gh text unchanged',
     ],
   };
   const failure = async (state: GhState, action: DirectAction) => {
-    const result = await createMemoryGithubForge(state).forge.runDirectAction(tools, action);
+    const result = await createMemoryGithubForge(state).forge.runDirectAction(binding, action);
     assert.ok(!result.ok);
     return result.error;
   };
@@ -357,8 +360,8 @@ for (const [permission, canWrite] of [
       pullRequests: [ghPullRequest(12)],
     });
     const [issueResult, pullResult] = [
-      await forge.fetchIssueDetail(tools, 3),
-      await forge.fetchPullRequestDetail(tools, 12),
+      await forge.fetchIssueDetail(binding, 3),
+      await forge.fetchPullRequestDetail(binding, 12),
     ];
     assert.ok(issueResult.ok && pullResult.ok);
     assert.deepEqual([issueResult.value.canWrite, pullResult.value.canWrite], [canWrite, canWrite]);
@@ -372,8 +375,8 @@ test('issues read by number have the shape of their rows on a list page', async 
       ghIssue(3, { state: 'CLOSED', stateReason: 'COMPLETED', labels: [{ name: 'ui', color: '7057ff' }] }),
     ],
   });
-  const page = await forge.fetchIssuePage(tools, { ...listQuery, filter: { ...listQuery.filter, state: 'closed' } });
-  const byNumber = await forge.fetchIssuesByNumber(tools, [3]);
+  const page = await forge.fetchIssuePage(binding, firstPageQuery({ state: 'closed' }));
+  const byNumber = await forge.fetchIssuesByNumber(binding, [3]);
   assert.ok(page.ok && byNumber.ok);
   assert.deepEqual(byNumber.value, page.value.items);
   assert.deepEqual(byNumber.value[0], {
@@ -394,11 +397,8 @@ test('issues read by number have the shape of their rows on a list page', async 
 test('pull requests read by number have the shape of their rows on a list page', async () => {
   const merged = ghPullRequest(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
   const { forge } = createMemoryGithubForge({ ...listed, pullRequests: [merged, ghPullRequest(13)] });
-  const page = await forge.fetchPullRequestPage(tools, {
-    ...listQuery,
-    filter: { ...listQuery.filter, state: 'closed' },
-  });
-  const byNumber = await forge.fetchPullRequestsByNumber(tools, [12]);
+  const page = await forge.fetchPullRequestPage(binding, firstPageQuery({ state: 'closed' }));
+  const byNumber = await forge.fetchPullRequestsByNumber(binding, [12]);
   assert.ok(page.ok && byNumber.ok);
   assert.deepEqual(byNumber.value, page.value.items);
   assert.deepEqual(byNumber.value, [

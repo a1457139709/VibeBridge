@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhIssue } from './fixtures/fake-github.cjs';
-import { createMemoryGithubForge, day, tools, toolsAccount } from './support/memory-gh';
+import { accountWithBoundRepository, createMemoryGithubForge } from './support/memory-gh';
 import { boundToFakeForge, issueDetail, pullRequestDetail } from './support/bound-workbench';
-import { forgeErrors, listedIssue, pullRequestSummary } from './support/fake-forge';
+import { binding, forgeErrors, listedIssue, pullRequestSummary, onDay } from './support/fake-forge';
 import type { PullRequestReference } from '../app/shared/forge/forge';
 
 const issueUrl = (n: number) => `https://github.com/octo/tools/issues/${n}`;
@@ -12,14 +12,14 @@ const plain = (number: number, extra: Partial<GhIssue> = {}): GhIssue => ({
   number,
   title: `Issue ${number}`,
   state: 'OPEN',
-  createdAt: day(number),
+  createdAt: onDay(number),
   labels: [],
   ...extra,
 });
 
 test('an issue detail carries the forge-rendered body and comments with their authors, and the assignees and comment count', async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     issues: [
       plain(7, {
         title: 'Issue detail',
@@ -30,13 +30,13 @@ test('an issue detail carries the forge-rendered body and comments with their au
         assignees: ['octo', 'hubot'],
         bodyHTML: '<p>Read <a href="https://github.com/octo/tools/issues/3">#3</a> first.</p>',
         comments: [
-          { author: 'hubot', createdAt: day(8), bodyHTML: '<p>Resolution: overlay by default.</p>' },
-          { author: null, createdAt: day(9), bodyHTML: '<p>From a deleted account.</p>' },
+          { author: 'hubot', createdAt: onDay(8), bodyHTML: '<p>Resolution: overlay by default.</p>' },
+          { author: null, createdAt: onDay(9), bodyHTML: '<p>From a deleted account.</p>' },
         ],
       }),
     ],
   });
-  const result = await forge.fetchIssueDetail(tools, 7);
+  const result = await forge.fetchIssueDetail(binding, 7);
   assert.ok(result.ok);
   const { value: issue } = result;
   assert.deepEqual(
@@ -57,15 +57,15 @@ test('an issue detail carries the forge-rendered body and comments with their au
       title: 'Issue detail',
       state: 'closed',
       closedAs: 'completed',
-      createdAt: day(7),
+      createdAt: onDay(7),
       labels: [bug],
       url: issueUrl(7),
       author: 'mona',
       assignees: ['octo', 'hubot'],
       body: '<p>Read <a href="https://github.com/octo/tools/issues/3">#3</a> first.</p>',
       comments: [
-        { author: 'hubot', createdAt: day(8), html: '<p>Resolution: overlay by default.</p>' },
-        { author: null, createdAt: day(9), html: '<p>From a deleted account.</p>' },
+        { author: 'hubot', createdAt: onDay(8), html: '<p>Resolution: overlay by default.</p>' },
+        { author: null, createdAt: onDay(9), html: '<p>From a deleted account.</p>' },
       ],
       commentCount: 2,
       links: {
@@ -87,7 +87,7 @@ test('an issue detail carries the forge-rendered body and comments with their au
 
 test("an issue detail names its parent with its sub-issues, its own sub-issues in the forge's order with their blockers, its blockers, what it blocks, and the pull requests that close it", async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     issues: [
       plain(1, { title: 'Spec' }),
       plain(2, { title: 'Blocker', blockedBy: [] }),
@@ -113,7 +113,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
       { number: 43, title: 'Closed without checks', state: 'CLOSED', checks: null },
     ],
   });
-  const result = await forge.fetchIssueDetail(tools, 5);
+  const result = await forge.fetchIssueDetail(binding, 5);
   assert.ok(result.ok);
   const ref = (number: number, title: string, closedAs: 'notPlanned' | null = null) => ({
     number,
@@ -188,7 +188,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
     pull({ number: 42, title: 'Merged, checks failed', state: 'merged', checks: 'failed' }),
     pull({ number: 43, title: 'Closed without checks', state: 'closed', checks: 'none' }),
   ]);
-  const root = await forge.fetchIssueDetail(tools, 1);
+  const root = await forge.fetchIssueDetail(binding, 1);
   assert.ok(root.ok);
   assert.equal(root.value.parent, null);
   assert.deepEqual(root.value.closingPullRequests, []);
@@ -196,7 +196,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
 
 test("a long issue detail holds the latest 100 comments, the first 50 of its blockers, of the issues it blocks, of its sub-issues and their blockers, and of its parent's sub-issues, and GitHub's counts of them", async () => {
   const { forge } = createMemoryGithubForge({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     issues: [
       plain(1, {
         blockedBy: Array.from({ length: 53 }, (_, index) => ({
@@ -207,7 +207,7 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
         })),
         comments: Array.from({ length: 120 }, (_, index) => ({
           author: 'hubot',
-          createdAt: day(index),
+          createdAt: onDay(index),
           bodyHTML: `<p>Comment ${index}.</p>`,
         })),
       }),
@@ -230,7 +230,7 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
       }),
     ],
   });
-  const result = await forge.fetchIssueDetail(tools, 1);
+  const result = await forge.fetchIssueDetail(binding, 1);
   assert.ok(result.ok);
   const {
     comments,
@@ -258,7 +258,7 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
     [50, 1],
     'as on list rows, only the open blockers past the listed ones count as unlisted',
   );
-  const sibling = await forge.fetchIssueDetail(tools, 200);
+  const sibling = await forge.fetchIssueDetail(binding, 200);
   assert.ok(sibling.ok);
   assert.deepEqual(
     [sibling.value.parent?.subIssues.length, sibling.value.parent?.progress],
@@ -268,8 +268,8 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
 });
 
 test('a missing issue fails as inaccessible with the forge text and the signed-in account', async () => {
-  const { forge } = createMemoryGithubForge({ ...toolsAccount, issues: [plain(1)] });
-  assert.deepEqual(await forge.fetchIssueDetail(tools, 99), {
+  const { forge } = createMemoryGithubForge({ ...accountWithBoundRepository, issues: [plain(1)] });
+  assert.deepEqual(await forge.fetchIssueDetail(binding, 99), {
     ok: false,
     error: {
       kind: 'inaccessible',

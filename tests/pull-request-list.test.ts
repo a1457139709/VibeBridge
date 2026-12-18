@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhPullRequest, type GhState } from './fixtures/fake-github.cjs';
 import type { ListFilter } from '../app/shared/forge/forge';
-import { createMemoryGithubForge, day, firstPage, tools, toolsAccount } from './support/memory-gh';
+import { accountWithBoundRepository, createMemoryGithubForge, firstPageQuery } from './support/memory-gh';
+import { binding, onDay } from './support/fake-forge';
 
 async function fetchPullRequestPage(state: GhState, filter: Partial<ListFilter> = {}) {
-  const page = await createMemoryGithubForge(state).forge.fetchPullRequestPage(tools, firstPage(filter));
+  const page = await createMemoryGithubForge(state).forge.fetchPullRequestPage(binding, firstPageQuery(filter));
   assert.ok(page.ok);
   return page.value;
 }
@@ -15,14 +16,14 @@ test('a pull request page holds 25 pull requests, newest first, shaped as rows, 
     number: index + 1,
     title: `Change ${index + 1}`,
     state: 'OPEN',
-    createdAt: day(index),
+    createdAt: onDay(index),
     author: 'octo',
     labels: [],
   }));
   const first = await fetchPullRequestPage({
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     pullRequests: thirty,
-    issues: [{ number: 31, title: 'Not a change', state: 'OPEN', createdAt: day(40), labels: [] }],
+    issues: [{ number: 31, title: 'Not a change', state: 'OPEN', createdAt: onDay(40), labels: [] }],
   });
   assert.deepEqual(
     first.items.map(item => item.number),
@@ -33,7 +34,7 @@ test('a pull request page holds 25 pull requests, newest first, shaped as rows, 
     number: 30,
     title: 'Change 30',
     state: 'open',
-    createdAt: day(29),
+    createdAt: onDay(29),
     author: 'octo',
     checks: 'none',
     labels: [],
@@ -45,14 +46,14 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
   const bug = { name: 'bug', color: 'd73a4a' },
     docs = { name: 'docs', color: '0075ca' };
   const state: GhState = {
-    ...toolsAccount,
+    ...accountWithBoundRepository,
     labels: [bug, docs],
     pullRequests: [
       {
         number: 1,
         title: 'Fix sidebar refresh',
         state: 'OPEN',
-        createdAt: day(1),
+        createdAt: onDay(1),
         author: 'octo',
         labels: [bug],
         checks: 'SUCCESS',
@@ -62,7 +63,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
         title: 'Draft tray order',
         state: 'OPEN',
         isDraft: true,
-        createdAt: day(2),
+        createdAt: onDay(2),
         author: 'mona',
         labels: [],
         checks: 'PENDING',
@@ -71,7 +72,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
         number: 3,
         title: 'Sidebar width',
         state: 'MERGED',
-        createdAt: day(3),
+        createdAt: onDay(3),
         author: 'octo',
         labels: [bug, docs],
         checks: 'FAILURE',
@@ -80,7 +81,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
         number: 4,
         title: 'Dropped idea',
         state: 'CLOSED',
-        createdAt: day(4),
+        createdAt: onDay(4),
         author: null,
         labels: [],
         checks: 'ERROR',
@@ -89,7 +90,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
         number: 12,
         title: 'Expected check',
         state: 'OPEN',
-        createdAt: day(5),
+        createdAt: onDay(5),
         author: 'octo',
         labels: [],
         checks: 'EXPECTED',
@@ -103,7 +104,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
       number: 12,
       title: 'Expected check',
       state: 'open',
-      createdAt: day(5),
+      createdAt: onDay(5),
       author: 'octo',
       checks: 'pending',
       labels: [],
@@ -112,7 +113,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
       number: 2,
       title: 'Draft tray order',
       state: 'draft',
-      createdAt: day(2),
+      createdAt: onDay(2),
       author: 'mona',
       checks: 'pending',
       labels: [],
@@ -121,7 +122,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
       number: 1,
       title: 'Fix sidebar refresh',
       state: 'open',
-      createdAt: day(1),
+      createdAt: onDay(1),
       author: 'octo',
       checks: 'passed',
       labels: [bug],
@@ -135,7 +136,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
       number: 4,
       title: 'Dropped idea',
       state: 'closed',
-      createdAt: day(4),
+      createdAt: onDay(4),
       author: null,
       checks: 'failed',
       labels: [],
@@ -144,7 +145,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
       number: 3,
       title: 'Sidebar width',
       state: 'merged',
-      createdAt: day(3),
+      createdAt: onDay(3),
       author: 'octo',
       checks: 'failed',
       labels: [bug, docs],

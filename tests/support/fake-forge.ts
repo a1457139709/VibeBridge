@@ -56,7 +56,8 @@ export interface FakeForgeContent {
 }
 
 export const fakeHost = 'github.com';
-export const toolsRepository: FakeRepository = { id: 'R_tools', path: 'octo/tools' };
+export const boundRepository: FakeRepository = { id: '7001', path: 'octo/tools' };
+export const onDay = (day: number) => new Date(Date.UTC(2026, 0, 1 + day)).toISOString();
 const pageSize = 25;
 
 export const listedIssue = (number: number, extra: Partial<ListedIssue> = {}): ListedIssue => ({
@@ -64,8 +65,8 @@ export const listedIssue = (number: number, extra: Partial<ListedIssue> = {}): L
   title: `Issue ${number}`,
   state: 'open',
   closedAs: null,
-  createdAt: new Date(Date.UTC(2026, 0, 1 + number)).toISOString(),
-  url: `https://${fakeHost}/${toolsRepository.path}/issues/${number}`,
+  createdAt: onDay(number),
+  url: `https://${fakeHost}/${boundRepository.path}/issues/${number}`,
   labels: [],
   openPrerequisites: [],
   unlistedOpenPrerequisites: 0,
@@ -78,7 +79,7 @@ export const pullRequestSummary = (number: number, extra: Partial<PullRequestSum
   number,
   title: `Change ${number}`,
   state: 'open',
-  createdAt: new Date(Date.UTC(2026, 0, 1 + number)).toISOString(),
+  createdAt: onDay(number),
   author: 'octo',
   checks: 'none',
   labels: [],
@@ -91,6 +92,7 @@ export const toRepositoryReference = ({ id, path }: FakeRepository): RepositoryR
   id,
   path,
 });
+export const binding = toRepositoryReference(boundRepository);
 
 export class FakeForge implements Forge {
   readonly id = ForgeId.github;
@@ -118,7 +120,7 @@ export class FakeForge implements Forge {
 
   constructor(content: FakeForgeContent = {}) {
     this.account = content.account ?? 'octo';
-    this.repositories = content.repositories ?? [toolsRepository];
+    this.repositories = content.repositories ?? [boundRepository];
     this.origins = content.origins ?? {};
     this.issues = content.issues ?? [];
     this.pullRequests = content.pullRequests ?? [];
@@ -233,14 +235,14 @@ export class FakeForge implements Forge {
   fetchIssueDetail(repository: RepositoryReference, number: number) {
     return this.answer<IssueDetail>({ request: 'fetchIssueDetail', repository, asked: number }, () => {
       const issue = this.issues.find(item => item.number === number);
-      if (!issue || !this.findRepository(repository.id)) return this.missing(repository, number);
+      if (!issue || !this.findRepository(repository.id)) return this.toMissingItemFailure(repository, number);
       return { ok: true, value: this.toIssueDetail(repository, issue) };
     });
   }
   fetchPullRequestDetail(repository: RepositoryReference, number: number) {
     return this.answer<PullRequestDetail>({ request: 'fetchPullRequestDetail', repository, asked: number }, () => {
       const pull = this.pullRequests.find(item => item.number === number);
-      if (!pull || !this.findRepository(repository.id)) return this.missing(repository, number);
+      if (!pull || !this.findRepository(repository.id)) return this.toMissingItemFailure(repository, number);
       return { ok: true, value: this.toPullRequestDetail(repository, pull) };
     });
   }
@@ -252,7 +254,7 @@ export class FakeForge implements Forge {
     });
   }
 
-  private missing(repository: RepositoryReference, number: number): ForgeResult<never> {
+  private toMissingItemFailure(repository: RepositoryReference, number: number): ForgeResult<never> {
     return {
       ok: false,
       error: { kind: 'inaccessible', detail: `${repository.path}#${number} cannot be found`, account: this.account },

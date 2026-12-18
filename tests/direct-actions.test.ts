@@ -11,15 +11,7 @@ import {
   shownLists,
   showList,
 } from './support/bound-workbench';
-import {
-  forgeErrors,
-  listedIssue,
-  pullRequestSummary,
-  toolsRepository,
-  toRepositoryReference,
-} from './support/fake-forge';
-
-const tools = toRepositoryReference(toolsRepository);
+import { forgeErrors, listedIssue, pullRequestSummary, binding } from './support/fake-forge';
 
 test('closing an issue as completed or not planned and reopening it act on the bound repository, carry back the forge text, and the issue reads back changed', async () => {
   const f = await boundToFakeForge('direct-actions-issue', { issues: [listedIssue(3), listedIssue(4)] });
@@ -51,7 +43,7 @@ test('closing an issue as completed or not planned and reopening it act on the b
     assert.deepEqual(await read(3), ['open', null]);
     assert.deepEqual(
       f.forge.directActions,
-      actions.map(action => ({ repository: tools, action })),
+      actions.map(action => ({ repository: binding, action })),
     );
   } finally {
     await f.close();
@@ -127,7 +119,7 @@ test('merging with a method, closing and reopening a pull request act on the bou
     assert.equal(await read(12), 'merged');
     assert.deepEqual(
       f.forge.directActions,
-      actions.map(action => ({ repository: tools, action })),
+      actions.map(action => ({ repository: binding, action })),
     );
   } finally {
     await f.close();
