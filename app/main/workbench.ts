@@ -18,14 +18,12 @@ import {
   type ProjectCreation,
   type ProjectDraft,
   type PanelCreation,
-  type Settings,
   type Snapshot,
   type WorkbenchEvent,
 } from '../shared/model';
 import type { PanelType } from '../shared/panel-types';
 import { ProjectStore } from './persistence/storage';
-import { SettingsFile, buildDefaultSettings } from './persistence/settings';
-import { findSettingsConflicts, type SettingsSaveResult } from '../shared/settings/settings';
+import { SettingsModule } from './settings-module';
 import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from './runs/terminal-client';
 import { ProjectPanels } from './projects/project-panels';
@@ -50,7 +48,7 @@ export class WorkbenchOpenError extends Error {
 interface WorkbenchStorage {
   dataDirectory: string;
   store: ProjectStore;
-  settingsFile: SettingsFile;
+  settings: SettingsModule;
   stored: { bindings: Record<string, RepositoryReference>; dispatches: DispatchRecord[] };
 }
 
@@ -60,19 +58,18 @@ export interface WorkbenchDependencies {
 }
 
 export class Workbench {
-  private state: Omit<Snapshot, 'projects'> & { projects: Project[] } = {
+  private state: Omit<Snapshot, 'projects' | 'settings' | 'settingsConflicts'> & { projects: Project[] } = {
     navigation: { ...sidebars.navigation.defaults },
     forgeSidebar: { ...sidebars.forgeSidebar.defaults },
     projects: [],
     activeProjectId: null,
-    settings: buildDefaultSettings(),
-    settingsConflicts: [],
     startupTheme: Theme.system,
     resolvedTheme: 'light',
     errors: [],
   };
   readonly runs: RunSupervision;
   readonly repositories: ProjectRepositories;
+  readonly settings: SettingsModule;
   private listeners = new Set<(event: WorkbenchEvent) => void>();
   private operations = new SerialQueue();
   private panels: ProjectPanels;
@@ -80,16 +77,16 @@ export class Workbench {
   private quitting = false;
   private quitPromise?: Promise<void>;
   private store: ProjectStore;
-  private settingsFile: SettingsFile;
   private constructor(
-    { dataDirectory, store, settingsFile, stored }: WorkbenchStorage,
+    { dataDirectory, store, settings, stored }: WorkbenchStorage,
     {
       forges = createForges(process.env),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
     }: Partial<WorkbenchDependencies>,
   ) {
     this.store = store;
-    this.settingsFile = settingsFile;
+    this.settings = settings;
+    settings.subscribe(() => this.publishSnapshot());
     this.repositories = new ProjectRepositories({
       forges,
       stored: stored.bindings,
@@ -122,7 +119,7 @@ export class Workbench {
     this.panels = new ProjectPanels({
       store,
       supervision: this.runs,
-      launchCommands: () => this.state.settings.launchCommands,
+      launchCommands: () => this.settings.current.launchCommands,
       changed: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches(stored.dispatches, {
@@ -133,34 +130,23 @@ export class Workbench {
     });
   }
   static async open(dataDirectory: string, systemDark = false, dependencies: Partial<WorkbenchDependencies> = {}) {
-    const settingsFile = new SettingsFile(dataDirectory);
-    let settings = buildDefaultSettings();
-    const errors: string[] = [];
-    try {
-      settings = await settingsFile.read();
-    } catch (error) {
-      errors.push(toErrorMessage(error));
-    }
+    const settings = await SettingsModule.open(dataDirectory);
     let store: ProjectStore | undefined;
     try {
       store = await ProjectStore.open(dataDirectory);
       const { bindings, dispatches, ...projects } = await store.readStoredContent();
       const workbench = new Workbench(
-        { dataDirectory, store, settingsFile, stored: { bindings, dispatches } },
+        { dataDirectory, store, settings, stored: { bindings, dispatches } },
         dependencies,
       );
-      Object.assign(workbench.state, projects, {
-        settings,
-        settingsConflicts: findSettingsConflicts(settings),
-        errors,
-      });
-      workbench.state.startupTheme = settings.theme;
+      Object.assign(workbench.state, projects, { errors: settings.readFailure ? [settings.readFailure] : [] });
+      workbench.state.startupTheme = settings.current.theme;
       workbench.state.resolvedTheme =
         workbench.state.startupTheme === Theme.system ? (systemDark ? 'dark' : 'light') : workbench.state.startupTheme;
       return workbench;
     } catch (error) {
       if (store) await cleanUpAfterFailure(store.close());
-      throw new WorkbenchOpenError(error, settings.language);
+      throw new WorkbenchOpenError(error, settings.current.language);
     }
   }
   buildSnapshot(): Snapshot {
@@ -169,7 +155,11 @@ export class Workbench {
       ...this.panels.toPanelViews(project),
       ...this.repositories.buildRepositoryView(project.id),
     }));
-    return structuredClone({ ...this.state, projects: this.dispatches.attachDispatchRecords(views) });
+    return structuredClone({
+      ...this.state,
+      ...this.settings.buildView(),
+      projects: this.dispatches.attachDispatchRecords(views),
+    });
   }
   subscribe(listener: (event: WorkbenchEvent) => void) {
     this.listeners.add(listener);
@@ -219,7 +209,7 @@ export class Workbench {
         residentPanels,
         layout: arrangePanels(
           residentPanels.map(p => p.id),
-          this.state.settings.defaultLayout,
+          this.settings.current.defaultLayout,
         ),
       };
       await this.store.saveProject(project);
@@ -307,14 +297,14 @@ export class Workbench {
           projectPanelAccess: this.panels.createProjectPanelAccess(project),
         },
         request,
-        this.state.settings.workflows,
+        this.settings.current.workflows,
       );
     });
   }
   activateProject(id: string) {
     return this.enqueueOperation(async () => {
       const project = this.requireProject(id);
-      await this.panels.arrangeMissingLayout(project, this.state.settings.defaultLayout);
+      await this.panels.arrangeMissingLayout(project, this.settings.current.defaultLayout);
       this.state.activeProjectId = id;
       this.publishSnapshot();
       await this.store.saveActiveProject(id);
@@ -347,18 +337,6 @@ export class Workbench {
       this.publishSnapshot();
     });
   }
-  saveSettings(patch: Partial<Settings>): Promise<SettingsSaveResult> {
-    const update = structuredClone(patch);
-    return this.enqueueOperation(async () => {
-      const result = await this.settingsFile.savePatch(this.state.settings, update);
-      if (result.ok) {
-        this.state.settings = structuredClone(result.settings);
-        this.state.settingsConflicts = findSettingsConflicts(result.settings);
-        this.publishSnapshot();
-      }
-      return result;
-    }).catch(() => ({ ok: false, kind: 'unavailable', message: encodeMessage('settingsUnavailable') }));
-  }
   quit(): Promise<void> {
     if (this.quitPromise) return this.quitPromise;
     this.quitting = true;
@@ -366,7 +344,7 @@ export class Workbench {
       await this.operations.waitUntilDrained();
       let error: unknown;
       try {
-        await this.settingsFile.writeUnchecked(this.state.settings);
+        await this.settings.writeBack();
       } catch (failure) {
         error = failure;
       }

@@ -146,10 +146,9 @@ void app.whenReady().then(async () => {
   opening = Workbench.open(app.getPath('userData'), nativeTheme.shouldUseDarkColors);
   void opening.then(
     workbench => {
-      applyLanguage(workbench.buildSnapshot().settings.language);
-      workbench.subscribe(event => {
-        if (event.kind === 'snapshot' && event.snapshot.settings.language !== language)
-          applyLanguage(event.snapshot.settings.language);
+      applyLanguage(workbench.settings.current.language);
+      workbench.settings.subscribe(change => {
+        if (change.keys.includes('language')) applyLanguage(change.settings.language);
       });
       nativeTheme.themeSource = workbench.buildSnapshot().resolvedTheme;
       mainWindow.setBackgroundColor(workbench.buildSnapshot().resolvedTheme === 'dark' ? '#141414' : '#f5f5f5');
@@ -208,7 +207,7 @@ void app.whenReady().then(async () => {
     moveToTray: (workbench, project, panel) => workbench.moveToTray(project, panel),
     saveLayout: (workbench, project, layout) => workbench.saveLayout(project, layout),
     saveSidebar: (workbench, sidebar, preferences) => workbench.saveSidebar(sidebar, preferences),
-    saveSettings: (workbench, settings) => workbench.saveSettings(settings),
+    saveSettings: (workbench, patch) => workbench.settings.save(patch),
     checkCommand: (workbench, command) => workbench.runs.checkCommand(command),
     sendInput: (workbench, run, data) => workbench.runs.sendInput(run, data),
     resizeRun: (workbench, run, size) => workbench.runs.resize(run, size),

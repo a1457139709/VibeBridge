@@ -33,7 +33,7 @@ async function fixture() {
     if (event.kind === 'output') workbench.runs.acknowledgeOutput(event.runId, event.data.length);
   });
   const command = { command: testNode, args: [resolve('tests/fixtures/status-cli.cjs')] };
-  await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => command) });
+  await workbench.settings.save({ launchCommands: buildPanelTypeRecord(() => command) });
   const output = (runId: string) =>
     events.flatMap(event => (event.kind === 'output' && event.runId === runId ? [event.data] : [])).join('');
   let next = 0;
@@ -134,7 +134,7 @@ test('a launch configuration that cannot be safely extended starts the original 
       command: testNode,
       args: [resolve('tests/fixtures/status-cli.cjs'), '-c', 'hooks=1'],
     };
-    await f.workbench.saveSettings({
+    await f.workbench.settings.save({
       launchCommands: { ...f.workbench.buildSnapshot().settings.launchCommands, codex: command },
     });
     const {
@@ -167,7 +167,7 @@ test('a Workbench started inside another Workbench terminal passes on none of it
       command: testNode,
       args: [resolve('tests/fixtures/status-cli.cjs'), '-c', 'hooks=1'],
     };
-    await f.workbench.saveSettings({
+    await f.workbench.settings.save({
       launchCommands: { ...f.workbench.buildSnapshot().settings.launchCommands, codex: command },
     });
     const {
@@ -416,7 +416,7 @@ test('launch failures use launch feedback and contribute no processing state or 
   const { directory, workbench } = f;
   const missing = { command: join(directory, 'missing-cli'), args: [] };
   f.terminal().missingCommands.add(missing.command);
-  await workbench.saveSettings({
+  await workbench.settings.save({
     launchCommands: { ...workbench.buildSnapshot().settings.launchCommands, codex: missing },
   });
   const result = await workbench.createProject({

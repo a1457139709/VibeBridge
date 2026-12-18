@@ -97,7 +97,7 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs'), '--termination-file', terminationFile],
     };
-    await workbench.saveSettings(settings);
+    await workbench.settings.save(settings);
     const { project } = await workbench.createProject({
       name: 'Refusing run',
       directory,

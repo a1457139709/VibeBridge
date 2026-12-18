@@ -49,7 +49,7 @@ test('project creation rejects incomplete allocation and invalid directories wit
   );
   const settings = workbench.buildSnapshot().settings;
   settings.launchCommands.codex = { command: '/no-such-test-agent', args: [] };
-  await workbench.saveSettings(settings);
+  await workbench.settings.save(settings);
   for (const name of ['Manual\u001bname', 'Manual\nname', 'Manual\u2028name']) {
     await assert.rejects(
       workbench.createProject({ ...draft, name, total: 1, counts: panelCounts({ codex: 1 }) }),
@@ -114,7 +114,7 @@ test('a run that exits on its own is cleaned up so later input to it is rejected
   try {
     const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
-    await workbench.saveSettings(settings);
+    await workbench.settings.save(settings);
     await workbench.createProject({
       name: 'Exiting',
       directory: dataDirectory,
@@ -147,7 +147,7 @@ test('quit ends runs and their detached children without waiting for the force d
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-    await workbench.saveSettings(settings);
+    await workbench.settings.save(settings);
     const events: WorkbenchEvent[] = [];
     workbench.subscribe(event => events.push(event));
     await workbench.createProject({
@@ -189,7 +189,7 @@ test('quit preserves the saved workspace, and reopening starts new runs for it',
   let { workbench } = f;
   const settings = workbench.buildSnapshot().settings;
   settings.launchCommands.codex = { command: 'agent', args: [] };
-  await workbench.saveSettings(settings);
+  await workbench.settings.save(settings);
   const { project } = await workbench.createProject({
     name: 'Persistent',
     directory: dataDirectory,
@@ -228,7 +228,7 @@ test('the panel limit counts resident and tray panels together, and a failed lau
   const { directory: dataDirectory, workbench } = f;
   const settings = workbench.buildSnapshot().settings;
   settings.launchCommands.pi = { command: 'pi-agent', args: [] };
-  await workbench.saveSettings(settings);
+  await workbench.settings.save(settings);
   const { project, launches } = await workbench.createProject({
     name: 'Limit',
     directory: dataDirectory,
@@ -254,7 +254,7 @@ test('the panel limit counts resident and tray panels together, and a failed lau
   };
   assert.deepEqual(counts(), [8, 2]);
   f.terminal().missingCommands.add('/no-such-agent');
-  await workbench.saveSettings({
+  await workbench.settings.save({
     launchCommands: { ...settings.launchCommands, codex: { command: '/no-such-agent', args: [] } },
   });
   await workbench.closePanel(project.id, project.residentPanels[1].id);
@@ -272,7 +272,7 @@ test('damaged configuration is reported and preserved instead of being overwritt
   const workbench = await openFakeTerminalWorkbenchAt(directory);
   try {
     assert.match(workbench.buildSnapshot().errors.join('\n'), /settingsReadFailed/);
-    assert.deepEqual(await workbench.saveSettings(workbench.buildSnapshot().settings), {
+    assert.deepEqual(await workbench.settings.save(workbench.buildSnapshot().settings), {
       ok: false,
       kind: 'storage',
       message: encodeMessage('settingsUnreadable'),

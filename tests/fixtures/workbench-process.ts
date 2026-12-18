@@ -15,7 +15,7 @@ void (async () => {
     command: testNode,
     args: [resolve('tests/fixtures/interactive.cjs')],
   };
-  await workbench.saveSettings(settings);
+  await workbench.settings.save(settings);
   let output = '';
   workbench.subscribe(event => {
     if (event.kind === 'output') output += event.data;

@@ -53,7 +53,7 @@ export async function fixture(
     args: [resolve(`tests/fixtures/${agent}-cli.cjs`), ...args],
   };
   try {
-    await workbench.saveSettings({
+    await workbench.settings.save({
       launchCommands: { ...workbench.buildSnapshot().settings.launchCommands, [agent]: command },
     });
   } catch (error) {
