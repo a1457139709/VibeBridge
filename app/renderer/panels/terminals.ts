@@ -15,7 +15,7 @@ interface Screen {
   unacknowledgedOutput: number;
 }
 const screens = new Map<string, Screen>();
-let appearance: AppearanceApplier;
+let appearanceApplier: AppearanceApplier;
 let report: (message: string) => void;
 export function setTerminalLanguage(language: Language) {
   const { t } = createLocalization(language);
@@ -24,7 +24,7 @@ export function setTerminalLanguage(language: Language) {
   for (const screen of screens.values()) screen.terminal.textarea?.setAttribute('aria-label', t('terminalInput'));
 }
 export function configureTerminals(applier: AppearanceApplier, onError: (message: string) => void) {
-  appearance = applier;
+  appearanceApplier = applier;
   report = onError;
 }
 function ensureScreen(runId: string): Screen {
@@ -40,7 +40,7 @@ function ensureScreen(runId: string): Screen {
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
-  appearance.addTerminal(terminal);
+  appearanceApplier.addTerminal(terminal);
   const element = document.createElement('div');
   element.className = 'terminal-screen';
   const fitInView = () => {
@@ -114,7 +114,7 @@ function disposeScreen(runId: string) {
   const screen = screens.get(runId);
   if (!screen) return;
   for (const observer of screen.observers) observer.disconnect();
-  appearance.removeTerminal(screen.terminal);
+  appearanceApplier.removeTerminal(screen.terminal);
   screen.terminal.dispose();
   screen.element.remove();
   screens.delete(runId);

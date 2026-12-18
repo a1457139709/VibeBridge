@@ -46,15 +46,15 @@ export class SettingsModule {
     const update = structuredClone(patch);
     return this.saves.enqueue(async () => {
       const result = await this.file.savePatch(this.settings, update);
-      if (result.ok) this.replaceSettings(structuredClone(result.settings));
+      if (result.ok) this.replaceSettingsAndNotify(structuredClone(result.settings));
       return result;
     });
   }
-  writeBack(): Promise<void> {
+  writeBackAndRefuseSaves(): Promise<void> {
     this.writingBack ??= this.saves.waitUntilDrained().then(() => this.file.writeUnchecked(this.settings));
     return this.writingBack;
   }
-  private replaceSettings(next: Settings) {
+  private replaceSettingsAndNotify(next: Settings) {
     const previous = this.settings;
     this.settings = next;
     const keys = settingsCategories

@@ -79,7 +79,7 @@ test('write-back waits for pending saves, writes the current settings, and refus
   await writeFile(`${directory}/settings.json`, JSON.stringify({ language: 'zh-CN', defaultLayout: 42 }));
   const settings = await SettingsModule.open(directory);
   const pending = settings.save({ defaultLayout: 'row' });
-  await settings.writeBack();
+  await settings.writeBackAndRefuseSaves();
   assert.equal((await pending).ok, true);
   assert.deepEqual(JSON.parse(await readFile(`${directory}/settings.json`, 'utf8')), {
     ...buildDefaultSettings(),
