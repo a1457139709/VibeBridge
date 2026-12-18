@@ -18,12 +18,13 @@ import {
   type Settings,
 } from '../../shared/model';
 import { buildLaunchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
-import type { ProjectStore } from '../persistence/storage';
+import type { Database } from '../persistence/database';
+import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../runs/run-supervision';
 import type { ProjectPanelAccess } from '../dispatch';
 
 interface ProjectPanelsDependencies {
-  store: Pick<ProjectStore, 'saveProject'>;
+  database: Pick<Database, 'write'>;
   supervision: RunSupervision;
   launchCommands: () => Settings['launchCommands'];
   changed: () => void;
@@ -78,11 +79,12 @@ export class ProjectPanels {
   }
   async arrangeMissingLayout(project: Project, defaultLayout: Settings['defaultLayout']) {
     if (!project.layout && project.residentPanels.length) {
-      project.layout = arrangePanels(
+      const layout = arrangePanels(
         project.residentPanels.map(panel => panel.id),
         defaultLayout,
       );
-      await this.dependencies.store.saveProject(project);
+      await this.saveProject({ ...project, layout });
+      project.layout = layout;
     }
   }
   async addPanel(project: Project, panelType: PanelType, initialInstruction?: string): Promise<PanelCreation> {
@@ -130,7 +132,7 @@ export class ProjectPanels {
       residentPanels: project.residentPanels.filter(p => !panelIds.includes(p.id)),
       layout: panelIds.reduce((layout, id) => removePanelFromLayout(layout, id), project.layout),
     };
-    await this.dependencies.store.saveProject(next);
+    await this.saveProject(next);
     Object.assign(project, next);
     this.dependencies.supervision.discardPanelRuns(panelIds);
     this.dependencies.changed();
@@ -167,15 +169,19 @@ export class ProjectPanels {
     );
   }
   private async changeResidency(project: Project, next: Project, ephemeralPanels: Panel[]) {
-    await this.dependencies.store.saveProject(next);
+    await this.saveProject(next);
     Object.assign(project, next);
     this.ephemeralPanelsByProject.set(project.id, ephemeralPanels);
     this.dependencies.changed();
   }
   async saveLayout(project: Project, layout: Layout | null) {
-    project.layout = parseLayout(layout, project.residentPanels);
+    const parsed = parseLayout(layout, project.residentPanels);
+    await this.saveProject({ ...project, layout: parsed });
+    project.layout = parsed;
     this.dependencies.changed();
-    await this.dependencies.store.saveProject(project);
+  }
+  private saveProject(project: Project) {
+    return this.dependencies.database.write(buildSaveProjectStatements(project));
   }
   stopProjectPanels(project: Project) {
     return this.dependencies.supervision.stopPanels(this.listPanels(project));
