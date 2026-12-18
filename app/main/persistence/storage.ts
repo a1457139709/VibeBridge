@@ -1,6 +1,4 @@
-import { encodeMessage } from '../../shared/messages';
-import { z } from 'zod';
-import { sidebars, sidebarPreferencesSchema, Sidebar, type SidebarPreferences, type Project } from '../../shared/model';
+import type { Project } from '../../shared/model';
 import type { RepositoryReference } from '../../shared/forge/forge';
 import { storedRepositorySchema, toRepositoryReference } from '../forge/stored-repository';
 import { parseStoredRow, type Database, type SqlStatement, type StorageFormat } from './database';
@@ -13,28 +11,6 @@ export const repositoryBindingsFormat: StorageFormat = {
   -- (docs/adr/0006-forges-sit-behind-an-interface.md).
   DROP TABLE IF EXISTS repository_bindings;`,
 };
-export const forgeSidebarFormat: StorageFormat = {
-  definition:
-    'CREATE TABLE IF NOT EXISTS forge_sidebar (id INTEGER PRIMARY KEY CHECK(id=1), preferences TEXT NOT NULL);',
-};
-const sidebarStorage: Record<Sidebar, { read: string; write: string; location: string }> = {
-  navigation: {
-    location: 'navigation',
-    read: 'SELECT navigation AS preferences FROM workspace WHERE id=1',
-    write:
-      'INSERT INTO workspace (id, navigation) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET navigation=excluded.navigation',
-  },
-  forgeSidebar: {
-    location: 'forge_sidebar',
-    read: 'SELECT preferences FROM forge_sidebar WHERE id=1',
-    write: 'INSERT INTO forge_sidebar VALUES (1,?) ON CONFLICT(id) DO UPDATE SET preferences=excluded.preferences',
-  },
-};
-
-export interface StoredContent extends Record<Sidebar, SidebarPreferences> {
-  bindings: Record<string, RepositoryReference>;
-}
-
 export const buildDeleteRepositoryBindingStatement = (projectId: string): SqlStatement => ({
   sql: 'DELETE FROM bound_repositories WHERE project_id=?',
   parameters: [projectId],
@@ -53,23 +29,8 @@ export class ProjectStore {
     }
     return bindings;
   }
-  private async readSidebar(sidebar: Sidebar): Promise<SidebarPreferences> {
-    const { read, location: field } = sidebarStorage[sidebar];
-    const [row] = await this.database.read(read);
-    const stored = row?.preferences;
-    if (stored === null || stored === undefined) return sidebars[sidebar].defaults;
-    try {
-      return sidebarPreferencesSchema.parse(JSON.parse(z.string().parse(stored)));
-    } catch {
-      throw new Error(encodeMessage('sidebarDataInvalid', { file: this.database.file, field }));
-    }
-  }
-  async readStoredContent(projects: Project[]): Promise<StoredContent> {
-    return {
-      bindings: await this.readBindings(projects),
-      navigation: await this.readSidebar(Sidebar.navigation),
-      forgeSidebar: await this.readSidebar(Sidebar.forgeSidebar),
-    };
+  async readStoredContent(projects: Project[]) {
+    return { bindings: await this.readBindings(projects) };
   }
   saveRepositoryBinding(projectId: string, repository: RepositoryReference) {
     return this.database.write([
@@ -82,8 +43,5 @@ export class ProjectStore {
   }
   deleteRepositoryBinding(projectId: string) {
     return this.database.write([buildDeleteRepositoryBindingStatement(projectId)]);
-  }
-  saveSidebar(sidebar: Sidebar, preferences: SidebarPreferences) {
-    return this.database.write([{ sql: sidebarStorage[sidebar].write, parameters: [JSON.stringify(preferences)] }]);
   }
 }

@@ -152,11 +152,86 @@ for (const [behavior, stored] of [
 ]) {
   test(`stored navigation preferences that ${behavior} keep the workbench closed and the database unchanged`, async context => {
     const store = await storedWorkbench(context, 'stored-invalid-navigation', database =>
-      database.prepare('INSERT INTO workspace (id, navigation) VALUES (1,?)').run(stored),
+      database.prepare('INSERT INTO project_navigation VALUES (1,?)').run(stored),
     );
-    await assertRejected(store, /sidebarDataInvalid/, ['navigation']);
+    await assertRejected(store, /sidebarDataInvalid/, ['project_navigation']);
   });
 }
+
+test('saved navigation preferences reopen as stored', async context => {
+  const directory = await testDirectory(context, 'stored-navigation');
+  let workbench = await Workbench.open(directory);
+  try {
+    await workbench.saveSidebar('navigation', { visible: false, width: 260 });
+    await workbench.quit();
+    workbench = await Workbench.open(directory);
+    assert.deepEqual(workbench.buildSnapshot().navigation, {
+      visible: false,
+      width: 260,
+    });
+  } finally {
+    await workbench.quit();
+  }
+});
+
+test('navigation preferences an earlier version stored in the workspace table are dropped; every other stored value stays', async context => {
+  const { directory, file } = await storedWorkbench(context, 'stored-workspace-navigation', database =>
+    database.exec(`
+    ALTER TABLE workspace ADD COLUMN navigation TEXT;
+    INSERT INTO workspace (id, active_project, navigation) VALUES (1, '${project.id}', '{"visible":false,"width":300}');
+    INSERT INTO forge_sidebar VALUES (1, '{"visible":true,"width":420}');
+    INSERT INTO bound_repositories VALUES ('${project.id}', 'github', 'github.com', '42', 'octo/tools');
+    INSERT INTO dispatches_with_skill VALUES ('${project.id}', 'github', 'github.com', '42', 'octo/tools', 7,
+      '2026-01-01T00:00:00Z', 'claude', 'implement', '/implement', 'session-a');`),
+  );
+  const workbench = await Workbench.open(directory);
+  try {
+    const snapshot = workbench.buildSnapshot();
+    const [stored] = snapshot.projects;
+    assert.deepEqual(
+      {
+        navigation: snapshot.navigation,
+        forgeSidebar: snapshot.forgeSidebar,
+        activeProjectId: snapshot.activeProjectId,
+        name: stored.name,
+        residentPanels: stored.residentPanels,
+        repository: stored.repository,
+        dispatches: stored.dispatches.map(record => [record.issueNumber, record.skill]),
+      },
+      {
+        navigation: { visible: true, width: 212 },
+        forgeSidebar: { visible: true, width: 420 },
+        activeProjectId: project.id,
+        name: project.name,
+        residentPanels: [
+          { id: 'panel-a', type: 'codex' },
+          { id: 'panel-b', type: 'claude' },
+        ],
+        repository: {
+          forge: 'github',
+          host: 'github.com',
+          id: '42',
+          path: 'octo/tools',
+        },
+        dispatches: [[7, 'implement']],
+      },
+    );
+  } finally {
+    await workbench.quit();
+  }
+  const database = new DatabaseSync(file);
+  try {
+    assert.deepEqual(
+      database
+        .prepare("SELECT name FROM pragma_table_info('workspace') ORDER BY cid")
+        .all()
+        .map(column => column.name),
+      ['id', 'active_project'],
+    );
+  } finally {
+    database.close();
+  }
+});
 
 test('a stored active project that is not a project ID keeps the workbench closed and the database unchanged', async context => {
   const store = await storedWorkbench(context, 'stored-invalid-active-project', database =>

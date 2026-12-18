@@ -16,8 +16,14 @@ import {
 
 export type { SqlParameter, SqlStatement, StoredRow };
 
+export interface StoredColumn {
+  table: string;
+  column: string;
+}
+
 export interface StorageFormat {
   definition: string;
+  droppedColumns?: StoredColumn[];
 }
 
 export interface StoredProject {
@@ -78,13 +84,19 @@ export class Database {
     await mkdir(dirname(file), { recursive: true });
     const database = new Database(file);
     try {
-      for (const { definition } of formats)
+      for (const { definition, droppedColumns = [] } of formats) {
         await database.requestFromWorker({ operation: 'define', definition }, completionSchema);
+        for (const column of droppedColumns) await database.dropColumnIfStored(column);
+      }
     } catch (error) {
       await database.worker.terminate();
       throw error;
     }
     return database;
+  }
+  private async dropColumnIfStored({ table, column }: StoredColumn) {
+    const stored = await this.read('SELECT 1 FROM pragma_table_info(?) WHERE name=?', [table, column]);
+    if (stored.length) await this.write([{ sql: `ALTER TABLE "${table}" DROP COLUMN "${column}"`, parameters: [] }]);
   }
   private requestFromWorker<T>(request: StorageRequest, result: z.ZodType<T>): Promise<T> {
     if (this.failure) return Promise.reject(this.failure);
