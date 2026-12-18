@@ -1,16 +1,6 @@
 import { z } from 'zod';
 import { encodeMessage } from '../messages';
-import {
-  coexistenceSchema,
-  defaultLayoutSchema,
-  languageSchema,
-  themeSchema,
-  type Settings,
-  Coexistence,
-  DefaultLayout,
-  Theme,
-  Language,
-} from '../model';
+import { languageSchema, type Settings, Language } from '../model';
 import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
@@ -22,19 +12,23 @@ import {
   findShortcutFormatError,
   ShortcutAction,
 } from './shortcuts';
+import {
+  appearancePatchShape,
+  appearanceSettingsCategory,
+  buildAppearanceSchemaShape,
+  buildDefaultAppearanceSettings,
+} from './appearance';
+import { catchWhenReading } from './schema-fields';
 
 export const buildDefaultSettings = (): Settings => ({
   language: Language.en,
-  theme: Theme.system,
-  defaultLayout: DefaultLayout.auto,
-  sidebarCoexistence: Coexistence.squeeze,
-  detailCoexistence: Coexistence.overlay,
+  ...buildDefaultAppearanceSettings(),
   shortcuts: buildDefaultShortcuts(),
   launchCommands: buildPanelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: buildDefaultSettingsByWorkflow(),
 });
 
-interface FieldIssue {
+export interface FieldIssue {
   field: string;
   code: 'required' | 'invalid' | 'conflict';
   message: string;
@@ -53,7 +47,7 @@ const shortcutSchema = z
 
 function settingsSchema(reading: boolean) {
   const defaults = buildDefaultSettings();
-  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => (reading ? schema.catch(fallback) : schema);
+  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => catchWhenReading(reading, schema, fallback);
   const object = <T extends z.ZodRawShape>(shape: T, error: string) => z.looseObject(shape, { error });
   const buildLaunchCommandSchema = (type: PanelType) =>
     field(
@@ -106,19 +100,7 @@ function settingsSchema(reading: boolean) {
   return z.looseObject(
     {
       language: field(z.enum(languageSchema.options, { error: encodeMessage('languageInvalid') }), defaults.language),
-      theme: field(z.enum(themeSchema.options, { error: encodeMessage('themeInvalid') }), defaults.theme),
-      defaultLayout: field(
-        z.enum(defaultLayoutSchema.options, { error: encodeMessage('layoutPreferenceInvalid') }),
-        defaults.defaultLayout,
-      ),
-      sidebarCoexistence: field(
-        z.enum(coexistenceSchema.options, { error: encodeMessage('sidebarCoexistenceInvalid') }),
-        defaults.sidebarCoexistence,
-      ),
-      detailCoexistence: field(
-        z.enum(coexistenceSchema.options, { error: encodeMessage('detailCoexistenceInvalid') }),
-        defaults.detailCoexistence,
-      ),
+      ...buildAppearanceSchemaShape(reading),
       launchCommands: field(
         object(buildPanelTypeRecord(buildLaunchCommandSchema), encodeMessage('settingsInvalid')),
         defaults.launchCommands,
@@ -159,10 +141,7 @@ const saveSchema = settingsSchema(false);
 
 export const settingsPatchSchema = z.looseObject({
   language: languageSchema.exactOptional(),
-  theme: themeSchema.exactOptional(),
-  defaultLayout: defaultLayoutSchema.exactOptional(),
-  sidebarCoexistence: coexistenceSchema.exactOptional(),
-  detailCoexistence: coexistenceSchema.exactOptional(),
+  ...appearancePatchShape,
   launchCommands: z
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
@@ -199,7 +178,7 @@ export const settingsCategories = [
   { id: 'general', keys: ['language'] },
   { id: 'launchCommands', keys: ['launchCommands'] },
   { id: 'workflows', keys: ['workflows'] },
-  { id: 'appearance', keys: ['theme', 'defaultLayout', 'sidebarCoexistence', 'detailCoexistence'] },
+  appearanceSettingsCategory,
   {
     id: 'shortcuts',
     keys: ['shortcuts'],

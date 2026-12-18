@@ -17,6 +17,7 @@ import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../shar
 import type { SettingsCategory } from '../shared/settings/settings';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { toErrorMessage } from '../shared/caught-error';
+import { createAppearanceApplier } from './appearance';
 import { useMainProcessConnection } from './common/main-process';
 import { useWindowEvent } from './common/window-events';
 
@@ -61,9 +62,13 @@ function WorkbenchView({
   };
   useMainProcessConnection({
     onConnected(initial) {
-      const dark = initial.resolvedTheme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      configureTerminals(dark, report);
+      configureTerminals(
+        createAppearanceApplier({
+          root: document.documentElement,
+          colorScheme: matchMedia('(prefers-color-scheme: dark)'),
+        }),
+        report,
+      );
       setSnapshot(initial);
       location.applySnapshot(initial);
       if (!initial.projects.length) location.leaveWorkbench(() => setSetupOpen(true));
@@ -264,7 +269,6 @@ function WorkbenchView({
             <SettingsPage
               ref={settingsPage}
               settings={snapshot.settings}
-              startupTheme={snapshot.startupTheme}
               initialCategory={initialSettingsCategory}
               report={report}
               back={() => void leaveSettings()}

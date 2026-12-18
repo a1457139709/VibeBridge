@@ -33,6 +33,7 @@ const loginPathMerged = readLoginEnvironment()
   })
   .catch(() => {});
 
+const readWindowBackground = () => (nativeTheme.shouldUseDarkColors ? '#141414' : '#f5f5f5');
 function applyLanguage(next: Language) {
   language = next;
   const { t } = createLocalization(language);
@@ -122,7 +123,7 @@ void app.whenReady().then(async () => {
     height: 860,
     title: 'VibeBridge',
     titleBarStyle: 'hiddenInset',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#141414' : '#f5f5f5',
+    backgroundColor: readWindowBackground(),
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -131,6 +132,9 @@ void app.whenReady().then(async () => {
     },
   });
   window = mainWindow;
+  nativeTheme.on('updated', () => {
+    if (!mainWindow.isDestroyed()) mainWindow.setBackgroundColor(readWindowBackground());
+  });
   mainWindow.on('close', event => {
     if (!exiting) {
       event.preventDefault();
@@ -143,16 +147,15 @@ void app.whenReady().then(async () => {
   });
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   applyLanguage(language);
-  opening = Workbench.open(app.getPath('userData'), nativeTheme.shouldUseDarkColors);
+  opening = Workbench.open(app.getPath('userData'));
   void opening.then(
     workbench => {
-      applyLanguage(workbench.buildSnapshot().settings.language);
-      workbench.subscribe(event => {
-        if (event.kind === 'snapshot' && event.snapshot.settings.language !== language)
-          applyLanguage(event.snapshot.settings.language);
+      applyLanguage(workbench.settings.current.language);
+      nativeTheme.themeSource = workbench.settings.current.theme;
+      workbench.settings.subscribe(change => {
+        if (change.keys.includes('language')) applyLanguage(change.settings.language);
+        if (change.keys.includes('theme')) nativeTheme.themeSource = change.settings.theme;
       });
-      nativeTheme.themeSource = workbench.buildSnapshot().resolvedTheme;
-      mainWindow.setBackgroundColor(workbench.buildSnapshot().resolvedTheme === 'dark' ? '#141414' : '#f5f5f5');
     },
     error => {
       if (error instanceof WorkbenchOpenError) applyLanguage(error.language);
@@ -208,7 +211,7 @@ void app.whenReady().then(async () => {
     moveToTray: (workbench, project, panel) => workbench.moveToTray(project, panel),
     saveLayout: (workbench, project, layout) => workbench.saveLayout(project, layout),
     saveSidebar: (workbench, sidebar, preferences) => workbench.saveSidebar(sidebar, preferences),
-    saveSettings: (workbench, settings) => workbench.saveSettings(settings),
+    saveSettings: (workbench, patch) => workbench.settings.save(patch),
     checkCommand: (workbench, command) => workbench.runs.checkCommand(command),
     sendInput: (workbench, run, data) => workbench.runs.sendInput(run, data),
     resizeRun: (workbench, run, size) => workbench.runs.resize(run, size),

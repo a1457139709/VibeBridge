@@ -37,8 +37,6 @@ function renderWorkbench(layout: Layout | null, residentPanelIds: string[], ephe
     activeProjectId: 'project',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [
       {

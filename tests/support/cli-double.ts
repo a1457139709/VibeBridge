@@ -30,7 +30,7 @@ export async function fixture(
   const directory = await mkdtemp(resolve(`work/${agent}-reporter-'$-`));
   let workbench: Workbench;
   try {
-    workbench = await Workbench.open(directory, false, dependencies);
+    workbench = await Workbench.open(directory, dependencies);
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
     throw error;
@@ -53,7 +53,7 @@ export async function fixture(
     args: [resolve(`tests/fixtures/${agent}-cli.cjs`), ...args],
   };
   try {
-    await workbench.saveSettings({
+    await workbench.settings.save({
       launchCommands: { ...workbench.buildSnapshot().settings.launchCommands, [agent]: command },
     });
   } catch (error) {

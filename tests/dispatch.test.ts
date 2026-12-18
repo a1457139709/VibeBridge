@@ -23,14 +23,13 @@ async function dispatching(context: test.TestContext) {
   });
   const directory = await testDirectory(context, 'dispatch');
   const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, { createTerminal: terminals.createTerminal, forges });
-  const reopen = () =>
-    Workbench.open(directory, false, { createTerminal: createFakeTerminals().createTerminal, forges });
+  const workbench = await Workbench.open(directory, { createTerminal: terminals.createTerminal, forges });
+  const reopen = () => Workbench.open(directory, { createTerminal: createFakeTerminals().createTerminal, forges });
   const terminal = terminals.latest();
   const close = () => workbench.quit();
   try {
     const { launchCommands } = workbench.buildSnapshot().settings;
-    await workbench.saveSettings({
+    await workbench.settings.save({
       launchCommands: { ...launchCommands, claude: { command: 'claude', args: ['--configured'] } },
     });
     const {
@@ -141,7 +140,7 @@ test('a fill-only command is pasted after what the input holds without pressing 
   try {
     const { workflows } = f.workbench.buildSnapshot().settings;
     workflows.matt.commands['to-spec'] = { method: 'fill' };
-    await f.workbench.saveSettings({ workflows });
+    await f.workbench.settings.save({ workflows });
     await f.workbench.dispatch(f.projectId, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
@@ -178,7 +177,7 @@ test("inverting a dispatch inverts the command's dispatch method for that dispat
   try {
     const { workflows } = f.workbench.buildSnapshot().settings;
     workflows.matt.commands['to-spec'] = { method: 'fill' };
-    await f.workbench.saveSettings({ workflows });
+    await f.workbench.settings.save({ workflows });
     const toPanel = (commandId: string, number: number, invert: boolean) =>
       f.workbench.dispatch(f.projectId, {
         issue: { number, title: `Issue ${number}` },
@@ -341,7 +340,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
   const f = await dispatching(context);
   try {
     const { launchCommands } = f.workbench.buildSnapshot().settings;
-    await f.workbench.saveSettings({
+    await f.workbench.settings.save({
       launchCommands: { ...launchCommands, codex: { command: '/no-such-agent', args: [] } },
     });
     f.terminal.missingCommands.add('/no-such-agent');

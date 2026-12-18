@@ -41,8 +41,6 @@ export function renderWorkbench(
     activeProjectId: 'bound',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [
       project('bound', boundProject, testForgeRepository('ada/bound')),

@@ -3,15 +3,11 @@ import { defaultLayoutSchema, type Settings, Coexistence, coexistenceSchema, the
 
 export function AppearanceSettings({
   draft,
-  savedTheme,
-  startupTheme,
   formatFieldError,
   changeDraft,
   submit,
 }: {
   draft: Settings;
-  savedTheme: Settings['theme'];
-  startupTheme: Settings['theme'];
   formatFieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
   submit(): void;
@@ -52,11 +48,6 @@ export function AppearanceSettings({
       {formatFieldError('theme') && (
         <p id="theme-error" className="error-text" role="alert">
           {formatFieldError('theme')}
-        </p>
-      )}
-      {savedTheme !== startupTheme && (
-        <p className="restart-notice" role="status">
-          {t('themeRestart')}
         </p>
       )}
       <hr />

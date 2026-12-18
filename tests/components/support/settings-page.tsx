@@ -10,14 +10,7 @@ export function renderSettings(settings = buildDefaultSettings()) {
   const ref = createRef<SettingsPageActions>();
   const report = mock.fn();
   render(
-    <SettingsPage
-      initialCategory="launchCommands"
-      settings={settings}
-      startupTheme={settings.theme}
-      ref={ref}
-      back={() => {}}
-      report={report}
-    />,
+    <SettingsPage initialCategory="launchCommands" settings={settings} ref={ref} back={() => {}} report={report} />,
   );
   return { user: userEvent.setup(), ref, report };
 }

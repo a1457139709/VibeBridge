@@ -5,6 +5,7 @@ import { validateProjectName } from './project-name';
 import type { ProcessingState } from './processing-status';
 import type { SettingsIssue } from './settings/settings';
 import type { WorkflowId, WorkflowSettings } from './settings/workflows';
+import type { AppearanceSettings } from './settings/appearance';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
 import type { DispatchRecordView } from './dispatch';
 import type { ForgeSidebarEvent } from './forge/sidebar-data';
@@ -53,12 +54,8 @@ export const Theme = themeSchema.enum;
 export const coexistenceSchema = z.enum(['squeeze', 'overlay']);
 export type Coexistence = z.infer<typeof coexistenceSchema>;
 export const Coexistence = coexistenceSchema.enum;
-export interface Settings {
+export interface Settings extends AppearanceSettings {
   language: Language;
-  theme: Theme;
-  defaultLayout: DefaultLayout;
-  sidebarCoexistence: Coexistence;
-  detailCoexistence: Coexistence;
   launchCommands: Record<PanelType, LaunchCommand>;
   shortcuts: Shortcuts;
   workflows: Record<WorkflowId, WorkflowSettings>;
@@ -133,8 +130,6 @@ export interface Snapshot extends Record<Sidebar, SidebarPreferences> {
   activeProjectId: string | null;
   settings: Settings;
   settingsConflicts: SettingsIssue[];
-  startupTheme: Settings['theme'];
-  resolvedTheme: 'dark' | 'light';
   errors: string[];
 }
 export type TerminalEvent =

@@ -1,8 +1,9 @@
-import { Terminal, type ITheme } from '@xterm/xterm';
+import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { listProjectPanels, type Language, type ProjectView, type WorkbenchEvent, RunState } from '../../shared/model';
 import { createLocalization } from '../../shared/localization/localization';
 import { toErrorMessage } from '../../shared/caught-error';
+import type { AppearanceApplier } from '../appearance';
 
 interface Screen {
   terminal: Terminal;
@@ -14,7 +15,7 @@ interface Screen {
   unacknowledgedOutput: number;
 }
 const screens = new Map<string, Screen>();
-let theme: ITheme;
+let appearanceApplier: AppearanceApplier;
 let report: (message: string) => void;
 export function setTerminalLanguage(language: Language) {
   const { t } = createLocalization(language);
@@ -22,24 +23,14 @@ export function setTerminalLanguage(language: Language) {
   Terminal.strings.tooMuchOutput = t('terminalTooMuchOutput');
   for (const screen of screens.values()) screen.terminal.textarea?.setAttribute('aria-label', t('terminalInput'));
 }
-export function configureTerminals(dark: boolean, onError: (message: string) => void) {
+export function configureTerminals(applier: AppearanceApplier, onError: (message: string) => void) {
+  appearanceApplier = applier;
   report = onError;
-  theme = dark
-    ? {
-        background: '#1e1e1e',
-        foreground: '#d4d4d4',
-        cursor: '#e6e6e6',
-        cursorAccent: '#1e1e1e',
-        selectionBackground: '#505050',
-        selectionInactiveBackground: '#3a3a3a',
-      }
-    : { background: '#ffffff', foreground: '#303030', cursor: '#303030', selectionBackground: '#b3b3b380' };
 }
 function ensureScreen(runId: string): Screen {
   const existing = screens.get(runId);
   if (existing) return existing;
   const terminal = new Terminal({
-    theme,
     minimumContrastRatio: 4.5,
     fontFamily: 'Menlo, Monaco, monospace',
     fontSize: 13,
@@ -49,6 +40,7 @@ function ensureScreen(runId: string): Screen {
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
+  appearanceApplier.addTerminal(terminal);
   const element = document.createElement('div');
   element.className = 'terminal-screen';
   const fitInView = () => {
@@ -122,6 +114,7 @@ function disposeScreen(runId: string) {
   const screen = screens.get(runId);
   if (!screen) return;
   for (const observer of screen.observers) observer.disconnect();
+  appearanceApplier.removeTerminal(screen.terminal);
   screen.terminal.dispose();
   screen.element.remove();
   screens.delete(runId);

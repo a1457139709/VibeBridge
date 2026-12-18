@@ -120,8 +120,6 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
     activeProjectId: 'alpha',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [project('alpha', 'Alpha', capabilities), project('beta', 'Beta', capabilities)],
   };
