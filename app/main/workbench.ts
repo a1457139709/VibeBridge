@@ -23,12 +23,12 @@ import {
 import type { PanelType } from '../shared/panel-types';
 import { join } from 'node:path';
 import { Database } from './persistence/database';
+import { forgeSidebarFormat, ProjectStore } from './persistence/storage';
 import {
   buildDeleteRepositoryBindingStatement,
-  forgeSidebarFormat,
-  ProjectStore,
+  readRepositoryBindings,
   repositoryBindingsFormat,
-} from './persistence/storage';
+} from './projects/repository-binding-storage';
 import {
   buildActiveProjectStatement,
   buildDeletePanelsStatement,
@@ -113,7 +113,7 @@ export class Workbench {
     this.repositories = new ProjectRepositories({
       forges,
       stored: stored.bindings,
-      store,
+      database,
       directory: projectId => this.requireProject(projectId).directory,
       enqueueProjectOperation: (projectId, work) =>
         this.enqueueOperation(() => {
@@ -160,7 +160,8 @@ export class Workbench {
       const projects = await readProjects(database);
       const activeProjectId = await readActiveProjectId(database);
       const store = new ProjectStore(database);
-      const { bindings, ...sidebarPreferences } = await store.readStoredContent(projects);
+      const sidebarPreferences = await store.readStoredContent();
+      const bindings = await readRepositoryBindings(database, projects);
       const dispatches = await readDispatchRecords(database, projects);
       const workbench = new Workbench(
         { dataDirectory, database, store, settings, stored: { bindings, dispatches } },

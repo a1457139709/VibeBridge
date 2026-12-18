@@ -11,12 +11,16 @@ import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
 import { ForgeSidebarData } from '../forge/forge-sidebar-data';
 import { defaultForge, type Forges } from '../forge/forges';
 import { readOriginUrl } from '../forge/origin';
-import type { ProjectStore } from '../persistence/storage';
+import type { Database } from '../persistence/database';
+import {
+  buildDeleteRepositoryBindingStatement,
+  buildSaveRepositoryBindingStatement,
+} from './repository-binding-storage';
 
 interface ProjectRepositoriesDependencies {
   forges: Forges;
   stored: Record<string, RepositoryReference>;
-  store: Pick<ProjectStore, 'saveRepositoryBinding' | 'deleteRepositoryBinding'>;
+  database: Pick<Database, 'write'>;
   directory: (projectId: string) => string;
   enqueueProjectOperation: <T>(projectId: string, work: () => Promise<T>) => Promise<T>;
   changed: () => void;
@@ -71,7 +75,7 @@ export class ProjectRepositories {
     const listed = listing.value;
     if (!listed) throw new Error(encodeMessage('repositoryNotListed'));
     await this.dependencies.enqueueProjectOperation(projectId, async () => {
-      await this.dependencies.store.saveRepositoryBinding(projectId, listed);
+      await this.dependencies.database.write([buildSaveRepositoryBindingStatement(projectId, listed)]);
       this.bindings.set(projectId, listed);
       this.sidebar.discardProject(projectId);
       this.dependencies.changed();
@@ -79,7 +83,7 @@ export class ProjectRepositories {
   }
   unbind(projectId: string) {
     return this.dependencies.enqueueProjectOperation(projectId, async () => {
-      await this.dependencies.store.deleteRepositoryBinding(projectId);
+      await this.dependencies.database.write([buildDeleteRepositoryBindingStatement(projectId)]);
       this.bindings.delete(projectId);
       this.sidebar.discardProject(projectId);
       this.dependencies.changed();
@@ -91,7 +95,7 @@ export class ProjectRepositories {
       if (!bound) return;
       const current = this.chooseForge(bound).chooseCurrentRepository(bound);
       if (current.path === bound.path) return;
-      await this.dependencies.store.saveRepositoryBinding(projectId, current);
+      await this.dependencies.database.write([buildSaveRepositoryBindingStatement(projectId, current)]);
       this.bindings.set(projectId, current);
       this.dependencies.changed();
     });
