@@ -7,7 +7,8 @@ import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 import { SerialQueue } from '../app/main/serial-queue';
 import type { RepositoryReference } from '../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
-import { ghDouble, type GhState } from './support/gh-double';
+import { ghDouble } from './support/gh-double';
+import { type GhState } from './fixtures/fake-github.cjs';
 import { testDirectory } from './support/directory';
 import { openNoFilter } from './support/bound-workbench';
 

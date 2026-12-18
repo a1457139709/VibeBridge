@@ -2,9 +2,10 @@ import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../..
 import { encodeMessage } from '../../../shared/messages';
 import { accountQuery, GithubFailure, runGh, type RepositoryResponse, type RepositoryAt } from './client';
 import { isSamePath } from './fields';
+import type { GhRunner } from './gh-runner';
 
-async function fetchRepositories(host: string): Promise<RepositoryReference[]> {
-  const output = await runGh(host, [
+async function fetchRepositories(runner: GhRunner, host: string): Promise<RepositoryReference[]> {
+  const output = await runGh(runner, host, [
     'api',
     '--paginate',
     'user/repos?affiliation=owner,collaborator,organization_member&per_page=100',
@@ -38,8 +39,12 @@ function findListedRepository(path: string, listed: RepositoryReference[]) {
   return listed.find(repository => isSamePath(repository.path, path)) ?? null;
 }
 
-export async function fetchRepositoryChoices(host: string, originUrl: string | null): Promise<RepositoryChoices> {
-  const [login, listed] = await Promise.all([runGh(host, accountQuery), fetchRepositories(host)]);
+export async function fetchRepositoryChoices(
+  runner: GhRunner,
+  host: string,
+  originUrl: string | null,
+): Promise<RepositoryChoices> {
+  const [login, listed] = await Promise.all([runGh(runner, host, accountQuery), fetchRepositories(runner, host)]);
   const originPath = originUrl === null ? null : findPathInRemoteUrl(host, originUrl);
   return {
     account: login.trim(),
@@ -48,14 +53,16 @@ export async function fetchRepositoryChoices(host: string, originUrl: string | n
   };
 }
 
-export async function fetchListedRepository({ host, id }: RepositoryReference) {
-  return (await fetchRepositories(host)).find(repository => repository.id === id) ?? null;
+export async function fetchListedRepository(runner: GhRunner, { host, id }: RepositoryReference) {
+  return (await fetchRepositories(runner, host)).find(repository => repository.id === id) ?? null;
 }
 
 const buildLocationKey = ({ host, id }: RepositoryReference) => `${host}/${id}`;
 
 export class RepositoryLocations {
   private currentPaths = new Map<string, string>();
+
+  constructor(private readonly runner: GhRunner) {}
 
   private findRememberedPath(repository: RepositoryReference) {
     return this.currentPaths.get(buildLocationKey(repository)) ?? null;
@@ -71,7 +78,9 @@ export class RepositoryLocations {
 
   private async fetchAndRecordPath(repository: RepositoryReference) {
     if (!/^\d+$/.test(repository.id)) throw new GithubFailure('inaccessible', '');
-    const path = (await runGh(repository.host, ['api', `repositories/${repository.id}`, '--jq', '.full_name'])).trim();
+    const path = (
+      await runGh(this.runner, repository.host, ['api', `repositories/${repository.id}`, '--jq', '.full_name'])
+    ).trim();
     this.currentPaths.set(buildLocationKey(repository), path);
     return path;
   }

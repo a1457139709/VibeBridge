@@ -21,6 +21,7 @@ import {
   type RepositoryResponse,
   type RepositoryAt,
 } from './client';
+import type { GhRunner } from './gh-runner';
 import {
   GithubIssueState,
   hasWritePermission,
@@ -106,24 +107,26 @@ function toListedIssue(issue: z.infer<typeof listedIssueSchema>, path: string): 
   };
 }
 
-export async function fetchIssuePage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await fetchListPage(
-    at,
-    { searchType: 'issue', pageQuery: issuePageQuery, schema: issuePageSchema },
+export async function fetchIssuePage(runner: GhRunner, at: RepositoryAt, query: ListQuery) {
+  const { data, frame } = await fetchListPage(runner, at, {
+    searchType: 'issue',
+    pageQuery: issuePageQuery,
+    schema: issuePageSchema,
     query,
-  );
+  });
   return {
     respondingRepository: data.repository,
     data: { items: data.search.nodes.map(issue => toListedIssue(issue, at.path)), ...frame },
   };
 }
 
-export async function fetchIssuesByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await fetchItemsByNumber(
-    at,
-    { item: DetailItemKind.issue, fields: listedIssueFields, node: listedIssueSchema },
+export async function fetchIssuesByNumber(runner: GhRunner, at: RepositoryAt, numbers: number[]) {
+  const read = await fetchItemsByNumber(runner, at, {
+    item: DetailItemKind.issue,
+    fields: listedIssueFields,
+    node: listedIssueSchema,
     numbers,
-  );
+  });
   return { respondingRepository: read.repository, data: read.items.map(issue => toListedIssue(issue, at.path)) };
 }
 
@@ -246,11 +249,12 @@ function toSubIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue
 }
 
 export async function fetchIssueDetail(
+  runner: GhRunner,
   { host, path }: RepositoryAt,
   number: number,
 ): Promise<RepositoryResponse<IssueDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await fetchGraphql(host, {
+  const { repository } = await fetchGraphql(runner, host, {
     query: issueDetailQuery,
     variables: { owner, name, number },
     schema: issueDetailSchema,

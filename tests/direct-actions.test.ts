@@ -2,7 +2,8 @@ import test from 'node:test';
 import { isIssueDetail } from '../app/shared/forge/sidebar-data';
 import type { ForgeLists } from '../app/shared/forge/sidebar-data';
 import assert from 'node:assert/strict';
-import { ghDouble, type GhIssue, type GhPullRequest } from './support/gh-double';
+import { ghDouble } from './support/gh-double';
+import { type GhIssue, type GhPullRequest } from './fixtures/fake-github.cjs';
 import {
   boundWorkbench,
   day,

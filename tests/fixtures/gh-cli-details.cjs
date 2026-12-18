@@ -1,4 +1,4 @@
-function issueDetail(state, { path, number, answering, query }) {
+function issueDetail(state, { path, number, answering, query }, reply) {
   const window = connection => Number(new RegExp(`${connection}\\((?:first|last): (\\d+)`).exec(query)?.[1]);
   const issues = state.issues ?? [],
     pulls = state.pullRequests ?? [];
@@ -6,14 +6,14 @@ function issueDetail(state, { path, number, answering, query }) {
   const issue = issues.find(item => item.number === number);
   if (!issue) {
     const message = `Could not resolve to an Issue with the number of ${number}.`;
-    process.stdout.write(
+    reply.stdout(
       JSON.stringify({
         data: { repository: { ...answering, url, issue: null } },
         errors: [{ type: 'NOT_FOUND', path: ['repository', 'issue'], message }],
       }),
     );
-    process.stderr.write(`GraphQL: ${message} (repository.issue)\n`);
-    process.exit(1);
+    reply.stderr(`GraphQL: ${message} (repository.issue)\n`);
+    reply.exit(1);
   }
   const reference = item => ({
     number: item.number,
@@ -75,7 +75,7 @@ function issueDetail(state, { path, number, answering, query }) {
   const blocked = issues
     .filter(item => item.blockedBy?.includes(issue.number))
     .map(item => ({ ...reference(item), repository: { nameWithOwner: path } }));
-  process.stdout.write(
+  reply.stdout(
     JSON.stringify({
       data: {
         repository: {
@@ -121,19 +121,19 @@ function issueDetail(state, { path, number, answering, query }) {
   );
 }
 
-function pullRequestDetail(state, { path, number, answering, query }) {
+function pullRequestDetail(state, { path, number, answering, query }, reply) {
   const url = `https://github.com/${path}`;
   const pull = (state.pullRequests ?? []).find(item => item.number === number);
   if (!pull) {
     const message = `Could not resolve to a PullRequest with the number of ${number}.`;
-    process.stdout.write(
+    reply.stdout(
       JSON.stringify({
         data: { repository: { ...answering, url, pullRequest: null } },
         errors: [{ type: 'NOT_FOUND', path: ['repository', 'pullRequest'], message }],
       }),
     );
-    process.stderr.write(`GraphQL: ${message} (repository.pullRequest)\n`);
-    process.exit(1);
+    reply.stderr(`GraphQL: ${message} (repository.pullRequest)\n`);
+    reply.exit(1);
   }
   const issue = n => {
     const item = (state.issues ?? []).find(candidate => candidate.number === n);
@@ -191,7 +191,7 @@ function pullRequestDetail(state, { path, number, answering, query }) {
           },
         }
       : null;
-  process.stdout.write(
+  reply.stdout(
     JSON.stringify({
       data: {
         repository: {

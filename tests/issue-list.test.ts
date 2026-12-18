@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ghDouble, type GhIssue } from './support/gh-double';
+import { ghDouble } from './support/gh-double';
+import { type GhIssue } from './fixtures/fake-github.cjs';
 import type { ListFilter } from '../app/shared/forge/forge';
 import {
   boundWorkbench,

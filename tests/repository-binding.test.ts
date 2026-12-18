@@ -11,7 +11,7 @@ import {
   type RepositoryReference,
 } from '../app/shared/forge/forge';
 import { ghDouble } from './support/gh-double';
-import { bindListed } from './support/bound-workbench';
+import { bindListed, refreshList, showList, shownLists } from './support/bound-workbench';
 import { interactiveWorkbench } from './support/interactive-workbench';
 
 const account = { account: 'octo', repositories: ['octo/tools', 'Octo/VibeBridge', 'acme/forge'] };
@@ -261,4 +261,81 @@ test("Edit project's note names the new directory's origin only when it points a
     ['the list cannot be read', tools, { ok: false, error: { kind: 'notInstalled' } }],
   ] as const)
     assert.equal(findOriginElsewhereThanBinding(bound, choices), null, state);
+});
+
+const toolsId = 7001;
+
+async function boundToTools(context: test.TestContext, scope: string) {
+  const located = { account: 'octo', repositories: [{ id: toolsId, path: 'octo/tools' }, 'acme/forge'] };
+  const double = await ghDouble(context, located);
+  const f = await interactiveWorkbench(scope);
+  const { project } = await f.create('Located');
+  await bindListed(f.workbench, project.id, 'octo/tools');
+  const bound = () => f.workbench.buildSnapshot().projects[0].repository;
+  return { double, f, projectId: project.id, account: located, id: String(toolsId), bound };
+}
+
+const askedRepositories = (calls: string[][]) =>
+  calls.map(args => {
+    if (args[1] !== 'graphql') return `api ${args[1]}`;
+    const field = (key: string) => args.find(arg => arg.startsWith(`${key}=`))?.slice(key.length + 1);
+    return `graphql ${field('owner')}/${field('name')}`;
+  });
+
+test('reads that find the bound repository deleted leave the binding as it was', async context => {
+  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'repository-deleted');
+  try {
+    await double.set({ ...account, repositories: ['acme/forge'] });
+    const { failed } = (await showList(f.workbench, projectId)).issues;
+    assert.equal(failed?.error.kind, 'inaccessible');
+    assert.deepEqual(bound(), github('octo/tools', id));
+  } finally {
+    await f.close();
+  }
+});
+
+test('a manual refresh after a rename writes the current path to the binding, asking gh nothing beyond its reads, and the app reopens at that path', async context => {
+  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-corrected');
+  let reopened: Workbench | undefined;
+  try {
+    await showList(f.workbench, projectId);
+    await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
+    await double.calls();
+    await refreshList(f.workbench, projectId);
+    assert.deepEqual(askedRepositories(await double.calls()), [
+      'graphql octo/tools',
+      `api repositories/${id}`,
+      'graphql octo/tools-x',
+    ]);
+    assert.deepEqual(bound(), github('octo/tools-x', id));
+    const [last] = f.events.filter(event => event.kind === 'snapshot').slice(-1);
+    assert.deepEqual(last?.kind === 'snapshot' && last.snapshot.projects[0].repository, github('octo/tools-x', id));
+    await f.workbench.quit();
+    reopened = await Workbench.open(f.directory);
+    assert.deepEqual(reopened.buildSnapshot().projects[0].repository, github('octo/tools-x', id));
+  } finally {
+    await reopened?.quit();
+    await f.close();
+  }
+});
+
+test('a background update after a rename reads at the current path and leaves the binding as it was', async context => {
+  const { double, f, projectId, id, bound, account } = await boundToTools(context, 'binding-kept-in-background');
+  try {
+    await f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: false, projectId });
+    await showList(f.workbench, projectId);
+    await double.set({ ...account, repositories: [{ id: Number(id), path: 'octo/tools-x' }, 'acme/forge'] });
+    await double.calls();
+    const { issues } = await shownLists(f.workbench, projectId, () =>
+      f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: true, projectId }),
+    );
+    assert.equal(issues.failed, null);
+    assert.ok(
+      askedRepositories(await double.calls()).includes('graphql octo/tools-x'),
+      'the update read at the current path',
+    );
+    assert.deepEqual(bound(), github('octo/tools', id));
+  } finally {
+    await f.close();
+  }
 });

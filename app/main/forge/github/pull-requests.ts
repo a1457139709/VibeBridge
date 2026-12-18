@@ -21,6 +21,7 @@ import {
   type RepositoryResponse,
   type RepositoryAt,
 } from './client';
+import type { GhRunner } from './gh-runner';
 import {
   githubStatusStateSchema,
   toLatestChecksConclusion,
@@ -67,24 +68,26 @@ const toPullRequestSummary = (pull: z.infer<typeof listedPullRequestSchema>): Pu
   labels: pull.labels.nodes,
 });
 
-export async function fetchPullRequestPage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await fetchListPage(
-    at,
-    { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
+export async function fetchPullRequestPage(runner: GhRunner, at: RepositoryAt, query: ListQuery) {
+  const { data, frame } = await fetchListPage(runner, at, {
+    searchType: 'pr',
+    pageQuery: pullRequestPageQuery,
+    schema: pullRequestPageSchema,
     query,
-  );
+  });
   return {
     respondingRepository: data.repository,
     data: { items: data.search.nodes.map(toPullRequestSummary), ...frame },
   };
 }
 
-export async function fetchPullRequestsByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await fetchItemsByNumber(
-    at,
-    { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
+export async function fetchPullRequestsByNumber(runner: GhRunner, at: RepositoryAt, numbers: number[]) {
+  const read = await fetchItemsByNumber(runner, at, {
+    item: DetailItemKind.pullRequest,
+    fields: listedPullRequestFields,
+    node: listedPullRequestSchema,
     numbers,
-  );
+  });
   return { respondingRepository: read.repository, data: read.items.map(toPullRequestSummary) };
 }
 
@@ -367,11 +370,12 @@ function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
 }
 
 export async function fetchPullRequestDetail(
+  runner: GhRunner,
   { host, path }: RepositoryAt,
   number: number,
 ): Promise<RepositoryResponse<PullRequestDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await fetchGraphql(host, {
+  const { repository } = await fetchGraphql(runner, host, {
     query: pullRequestDetailQuery,
     variables: { owner, name, number },
     schema: pullRequestDetailSchema,
