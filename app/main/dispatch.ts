@@ -9,11 +9,8 @@ import {
   type DispatchRecordView,
   type DispatchRequest,
 } from '../shared/dispatch';
-import {
-  buildDispatchInstruction,
-  type InstructionDelivery,
-  type SettingsByWorkflow,
-} from '../shared/dispatch-instruction';
+import { buildDispatchInstruction, type InstructionDelivery } from '../shared/dispatch-instruction';
+import type { SettingsByWorkflow } from '../shared/settings/workflows';
 import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
 import type { DispatchableType } from '../shared/panel-types';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
@@ -137,7 +134,7 @@ export class Dispatches {
     const availability = buildDispatchInstruction(
       workflows,
       { workflowId, commandId, panelType, panelKind: resolved.kind, invertMethod },
-      { ...issue, url: issueUrl(issue.number) },
+      { url: issueUrl(issue.number) },
     );
     if (availability.kind === 'unavailable') throw new Error(encodeReference(availability.reason));
     const { skill, text, method, delivery } = availability.instruction;

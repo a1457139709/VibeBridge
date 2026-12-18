@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildDispatchInstruction,
   listDispatchCommands,
-  type DispatchTarget,
+  type DispatchChoice,
 } from '../app/shared/dispatch-instruction';
 import { buildDefaultSettingsByWorkflow, workflowsById } from '../app/shared/settings/workflows';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../app/shared/panel-types';
@@ -12,14 +12,14 @@ import { dispatchPanelSchema, type DispatchPanelKind } from '../app/shared/dispa
 import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 
 const url = 'https://github.com/acme/app/issues/7';
-const issue = { number: 7, title: 'Fix the {url} parser', url };
+const issue = { url };
 
 const settingsWith = (commandId: string, method: DispatchMethod) => {
   const settings = buildDefaultSettingsByWorkflow();
   settings.matt.commands[commandId] = { method };
   return settings;
 };
-const target = (overrides: Partial<DispatchTarget>): DispatchTarget => ({
+const choice = (overrides: Partial<DispatchChoice>): DispatchChoice => ({
   workflowId: 'matt',
   commandId: 'implement',
   panelType: 'claude',
@@ -61,7 +61,7 @@ test('every dispatch method a dispatchable type declares for a dispatch panel gi
   assert.ok(declaredCases.length > 0);
   for (const { panelType, panelKind, method } of declaredCases)
     assert.deepEqual(
-      buildDispatchInstruction(settingsWith('implement', method), target({ panelType, panelKind }), issue),
+      buildDispatchInstruction(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
       {
         kind: 'available',
         instruction: {
@@ -79,7 +79,7 @@ test('every dispatch method a dispatchable type leaves undeclared for a dispatch
   assert.ok(undeclaredCases.length > 0);
   for (const { panelType, panelKind, method } of undeclaredCases)
     assert.deepEqual(
-      buildDispatchInstruction(settingsWith('implement', method), target({ panelType, panelKind }), issue),
+      buildDispatchInstruction(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
       {
         kind: 'unavailable',
         reason: {
@@ -98,7 +98,7 @@ test('every dispatch method a dispatchable type leaves undeclared for a dispatch
 test("inverting a dispatch uses the other method than the command's configured one", () => {
   const settings = settingsWith('to-spec', 'fill');
   const inverted = (commandId: string) =>
-    buildDispatchInstruction(settings, target({ commandId, invertMethod: true }), issue);
+    buildDispatchInstruction(settings, choice({ commandId, invertMethod: true }), issue);
   assert.deepEqual(inverted('implement'), {
     kind: 'available',
     instruction: { skill: 'implement', text: `/implement ${url}`, method: 'fill', delivery: 'paste' },
@@ -110,7 +110,7 @@ test("inverting a dispatch uses the other method than the command's configured o
 });
 
 test("a command's argument template is filled with the issue URL", () => {
-  assert.deepEqual(buildDispatchInstruction(buildDefaultSettingsByWorkflow(), target({ commandId: 'triage' }), issue), {
+  assert.deepEqual(buildDispatchInstruction(buildDefaultSettingsByWorkflow(), choice({ commandId: 'triage' }), issue), {
     kind: 'available',
     instruction: { skill: 'triage', text: `/triage look at ${url}`, method: 'submit', delivery: 'pasteThenEnter' },
   });
@@ -121,14 +121,14 @@ test('a command that does not exist, or whose workflow is off, is unavailable', 
   off.matt.enabled = false;
   const unavailable = { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
   assert.deepEqual(
-    buildDispatchInstruction(buildDefaultSettingsByWorkflow(), target({ commandId: 'no-such-command' }), issue),
+    buildDispatchInstruction(buildDefaultSettingsByWorkflow(), choice({ commandId: 'no-such-command' }), issue),
     unavailable,
   );
   assert.deepEqual(
-    buildDispatchInstruction(buildDefaultSettingsByWorkflow(), target({ workflowId: 'no-such-workflow' }), issue),
+    buildDispatchInstruction(buildDefaultSettingsByWorkflow(), choice({ workflowId: 'no-such-workflow' }), issue),
     unavailable,
   );
-  assert.deepEqual(buildDispatchInstruction(off, target({}), issue), unavailable);
+  assert.deepEqual(buildDispatchInstruction(off, choice({}), issue), unavailable);
 });
 
 test('the dispatch commands are those of the enabled workflows in order, each with its configured method', () => {

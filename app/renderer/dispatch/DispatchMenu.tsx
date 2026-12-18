@@ -157,7 +157,7 @@ function DispatchMenu({
 
   const menuState: DispatchMenuState = {
     project,
-    workflows: host.workflows,
+    settingsByWorkflow: host.workflows,
     lastDispatchPanels: host.lastDispatchPanels,
     expandedCommandKey,
     panelCursor,

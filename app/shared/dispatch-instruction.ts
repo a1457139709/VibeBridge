@@ -2,11 +2,15 @@ import { encodeMessage, toNestedMessage, type MessageId, type MessageReference }
 import { panelTypeDefinitions, type DispatchableType } from './panel-types';
 import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
 import type { DispatchPanelKind } from './dispatch';
-import { workflows, type WorkflowCommand, type WorkflowId, type WorkflowSettings } from './settings/workflows';
+import {
+  workflows,
+  type SettingsByWorkflow,
+  type WorkflowCommand,
+  type WorkflowId,
+  type WorkflowSettings,
+} from './settings/workflows';
 
-export type SettingsByWorkflow = Record<WorkflowId, WorkflowSettings>;
-
-export interface DispatchTarget {
+export interface DispatchChoice {
   workflowId: string;
   commandId: string;
   panelType: DispatchableType;
@@ -15,8 +19,6 @@ export interface DispatchTarget {
 }
 
 export interface DispatchedIssue {
-  number: number;
-  title: string;
   url: string;
 }
 
@@ -58,7 +60,7 @@ const chooseDispatchMethod = (settings: WorkflowSettings, commandId: string, inv
 };
 
 const buildInstructionText = (panelType: DispatchableType, command: WorkflowCommand, issue: DispatchedIssue) => {
-  const args = command.args.replace(/\{(url|number|title)\}/g, (_, key: keyof DispatchedIssue) => String(issue[key]));
+  const args = command.args.replaceAll('{url}', () => issue.url);
   return panelTypeDefinitions[panelType].dispatch.buildSkillInvocation(command.skill, args);
 };
 
@@ -89,7 +91,7 @@ export function listDispatchCommands(settings: SettingsByWorkflow, invertMethod 
 
 export function buildDispatchInstruction(
   settings: SettingsByWorkflow,
-  { workflowId, commandId, panelType, panelKind, invertMethod }: DispatchTarget,
+  { workflowId, commandId, panelType, panelKind, invertMethod }: DispatchChoice,
   issue: DispatchedIssue,
 ): DispatchAvailability {
   const listed = listDispatchCommands(settings, invertMethod).find(

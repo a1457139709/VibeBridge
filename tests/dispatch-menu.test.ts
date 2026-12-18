@@ -17,12 +17,12 @@ const project = {
 };
 const stateWith = (overrides: Partial<DispatchMenuState> = {}): DispatchMenuState => ({
   project,
-  workflows: buildDefaultSettingsByWorkflow(),
+  settingsByWorkflow: buildDefaultSettingsByWorkflow(),
   lastDispatchPanels: new Map(),
   expandedCommandKey: 'matt/implement',
   panelCursor: undefined,
   invertMethod: false,
-  issue: { number: 7, title: 'Fix the parser' },
+  issue: { number: 7 },
   ...overrides,
 });
 
@@ -42,9 +42,9 @@ test('with no command expanded the menu lists no dispatch panels', () => {
 });
 
 const fillingImplement = () => {
-  const workflows = buildDefaultSettingsByWorkflow();
-  workflows.matt.commands.implement = { method: 'fill' };
-  return workflows;
+  const settingsByWorkflow = buildDefaultSettingsByWorkflow();
+  settingsByWorkflow.matt.commands.implement = { method: 'fill' };
+  return settingsByWorkflow;
 };
 const shownMethods = (state: DispatchMenuState) =>
   presentDispatchMenu(state)
@@ -52,23 +52,23 @@ const shownMethods = (state: DispatchMenuState) =>
     .map(({ key, method }) => [key, method]);
 
 test("each command of an enabled workflow shows the dispatch method configured for it, in the workflow's order", () => {
-  assert.deepEqual(shownMethods(stateWith({ workflows: fillingImplement() })), [
+  assert.deepEqual(shownMethods(stateWith({ settingsByWorkflow: fillingImplement() })), [
     ['matt/to-spec', 'submit'],
     ['matt/implement', 'fill'],
   ]);
 });
 
 test('while the method is inverted each command shows the other dispatch method', () => {
-  assert.deepEqual(shownMethods(stateWith({ workflows: fillingImplement(), invertMethod: true })), [
+  assert.deepEqual(shownMethods(stateWith({ settingsByWorkflow: fillingImplement(), invertMethod: true })), [
     ['matt/to-spec', 'fill'],
     ['matt/implement', 'submit'],
   ]);
 });
 
 test('with no workflow enabled the menu lists no commands and no dispatch panels', () => {
-  const workflows = buildDefaultSettingsByWorkflow();
-  workflows.matt.enabled = false;
-  const menu = presentDispatchMenu(stateWith({ workflows }));
+  const settingsByWorkflow = buildDefaultSettingsByWorkflow();
+  settingsByWorkflow.matt.enabled = false;
+  const menu = presentDispatchMenu(stateWith({ settingsByWorkflow }));
   assert.deepEqual([menu.commands, menu.dispatchPanels], [[], []]);
 });
 
@@ -85,15 +85,15 @@ const fillUnsupportedOnNewPanel = (panelType: string) => ({
   },
 });
 
-test('under Fill a new panel of a type that does not declare Fill for a new panel is unavailable, with the reason the rule module gives', () => {
-  assert.deepEqual(unavailableReasons(stateWith({ workflows: fillingImplement() })), [
+test('under Fill a new panel of a type that does not declare Fill for a new panel is unavailable, naming the type, the method and the panel kind', () => {
+  assert.deepEqual(unavailableReasons(stateWith({ settingsByWorkflow: fillingImplement() })), [
     [{ kind: 'new', panelType: 'copilot' }, fillUnsupportedOnNewPanel('GitHub Copilot')],
     [{ kind: 'new', panelType: 'antigravity' }, fillUnsupportedOnNewPanel('Antigravity')],
   ]);
 });
 
 test('inverting the method back to Submit makes every dispatch panel available', () => {
-  assert.deepEqual(unavailableReasons(stateWith({ workflows: fillingImplement(), invertMethod: true })), []);
+  assert.deepEqual(unavailableReasons(stateWith({ settingsByWorkflow: fillingImplement(), invertMethod: true })), []);
 });
 
 test('the preview shows the instruction text and dispatch method for the dispatch panel under the cursor', () => {

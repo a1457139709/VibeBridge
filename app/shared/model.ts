@@ -4,7 +4,7 @@ import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
 import type { ProcessingState } from './processing-status';
 import type { SettingsIssue } from './settings/settings';
-import type { WorkflowId, WorkflowSettings } from './settings/workflows';
+import type { SettingsByWorkflow } from './settings/workflows';
 import type { AppearanceSettings } from './settings/appearance';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
 import type { DispatchRecordView } from './dispatch';
@@ -58,7 +58,7 @@ export interface Settings extends AppearanceSettings {
   language: Language;
   launchCommands: Record<PanelType, LaunchCommand>;
   shortcuts: Shortcuts;
-  workflows: Record<WorkflowId, WorkflowSettings>;
+  workflows: SettingsByWorkflow;
 }
 export type CommandCheck = { available: true; path: string } | { available: false; message: string };
 export const runStateSchema = z.enum(['running', 'starting', 'failed', 'stopped']);
