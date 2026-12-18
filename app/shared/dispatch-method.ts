@@ -6,9 +6,6 @@ export type DispatchMethod = z.infer<typeof dispatchMethodSchema>;
 export const DispatchMethod = dispatchMethodSchema.enum;
 export const defaultDispatchMethod: DispatchMethod = DispatchMethod.submit;
 
-export const invertDispatchMethod = (method: DispatchMethod): DispatchMethod =>
-  method === DispatchMethod.submit ? DispatchMethod.fill : DispatchMethod.submit;
-
 export const dispatchMethodLabels = {
   submit: 'methodSubmit',
   fill: 'methodFill',

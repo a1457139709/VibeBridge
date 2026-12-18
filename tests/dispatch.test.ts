@@ -5,7 +5,7 @@ import { createFakeForges, listedIssue, boundRepository } from './support/fake-f
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
 import { ProjectStore } from '../app/main/persistence/storage';
-import { encodeMessage } from '../app/shared/messages';
+import { encodeMessage, encodeReference } from '../app/shared/messages';
 import type { Snapshot } from '../app/shared/model';
 import { firstCapture } from './support/expected';
 import { testDirectory } from './support/directory';
@@ -354,6 +354,20 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
       }),
       { message: encodeMessage('launchFailed') },
     );
+    assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
+    assert.deepEqual(located(f.workbench), []);
+  } finally {
+    await f.close();
+  }
+});
+
+test('a command of a workflow that is off is refused with the reason, and adds no panel and no record', async context => {
+  const f = await dispatching(context);
+  try {
+    const { workflows } = f.workbench.buildSnapshot().settings;
+    workflows.matt.enabled = false;
+    await f.workbench.settings.save({ workflows });
+    await assert.rejects(f.dispatchNew(7), { message: encodeReference({ id: 'dispatchCommandUnavailable' }) });
     assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(located(f.workbench), []);
   } finally {

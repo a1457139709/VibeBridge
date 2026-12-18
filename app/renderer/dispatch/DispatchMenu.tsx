@@ -7,20 +7,20 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { listProjectPanels, type PanelView, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../../shared/panel-types';
-import {
-  chooseCommandDispatchMethod,
-  buildCommandInstruction,
-  workflows,
-  type WorkflowCommand,
-} from '../../shared/settings/workflows';
-import { DispatchMethod, dispatchMethodLabels, invertDispatchMethod } from '../../shared/dispatch-method';
+import { workflows } from '../../shared/settings/workflows';
+import { DispatchMethod, dispatchMethodLabels } from '../../shared/dispatch-method';
 import { canReceiveDispatch, type DispatchRequest, type DispatchPanel } from '../../shared/dispatch';
+import {
+  buildDispatchInstruction,
+  listDispatchCommands,
+  type DispatchAvailability,
+  type DispatchCommand,
+} from '../../shared/dispatch-instruction';
 import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { toErrorMessage } from '../../shared/caught-error';
 import { requireValue } from '../common/required';
-import { checkDispatchAvailability, type DispatchAvailability } from '../../shared/dispatch-availability';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
@@ -34,11 +34,8 @@ export interface DispatchHost extends DispatchRecordsHost {
 const dispatchClass = 'dispatch';
 export const hasDispatchButton = (scope: Element) => !!scope.querySelector(`.${dispatchClass}`);
 
-interface MenuCommand {
-  workflowId: string;
-  command: WorkflowCommand;
-}
-export const buildCommandKey = ({ workflowId, command }: MenuCommand) => `${workflowId}/${command.id}`;
+export const buildCommandKey = ({ workflowId, command }: Pick<DispatchCommand, 'workflowId' | 'command'>) =>
+  `${workflowId}/${command.id}`;
 const buildDispatchPanelKey = (dispatchPanel: DispatchPanel) =>
   dispatchPanel.kind === 'new' ? `new ${dispatchPanel.panelType}` : `existing ${dispatchPanel.panelId}`;
 
@@ -170,21 +167,20 @@ function DispatchMenu({
   useWindowEvent('resize', repositionMenu);
   useDocumentEvent('scroll', repositionMenu, { capture: true });
 
-  const commands: MenuCommand[] = workflows
-    .filter(workflow => host.workflows[workflow.id]?.enabled)
-    .flatMap(workflow =>
-      workflow.commands.map(command => ({
-        workflowId: workflow.id,
-        command,
-      })),
-    );
+  const commands = listDispatchCommands(host.workflows, inverting);
   const workflowCount = new Set(commands.map(command => command.workflowId)).size;
-  const resolveDispatchMethod = ({ workflowId, command }: MenuCommand, inverted: boolean) => {
-    const configured = chooseCommandDispatchMethod(host.workflows, workflowId, command.id);
-    return inverted ? invertDispatchMethod(configured) : configured;
-  };
-  const resolveShownMethod = (command: MenuCommand) => resolveDispatchMethod(command, inverting);
-  const findLastDispatchPanel = (command: MenuCommand) => host.lastDispatchPanels.get(buildCommandKey(command));
+  const previewedIssue = { number: issue.number, title: issue.title, url: `…#${issue.number}` };
+  const buildInstructionFor = (
+    { workflowId, command }: DispatchCommand,
+    { dispatchPanel, panelType }: { dispatchPanel: DispatchPanel; panelType: DispatchableType },
+    invertMethod: boolean,
+  ) =>
+    buildDispatchInstruction(
+      host.workflows,
+      { workflowId, commandId: command.id, panelType, panelKind: dispatchPanel.kind, invertMethod },
+      previewedIssue,
+    );
+  const findLastDispatchPanel = (command: DispatchCommand) => host.lastDispatchPanels.get(buildCommandKey(command));
   const panels = listProjectPanels(project).filter(canReceiveDispatch);
   const isResident = (panel: PanelView) => project.residentPanels.includes(panel);
   const expanded = level === 'panels' ? commands[commandIndex] : undefined;
@@ -205,8 +201,7 @@ function DispatchMenu({
     })),
   ].map(entry => ({
     ...entry,
-    availability:
-      expanded && checkDispatchAvailability(entry.panelType, entry.dispatchPanel.kind, resolveShownMethod(expanded)),
+    availability: expanded && buildInstructionFor(expanded, entry, inverting),
   }));
   const lastDispatchPanel = expanded && findLastDispatchPanel(expanded);
   const lastDispatchPanelKey = lastDispatchPanel && buildDispatchPanelKey(lastDispatchPanel);
@@ -230,12 +225,8 @@ function DispatchMenu({
     const menuCommand = expanded,
       entry = dispatchPanels[index];
     if (!menuCommand || !entry) return;
-    const { dispatchPanel, panelType } = entry;
-    if (
-      checkDispatchAvailability(panelType, dispatchPanel.kind, resolveDispatchMethod(menuCommand, invert)).kind ===
-      'unavailable'
-    )
-      return;
+    const { dispatchPanel } = entry;
+    if (buildInstructionFor(menuCommand, entry, invert).kind === 'unavailable') return;
     const request: DispatchRequest = {
       issue: { number: issue.number, title: issue.title },
       workflowId: menuCommand.workflowId,
@@ -302,8 +293,7 @@ function DispatchMenu({
         </p>
       )}
       {commands.map((item, index) => {
-        const { workflowId, command } = item;
-        const method = resolveShownMethod(item);
+        const { workflowId, command, method } = item;
         const startsWorkflow = commands.findIndex(other => other.workflowId === workflowId) === index;
         return (
           <Fragment key={buildCommandKey(item)}>
@@ -409,17 +399,11 @@ function DispatchMenu({
               <span id={unavailableHintId}>{t('unavailablePanelHint')}</span>
             </div>
           )}
-          {cursorPanel && cursorAvailability?.kind === 'available' && (
+          {cursorAvailability?.kind === 'available' && (
             <div className="dispatch-preview">
-              <code>
-                {buildCommandInstruction(cursorPanel.panelType, expanded.command, {
-                  url: `…#${issue.number}`,
-                  number: issue.number,
-                  title: issue.title,
-                })}
-              </code>
+              <code>{cursorAvailability.instruction.text}</code>
               <span>
-                {t(dispatchMethodLabels[resolveShownMethod(expanded)])}
+                {t(dispatchMethodLabels[cursorAvailability.instruction.method])}
                 {inverting && ` ${t('dispatchInverted')}`}
               </span>
             </div>

@@ -4,8 +4,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { buildDefaultShortcuts, formatShortcut } from '../../app/shared/settings/shortcuts';
-import { buildCommandInstruction, workflows } from '../../app/shared/settings/workflows';
-import { dispatchableTypes, type DispatchableType } from '../../app/shared/panel-types';
+import { dispatchableTypes } from '../../app/shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -39,13 +38,7 @@ const implement = 'implement',
   grillMe = 'grill-me',
   fresh = 'Fresh',
   shellTitle = 'red@Mac: ~/alpha';
-const implementCommand = requireValue(
-  workflows.flatMap(workflow => workflow.commands).find(({ id }) => id === implement),
-  'the implement command',
-);
 const preview = () => selectElement('.dispatch-preview', panelsMenu(implement));
-const previewOf = (panelType: DispatchableType) =>
-  buildCommandInstruction(panelType, implementCommand, { url: '…#9', number: 9, title: summary(9).title });
 const anyImplement = commandNamed(implement);
 const submitImplement = commandNamed(implement, ['submit']);
 
@@ -93,7 +86,7 @@ test("a command opens its targets: new panels of each dispatchable type, then th
   await f.user.hover(panelItems[dispatchableTypes.length + 1]);
   assert.equal(
     selectElement('code', preview()).textContent,
-    previewOf('claude'),
+    '/implement …#9',
     'the preview shows the text the pointed target would receive',
   );
 });
@@ -163,7 +156,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
   await f.user.hover(panelItem);
   assert.equal(
     selectElement('code', preview()).textContent,
-    previewOf('codex'),
+    '$implement …#9',
     "the preview shows the text in the new panel's Agent type",
   );
   await f.user.click(panelItem);
