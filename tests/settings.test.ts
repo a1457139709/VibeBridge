@@ -10,10 +10,9 @@ import { panelCounts } from './support/panel-counts';
 
 test('saved preferences apply at their intended boundaries and manual edits apply on reopen', async context => {
   const directory = await testDirectory(context, 'settings-persistence');
-  let workbench = await Workbench.open(directory, true);
+  let workbench = await Workbench.open(directory);
   try {
-    assert.equal(workbench.buildSnapshot().startupTheme, 'system');
-    assert.equal(workbench.buildSnapshot().resolvedTheme, 'dark');
+    assert.equal(workbench.buildSnapshot().settings.theme, 'system');
     const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.codex = {
       command: testNode,
@@ -43,8 +42,7 @@ test('saved preferences apply at their intended boundaries and manual edits appl
         launchCommands: { ...settings.launchCommands, codex: { command: '/missing-agent', args: ['changed'] } },
       }),
     ]);
-    assert.equal(workbench.buildSnapshot().resolvedTheme, 'dark');
-    assert.equal(workbench.buildSnapshot().startupTheme, 'system');
+    assert.equal(workbench.buildSnapshot().settings.theme, 'light');
     assert.deepEqual(runsOf(workbench.buildSnapshot()), runs);
     assert.deepEqual(workbench.buildSnapshot().projects[0].layout, layout);
     const added = await workbench.addPanel(project.id, 'codex');
@@ -61,8 +59,8 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     });
     assert.equal(next.project.layout && 'axis' in next.project.layout && next.project.layout.axis, 'column');
     await workbench.quit();
-    workbench = await Workbench.open(directory, true);
-    assert.equal(workbench.buildSnapshot().resolvedTheme, 'light');
+    workbench = await Workbench.open(directory);
+    assert.equal(workbench.buildSnapshot().settings.theme, 'light');
     assert.equal(workbench.buildSnapshot().settings.launchCommands.codex.command, '/missing-agent');
     assert.deepEqual(workbench.buildSnapshot().projects[0].layout, layout);
     await workbench.quit();
@@ -70,8 +68,8 @@ test('saved preferences apply at their intended boundaries and manual edits appl
       resolve(directory, 'settings.json'),
       JSON.stringify({ ...workbench.buildSnapshot().settings, theme: 'dark' }),
     );
-    workbench = await Workbench.open(directory, false);
-    assert.equal(workbench.buildSnapshot().resolvedTheme, 'dark');
+    workbench = await Workbench.open(directory);
+    assert.equal(workbench.buildSnapshot().settings.theme, 'dark');
   } finally {
     await workbench.quit();
   }

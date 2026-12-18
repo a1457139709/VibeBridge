@@ -130,8 +130,6 @@ export interface Snapshot extends Record<Sidebar, SidebarPreferences> {
   activeProjectId: string | null;
   settings: Settings;
   settingsConflicts: SettingsIssue[];
-  startupTheme: Settings['theme'];
-  resolvedTheme: 'dark' | 'light';
   errors: string[];
 }
 export type TerminalEvent =

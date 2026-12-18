@@ -42,8 +42,6 @@ test("navigation reads each panel view's state, exposes all five states to keybo
     activeProjectId: 'project',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [
       {

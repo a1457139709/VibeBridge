@@ -59,8 +59,6 @@ async function renderWorkbench() {
     activeProjectId: 'project',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [
       {

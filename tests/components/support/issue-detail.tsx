@@ -98,8 +98,6 @@ export function renderWorkbench(
     activeProjectId: 'alpha',
     settings: { ...buildDefaultSettings(), ...settings },
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [project],
   };

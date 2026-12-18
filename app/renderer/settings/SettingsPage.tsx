@@ -30,14 +30,12 @@ export interface SettingsPageActions {
 
 function SettingsEditor({
   settings,
-  startupTheme,
   initialCategory = settingsCategories[0].id,
   back,
   ref,
   report,
 }: {
   settings: Settings;
-  startupTheme: Settings['theme'];
   initialCategory?: SettingsCategory | undefined;
   back(): void;
   ref: Ref<SettingsPageActions>;
@@ -117,10 +115,7 @@ function SettingsEditor({
       if (result.ok) {
         setStored(previous => ({ ...previous, saved: result.settings }));
         setSubmittedIssues([]);
-        report(
-          createLocalization(result.settings.language).t('theme' in patch ? 'settingsSavedTheme' : 'settingsSaved'),
-          'success',
-        );
+        report(createLocalization(result.settings.language).t('settingsSaved'), 'success');
         return true;
       }
       let message: string;
@@ -228,8 +223,6 @@ function SettingsEditor({
                 {currentCategory === 'appearance' && (
                   <AppearanceSettings
                     draft={draft}
-                    savedTheme={settings.theme}
-                    startupTheme={startupTheme}
                     formatFieldError={formatFieldError}
                     changeDraft={changeDraft}
                     submit={() => void save([currentCategory])}

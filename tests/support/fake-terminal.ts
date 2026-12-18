@@ -113,7 +113,7 @@ export function createFakeTerminals() {
 }
 
 export const openFakeTerminalWorkbenchAt = (directory: string) =>
-  Workbench.open(directory, false, { createTerminal: createFakeTerminals().createTerminal });
+  Workbench.open(directory, { createTerminal: createFakeTerminals().createTerminal });
 
 export async function openFakeTerminalWorkbench(
   context: TestContext,
@@ -123,7 +123,7 @@ export async function openFakeTerminalWorkbench(
   await mkdir('work', { recursive: true });
   const directory = await mkdtemp(resolve('work', `${scope}-`));
   let terminals = createFakeTerminals();
-  const open = () => Workbench.open(directory, false, { ...dependencies, createTerminal: terminals.createTerminal });
+  const open = () => Workbench.open(directory, { ...dependencies, createTerminal: terminals.createTerminal });
   let workbench = await open();
   context.after(async () => {
     await workbench.quit();
