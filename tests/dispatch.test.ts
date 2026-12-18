@@ -6,7 +6,11 @@ import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
 import { ProjectStore } from '../app/main/persistence/storage';
 import { encodeMessage } from '../app/shared/messages';
+import type { Snapshot } from '../app/shared/model';
 import { firstCapture } from './support/expected';
+import { testDirectory } from './support/directory';
+import { panelCounts } from './support/panel-counts';
+import { createFakeTerminals, waitForSnapshot } from './support/fake-terminal';
 
 const issue = (number: number) => ({
   number,
@@ -17,62 +21,88 @@ const issue = (number: number) => ({
 });
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 const toolsId = 9001;
+const recordsIn = (snapshot: Snapshot) => snapshot.projects[0].dispatches;
 
-async function dispatching(context: test.TestContext, { lateSession = false } = {}) {
+async function dispatching(context: test.TestContext) {
   const gh = await ghDouble(context, {
     account: 'octo',
     repositories: [{ id: toolsId, path: 'octo/tools' }, 'octo/other'],
     issues: [issue(7), issue(8)],
   });
-  const f = await fixture('claude', ['--raw-input', ...(lateSession ? ['--late-session'] : [])]);
-  const {
-    project,
-    launches: [{ run }],
-  } = await f.create();
-  await bindListed(f.workbench, project.id, 'octo/tools');
-  const session = `session-${run.pid}`;
-  if (!lateSession) await until(() => f.workbench.buildSnapshot().projects[0].residentPanels[0].status === 'ready');
-  const typed = async (runId = run.id) => {
-    await f.send(runId, undefined, { typed: true });
-    const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
-    return text;
-  };
-  const records = () => f.workbench.buildSnapshot().projects[0].dispatches;
-  const dispatch = (number: number) =>
-    f.workbench.dispatch(project.id, {
-      issue: { number, title: `Issue ${number}` },
-      workflowId: 'matt',
-      commandId: 'implement',
-      dispatchPanel: { kind: 'existing', panelId: run.panelId },
-      invertMethod: false,
+  const directory = await testDirectory(context, 'dispatch');
+  const terminals = createFakeTerminals();
+  const workbench = await Workbench.open(directory, false, terminals);
+  const terminal = terminals.latest();
+  const close = () => workbench.quit();
+  try {
+    const { launchCommands } = workbench.buildSnapshot().settings;
+    await workbench.saveSettings({
+      launchCommands: { ...launchCommands, claude: { command: 'claude', args: ['--configured'] } },
     });
-  const dispatchNew = async (number: number, invert = false) => {
-    const { panelId } = await f.workbench.dispatch(project.id, {
-      issue: { number, title: `Issue ${number}` },
-      workflowId: 'matt',
-      commandId: 'implement',
-      dispatchPanel: { kind: 'new', panelType: 'claude' },
-      invertMethod: invert,
+    const {
+      project,
+      launches: [{ run }],
+    } = await workbench.createProject({
+      name: 'Dispatch',
+      directory,
+      total: 1,
+      counts: panelCounts({ claude: 1 }),
     });
-    const panel = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
-    assert.ok(panel?.run, 'the new panel is in the tray with a run');
-    const { run } = panel;
-    await until(
-      () => f.output(run.id).includes('CLI-DOUBLE-READY'),
-      () => f.output(run.id),
-    );
-    return run;
-  };
-  const start = (runId: string) => f.send(runId, { hook_event_name: 'SessionStart', source: 'startup' });
-  return { ...f, gh, toolsId, projectId: project.id, run, session, typed, records, dispatch, dispatchNew, start };
+    await bindListed(workbench, project.id, 'octo/tools');
+    const startSession = (runId: string, session: string, source = 'startup') =>
+      terminal.reportStatus(runId, { hook_event_name: 'SessionStart', source, session_id: session, cwd: directory });
+    const session = 'session-existing';
+    await startSession(run.id, session);
+    const records = () => recordsIn(workbench.buildSnapshot());
+    const recorded = (count: number) => waitForSnapshot(workbench, snapshot => recordsIn(snapshot).length === count);
+    const dispatch = (number: number) =>
+      workbench.dispatch(project.id, {
+        issue: { number, title: `Issue ${number}` },
+        workflowId: 'matt',
+        commandId: 'implement',
+        dispatchPanel: { kind: 'existing', panelId: run.panelId },
+        invertMethod: false,
+      });
+    const dispatchNew = async (number: number) => {
+      const { panelId } = await workbench.dispatch(project.id, {
+        issue: { number, title: `Issue ${number}` },
+        workflowId: 'matt',
+        commandId: 'implement',
+        dispatchPanel: { kind: 'new', panelType: 'claude' },
+        invertMethod: false,
+      });
+      const panel = workbench.buildSnapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
+      assert.ok(panel?.run, 'the new panel is in the tray with a run');
+      return panel.run;
+    };
+    return {
+      gh,
+      directory,
+      workbench,
+      terminal,
+      projectId: project.id,
+      run,
+      session,
+      typed: (runId = run.id) => terminal.inputsOf(runId).join(''),
+      startSession,
+      records,
+      recorded,
+      dispatch,
+      dispatchNew,
+      close,
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }
 
 test('submitting to an existing panel pastes the command for its Agent type, then presses Enter, and records the dispatch with its skill on its session', async context => {
   const f = await dispatching(context);
   try {
     await f.dispatch(7);
-    assert.equal(await f.typed(), `${paste('/implement https://github.com/octo/tools/issues/7')}\r`);
-    await until(() => f.records().length === 1);
+    assert.equal(f.typed(), `${paste('/implement https://github.com/octo/tools/issues/7')}\r`);
+    await f.recorded(1);
     const [record] = f.records();
     assert.deepEqual(
       { ...record, dispatchedAt: undefined },
@@ -97,18 +127,18 @@ test('a dispatch is recorded with the path its repository was at when dispatched
   try {
     await f.gh.set({
       account: 'octo',
-      repositories: [{ id: f.toolsId, path: 'octo/tools-x' }, 'octo/other'],
+      repositories: [{ id: toolsId, path: 'octo/tools-x' }, 'octo/other'],
       issues: [issue(7)],
     });
     await showList(f.workbench, f.projectId);
     await f.dispatch(7);
-    await until(() => f.records().length === 1);
+    await f.recorded(1);
     await f.workbench.quit();
     store = await ProjectStore.open(f.directory);
     const { dispatches } = await store.readStoredContent();
     assert.deepEqual(
       dispatches.map(record => record.repository),
-      [{ forge: 'github', host: 'github.com', id: String(f.toolsId), path: 'octo/tools-x' }],
+      [{ forge: 'github', host: 'github.com', id: String(toolsId), path: 'octo/tools-x' }],
     );
   } finally {
     await store?.close();
@@ -137,10 +167,10 @@ test('a fill-only command is pasted after what the input holds without pressing 
       invertMethod: false,
     });
     assert.equal(
-      await f.typed(),
+      f.typed(),
       `${paste('/to-spec https://github.com/octo/tools/issues/7')}${paste('/triage look at https://github.com/octo/tools/issues/8')}\r`,
     );
-    await until(() => f.records().length === 2);
+    await f.recorded(2);
     assert.deepEqual(
       f.records().map(record => [record.issueNumber, record.skill]),
       [
@@ -171,7 +201,7 @@ test("inverting a dispatch inverts the command's dispatch method for that dispat
     assert.equal((await toPanel('to-spec', 8, true)).method, 'submit');
     assert.equal((await toPanel('to-spec', 7, false)).method, 'fill');
     assert.equal(
-      await f.typed(),
+      f.typed(),
       `${paste('/implement https://github.com/octo/tools/issues/7')}${paste('/to-spec https://github.com/octo/tools/issues/8')}\r` +
         paste('/to-spec https://github.com/octo/tools/issues/7'),
     );
@@ -184,11 +214,12 @@ test('a record locates no panel once the panel switches session, and the panel a
   const f = await dispatching(context);
   try {
     await f.dispatch(7);
-    await until(() => f.records()[0]?.location?.panelId === f.run.panelId);
-    await f.send(f.run.id, { hook_event_name: 'SessionStart', source: 'clear', session_id: 'cleared' });
-    await until(() => f.records()[0].location === null);
-    await f.send(f.run.id, { hook_event_name: 'SessionStart', source: 'resume', session_id: f.session });
-    await until(() => f.records()[0].location?.panelId === f.run.panelId);
+    await f.recorded(1);
+    assert.equal(f.records()[0].location?.panelId, f.run.panelId);
+    await f.startSession(f.run.id, 'cleared', 'clear');
+    assert.equal(f.records()[0].location, null);
+    await f.startSession(f.run.id, f.session, 'resume');
+    assert.equal(f.records()[0].location?.panelId, f.run.panelId);
   } finally {
     await f.close();
   }
@@ -205,19 +236,18 @@ test('records stay after their panel closes and after the app reopens, where no 
   try {
     await f.dispatch(7);
     await f.dispatch(8);
-    await until(() => located(f.workbench).length === 2);
+    await f.recorded(2);
     assert.deepEqual(located(f.workbench), [
       [7, f.run.panelId],
       [8, f.run.panelId],
     ]);
     await f.workbench.closePanel(f.projectId, f.run.panelId);
-    await until(() => located(f.workbench).every(([, panel]) => panel === null));
     assert.deepEqual(located(f.workbench), [
       [7, null],
       [8, null],
     ]);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory);
+    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
     assert.deepEqual(located(reopened), [
       [7, null],
       [8, null],
@@ -234,14 +264,14 @@ test('rebinding shows only the records of the bound repository and keeps the oth
   let reopened: Workbench | undefined;
   try {
     await f.dispatch(7);
-    await until(() => located(f.workbench).length === 1);
+    await f.recorded(1);
     await bind('octo/other');
     assert.deepEqual(located(f.workbench), []);
     await bind('octo/tools');
     assert.deepEqual(located(f.workbench), [[7, f.run.panelId]]);
     await f.workbench.deleteProject(f.projectId);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory);
+    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
     assert.deepEqual(reopened.buildSnapshot().projects, []);
   } finally {
     await reopened?.quit();
@@ -250,42 +280,25 @@ test('rebinding shows only the records of the bound repository and keeps the oth
 });
 
 test('submitting to a new panel launches it in the tray with the command after the configured arguments, unopened', async context => {
-  const f = await dispatching(context, { lateSession: true });
+  const f = await dispatching(context);
   try {
     const run = await f.dispatchNew(7);
     assert.deepEqual(
       f.workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id),
       [run.panelId],
     );
-    await f.send(run.id, undefined, { arguments: true });
-    const args: string[] = JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/));
-    assert.deepEqual(args.slice(0, 3), [
-      '--raw-input',
-      '--late-session',
+    assert.deepEqual(f.terminal.commandOf(run.id).args.slice(0, 2), [
+      '--configured',
       '/implement https://github.com/octo/tools/issues/7',
     ]);
-  } finally {
-    await f.close();
-  }
-});
-
-test('filling a new panel pastes the command once it reports ready, without pressing Enter', async context => {
-  const f = await dispatching(context, { lateSession: true });
-  try {
-    const run = await f.dispatchNew(7, true);
-    await f.send(run.id, undefined, { arguments: true });
-    const args: string[] = JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/));
-    assert.deepEqual(args.slice(0, 2), ['--raw-input', '--late-session'], 'the configured arguments only');
-    assert.ok(!args.some(arg => arg.includes('/implement')));
-    await f.start(run.id);
-    assert.equal(await f.typed(run.id), `[SessionStart]${paste('/implement https://github.com/octo/tools/issues/7')}`);
+    assert.equal(f.typed(run.id), '');
   } finally {
     await f.close();
   }
 });
 
 test("a new panel's dispatch locates its panel at once, and is recorded on the first session it reports", async context => {
-  const f = await dispatching(context, { lateSession: true });
+  const f = await dispatching(context);
   let reopened: Workbench | undefined;
   try {
     const run = await f.dispatchNew(7);
@@ -303,14 +316,14 @@ test("a new panel's dispatch locates its panel at once, and is recorded on the f
       },
       'no session ID until the panel reports one',
     );
-    await f.start(run.id);
-    await until(() => f.records()[0]?.sessionId === `session-${run.pid}`);
-    await f.send(run.id, { hook_event_name: 'SessionStart', source: 'clear', session_id: 'cleared' });
-    await until(() => located(f.workbench)[0]?.[1] === null);
-    await f.send(run.id, { hook_event_name: 'SessionStart', source: 'resume', session_id: `session-${run.pid}` });
-    await until(() => located(f.workbench)[0]?.[1] === run.panelId);
+    await f.startSession(run.id, 'session-new');
+    await waitForSnapshot(f.workbench, snapshot => recordsIn(snapshot)[0]?.sessionId === 'session-new');
+    await f.startSession(run.id, 'cleared', 'clear');
+    assert.deepEqual(located(f.workbench), [[7, null]]);
+    await f.startSession(run.id, 'session-new', 'resume');
+    assert.deepEqual(located(f.workbench), [[7, run.panelId]]);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory);
+    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
     assert.deepEqual(located(reopened), [[7, null]]);
   } finally {
     await reopened?.quit();
@@ -319,14 +332,14 @@ test("a new panel's dispatch locates its panel at once, and is recorded on the f
 });
 
 test('a new panel that ends before reporting a session leaves no record', async context => {
-  const f = await dispatching(context, { lateSession: true });
+  const f = await dispatching(context);
   let reopened: Workbench | undefined;
   try {
     const run = await f.dispatchNew(7);
     await f.workbench.closePanel(f.projectId, run.panelId);
     assert.deepEqual(located(f.workbench), []);
     await f.workbench.quit();
-    reopened = await Workbench.open(f.directory);
+    reopened = await Workbench.open(f.directory, false, createFakeTerminals());
     assert.deepEqual(located(reopened), []);
   } finally {
     await reopened?.quit();
@@ -341,6 +354,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
     await f.workbench.saveSettings({
       launchCommands: { ...launchCommands, codex: { command: '/no-such-agent', args: [] } },
     });
+    f.terminal.missingCommands.add('/no-such-agent');
     await assert.rejects(
       f.workbench.dispatch(f.projectId, {
         issue: { number: 7, title: 'Issue 7' },
@@ -353,6 +367,56 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
     );
     assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
     assert.deepEqual(located(f.workbench), []);
+  } finally {
+    await f.close();
+  }
+});
+
+async function dispatchingThroughTheHost(context: test.TestContext) {
+  await ghDouble(context, {
+    account: 'octo',
+    repositories: [{ id: toolsId, path: 'octo/tools' }],
+    issues: [issue(7)],
+  });
+  const f = await fixture('claude', ['--raw-input', '--late-session']);
+  const { project } = await f.create();
+  await bindListed(f.workbench, project.id, 'octo/tools');
+  const typed = async (runId: string) => {
+    await f.send(runId, undefined, { typed: true });
+    const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
+    return text;
+  };
+  const dispatchNew = async (number: number, invert = false) => {
+    const { panelId } = await f.workbench.dispatch(project.id, {
+      issue: { number, title: `Issue ${number}` },
+      workflowId: 'matt',
+      commandId: 'implement',
+      dispatchPanel: { kind: 'new', panelType: 'claude' },
+      invertMethod: invert,
+    });
+    const panel = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(panel => panel.id === panelId);
+    assert.ok(panel?.run, 'the new panel is in the tray with a run');
+    const { run } = panel;
+    await until(
+      () => f.output(run.id).includes('CLI-DOUBLE-READY'),
+      () => f.output(run.id),
+    );
+    return run;
+  };
+  const start = (runId: string) => f.send(runId, { hook_event_name: 'SessionStart', source: 'startup' });
+  return { ...f, typed, dispatchNew, start };
+}
+
+test('filling a new panel pastes the command once it reports ready, without pressing Enter', async context => {
+  const f = await dispatchingThroughTheHost(context);
+  try {
+    const run = await f.dispatchNew(7, true);
+    await f.send(run.id, undefined, { arguments: true });
+    const args: string[] = JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/));
+    assert.deepEqual(args.slice(0, 2), ['--raw-input', '--late-session'], 'the configured arguments only');
+    assert.ok(!args.some(arg => arg.includes('/implement')));
+    await f.start(run.id);
+    assert.equal(await f.typed(run.id), `[SessionStart]${paste('/implement https://github.com/octo/tools/issues/7')}`);
   } finally {
     await f.close();
   }

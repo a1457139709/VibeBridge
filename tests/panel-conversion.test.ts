@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import { Workbench } from '../app/main/workbench';
 import type { Layout } from '../app/shared/model';
 import { storedProjects } from './support/panel-views';
-import { interactiveWorkbench, until } from './support/interactive-workbench';
+import { interactiveWorkbench } from './support/interactive-workbench';
+import { createFakeTerminals } from './support/fake-terminal';
 
-const fixture = () => interactiveWorkbench('panel-conversion');
+async function fixture() {
+  const terminals = createFakeTerminals();
+  const f = await interactiveWorkbench('panel-conversion', terminals);
+  return { ...f, terminal: terminals.latest() };
+}
 
 test('placing a tray panel into the layout and moving a resident panel to the tray keep their runs', async () => {
   const f = await fixture();
@@ -14,7 +19,6 @@ test('placing a tray panel into the layout and moving a resident panel to the tr
     const [left, right] = project.residentPanels;
     const added = await f.workbench.addPanel(project.id, 'codex');
     const run = added.launch.run;
-    await until(() => f.output(run.id).includes('READY:'));
     const layout: Layout = {
       axis: 'row',
       ratio: 0.5,
@@ -27,7 +31,7 @@ test('placing a tray panel into the layout and moving a resident panel to the tr
     assert.deepEqual(view.ephemeralPanels, []);
     assert.equal(view.residentPanels.find(panel => panel.id === added.panel.id)?.run?.id, run.id);
     await f.workbench.runs.sendInput(run.id, 'placed');
-    await until(() => f.output(run.id).includes('INPUT:placed'));
+    assert.deepEqual(f.terminal.inputsOf(run.id), ['placed']);
 
     const resident = view.residentPanels.find(panel => panel.id === left.id);
     assert.ok(resident?.run);
@@ -44,7 +48,8 @@ test('placing a tray panel into the layout and moving a resident panel to the tr
       [[left.id, residentRun.id]],
     );
     await f.workbench.runs.sendInput(residentRun.id, 'moved');
-    await until(() => f.output(residentRun.id).includes('INPUT:moved'));
+    assert.deepEqual(f.terminal.inputsOf(residentRun.id), ['moved']);
+    assert.deepEqual(f.terminal.stops, []);
   } finally {
     await f.close();
   }
@@ -89,7 +94,7 @@ test('placing into the layout rejects a wrong target layout without changing any
       'the replaced panel joins the end of the tray',
     );
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
+    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
     try {
       assert.deepEqual(storedProjects(reopened.buildSnapshot())[0].layout, swapped);
     } finally {
@@ -107,7 +112,7 @@ test('a resident panel moved to the tray does not return when the application re
     const [left, right] = project.residentPanels;
     await f.workbench.moveToTray(project.id, left.id);
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
+    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
     try {
       const restored = reopened.buildSnapshot().projects[0];
       assert.deepEqual(

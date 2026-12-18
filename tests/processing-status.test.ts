@@ -14,6 +14,7 @@ import { panelViews, runsOf, showing, statusOf, storedProjects } from './support
 import { testNode } from './support/test-node';
 import { firstCapture } from './support/expected';
 import { panelCounts } from './support/panel-counts';
+import { createFakeTerminals } from './support/fake-terminal';
 
 async function until(check: () => boolean) {
   const deadline = Date.now() + 7000;
@@ -356,7 +357,7 @@ test('background panels retain independent memberships, exits remove them, and q
         ?.residentPanels.every(panel => !panel.status),
     );
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory);
+    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
     try {
       assert.ok(panelViews(reopened.buildSnapshot()).every(panel => !panel.run && !panel.status));
       assert.deepEqual(
@@ -410,37 +411,44 @@ test('restarting a panel revokes old report credentials and never inherits Done'
   }
 });
 
-test('launch failures use launch feedback and contribute no processing state or attention count', async () => {
-  const f = await fixture();
+test('launch failures use launch feedback and contribute no processing state or attention count', async context => {
+  const directory = await testDirectory(context, 'processing-status');
+  const terminals = createFakeTerminals();
+  const workbench = await Workbench.open(directory, false, terminals);
   try {
-    await f.workbench.saveSettings({
-      launchCommands: {
-        ...f.workbench.buildSnapshot().settings.launchCommands,
-        codex: { command: join(f.directory, 'missing-cli'), args: [] },
-      },
+    const missing = { command: join(directory, 'missing-cli'), args: [] };
+    terminals.latest().missingCommands.add(missing.command);
+    await workbench.saveSettings({
+      launchCommands: { ...workbench.buildSnapshot().settings.launchCommands, codex: missing },
     });
-    const result = await f.workbench.createProject({
+    const result = await workbench.createProject({
       name: 'Launch failure',
-      directory: f.directory,
+      directory,
       total: 1,
       counts: panelCounts({ codex: 1 }),
     });
     assert.equal(result.launches[0].outcome, 'failed');
-    assert.ok(panelViews(f.workbench.buildSnapshot()).every(panel => !panel.status));
+    assert.ok(panelViews(workbench.buildSnapshot()).every(panel => !panel.status));
   } finally {
-    await f.close();
+    await workbench.quit();
   }
 });
 
-test('a terminal panel runs with no processing state, since its type reports none', async () => {
-  const f = await fixture();
+test('a terminal panel runs with no processing state, since its type reports none', async context => {
+  const directory = await testDirectory(context, 'processing-status');
+  const workbench = await Workbench.open(directory, false, createFakeTerminals());
   try {
-    const created = await f.create('terminal');
+    const created = await workbench.createProject({
+      name: 'Terminal',
+      directory,
+      total: 1,
+      counts: panelCounts({ terminal: 1 }),
+    });
     assert.equal(created.launches[0].outcome, 'started');
     const run = created.launches[0].run;
-    assert.equal(runsOf(f.workbench.buildSnapshot())[0].state, 'running');
-    assert.equal(statusOf(f.workbench.buildSnapshot(), run.id), undefined);
+    assert.equal(runsOf(workbench.buildSnapshot())[0].state, 'running');
+    assert.equal(statusOf(workbench.buildSnapshot(), run.id), undefined);
   } finally {
-    await f.close();
+    await workbench.quit();
   }
 });

@@ -1,6 +1,6 @@
 import { encodeMessage } from '../../app/shared/messages';
 import type { Terminal, TerminalFactory } from '../../app/main/runs/run-supervision';
-import type { CommandCheck, Run, TerminalEvent, TerminalSize } from '../../app/shared/model';
+import type { CommandCheck, Run, Snapshot, TerminalEvent, TerminalSize } from '../../app/shared/model';
 import type { Workbench } from '../../app/main/workbench';
 import { requireValue } from '../../app/renderer/common/required';
 
@@ -68,14 +68,31 @@ export class FakeTerminal implements Terminal {
   async shutdown() {
     await this.onShutdown();
   }
-  directoryOf(runId: string) {
+  private findStart(runId: string) {
     return requireValue(
       this.starts.find(start => start.id === runId),
       `a start of run ${runId}`,
-    ).directory;
+    );
+  }
+  directoryOf(runId: string) {
+    return this.findStart(runId).directory;
   }
   inputsOf(runId: string) {
     return this.inputs.filter(input => input.runId === runId).map(input => input.data);
+  }
+  commandOf(runId: string) {
+    return this.findStart(runId).command;
+  }
+  async reportStatus(runId: string, payload: Record<string, unknown>) {
+    const context = JSON.parse(
+      requireValue(
+        this.findStart(runId).extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT,
+        `the reporting credentials of run ${runId}`,
+      ),
+    );
+    const response = await fetch(context.url, { method: 'POST', body: JSON.stringify({ ...context, payload }) });
+    await response.text();
+    if (response.status !== 204) throw new Error(`The status report of run ${runId} was refused: ${response.status}`);
   }
 }
 
@@ -95,4 +112,19 @@ export function createFakeTerminals() {
 export async function finishQueuedOperations(workbench: Workbench) {
   const { navigation } = workbench.buildSnapshot();
   await workbench.saveSidebar('navigation', navigation);
+}
+
+export function waitForSnapshot(workbench: Workbench, check: (snapshot: Snapshot) => boolean) {
+  return new Promise<Snapshot>(resolve => {
+    const current = workbench.buildSnapshot();
+    if (check(current)) {
+      resolve(current);
+      return;
+    }
+    const stop = workbench.subscribe(event => {
+      if (event.kind !== 'snapshot' || !check(event.snapshot)) return;
+      stop();
+      resolve(event.snapshot);
+    });
+  });
 }

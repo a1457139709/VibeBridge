@@ -12,25 +12,20 @@ import { killUnlessExited } from './support/process-cleanup';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
 import { panelCounts } from './support/panel-counts';
 import { until } from './support/until';
+import { createFakeTerminals, finishQueuedOperations } from './support/fake-terminal';
 
 test('an added panel enters the tray, leaving the saved layout and existing runs untouched, and closing it removes it', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
-  let workbench = await Workbench.open(directory);
-  const events: WorkbenchEvent[] = [];
-  workbench.subscribe(event => events.push(event));
+  const terminals = createFakeTerminals();
+  let workbench = await Workbench.open(directory, false, terminals);
   try {
-    const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.codex = {
-      command: testNode,
-      args: [resolve('tests/fixtures/interactive.cjs')],
-    };
-    await workbench.saveSettings(settings);
     const { project } = await workbench.createProject({
       name: 'Panels',
       directory,
       total: 3,
       counts: panelCounts({ codex: 3 }),
     });
+    const terminal = terminals.latest();
     const originalRuns = runsOf(workbench.buildSnapshot());
     const layout = {
       axis: 'column' as const,
@@ -66,21 +61,10 @@ test('an added panel enters the tray, leaving the saved layout and existing runs
       [added.panel.id, second.panel.id],
       'the tray keeps the order panels were added in',
     );
-    const output = (id: string) =>
-      events
-        .filter(e => e.kind === 'output' && e.runId === id)
-        .map(e => (e.kind === 'output' ? e.data : ''))
-        .join('');
-    await until(() => runsOf(workbench.buildSnapshot()).every(run => output(run.id).includes('READY:')));
     await workbench.runs.sendInput(originalRuns[1].id, 'after-add');
-    await until(() => output(originalRuns[1].id).includes('INPUT:after-add'));
-    await workbench.runs.sendInput(added.launch.run.id, 'child');
-    await until(() => /CHILD:(\d+)/.test(output(added.launch.run.id)));
-    const childPid = Number(firstCapture(output(added.launch.run.id), /CHILD:(\d+)/));
+    assert.deepEqual(terminal.inputsOf(originalRuns[1].id), ['after-add']);
     await workbench.closePanel(project.id, added.panel.id);
-    assert.throws(() => process.kill(childPid, 0));
-    assert.throws(() => process.kill(pidOf(added.launch.run), 0));
-    await assert.rejects(workbench.runs.sendInput(added.launch.run.id, 'stale'), /runInvalid/);
+    assert.deepEqual(terminal.stops, [added.launch.run.id]);
     assert.deepEqual(
       workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id),
       [second.panel.id],
@@ -91,7 +75,7 @@ test('an added panel enters the tray, leaving the saved layout and existing runs
       originalRuns,
     );
     await workbench.quit();
-    workbench = await Workbench.open(directory);
+    workbench = await Workbench.open(directory, false, createFakeTerminals());
     assert.deepEqual(
       storedProjects(workbench.buildSnapshot())[0],
       { ...project, layout },
@@ -104,17 +88,48 @@ test('an added panel enters the tray, leaving the saved layout and existing runs
   }
 });
 
-test('normal and abnormal run exits of tray panels remove them from the tray', async () => {
+test('closing a tray panel ends its process and the processes it started, and its run then refuses input', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
-  let workbench = await Workbench.open(directory);
+  const workbench = await Workbench.open(directory);
+  const events: WorkbenchEvent[] = [];
+  workbench.subscribe(event => events.push(event));
   try {
     const settings = workbench.buildSnapshot().settings;
     settings.launchCommands.codex = {
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-    settings.launchCommands.claude = { command: '/usr/bin/false', args: [] };
     await workbench.saveSettings(settings);
+    const { project } = await workbench.createProject({
+      name: 'Panels',
+      directory,
+      total: 1,
+      counts: panelCounts({ codex: 1 }),
+    });
+    const added = await workbench.addPanel(project.id, 'codex');
+    const output = () =>
+      events
+        .filter(e => e.kind === 'output' && e.runId === added.launch.run.id)
+        .map(e => (e.kind === 'output' ? e.data : ''))
+        .join('');
+    await until(() => output().includes('READY:'));
+    await workbench.runs.sendInput(added.launch.run.id, 'child');
+    await until(() => /CHILD:(\d+)/.test(output()));
+    const childPid = Number(firstCapture(output(), /CHILD:(\d+)/));
+    await workbench.closePanel(project.id, added.panel.id);
+    assert.throws(() => process.kill(childPid, 0));
+    assert.throws(() => process.kill(pidOf(added.launch.run), 0));
+    await assert.rejects(workbench.runs.sendInput(added.launch.run.id, 'stale'), /runInvalid/);
+  } finally {
+    await workbench.quit();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a tray panel whose run exits leaves the tray, and a reopened empty project starts a new run for an added panel', async () => {
+  const directory = await mkdtemp(resolve('work/panels-'));
+  let workbench = await Workbench.open(directory, false, createFakeTerminals());
+  try {
     const { project } = await workbench.createProject({
       name: 'Empty project',
       directory,
@@ -125,24 +140,39 @@ test('normal and abnormal run exits of tray panels remove them from the tray', a
     await workbench.closePanel(project.id, project.residentPanels[0].id);
     assert.equal(workbench.buildSnapshot().projects[0].layout, null);
     await workbench.quit();
-    workbench = await Workbench.open(directory);
+    const terminals = createFakeTerminals();
+    workbench = await Workbench.open(directory, false, terminals);
     await workbench.activateProject(project.id);
     assert.deepEqual(storedProjects(workbench.buildSnapshot())[0].residentPanels, []);
     assert.deepEqual(runsOf(workbench.buildSnapshot()), []);
-    const events: WorkbenchEvent[] = [];
-    workbench.subscribe(event => events.push(event));
     const added = await workbench.addPanel(project.id, 'codex');
     assert.notEqual(added.launch.run.id, old.id);
     assert.deepEqual(
       workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id),
       [added.panel.id],
     );
-    await until(() =>
-      events.some(e => e.kind === 'output' && e.runId === added.launch.run.id && e.data.includes('READY:')),
-    );
-    await assert.rejects(workbench.runs.sendInput(old.id, 'old-input'), /runInvalid/);
-    await workbench.runs.sendInput(added.launch.run.id, 'exit');
-    await until(() => workbench.buildSnapshot().projects[0].ephemeralPanels.length === 0);
+    terminals.latest().event({ kind: 'exit', runId: added.launch.run.id });
+    await finishQueuedOperations(workbench);
+    assert.deepEqual(workbench.buildSnapshot().projects[0].ephemeralPanels, []);
+  } finally {
+    await workbench.quit();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a tray panel whose Agent exits abnormally right after starting leaves the tray', async () => {
+  const directory = await mkdtemp(resolve('work/panels-'));
+  const workbench = await Workbench.open(directory);
+  try {
+    const settings = workbench.buildSnapshot().settings;
+    settings.launchCommands.claude = { command: '/usr/bin/false', args: [] };
+    await workbench.saveSettings(settings);
+    const { project } = await workbench.createProject({
+      name: 'Abnormal exit',
+      directory,
+      total: 1,
+      counts: panelCounts({ codex: 1 }),
+    });
     const abnormal = await workbench.addPanel(project.id, 'claude');
     assert.equal(abnormal.launch.outcome, 'started');
     await until(() => workbench.buildSnapshot().projects[0].ephemeralPanels.length === 0);
@@ -155,19 +185,13 @@ test('normal and abnormal run exits of tray panels remove them from the tray', a
 
 test('quitting the Workbench preserves panels and layout', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
-  let workbench = await Workbench.open(directory);
+  let workbench = await Workbench.open(directory, false, createFakeTerminals());
   try {
-    const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.codex = {
-      command: testNode,
-      args: [resolve('tests/fixtures/interactive.cjs')],
-    };
-    await workbench.saveSettings(settings);
     await workbench.createProject({ name: 'Quit', directory, total: 2, counts: panelCounts({ codex: 2 }) });
     const [project] = storedProjects(workbench.buildSnapshot());
     assert.equal(project.residentPanels.length, 2);
     await workbench.quit();
-    workbench = await Workbench.open(directory);
+    workbench = await Workbench.open(directory, false, createFakeTerminals());
     assert.deepEqual(storedProjects(workbench.buildSnapshot()), [project]);
   } finally {
     await workbench.quit();
@@ -177,19 +201,14 @@ test('quitting the Workbench preserves panels and layout', async () => {
 
 test('an added panel whose Agent cannot start is withdrawn, and adding succeeds once the command is fixed', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
-  let workbench = await Workbench.open(directory);
+  const missingCommand = { command: '/no-such-agent', args: [] };
+  let terminals = createFakeTerminals();
+  let workbench = await Workbench.open(directory, false, terminals);
   try {
     const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.codex = {
-      command: testNode,
-      args: [resolve('tests/fixtures/interactive.cjs')],
-    };
-    settings.launchCommands.pi = { command: '/no-such-agent', args: [] };
+    settings.launchCommands.pi = missingCommand;
     await workbench.saveSettings(settings);
-    let output = '';
-    workbench.subscribe(event => {
-      if (event.kind === 'output') output += event.data;
-    });
+    terminals.latest().missingCommands.add(missingCommand.command);
     await workbench.createProject({ name: 'Withdraw', directory, total: 2, counts: panelCounts({ codex: 2 }) });
     const before = workbench.buildSnapshot();
     const snapshots: Snapshot[] = [];
@@ -201,11 +220,12 @@ test('an added panel whose Agent cannot start is withdrawn, and adding succeeds 
     const after = workbench.buildSnapshot();
     assert.deepEqual(after.projects, before.projects, 'panels, runs and processing states are as before the addition');
     assert.deepEqual(lastOf(snapshots).projects, before.projects);
-    await until(() => output.includes('READY:'));
     await workbench.runs.sendInput(runsOf(before)[1].id, 'still-alive');
-    await until(() => output.includes('INPUT:still-alive'));
+    assert.deepEqual(terminals.latest().inputsOf(runsOf(before)[1].id), ['still-alive']);
     await workbench.quit();
-    workbench = await Workbench.open(directory);
+    terminals = createFakeTerminals();
+    workbench = await Workbench.open(directory, false, terminals);
+    terminals.latest().missingCommands.add(missingCommand.command);
     assert.deepEqual(storedProjects(workbench.buildSnapshot()), storedProjects(before));
     await workbench.activateProject(before.projects[0].id);
     await workbench.saveSettings({ launchCommands: { ...settings.launchCommands, pi: settings.launchCommands.codex } });
@@ -223,15 +243,13 @@ test('an added panel whose Agent cannot start is withdrawn, and adding succeeds 
 
 test('project creation withdraws only the panels whose Agent cannot start, keeping the project even when none start', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
-  let workbench = await Workbench.open(directory);
+  const terminals = createFakeTerminals();
+  let workbench = await Workbench.open(directory, false, terminals);
   try {
     const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.codex = {
-      command: testNode,
-      args: [resolve('tests/fixtures/interactive.cjs')],
-    };
     settings.launchCommands.pi = { command: '/no-such-agent', args: [] };
     await workbench.saveSettings(settings);
+    terminals.latest().missingCommands.add('/no-such-agent');
     const partial = await workbench.createProject({
       name: 'Partial',
       directory,
@@ -269,7 +287,7 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
     assert.equal(none.project.layout, null);
     assert.equal(workbench.buildSnapshot().activeProjectId, none.project.id);
     await workbench.quit();
-    workbench = await Workbench.open(directory);
+    workbench = await Workbench.open(directory, false, createFakeTerminals());
     assert.deepEqual(storedProjects(workbench.buildSnapshot()), [partial.project, none.project]);
   } finally {
     await workbench.quit();
@@ -279,14 +297,9 @@ test('project creation withdraws only the panels whose Agent cannot start, keepi
 
 test('restoring a layout keeps panels whose Agent cannot start', async () => {
   const directory = await mkdtemp(resolve('work/panels-'));
-  let workbench = await Workbench.open(directory);
+  let workbench = await Workbench.open(directory, false, createFakeTerminals());
   try {
     const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.codex = {
-      command: testNode,
-      args: [resolve('tests/fixtures/interactive.cjs')],
-    };
-    await workbench.saveSettings(settings);
     const { project } = await workbench.createProject({
       name: 'Restore',
       directory,
@@ -297,7 +310,9 @@ test('restoring a layout keeps panels whose Agent cannot start', async () => {
       launchCommands: { ...settings.launchCommands, codex: { command: '/no-such-agent', args: [] } },
     });
     await workbench.quit();
-    workbench = await Workbench.open(directory);
+    const terminals = createFakeTerminals();
+    workbench = await Workbench.open(directory, false, terminals);
+    terminals.latest().missingCommands.add('/no-such-agent');
     await workbench.activateProject(project.id);
     const snapshot = workbench.buildSnapshot();
     assert.deepEqual(storedProjects(snapshot), [project]);
@@ -310,7 +325,7 @@ test('restoring a layout keeps panels whose Agent cannot start', async () => {
       'a failed launch displays no processing state',
     );
     await workbench.quit();
-    workbench = await Workbench.open(directory);
+    workbench = await Workbench.open(directory, false, createFakeTerminals());
     assert.deepEqual(storedProjects(workbench.buildSnapshot()), [project]);
   } finally {
     await workbench.quit();

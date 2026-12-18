@@ -9,11 +9,101 @@ import { bindListed, day, forgeAccount } from './support/bound-workbench';
 import { fixture, until } from './support/cli-double';
 import { firstCapture } from './support/expected';
 import { encodeMessage, toNestedMessage } from '../app/shared/messages';
+import { Workbench } from '../app/main/workbench';
+import { testDirectory } from './support/directory';
+import { panelCounts } from './support/panel-counts';
+import { createFakeTerminals } from './support/fake-terminal';
 
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 const invocation = '/implement https://github.com/octo/tools/issues/7';
 
-async function dispatching(context: test.TestContext, configured: string[] = []) {
+type DispatchPanel = { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'antigravity' };
+
+async function dispatchingToTheTerminal(context: test.TestContext, configured: string[] = []) {
+  await ghDouble(context, {
+    ...forgeAccount,
+    issues: [{ number: 7, title: 'Issue 7', state: 'OPEN' as const, createdAt: day(7), labels: [] }],
+  });
+  const directory = await testDirectory(context, 'antigravity-dispatch');
+  const terminals = createFakeTerminals();
+  const workbench = await Workbench.open(directory, false, terminals);
+  context.after(() => workbench.quit());
+  const { launchCommands } = workbench.buildSnapshot().settings;
+  await workbench.saveSettings({
+    launchCommands: { ...launchCommands, antigravity: { command: 'antigravity', args: configured } },
+  });
+  const {
+    project,
+    launches: [{ run }],
+  } = await workbench.createProject({
+    name: 'Antigravity dispatch',
+    directory,
+    total: 1,
+    counts: panelCounts({ antigravity: 1 }),
+  });
+  await bindListed(workbench, project.id, 'octo/tools');
+  const terminal = terminals.latest();
+  const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
+    workbench.dispatch(project.id, {
+      issue: { number: 7, title: 'Issue 7' },
+      workflowId: 'matt',
+      commandId: 'implement',
+      dispatchPanel,
+      invertMethod: invert,
+    });
+  return { workbench, terminal, run, dispatch };
+}
+
+for (const [title, invert, entered] of [
+  [
+    'submitting to an existing Antigravity panel writes the skill as a slash command and presses Enter',
+    false,
+    `${paste(invocation)}\r`,
+  ],
+  [
+    'filling an existing Antigravity panel pastes the skill as a slash command without pressing Enter',
+    true,
+    paste(invocation),
+  ],
+] as const)
+  test(title, async context => {
+    const f = await dispatchingToTheTerminal(context);
+    await f.dispatch({ kind: 'existing', panelId: f.run.panelId }, invert);
+    assert.equal(f.terminal.inputsOf(f.run.id).join(''), entered);
+  });
+
+test('filling a new Antigravity panel, a dispatch method Antigravity does not declare for a new panel, is refused with the reason and adds no panel and no record', async context => {
+  const f = await dispatchingToTheTerminal(context);
+  await assert.rejects(f.dispatch({ kind: 'new', panelType: 'antigravity' }, true), {
+    message: encodeMessage('dispatchMethodUnsupported', {
+      panelType: 'Antigravity',
+      method: toNestedMessage(encodeMessage('methodFill')),
+      target: toNestedMessage(encodeMessage('dispatchToNewPanel')),
+    }),
+  });
+  const [project] = f.workbench.buildSnapshot().projects;
+  assert.deepEqual(project.ephemeralPanels, []);
+  assert.deepEqual(project.dispatches, []);
+  assert.equal(f.terminal.starts.length, 1);
+});
+
+for (const [configured, before, after] of [
+  [[], [], []],
+  [
+    ['--model', 'gemini-3', '--', 'after'],
+    ['--model', 'gemini-3'],
+    ['--', 'after'],
+  ],
+] as const)
+  test(`submitting to a new Antigravity panel configured with ${JSON.stringify(configured)} launches it with the skill as its -i option, before any --`, async context => {
+    const f = await dispatchingToTheTerminal(context, [...configured]);
+    const { panelId } = await f.dispatch({ kind: 'new', panelType: 'antigravity' });
+    const run = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
+    assert.ok(run, 'the new panel is in the tray with a run');
+    assert.deepEqual(f.terminal.commandOf(run.id).args, [...before, '-i', invocation, ...after]);
+  });
+
+async function dispatchingThroughTheHost(context: test.TestContext) {
   await ghDouble(context, {
     ...forgeAccount,
     issues: [{ number: 7, title: 'Issue 7', state: 'OPEN' as const, createdAt: day(7), labels: [] }],
@@ -21,22 +111,14 @@ async function dispatching(context: test.TestContext, configured: string[] = [])
   const plugins = await mkdtemp(resolve("work/antigravity-plugin-'$-"));
   context.after(() => rm(plugins, { recursive: true, force: true }));
   await installAntigravityPlugin({ plugins, electron: process.execPath, reporters: __dirname });
-  const f = await fixture('antigravity', ['--plugins', plugins, ...configured]);
+  const f = await fixture('antigravity', ['--plugins', plugins]);
   const {
     project,
     launches: [{ run }],
   } = await f.create();
   await bindListed(f.workbench, project.id, 'octo/tools');
-  const typed = async (runId: string) => {
-    await f.send(runId, undefined, { typed: true });
-    const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
-    return text;
-  };
   const records = () => f.workbench.buildSnapshot().projects[0].dispatches;
-  const dispatch = (
-    dispatchPanel: { kind: 'existing'; panelId: string } | { kind: 'new'; panelType: 'antigravity' },
-    invert = false,
-  ) =>
+  const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
     f.workbench.dispatch(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
@@ -44,15 +126,14 @@ async function dispatching(context: test.TestContext, configured: string[] = [])
       dispatchPanel,
       invertMethod: invert,
     });
-  return { ...f, plugins, run, typed, records, dispatch };
+  return { ...f, run, records, dispatch };
 }
 
-test('submitting to an existing Antigravity panel that shows Error before its first prompt writes the skill as a slash command and records the conversation the submission starts', async context => {
-  const f = await dispatching(context);
+test('an existing Antigravity panel shows Error before its first prompt, and a submitted dispatch is recorded on the conversation the submission starts', async context => {
+  const f = await dispatchingThroughTheHost(context);
   try {
     assert.equal(f.state(f.run.id), 'error');
     await f.dispatch({ kind: 'existing', panelId: f.run.panelId });
-    assert.equal(await f.typed(f.run.id), `${paste(invocation)}\r`);
     await until(() => f.records()[0]?.sessionId === `conversation-${f.run.pid}`);
     assert.deepEqual(
       f.records().map(record => [record.panelType, record.skill]),
@@ -63,60 +144,30 @@ test('submitting to an existing Antigravity panel that shows Error before its fi
   }
 });
 
-test('filling an existing Antigravity panel pastes the skill as a slash command without submitting it, and records the conversation it shows', async context => {
-  const f = await dispatching(context);
+test('a dispatch filled into an existing Antigravity panel is recorded on the conversation it shows', async context => {
+  const f = await dispatchingThroughTheHost(context);
   try {
     await f.send(f.run.id, undefined, { prompt: 'Fix the parser' });
     await f.dispatch({ kind: 'existing', panelId: f.run.panelId }, true);
-    assert.equal(await f.typed(f.run.id), paste(invocation));
     await until(() => f.records()[0]?.sessionId === `conversation-${f.run.pid}`);
   } finally {
     await f.close();
   }
 });
 
-test('filling a new Antigravity panel, a dispatch method Antigravity does not declare for a new panel, is refused with the reason and adds no panel and no record', async context => {
-  const f = await dispatching(context);
+test('a new Antigravity panel receives the skill as its -i option and its dispatch is recorded on the conversation it starts', async context => {
+  const f = await dispatchingThroughTheHost(context);
   try {
-    await assert.rejects(f.dispatch({ kind: 'new', panelType: 'antigravity' }, true), {
-      message: encodeMessage('dispatchMethodUnsupported', {
-        panelType: 'Antigravity',
-        method: toNestedMessage(encodeMessage('methodFill')),
-        target: toNestedMessage(encodeMessage('dispatchToNewPanel')),
-      }),
-    });
-    assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
-    assert.deepEqual(f.records(), []);
+    const { panelId } = await f.dispatch({ kind: 'new', panelType: 'antigravity' });
+    const run = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
+    assert.ok(run, 'the new panel is in the tray with a run');
+    await until(() => f.output(run.id).includes('CLI-DOUBLE-READY'));
+    assert.equal(JSON.parse(firstCapture(f.output(run.id), /INSTRUCTION:([^\r\n]+)/)), invocation);
+    await until(() => f.records()[0]?.sessionId === `conversation-${run.pid}`);
   } finally {
     await f.close();
   }
 });
-
-for (const [configured, before, after] of [
-  [[], [], []],
-  [
-    ['--model', 'gemini-3', '--', 'after'],
-    ['--model', 'gemini-3'],
-    ['--', 'after'],
-  ],
-] as const) {
-  test(`submitting to a new Antigravity panel configured with ${JSON.stringify(configured)} passes the skill as its -i option, before any --, and records the conversation it starts`, async context => {
-    const f = await dispatching(context, [...configured]);
-    try {
-      const { panelId } = await f.dispatch({ kind: 'new', panelType: 'antigravity' });
-      const run = f.workbench.buildSnapshot().projects[0].ephemeralPanels.find(item => item.id === panelId)?.run;
-      assert.ok(run, 'the new panel is in the tray with a run');
-      await until(() => f.output(run.id).includes('CLI-DOUBLE-READY'));
-      assert.equal(JSON.parse(firstCapture(f.output(run.id), /INSTRUCTION:([^\r\n]+)/)), invocation);
-      await f.send(run.id, undefined, { arguments: true });
-      const launched: string[] = JSON.parse(firstCapture(f.output(run.id), /ARGUMENTS:([^\r\n]+)/));
-      assert.deepEqual(launched, ['--plugins', f.plugins, ...before, '-i', invocation, ...after]);
-      await until(() => f.records()[0]?.sessionId === `conversation-${run.pid}`);
-    } finally {
-      await f.close();
-    }
-  });
-}
 
 test('the Antigravity double accepts an instruction given as its -i option and, like Antigravity, refuses one given as a positional argument', () => {
   const double = resolve('tests/fixtures/antigravity-cli.cjs');
