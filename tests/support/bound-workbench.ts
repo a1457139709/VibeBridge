@@ -9,10 +9,10 @@ import {
 } from '../../app/shared/forge/sidebar-data';
 import type { Workbench } from '../../app/main/workbench';
 import { interactiveWorkbench } from './interactive-workbench';
+import { createFakeForges, type FakeForgeContent } from './fake-forge';
+import { createFakeTerminals } from './fake-terminal';
 
-export const forgeAccount = { account: 'octo', repositories: ['octo/tools'] };
 export const openNoFilter: ListFilter = { search: '', state: 'open', labels: [] };
-export const day = (n: number) => new Date(Date.UTC(2026, 0, 1 + n)).toISOString();
 
 export async function bindListed(workbench: Workbench, projectId: string, path: string) {
   const project = workbench.buildSnapshot().projects.find(item => item.id === projectId);
@@ -23,11 +23,12 @@ export async function bindListed(workbench: Workbench, projectId: string, path: 
   return workbench.bindRepository(projectId, repository);
 }
 
-export async function boundWorkbench(scope: string) {
-  const f = await interactiveWorkbench(scope);
+export async function boundToFakeForge(scope: string, content: FakeForgeContent = {}) {
+  const { forge, forges } = createFakeForges(content);
+  const f = await interactiveWorkbench(scope, { forges, createTerminal: createFakeTerminals().createTerminal });
   const { project } = await f.create('Bound');
   await bindListed(f.workbench, project.id, 'octo/tools');
-  return { ...f, projectId: project.id };
+  return { ...f, forge, projectId: project.id };
 }
 
 export async function shownLists(workbench: Workbench, projectId: string, declare: () => Promise<void>) {

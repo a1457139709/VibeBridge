@@ -58,11 +58,11 @@ test("an unconfirmed launch stays starting and observed, then accepts the host's
   assert.equal(f.run(launch.run.id)?.state, 'starting');
   assert.equal(await f.report(launch.run.id), 204, 'an unconfirmed launch may still be running');
   const { id, panelId, projectId } = launch.run;
-  f.terminal.event({ kind: 'started', run: { id, panelId, projectId, state: 'running', pid: 2 } });
-  f.terminal.event({ kind: 'title', runId: id, title: '⠋ Late title | project' });
+  f.terminal.emitEvent({ kind: 'started', run: { id, panelId, projectId, state: 'running', pid: 2 } });
+  f.terminal.emitEvent({ kind: 'title', runId: id, title: '⠋ Late title | project' });
   assert.equal(f.run(id)?.state, 'running');
   assert.equal(f.run(id)?.title, 'Late title');
-  f.terminal.event({ kind: 'exit', runId: id });
+  f.terminal.emitEvent({ kind: 'exit', runId: id });
   assert.equal(f.run(id), undefined);
   assert.deepEqual(
     f.exited.map(run => run.id),
@@ -77,13 +77,13 @@ test('a title spinner animating while busy publishes nothing until the session t
   const changes = f.changes(),
     emitted = f.emitted.length;
   for (const frame of ['⠋', '⠙', '⠹', '⠸', '⠼'])
-    f.terminal.event({ kind: 'title', runId: run.id, title: `${frame} Fix tests | project` });
+    f.terminal.emitEvent({ kind: 'title', runId: run.id, title: `${frame} Fix tests | project` });
   assert.equal(f.run(run.id)?.title, 'Fix tests');
   assert.equal(f.changes(), changes + 1, 'only the first frame changes the session title');
-  f.terminal.event({ kind: 'title', runId: run.id, title: '⠴ Review | project' });
+  f.terminal.emitEvent({ kind: 'title', runId: run.id, title: '⠴ Review | project' });
   assert.equal(f.run(run.id)?.title, 'Review');
   assert.equal(f.changes(), changes + 2);
-  f.terminal.event({ kind: 'title', runId: run.id, title: 'project' });
+  f.terminal.emitEvent({ kind: 'title', runId: run.id, title: 'project' });
   assert.equal(f.run(run.id)?.title, undefined, 'a title without a session name has no session title');
   assert.equal(f.changes(), changes + 3);
   assert.equal(f.emitted.length, emitted, 'title events stay in the main process');
@@ -92,7 +92,7 @@ test('a title spinner animating while busy publishes nothing until the session t
 test('a run exiting on its own leaves the run list and is reported as exited, not stopped', async context => {
   const f = await fixture(context);
   const { run } = await f.start();
-  f.terminal.event({ kind: 'exit', runId: run.id });
+  f.terminal.emitEvent({ kind: 'exit', runId: run.id });
   assert.equal(f.run(run.id), undefined);
   assert.deepEqual(
     f.exited.map(item => item.id),
@@ -137,7 +137,7 @@ test('stopping a panel is a controlled stop, and released panels drop their runs
     403,
     'a released panel keeps no observation, even for an unconfirmed launch',
   );
-  f.terminal.event({ kind: 'started', run: { ...pending, state: 'running' } });
+  f.terminal.emitEvent({ kind: 'started', run: { ...pending, state: 'running' } });
   assert.equal(f.run(pending.id), undefined, 'late events of a released panel are ignored');
 });
 
@@ -148,7 +148,7 @@ test('a run whose panel stop failed still counts as exiting on its own when it l
     throw new Error(encodeMessage('terminalTimeout'));
   };
   await assert.rejects(f.supervision.stopPanel(run.panelId), /terminalTimeout/);
-  f.terminal.event({ kind: 'exit', runId: run.id });
+  f.terminal.emitEvent({ kind: 'exit', runId: run.id });
   assert.deepEqual(
     f.exited.map(item => item.id),
     [run.id],
@@ -169,8 +169,8 @@ test('events of a replaced run are ignored', async context => {
     { kind: 'output', runId: old.id, data: 'stale' },
     { kind: 'exit', runId: old.id },
   ];
-  for (const event of stale) f.terminal.event(event);
-  f.terminal.event({ kind: 'started', run: { ...old, state: 'running' } });
+  for (const event of stale) f.terminal.emitEvent(event);
+  f.terminal.emitEvent({ kind: 'started', run: { ...old, state: 'running' } });
   assert.equal(f.emitted.length, emitted);
   assert.deepEqual(f.exited, []);
   assert.deepEqual(

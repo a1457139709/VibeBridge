@@ -68,11 +68,12 @@ const toPullRequestSummary = (pull: z.infer<typeof listedPullRequestSchema>): Pu
 });
 
 export async function fetchPullRequestPage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await fetchListPage(
-    at,
-    { searchType: 'pr', pageQuery: pullRequestPageQuery, schema: pullRequestPageSchema },
+  const { data, frame } = await fetchListPage(at, {
+    searchType: 'pr',
+    pageQuery: pullRequestPageQuery,
+    schema: pullRequestPageSchema,
     query,
-  );
+  });
   return {
     respondingRepository: data.repository,
     data: { items: data.search.nodes.map(toPullRequestSummary), ...frame },
@@ -80,11 +81,12 @@ export async function fetchPullRequestPage(at: RepositoryAt, query: ListQuery) {
 }
 
 export async function fetchPullRequestsByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await fetchItemsByNumber(
-    at,
-    { item: DetailItemKind.pullRequest, fields: listedPullRequestFields, node: listedPullRequestSchema },
+  const read = await fetchItemsByNumber(at, {
+    item: DetailItemKind.pullRequest,
+    fields: listedPullRequestFields,
+    node: listedPullRequestSchema,
     numbers,
-  );
+  });
   return { respondingRepository: read.repository, data: read.items.map(toPullRequestSummary) };
 }
 
@@ -367,11 +369,11 @@ function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
 }
 
 export async function fetchPullRequestDetail(
-  { host, path }: RepositoryAt,
+  { gh, path }: RepositoryAt,
   number: number,
 ): Promise<RepositoryResponse<PullRequestDetail>> {
   const [owner, name] = path.split('/');
-  const { repository } = await fetchGraphql(host, {
+  const { repository } = await fetchGraphql(gh, {
     query: pullRequestDetailQuery,
     variables: { owner, name, number },
     schema: pullRequestDetailSchema,
