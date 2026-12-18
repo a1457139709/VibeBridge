@@ -338,7 +338,7 @@ export class Workbench {
       await this.operations.waitUntilDrained();
       let error: unknown;
       try {
-        await this.settings.writeBack();
+        await this.settings.writeBackAndRefuseSaves();
       } catch (failure) {
         error = failure;
       }

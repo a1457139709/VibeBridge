@@ -29,7 +29,6 @@ module.exports = {
       async () => isDeepStrictEqual(await readAppearance(evaluate, window), dark),
       'the page, the terminal and the window switch to the dark theme',
     );
-    assert.equal(await evaluate('!!document.querySelector(".settings-page [role=status]")'), false);
     assert.deepEqual(
       runsOf(await evaluate('window.workbench.fetchSnapshot()')).map(run => [run.id, run.pid]),
       runsOf(before).map(run => [run.id, run.pid]),

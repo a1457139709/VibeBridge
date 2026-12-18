@@ -1,15 +1,7 @@
 import { z } from 'zod';
 import { encodeMessage } from '../messages';
-import {
-  coexistenceSchema,
-  defaultLayoutSchema,
-  themeSchema,
-  Coexistence,
-  DefaultLayout,
-  Theme,
-  type Settings,
-} from '../model';
-import type { FieldIssue } from './settings';
+import { coexistenceSchema, defaultLayoutSchema, themeSchema, Coexistence, DefaultLayout, Theme } from '../model';
+import { catchWhenReading } from './schema-fields';
 
 export interface AppearanceSettings {
   theme: Theme;
@@ -27,7 +19,7 @@ export const buildDefaultAppearanceSettings = (): AppearanceSettings => ({
 
 export function buildAppearanceSchemaShape(reading: boolean) {
   const defaults = buildDefaultAppearanceSettings();
-  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => (reading ? schema.catch(fallback) : schema);
+  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => catchWhenReading(reading, schema, fallback);
   return {
     theme: field(z.enum(themeSchema.options, { error: encodeMessage('themeInvalid') }), defaults.theme),
     defaultLayout: field(
@@ -54,10 +46,8 @@ export const appearancePatchShape = {
 
 export const appearanceSettingsCategory = {
   id: 'appearance',
-  keys: ['theme', 'defaultLayout', 'sidebarCoexistence', 'detailCoexistence'],
-  findConflicts: (_settings: Settings): FieldIssue[] => [],
+  keys: z.object(appearancePatchShape).keyof().options,
 } as const satisfies {
   id: string;
   keys: readonly (keyof AppearanceSettings)[];
-  findConflicts(settings: Settings): FieldIssue[];
 };

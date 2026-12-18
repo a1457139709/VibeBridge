@@ -374,7 +374,7 @@ test('Agent settings list every panel type in definition order with its default 
   );
 });
 
-test('saving the theme reports an ordinary save with no restart notice, because the theme applies at once', async () => {
+test('saving the theme reports an ordinary save and shows no status notice', async () => {
   const saved = buildDefaultSettings();
   provideWorkbench({
     saveSettings: async (patch: Partial<Settings>) => ({ ok: true as const, settings: { ...saved, ...patch } }),

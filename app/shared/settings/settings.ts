@@ -18,6 +18,7 @@ import {
   buildAppearanceSchemaShape,
   buildDefaultAppearanceSettings,
 } from './appearance';
+import { catchWhenReading } from './schema-fields';
 
 export const buildDefaultSettings = (): Settings => ({
   language: Language.en,
@@ -46,7 +47,7 @@ const shortcutSchema = z
 
 function settingsSchema(reading: boolean) {
   const defaults = buildDefaultSettings();
-  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => (reading ? schema.catch(fallback) : schema);
+  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => catchWhenReading(reading, schema, fallback);
   const object = <T extends z.ZodRawShape>(shape: T, error: string) => z.looseObject(shape, { error });
   const buildLaunchCommandSchema = (type: PanelType) =>
     field(
