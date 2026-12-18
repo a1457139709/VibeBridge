@@ -1,7 +1,7 @@
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../shared/messages';
 import { readFile, writeFile, rename, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Settings } from '../../shared/model';
+import type { Settings } from '../shared/model';
 
 import {
   buildDefaultSettings,
@@ -9,10 +9,9 @@ import {
   settingsCategories,
   findSettingsIssues,
   type SettingsSaveResult,
-} from '../../shared/settings/settings';
-import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../../shared/caught-error';
-import { SerialQueue } from '../serial-queue';
-export { buildDefaultSettings } from '../../shared/settings/settings';
+} from '../shared/settings/settings';
+import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../shared/caught-error';
+import { SerialQueue } from './serial-queue';
 
 export class SettingsFile {
   private writes = new SerialQueue();
@@ -24,9 +23,14 @@ export class SettingsFile {
     } catch (error) {
       if (findErrorCode(error) === 'ENOENT') return buildDefaultSettings();
       this.readable = false;
-      throw new Error(encodeMessage('settingsReadFailed', { reason: toNestedMessage(toErrorMessage(error)) }), {
-        cause: error,
-      });
+      throw new Error(
+        encodeMessage('settingsReadFailed', {
+          reason: toNestedMessage(toErrorMessage(error)),
+        }),
+        {
+          cause: error,
+        },
+      );
     }
   }
   writeUnchecked(settings: Settings): Promise<void> {
