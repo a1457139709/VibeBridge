@@ -56,8 +56,6 @@ function renderWorkbench(project: Pick<ProjectView, 'layout' | 'residentPanels' 
     activeProjectId: 'project',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [
       {

@@ -34,8 +34,6 @@ const snapshot = (): Snapshot => ({
   activeProjectId: 'current',
   settings: buildDefaultSettings(),
   settingsConflicts: [],
-  startupTheme: 'light',
-  resolvedTheme: 'light',
   errors: [],
   projects: [
     {

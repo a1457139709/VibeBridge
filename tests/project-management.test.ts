@@ -180,7 +180,7 @@ test('changing directory without restart keeps the original run and uses the sav
     );
     await f.workbench.quit();
     const terminals = createFakeTerminals();
-    const reopened = await Workbench.open(f.directory, false, { createTerminal: terminals.createTerminal });
+    const reopened = await Workbench.open(f.directory, { createTerminal: terminals.createTerminal });
     try {
       const before = reopened.buildSnapshot().projects.find(item => item.id === project.id);
       assert.ok(before);

@@ -269,7 +269,6 @@ function WorkbenchView({
             <SettingsPage
               ref={settingsPage}
               settings={snapshot.settings}
-              startupTheme={snapshot.startupTheme}
               initialCategory={initialSettingsCategory}
               report={report}
               back={() => void leaveSettings()}

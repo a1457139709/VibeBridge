@@ -101,8 +101,6 @@ function renderWorkbench(forge: Forge) {
     activeProjectId: 'alpha',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [project],
   };

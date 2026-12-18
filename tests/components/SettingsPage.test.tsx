@@ -69,7 +69,7 @@ test('settings from a newer snapshot become the saved settings that drafts are c
   const ref = createRef<SettingsPageActions>();
   const props = { initialCategory: 'launchCommands' as const, ref, back: () => {}, report: () => {} };
   const settings = buildDefaultSettings();
-  const { rerender } = render(<SettingsPage {...props} settings={settings} startupTheme={settings.theme} />);
+  const { rerender } = render(<SettingsPage {...props} settings={settings} />);
   const user = userEvent.setup();
   const newer = {
     ...settings,
@@ -78,7 +78,7 @@ test('settings from a newer snapshot become the saved settings that drafts are c
       claude: { ...settings.launchCommands.claude, command: 'claude-new' },
     },
   };
-  rerender(<SettingsPage {...props} settings={newer} startupTheme={settings.theme} />);
+  rerender(<SettingsPage {...props} settings={newer} />);
   await user.clear(command());
   await user.type(command(), 'claude-new');
   assert.equal(await requireValue(ref.current, 'the settings page').requestLeave(), true);
@@ -372,4 +372,20 @@ test('Agent settings list every panel type in definition order with its default 
     screen.getAllByRole<HTMLInputElement>('textbox', { name: t('launchCommand') }).map(field => field.value),
     panelTypes.map(type => panelTypeDefinitions[type].defaultCommand),
   );
+});
+
+test('saving the theme reports an ordinary save with no restart notice, because the theme applies at once', async () => {
+  const saved = buildDefaultSettings();
+  provideWorkbench({
+    saveSettings: async (patch: Partial<Settings>) => ({ ok: true as const, settings: { ...saved, ...patch } }),
+  });
+  const { user, report } = renderSettings(saved);
+  await click(user, t('appearance'));
+  await user.click(screen.getByRole('radio', { name: t('themeDark') }));
+  await click(user, t('save'));
+  assert.deepEqual(
+    report.mock.calls.map(call => call.arguments),
+    [[t('settingsSaved'), 'success']],
+  );
+  assert.equal(screen.queryByRole('status'), null);
 });

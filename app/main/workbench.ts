@@ -8,7 +8,6 @@ import {
   sidebarPreferencesSchema,
   type Sidebar,
   type SidebarPreferences,
-  Theme,
   listAssignedPanelTypes,
   arrangePanels,
   validateDraft,
@@ -63,8 +62,6 @@ export class Workbench {
     forgeSidebar: { ...sidebars.forgeSidebar.defaults },
     projects: [],
     activeProjectId: null,
-    startupTheme: Theme.system,
-    resolvedTheme: 'light',
     errors: [],
   };
   readonly runs: RunSupervision;
@@ -129,7 +126,7 @@ export class Workbench {
       report: message => this.reportError(message),
     });
   }
-  static async open(dataDirectory: string, systemDark = false, dependencies: Partial<WorkbenchDependencies> = {}) {
+  static async open(dataDirectory: string, dependencies: Partial<WorkbenchDependencies> = {}) {
     const settings = await SettingsModule.open(dataDirectory);
     let store: ProjectStore | undefined;
     try {
@@ -140,9 +137,6 @@ export class Workbench {
         dependencies,
       );
       Object.assign(workbench.state, projects, { errors: settings.readFailure ? [settings.readFailure] : [] });
-      workbench.state.startupTheme = settings.current.theme;
-      workbench.state.resolvedTheme =
-        workbench.state.startupTheme === Theme.system ? (systemDark ? 'dark' : 'light') : workbench.state.startupTheme;
       return workbench;
     } catch (error) {
       if (store) await cleanUpAfterFailure(store.close());
