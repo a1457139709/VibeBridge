@@ -1,14 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Workbench } from '../app/main/workbench';
 import type { Layout } from '../app/shared/model';
 import { storedProjects } from './support/panel-views';
 import { interactiveWorkbench } from './support/interactive-workbench';
-import { createFakeTerminals } from './support/fake-terminal';
+import { createFakeTerminals, openFakeTerminalWorkbenchAt } from './support/fake-terminal';
 
 async function fixture() {
   const terminals = createFakeTerminals();
-  const f = await interactiveWorkbench('panel-conversion', terminals);
+  const f = await interactiveWorkbench('panel-conversion', { createTerminal: terminals.createTerminal });
   return { ...f, terminal: terminals.latest() };
 }
 
@@ -94,7 +93,7 @@ test('placing into the layout rejects a wrong target layout without changing any
       'the replaced panel joins the end of the tray',
     );
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    const reopened = await openFakeTerminalWorkbenchAt(f.directory);
     try {
       assert.deepEqual(storedProjects(reopened.buildSnapshot())[0].layout, swapped);
     } finally {
@@ -112,7 +111,7 @@ test('a resident panel moved to the tray does not return when the application re
     const [left, right] = project.residentPanels;
     await f.workbench.moveToTray(project.id, left.id);
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    const reopened = await openFakeTerminalWorkbenchAt(f.directory);
     try {
       const restored = reopened.buildSnapshot().projects[0];
       assert.deepEqual(

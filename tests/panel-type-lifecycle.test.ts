@@ -9,43 +9,37 @@ import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
 import { until } from './support/until';
-import { createFakeTerminals, drainQueueBySavingNavigation } from './support/fake-terminal';
+import { drainQueueBySavingNavigation, openFakeTerminalWorkbench } from './support/fake-terminal';
 
-test('every panel type is withdrawn when its command cannot start, leaves the tray when its run exits, and stops its run when closed', async () => {
-  const directory = await mkdtemp(resolve('work/panels-'));
-  const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, terminals);
-  try {
-    const standIn = { command: 'agent', args: [] };
-    const missingCommand = { command: '/no-such-command', args: [] };
+test('every panel type is withdrawn when its command cannot start, leaves the tray when its run exits, and stops its run when closed', async context => {
+  const f = await openFakeTerminalWorkbench(context, 'panels');
+  const { directory, workbench } = f;
+  const standIn = { command: 'agent', args: [] };
+  const missingCommand = { command: '/no-such-command', args: [] };
+  await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
+  const { project } = await workbench.createProject({
+    name: 'Lifecycle',
+    directory,
+    total: 1,
+    counts: panelCounts({ [panelTypes[0]]: 1 }),
+  });
+  const terminal = f.terminal();
+  terminal.missingCommands.add(missingCommand.command);
+  const trayPanelIds = () => workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id);
+  for (const type of panelTypes) {
+    await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => missingCommand) });
+    const failed = await workbench.addPanel(project.id, type);
+    assert.equal(failed.launch.outcome, 'failed', `${type} reports the failed launch`);
+    assert.deepEqual(trayPanelIds(), [], `the failed ${type} addition was withdrawn`);
     await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
-    const { project } = await workbench.createProject({
-      name: 'Lifecycle',
-      directory,
-      total: 1,
-      counts: panelCounts({ [panelTypes[0]]: 1 }),
-    });
-    const terminal = terminals.latest();
-    terminal.missingCommands.add(missingCommand.command);
-    const trayPanelIds = () => workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id);
-    for (const type of panelTypes) {
-      await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => missingCommand) });
-      const failed = await workbench.addPanel(project.id, type);
-      assert.equal(failed.launch.outcome, 'failed', `${type} reports the failed launch`);
-      assert.deepEqual(trayPanelIds(), [], `the failed ${type} addition was withdrawn`);
-      await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
-      const toExit = await workbench.addPanel(project.id, type);
-      terminal.emitEvent({ kind: 'exit', runId: toExit.launch.run.id });
-      await drainQueueBySavingNavigation(workbench);
-      assert.deepEqual(trayPanelIds(), [], `the exited ${type} left the tray`);
-      const toClose = await workbench.addPanel(project.id, type);
-      await workbench.closePanel(project.id, toClose.panel.id);
-      assert.equal(terminal.stops.at(-1), toClose.launch.run.id, `closing ${type} stopped its run`);
-      assert.deepEqual(trayPanelIds(), []);
-    }
-  } finally {
-    await workbench.quit();
-    await rm(directory, { recursive: true, force: true });
+    const toExit = await workbench.addPanel(project.id, type);
+    terminal.emitEvent({ kind: 'exit', runId: toExit.launch.run.id });
+    await drainQueueBySavingNavigation(workbench);
+    assert.deepEqual(trayPanelIds(), [], `the exited ${type} left the tray`);
+    const toClose = await workbench.addPanel(project.id, type);
+    await workbench.closePanel(project.id, toClose.panel.id);
+    assert.equal(terminal.stops.at(-1), toClose.launch.run.id, `closing ${type} stopped its run`);
+    assert.deepEqual(trayPanelIds(), []);
   }
 });
 

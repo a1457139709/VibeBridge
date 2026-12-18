@@ -1,7 +1,10 @@
 import { encodeMessage } from '../../app/shared/messages';
 import type { Terminal, TerminalFactory } from '../../app/main/runs/run-supervision';
 import type { CommandCheck, Run, Snapshot, TerminalEvent, TerminalSize } from '../../app/shared/model';
-import type { Workbench } from '../../app/main/workbench';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import type { TestContext } from 'node:test';
+import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
 import { requireValue } from '../../app/renderer/common/required';
 
 type Start = Parameters<Terminal['start']>[0];
@@ -106,6 +109,38 @@ export function createFakeTerminals() {
   return {
     createTerminal,
     latest: () => requireValue(created.at(-1), 'a terminal the Workbench created'),
+  };
+}
+
+export const openFakeTerminalWorkbenchAt = (directory: string) =>
+  Workbench.open(directory, false, { createTerminal: createFakeTerminals().createTerminal });
+
+export async function openFakeTerminalWorkbench(
+  context: TestContext,
+  scope: string,
+  dependencies: Partial<Pick<WorkbenchDependencies, 'forges'>> = {},
+) {
+  await mkdir('work', { recursive: true });
+  const directory = await mkdtemp(resolve('work', `${scope}-`));
+  let terminals = createFakeTerminals();
+  const open = () => Workbench.open(directory, false, { ...dependencies, createTerminal: terminals.createTerminal });
+  let workbench = await open();
+  context.after(async () => {
+    await workbench.quit();
+    await rm(directory, { recursive: true, force: true });
+  });
+  return {
+    directory,
+    get workbench() {
+      return workbench;
+    },
+    terminal: () => terminals.latest(),
+    async reopen() {
+      await workbench.quit();
+      terminals = createFakeTerminals();
+      workbench = await open();
+      return workbench;
+    },
   };
 }
 

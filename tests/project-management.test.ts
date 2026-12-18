@@ -8,13 +8,17 @@ import { runsOf, storedProjects } from './support/panel-views';
 import { alive, interactiveWorkbench, until } from './support/interactive-workbench';
 import { firstCapture, pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
-import { createFakeTerminals, drainQueueBySavingNavigation } from './support/fake-terminal';
+import {
+  createFakeTerminals,
+  drainQueueBySavingNavigation,
+  openFakeTerminalWorkbenchAt,
+} from './support/fake-terminal';
 import { encodeMessage, encodeReference } from '../app/shared/messages';
 
 const fixture = () => interactiveWorkbench('project-management');
 async function fakeTerminalFixture() {
   const terminals = createFakeTerminals();
-  const f = await interactiveWorkbench('project-management', terminals);
+  const f = await interactiveWorkbench('project-management', { createTerminal: terminals.createTerminal });
   return { ...f, terminal: terminals.latest() };
 }
 
@@ -176,7 +180,7 @@ test('changing directory without restart keeps the original run and uses the sav
     );
     await f.workbench.quit();
     const terminals = createFakeTerminals();
-    const reopened = await Workbench.open(f.directory, false, terminals);
+    const reopened = await Workbench.open(f.directory, false, { createTerminal: terminals.createTerminal });
     try {
       const before = reopened.buildSnapshot().projects.find(item => item.id === project.id);
       assert.ok(before);
@@ -226,7 +230,7 @@ test('deletion stops only the target project, preserves files, persists removal 
     await f.workbench.deleteProject(projects[0].id);
     assert.equal(f.workbench.buildSnapshot().activeProjectId, null);
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    const reopened = await openFakeTerminalWorkbenchAt(f.directory);
     try {
       assert.deepEqual(storedProjects(reopened.buildSnapshot()), []);
       const fresh = await reopened.createProject({
@@ -335,7 +339,7 @@ test('failed saves do not mutate names or stop runs and failed deletion keeps al
     database.close();
     database = undefined;
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    const reopened = await openFakeTerminalWorkbenchAt(f.directory);
     try {
       assert.deepEqual(storedProjects(reopened.buildSnapshot()), [project]);
       assert.equal(reopened.buildSnapshot().activeProjectId, project.id);

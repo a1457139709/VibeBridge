@@ -9,7 +9,7 @@ import { createFakeTerminals } from './support/fake-terminal';
 
 async function fakeFixture() {
   const terminals = createFakeTerminals();
-  const f = await interactiveWorkbench('tray-panels', terminals);
+  const f = await interactiveWorkbench('tray-panels', { createTerminal: terminals.createTerminal });
   return { ...f, terminal: terminals.latest() };
 }
 

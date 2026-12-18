@@ -9,7 +9,7 @@ import { runsOf, showing, statusOf, storedProjects } from './support/panel-views
 import { testNode } from './support/test-node';
 import { firstCapture } from './support/expected';
 import { panelCounts } from './support/panel-counts';
-import { createFakeTerminals } from './support/fake-terminal';
+import { openFakeTerminalWorkbenchAt } from './support/fake-terminal';
 
 async function until(check: () => boolean) {
   const deadline = Date.now() + 7000;
@@ -153,7 +153,7 @@ test('titles stay with their running instance, reset on directory restart and ne
     await until(() => f.output(current[0].id).includes('DONE:new'));
     assert.equal(runsOf(f.workbench.buildSnapshot()).find(run => run.id === current[0].id)?.title, 'New run title');
     await f.workbench.quit();
-    const reopened = await Workbench.open(f.directory, false, createFakeTerminals());
+    const reopened = await openFakeTerminalWorkbenchAt(f.directory);
     try {
       assert.deepEqual(runsOf(reopened.buildSnapshot()), []);
       await reopened.activateProject(project.id);

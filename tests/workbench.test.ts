@@ -12,7 +12,11 @@ import { pidOf } from './support/expected';
 import { cleanUpAfterFailure } from '../app/shared/caught-error';
 import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
 import { panelCounts } from './support/panel-counts';
-import { createFakeTerminals, drainQueueBySavingNavigation } from './support/fake-terminal';
+import {
+  drainQueueBySavingNavigation,
+  openFakeTerminalWorkbench,
+  openFakeTerminalWorkbenchAt,
+} from './support/fake-terminal';
 import { alive } from './support/interactive-workbench';
 
 async function until(check: () => boolean) {
@@ -24,89 +28,82 @@ async function until(check: () => boolean) {
 }
 
 test('project creation rejects incomplete allocation and invalid directories without creating projects', async context => {
-  const dataDirectory = await testDirectory(context, 'workbench-project-validation');
-  const workbench = await Workbench.open(dataDirectory, false, createFakeTerminals());
-  try {
-    const draft = { name: 'Example', directory: dataDirectory, total: 3, counts: panelCounts({}) };
-    await assert.rejects(workbench.createProject(draft), /assignmentInvalid/);
+  const { directory: dataDirectory, workbench } = await openFakeTerminalWorkbench(
+    context,
+    'workbench-project-validation',
+  );
+  const draft = { name: 'Example', directory: dataDirectory, total: 3, counts: panelCounts({}) };
+  await assert.rejects(workbench.createProject(draft), /assignmentInvalid/);
+  await assert.rejects(
+    workbench.createProject({
+      ...draft,
+      total: 1,
+      counts: panelCounts({ codex: 1 }),
+      directory: `${dataDirectory}/missing`,
+    }),
+    { message: encodeReference({ id: 'directoryInvalid' }) },
+  );
+  await assert.rejects(
+    workbench.createProject({ ...draft, name: ' ', total: 1, counts: panelCounts({ codex: 1 }) }),
+    /nameRequired|nameControls/,
+  );
+  const settings = workbench.buildSnapshot().settings;
+  settings.launchCommands.codex = { command: '/no-such-test-agent', args: [] };
+  await workbench.saveSettings(settings);
+  for (const name of ['Manual\u001bname', 'Manual\nname', 'Manual\u2028name']) {
     await assert.rejects(
-      workbench.createProject({
-        ...draft,
-        total: 1,
-        counts: panelCounts({ codex: 1 }),
-        directory: `${dataDirectory}/missing`,
-      }),
-      { message: encodeReference({ id: 'directoryInvalid' }) },
+      workbench.createProject({ ...draft, name, total: 1, counts: panelCounts({ codex: 1 }) }),
+      /nameControls/,
     );
-    await assert.rejects(
-      workbench.createProject({ ...draft, name: ' ', total: 1, counts: panelCounts({ codex: 1 }) }),
-      /nameRequired|nameControls/,
-    );
-    const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.codex = { command: '/no-such-test-agent', args: [] };
-    await workbench.saveSettings(settings);
-    for (const name of ['Manual\u001bname', 'Manual\nname', 'Manual\u2028name']) {
-      await assert.rejects(
-        workbench.createProject({ ...draft, name, total: 1, counts: panelCounts({ codex: 1 }) }),
-        /nameControls/,
-      );
-    }
-    assert.deepEqual(storedProjects(workbench.buildSnapshot()), []);
-    assert.deepEqual(runsOf(workbench.buildSnapshot()), []);
-  } finally {
-    await workbench.quit();
   }
+  assert.deepEqual(storedProjects(workbench.buildSnapshot()), []);
+  assert.deepEqual(runsOf(workbench.buildSnapshot()), []);
 });
 
 test('confirmed projects start one run per panel type in the selected directory and route input and size to that run only', async context => {
-  const dataDirectory = await testDirectory(context, 'workbench-input-routing');
-  const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(dataDirectory, false, terminals);
-  try {
-    const { project } = await workbench.createProject({
-      name: 'Every agent',
+  const f = await openFakeTerminalWorkbench(context, 'workbench-input-routing');
+  const { directory: dataDirectory, workbench } = f;
+  const { project } = await workbench.createProject({
+    name: 'Every agent',
+    directory: dataDirectory,
+    total: panelTypes.length,
+    counts: buildPanelTypeRecord(() => 1),
+  });
+  const terminal = f.terminal();
+  assert.deepEqual(
+    project.residentPanels.map(p => p.type),
+    panelTypes,
+  );
+  const runs = runsOf(workbench.buildSnapshot());
+  assert.equal(runs.length, panelTypes.length);
+  assert.equal(new Set(runs.map(r => r.id)).size, panelTypes.length);
+  assert.deepEqual(
+    runs.map(run => terminal.directoryOf(run.id)),
+    runs.map(() => dataDirectory),
+  );
+  await workbench.runs.sendInput(runs[1].id, 'unique-target');
+  await workbench.runs.resize(runs[1].id, { cols: 93, rows: 27 });
+  assert.deepEqual(terminal.inputs, [{ runId: runs[1].id, data: 'unique-target' }]);
+  assert.deepEqual(terminal.sizes, [{ runId: runs[1].id, size: { cols: 93, rows: 27 } }]);
+  assert.deepEqual(await workbench.inspectDirectory(`${dataDirectory}/.`), {
+    ok: false,
+    problem: { kind: 'duplicate', projectId: project.id, projectName: 'Every agent' },
+  });
+  await assert.rejects(
+    workbench.createProject({
+      name: 'Duplicate',
       directory: dataDirectory,
-      total: panelTypes.length,
-      counts: buildPanelTypeRecord(() => 1),
-    });
-    const terminal = terminals.latest();
-    assert.deepEqual(
-      project.residentPanels.map(p => p.type),
-      panelTypes,
-    );
-    const runs = runsOf(workbench.buildSnapshot());
-    assert.equal(runs.length, panelTypes.length);
-    assert.equal(new Set(runs.map(r => r.id)).size, panelTypes.length);
-    assert.deepEqual(
-      runs.map(run => terminal.directoryOf(run.id)),
-      runs.map(() => dataDirectory),
-    );
-    await workbench.runs.sendInput(runs[1].id, 'unique-target');
-    await workbench.runs.resize(runs[1].id, { cols: 93, rows: 27 });
-    assert.deepEqual(terminal.inputs, [{ runId: runs[1].id, data: 'unique-target' }]);
-    assert.deepEqual(terminal.sizes, [{ runId: runs[1].id, size: { cols: 93, rows: 27 } }]);
-    assert.deepEqual(await workbench.inspectDirectory(`${dataDirectory}/.`), {
-      ok: false,
-      problem: { kind: 'duplicate', projectId: project.id, projectName: 'Every agent' },
-    });
-    await assert.rejects(
-      workbench.createProject({
-        name: 'Duplicate',
-        directory: dataDirectory,
-        total: 1,
-        counts: panelCounts({ codex: 1 }),
-      }),
-      { message: encodeReference({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
-    );
-    terminal.emitEvent({ kind: 'exit', runId: runs[1].id });
-    await drainQueueBySavingNavigation(workbench);
-    assert.deepEqual(
-      workbench.buildSnapshot().projects[0].residentPanels.map(panel => panel.id),
-      project.residentPanels.filter((_, index) => index !== 1).map(panel => panel.id),
-    );
-  } finally {
-    await workbench.quit();
-  }
+      total: 1,
+      counts: panelCounts({ codex: 1 }),
+    }),
+    { message: encodeReference({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
+  );
+  terminal.emitEvent({ kind: 'exit', runId: runs[1].id });
+  await drainQueueBySavingNavigation(workbench);
+  assert.deepEqual(
+    workbench.buildSnapshot().projects[0].residentPanels.map(panel => panel.id),
+    project.residentPanels.filter((_, index) => index !== 1).map(panel => panel.id),
+  );
 });
 
 test('a run that exits on its own is cleaned up so later input to it is rejected', async context => {
@@ -187,101 +184,92 @@ test('quit ends runs and their detached children without waiting for the force d
 });
 
 test('quit preserves the saved workspace, and reopening starts new runs for it', async context => {
-  const dataDirectory = await testDirectory(context, 'workbench-quit');
-  let workbench = await Workbench.open(dataDirectory, false, createFakeTerminals());
-  try {
-    const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.codex = { command: 'agent', args: [] };
-    await workbench.saveSettings(settings);
-    const { project } = await workbench.createProject({
-      name: 'Persistent',
-      directory: dataDirectory,
-      total: 2,
-      counts: panelCounts({ codex: 2 }),
-    });
-    const oldRuns = runsOf(workbench.buildSnapshot());
-    const layout = {
-      axis: 'row' as const,
-      ratio: 0.7,
-      first: { panel: project.residentPanels[1].id },
-      second: { panel: project.residentPanels[0].id },
-    };
-    const saving = workbench.saveLayout(project.id, layout);
-    await workbench.quit();
-    await saving;
-    workbench = await Workbench.open(dataDirectory, false, createFakeTerminals());
-    assert.equal(workbench.buildSnapshot().activeProjectId, project.id);
-    assert.deepEqual(workbench.buildSnapshot().projects[0].layout, layout);
-    assert.deepEqual(storedProjects(workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
-    assert.deepEqual(workbench.buildSnapshot().settings, settings);
-    await workbench.activateProject(project.id);
-    const newRuns = runsOf(workbench.buildSnapshot());
-    assert.equal(newRuns.length, 2);
-    assert.ok(newRuns.every(r => !oldRuns.some(old => old.id === r.id)));
-    await workbench.closePanel(project.id, project.residentPanels[0].id);
-    await workbench.quit();
-    workbench = await Workbench.open(dataDirectory, false, createFakeTerminals());
-    assert.deepEqual(
-      workbench.buildSnapshot().projects[0].residentPanels.map(p => p.id),
-      [project.residentPanels[1].id],
-    );
-  } finally {
-    await workbench.quit();
-  }
+  const f = await openFakeTerminalWorkbench(context, 'workbench-quit');
+  const { directory: dataDirectory } = f;
+  let { workbench } = f;
+  const settings = workbench.buildSnapshot().settings;
+  settings.launchCommands.codex = { command: 'agent', args: [] };
+  await workbench.saveSettings(settings);
+  const { project } = await workbench.createProject({
+    name: 'Persistent',
+    directory: dataDirectory,
+    total: 2,
+    counts: panelCounts({ codex: 2 }),
+  });
+  const oldRuns = runsOf(workbench.buildSnapshot());
+  const layout = {
+    axis: 'row' as const,
+    ratio: 0.7,
+    first: { panel: project.residentPanels[1].id },
+    second: { panel: project.residentPanels[0].id },
+  };
+  const saving = workbench.saveLayout(project.id, layout);
+  await workbench.quit();
+  await saving;
+  workbench = await f.reopen();
+  assert.equal(workbench.buildSnapshot().activeProjectId, project.id);
+  assert.deepEqual(workbench.buildSnapshot().projects[0].layout, layout);
+  assert.deepEqual(storedProjects(workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
+  assert.deepEqual(workbench.buildSnapshot().settings, settings);
+  await workbench.activateProject(project.id);
+  const newRuns = runsOf(workbench.buildSnapshot());
+  assert.equal(newRuns.length, 2);
+  assert.ok(newRuns.every(r => !oldRuns.some(old => old.id === r.id)));
+  await workbench.closePanel(project.id, project.residentPanels[0].id);
+  workbench = await f.reopen();
+  assert.deepEqual(
+    workbench.buildSnapshot().projects[0].residentPanels.map(p => p.id),
+    [project.residentPanels[1].id],
+  );
 });
 
 test('the panel limit counts resident and tray panels together, and a failed launch is reported without substituting another Agent', async context => {
-  const dataDirectory = await testDirectory(context, 'workbench-panel-limit');
-  const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(dataDirectory, false, terminals);
-  try {
-    const settings = workbench.buildSnapshot().settings;
-    settings.launchCommands.pi = { command: 'pi-agent', args: [] };
-    await workbench.saveSettings(settings);
-    const { project, launches } = await workbench.createProject({
-      name: 'Limit',
-      directory: dataDirectory,
-      total: 8,
-      counts: panelCounts({ pi: 8 }),
-    });
-    assert.ok(launches.every(launch => launch.outcome === 'started'));
-    const trayPanels = [await workbench.addPanel(project.id, 'pi'), await workbench.addPanel(project.id, 'pi')];
-    assert.ok(trayPanels.every(added => added.launch.outcome === 'started'));
-    await assert.rejects(workbench.addPanel(project.id, 'codex'), /panelLimit/);
-    await workbench.closePanel(project.id, trayPanels[0].panel.id);
-    const additions = await Promise.allSettled([
-      workbench.addPanel(project.id, 'pi'),
-      workbench.addPanel(project.id, 'pi'),
-    ]);
-    assert.equal(additions.filter(result => result.status === 'fulfilled').length, 1);
-    const rejected = additions.find(result => result.status === 'rejected');
-    assert.ok(rejected?.status === 'rejected');
-    assert.match(rejected.reason.message, /panelLimit/);
-    const counts = () => {
-      const view = workbench.buildSnapshot().projects[0];
-      return [view.residentPanels.length, view.ephemeralPanels.length];
-    };
-    assert.deepEqual(counts(), [8, 2]);
-    terminals.latest().missingCommands.add('/no-such-agent');
-    await workbench.saveSettings({
-      launchCommands: { ...settings.launchCommands, codex: { command: '/no-such-agent', args: [] } },
-    });
-    await workbench.closePanel(project.id, project.residentPanels[1].id);
-    const failed = await workbench.addPanel(project.id, 'codex');
-    assert.equal(failed.launch.outcome, 'failed');
-    assert.equal(failed.panel.type, 'codex');
-    assert.deepEqual(counts(), [7, 2]);
-    assert.ok(workbench.buildSnapshot().projects[0].ephemeralPanels.every(panel => panel.type === 'pi'));
-  } finally {
-    await workbench.quit();
-  }
+  const f = await openFakeTerminalWorkbench(context, 'workbench-panel-limit');
+  const { directory: dataDirectory, workbench } = f;
+  const settings = workbench.buildSnapshot().settings;
+  settings.launchCommands.pi = { command: 'pi-agent', args: [] };
+  await workbench.saveSettings(settings);
+  const { project, launches } = await workbench.createProject({
+    name: 'Limit',
+    directory: dataDirectory,
+    total: 8,
+    counts: panelCounts({ pi: 8 }),
+  });
+  assert.ok(launches.every(launch => launch.outcome === 'started'));
+  const trayPanels = [await workbench.addPanel(project.id, 'pi'), await workbench.addPanel(project.id, 'pi')];
+  assert.ok(trayPanels.every(added => added.launch.outcome === 'started'));
+  await assert.rejects(workbench.addPanel(project.id, 'codex'), /panelLimit/);
+  await workbench.closePanel(project.id, trayPanels[0].panel.id);
+  const additions = await Promise.allSettled([
+    workbench.addPanel(project.id, 'pi'),
+    workbench.addPanel(project.id, 'pi'),
+  ]);
+  assert.equal(additions.filter(result => result.status === 'fulfilled').length, 1);
+  const rejected = additions.find(result => result.status === 'rejected');
+  assert.ok(rejected?.status === 'rejected');
+  assert.match(rejected.reason.message, /panelLimit/);
+  const counts = () => {
+    const view = workbench.buildSnapshot().projects[0];
+    return [view.residentPanels.length, view.ephemeralPanels.length];
+  };
+  assert.deepEqual(counts(), [8, 2]);
+  f.terminal().missingCommands.add('/no-such-agent');
+  await workbench.saveSettings({
+    launchCommands: { ...settings.launchCommands, codex: { command: '/no-such-agent', args: [] } },
+  });
+  await workbench.closePanel(project.id, project.residentPanels[1].id);
+  const failed = await workbench.addPanel(project.id, 'codex');
+  assert.equal(failed.launch.outcome, 'failed');
+  assert.equal(failed.panel.type, 'codex');
+  assert.deepEqual(counts(), [7, 2]);
+  assert.ok(workbench.buildSnapshot().projects[0].ephemeralPanels.every(panel => panel.type === 'pi'));
 });
 
 test('damaged configuration is reported and preserved instead of being overwritten on quit', async context => {
   const directory = await testDirectory(context, 'workbench-damaged-settings');
   const damaged = '{ accidentally truncated';
   await writeFile(`${directory}/settings.json`, damaged);
-  const workbench = await Workbench.open(directory, false, createFakeTerminals());
+  const workbench = await openFakeTerminalWorkbenchAt(directory);
   try {
     assert.match(workbench.buildSnapshot().errors.join('\n'), /settingsReadFailed/);
     assert.deepEqual(await workbench.saveSettings(workbench.buildSnapshot().settings), {

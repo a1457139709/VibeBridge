@@ -23,8 +23,9 @@ async function dispatching(context: test.TestContext) {
   });
   const directory = await testDirectory(context, 'dispatch');
   const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, { ...terminals, forges });
-  const reopen = () => Workbench.open(directory, false, { ...createFakeTerminals(), forges });
+  const workbench = await Workbench.open(directory, false, { createTerminal: terminals.createTerminal, forges });
+  const reopen = () =>
+    Workbench.open(directory, false, { createTerminal: createFakeTerminals().createTerminal, forges });
   const terminal = terminals.latest();
   const close = () => workbench.quit();
   try {

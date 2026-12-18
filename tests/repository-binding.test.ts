@@ -38,7 +38,11 @@ async function forgeWorkbench(scope: string, content: FakeForgeContent = account
   const { forge, forges } = createFakeForges(content);
   const terminals = createFakeTerminals();
   const f = await interactiveWorkbench(scope, { forges, createTerminal: terminals.createTerminal });
-  return { ...f, forge, reopen: () => Workbench.open(f.directory, false, { forges, ...terminals }) };
+  return {
+    ...f,
+    forge,
+    reopen: () => Workbench.open(f.directory, false, { forges, createTerminal: terminals.createTerminal }),
+  };
 }
 
 test('the repository the directory origin points at is offered by default, and binding writes only a repository a fresh list shows', async () => {

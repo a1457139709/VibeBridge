@@ -4,10 +4,8 @@ import { bindListed } from './support/bound-workbench';
 import { createFakeForges, listedIssue } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { firstCapture } from './support/expected';
-import { Workbench } from '../app/main/workbench';
-import { testDirectory } from './support/directory';
 import { panelCounts } from './support/panel-counts';
-import { createFakeTerminals } from './support/fake-terminal';
+import { openFakeTerminalWorkbench } from './support/fake-terminal';
 
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 const issueUrl = 'https://github.com/octo/tools/issues/7';
@@ -16,10 +14,8 @@ type DispatchPanel = { kind: 'existing'; panelId: string } | { kind: 'new'; pane
 
 async function dispatchingToTheTerminal(context: test.TestContext, configured: string[] = []) {
   const { forges } = createFakeForges({ issues: [listedIssue(7)] });
-  const directory = await testDirectory(context, 'opencode-dispatch');
-  const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, { ...terminals, forges });
-  context.after(() => workbench.quit());
+  const f = await openFakeTerminalWorkbench(context, 'opencode-dispatch', { forges });
+  const { directory, workbench } = f;
   const { launchCommands } = workbench.buildSnapshot().settings;
   await workbench.saveSettings({
     launchCommands: { ...launchCommands, opencode: { command: 'opencode', args: configured } },
@@ -34,7 +30,7 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
     counts: panelCounts({ opencode: 1 }),
   });
   await bindListed(workbench, project.id, 'octo/tools');
-  const terminal = terminals.latest();
+  const terminal = f.terminal();
   const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
     workbench.dispatch(project.id, {
       issue: { number: 7, title: 'Issue 7' },
