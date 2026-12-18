@@ -24,9 +24,7 @@ import type { PanelType } from '../shared/panel-types';
 import { join } from 'node:path';
 import { Database } from './persistence/database';
 import {
-  buildDeleteDispatchRecordsStatement,
   buildDeleteRepositoryBindingStatement,
-  dispatchRecordsFormat,
   forgeSidebarFormat,
   ProjectStore,
   repositoryBindingsFormat,
@@ -49,6 +47,11 @@ import { type DirectAction, type RepositoryReference } from '../shared/forge/for
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from './forge/forges';
 import { Dispatches, type DispatchRecord } from './dispatch';
+import {
+  buildDeleteProjectDispatchRecordsStatement,
+  dispatchRecordsFormat,
+  readDispatchRecords,
+} from './dispatch-storage';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
 import { SerialQueue } from './serial-queue';
@@ -143,7 +146,7 @@ export class Workbench {
       changed: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches(stored.dispatches, {
-      store,
+      database,
       supervision: this.runs,
       changed: () => this.publishSnapshot(),
       report: message => this.reportError(message),
@@ -157,7 +160,8 @@ export class Workbench {
       const projects = await readProjects(database);
       const activeProjectId = await readActiveProjectId(database);
       const store = new ProjectStore(database);
-      const { bindings, dispatches, ...sidebarPreferences } = await store.readStoredContent(projects);
+      const { bindings, ...sidebarPreferences } = await store.readStoredContent(projects);
+      const dispatches = await readDispatchRecords(database, projects);
       const workbench = new Workbench(
         { dataDirectory, database, store, settings, stored: { bindings, dispatches } },
         dependencies,
@@ -286,7 +290,7 @@ export class Workbench {
       await this.database.write([
         buildDeletePanelsStatement(id),
         buildDeleteRepositoryBindingStatement(id),
-        buildDeleteDispatchRecordsStatement(id),
+        buildDeleteProjectDispatchRecordsStatement(id),
         buildDeleteProjectStatement(id),
         buildActiveProjectStatement(nextActive),
       ]);
