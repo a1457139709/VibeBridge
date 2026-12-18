@@ -1,9 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Settings } from '../shared/model';
 import { encodeMessage } from '../shared/messages';
-import { findSettingsConflicts, settingsCategories, type SettingsSaveResult } from '../shared/settings/settings';
+import {
+  buildDefaultSettings,
+  findSettingsConflicts,
+  settingsCategories,
+  type SettingsSaveResult,
+} from '../shared/settings/settings';
 import { toErrorMessage } from '../shared/caught-error';
-import { SettingsFile, buildDefaultSettings } from './persistence/settings';
+import { SettingsFile } from './settings-file';
 import { SerialQueue } from './serial-queue';
 
 export interface SettingsChange {
