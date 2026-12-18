@@ -1,0 +1,98 @@
+import { encodeMessage } from '../../app/shared/messages';
+import type { Terminal, TerminalFactory } from '../../app/main/runs/run-supervision';
+import type { CommandCheck, Run, TerminalEvent, TerminalSize } from '../../app/shared/model';
+import type { Workbench } from '../../app/main/workbench';
+import { requireValue } from '../../app/renderer/common/required';
+
+type Start = Parameters<Terminal['start']>[0];
+type Answer = 'confirmed' | 'none';
+
+export class FakeTerminal implements Terminal {
+  starts: Start[] = [];
+  inputs: { runId: string; data: string }[] = [];
+  sizes: { runId: string; size: TerminalSize }[] = [];
+  stops: string[] = [];
+  answer: 'running' | 'failed' | 'none' = 'running';
+  stopAnswer: Answer = 'confirmed';
+  missingCommands = new Set<string>();
+  private failure?: Error;
+  constructor(
+    private onEvent: (event: TerminalEvent) => void,
+    private onFailure: (message: string, stopped?: boolean) => void,
+    private onShutdown: () => Promise<void> = async () => {},
+  ) {}
+  event(event: TerminalEvent) {
+    this.onEvent(event);
+  }
+  crash(reason: string) {
+    this.failure = new Error(reason);
+    this.onFailure(reason, true);
+  }
+  private check() {
+    if (this.failure) throw this.failure;
+  }
+  async start(value: Start): Promise<Run> {
+    this.check();
+    this.starts.push(value);
+    if (this.answer === 'none') throw new Error(encodeMessage('terminalTimeout'));
+    const state = this.missingCommands.has(value.command.command) ? 'failed' : this.answer;
+    const run: Run = {
+      id: value.id,
+      panelId: value.panelId,
+      projectId: value.projectId,
+      state,
+      pid: state === 'running' ? 1 : undefined,
+    };
+    this.event({ kind: 'started', run });
+    return run;
+  }
+  async stop(runId: string) {
+    this.check();
+    this.stops.push(runId);
+    if (this.stopAnswer === 'none') throw new Error(encodeMessage('terminalTimeout'));
+    this.event({ kind: 'stopping', runId });
+    this.event({ kind: 'exit', runId });
+  }
+  async sendInput(runId: string, data: string) {
+    this.check();
+    this.inputs.push({ runId, data });
+  }
+  async resize(runId: string, size: TerminalSize) {
+    this.check();
+    this.sizes.push({ runId, size });
+  }
+  acknowledgeOutput() {}
+  async checkCommand(): Promise<CommandCheck> {
+    return { available: true, path: '/bin/agent' };
+  }
+  async shutdown() {
+    await this.onShutdown();
+  }
+  directoryOf(runId: string) {
+    return requireValue(
+      this.starts.find(start => start.id === runId),
+      `a start of run ${runId}`,
+    ).directory;
+  }
+  inputsOf(runId: string) {
+    return this.inputs.filter(input => input.runId === runId).map(input => input.data);
+  }
+}
+
+export function createFakeTerminals() {
+  const created: FakeTerminal[] = [];
+  const createTerminal: TerminalFactory = (onEvent, onFailure) => {
+    const terminal = new FakeTerminal(onEvent, onFailure);
+    created.push(terminal);
+    return terminal;
+  };
+  return {
+    createTerminal,
+    latest: () => requireValue(created.at(-1), 'a terminal the Workbench created'),
+  };
+}
+
+export async function finishQueuedOperations(workbench: Workbench) {
+  const { navigation } = workbench.buildSnapshot();
+  await workbench.saveSidebar('navigation', navigation);
+}
