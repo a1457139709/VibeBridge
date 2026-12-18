@@ -32,7 +32,7 @@ export interface StoredProject {
 }
 
 export interface RowSource {
-  file: string;
+  database: Pick<Database, 'file'>;
   table: string;
   project: StoredProject;
 }
@@ -41,9 +41,14 @@ export function createProjectDataError(file: string, project: StoredProject, fie
   return new Error(encodeMessage('projectDataInvalid', { file, field, id: project.id, name: project.name }));
 }
 
-export function parseStoredRow<Row>(schema: z.ZodType<Row>, stored: StoredRow, { file, table, project }: RowSource) {
+export function parseStoredRow<Row>(
+  schema: z.ZodType<Row>,
+  stored: StoredRow,
+  { database, table, project }: RowSource,
+) {
   const row = schema.safeParse(stored);
-  if (!row.success) throw createProjectDataError(file, project, `${table}.${String(row.error.issues[0]?.path[0])}`);
+  if (!row.success)
+    throw createProjectDataError(database.file, project, `${table}.${String(row.error.issues[0]?.path[0])}`);
   return row.data;
 }
 

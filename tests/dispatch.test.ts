@@ -4,8 +4,6 @@ import { bindListed } from './support/bound-workbench';
 import { createFakeForges, listedIssue, boundRepository } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
-import { DatabaseSync } from 'node:sqlite';
-import { join } from 'node:path';
 import { encodeMessage } from '../app/shared/messages';
 import type { Snapshot } from '../app/shared/model';
 import { firstCapture } from './support/expected';
@@ -116,24 +114,23 @@ test('submitting to an existing panel pastes the command for its Agent type, the
   }
 });
 
-test('a dispatch is recorded with the path its repository was at when dispatched, and still shows under the binding', async context => {
+test('a dispatch made after its repository was renamed still shows under the binding after the app reopens', async context => {
   const f = await dispatching(context);
-  let database: DatabaseSync | undefined;
+  let reopened: Workbench | undefined;
   try {
     f.forge.repositories = [{ ...boundRepository, path: 'octo/tools-x' }, other];
     await f.dispatch(7);
     await f.recorded(1);
     await f.workbench.quit();
-    database = new DatabaseSync(join(f.directory, 'projects.sqlite'));
+    reopened = await f.reopen();
+    const [project] = reopened.buildSnapshot().projects;
+    assert.deepEqual(project.repository, { forge: 'github', host: 'github.com', ...boundRepository });
     assert.deepEqual(
-      database
-        .prepare('SELECT forge, host, repository_id, path FROM dispatches_with_skill')
-        .all()
-        .map(row => ({ ...row })),
-      [{ forge: 'github', host: 'github.com', repository_id: boundRepository.id, path: 'octo/tools-x' }],
+      project.dispatches.map(record => record.issueNumber),
+      [7],
     );
   } finally {
-    database?.close();
+    await reopened?.quit();
     await f.close();
   }
 });

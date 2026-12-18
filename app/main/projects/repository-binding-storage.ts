@@ -15,18 +15,13 @@ export const repositoryBindingsFormat: StorageFormat = {
 export async function readRepositoryBindings(
   database: Database,
   projects: StoredProject[],
-): Promise<Record<string, RepositoryReference>> {
-  const projectsById = new Map(projects.map((project): [string, StoredProject] => [project.id, project]));
-  const bindings: Record<string, RepositoryReference> = {};
+): Promise<Map<string, RepositoryReference>> {
+  const bindings = new Map<string, RepositoryReference>();
   for (const stored of await database.read('SELECT * FROM bound_repositories ORDER BY rowid')) {
-    const project = projectsById.get(String(stored.project_id));
-    if (!project) continue;
-    const source = {
-      file: database.file,
-      table: 'bound_repositories',
-      project,
-    };
-    bindings[project.id] = toRepositoryReference(parseStoredRow(storedRepositorySchema, stored, source));
+    const project = projects.find(({ id }) => id === stored.project_id);
+    if (!project) throw new Error(`Repository binding of project ${String(stored.project_id)} names no stored project`);
+    const row = parseStoredRow(storedRepositorySchema, stored, { database, table: 'bound_repositories', project });
+    bindings.set(project.id, toRepositoryReference(row));
   }
   return bindings;
 }
