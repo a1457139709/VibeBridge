@@ -1,19 +1,18 @@
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { basename, resolve } from 'node:path';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { buildOpenCodeReporter } from './opencode-reporter.mjs';
+import { listUnitTests, toTestBundleName } from './source-files.mjs';
 
 const files = process.argv.slice(2);
-const entries = files.length
-  ? files
-  : (await readdir('tests')).filter(f => f.endsWith('.test.ts')).map(f => `tests/${f}`);
+const entries = files.length ? files : await listUnitTests();
 if (!entries.length) throw new Error('No unit tests found.');
 await mkdir('work/unit-tests', { recursive: true });
 const directory = await mkdtemp(resolve('work/unit-tests/run-'));
 try {
   await build({
-    entryPoints: entries,
+    entryPoints: Object.fromEntries(entries.map(file => [toTestBundleName(file), file])),
     outdir: directory,
     bundle: true,
     platform: 'node',
@@ -54,7 +53,7 @@ try {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
   const result = spawnSync(
     binary,
-    ['--test', ...entries.map(f => resolve(directory, basename(f).replace('.ts', '.cjs')))],
+    ['--test', ...entries.map(file => resolve(directory, `${toTestBundleName(file)}.cjs`))],
     { stdio: 'inherit', env: { ...env, ELECTRON_RUN_AS_NODE: '1', VIBEBRIDGE_TEST_NODE: process.execPath } },
   );
   if (result.error) throw result.error;
