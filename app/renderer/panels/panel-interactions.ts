@@ -1,7 +1,6 @@
-import type { Layout } from '../../shared/model';
+import type { Layout, Divider } from '../../packages/layout/contract';
 import type { Language } from '../../packages/localization/localization';
 import type { ProjectView } from '../../snapshot';
-import type { Divider } from '../../shared/layout';
 import { capturePointer } from '../../packages/ui/pointer-capture';
 import { createDragPreview } from './panel-drag';
 import { updateCompactLayout } from './panel-measurement';

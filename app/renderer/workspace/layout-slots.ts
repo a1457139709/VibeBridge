@@ -1,4 +1,4 @@
-import type { Box } from '../../shared/layout';
+import type { Box } from '../../packages/layout/contract';
 
 export type ResidentSlot = 'shown' | 'covered' | 'revealed';
 

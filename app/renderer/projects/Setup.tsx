@@ -1,10 +1,10 @@
 import { useLocalization } from '../../packages/localization/renderer';
 import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { arrangePanels, listAssignedPanelTypes, type DefaultLayout, type ProjectDraft } from '../../shared/model';
+import { listAssignedPanelTypes, type ProjectDraft } from '../../shared/model';
+import { arrangePanels, type DefaultLayout, buildLayoutBoxes } from '../../packages/layout/contract';
 import { panelTypes, panelTypeDefinitions } from '../../packages/panel-types/contract';
 import { LaunchResults, type ReportedLaunch } from './LaunchResults';
-import { buildLayoutBoxes } from '../../shared/layout';
 import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';

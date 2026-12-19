@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dropIntoLayout, buildLayoutBoxes } from '../app/shared/layout';
-import type { Layout } from '../app/shared/model';
+import { Axis, dropIntoLayout, buildLayoutBoxes, type Layout } from '../contract';
 
 const boxes = (layout: Layout | null) => Object.fromEntries(buildLayoutBoxes(layout).panels);
 
 test('splitting a side of a target panel halves it with the dropped panel on that side', () => {
-  const layout: Layout = { axis: 'row', ratio: 0.5, first: { panel: 'a' }, second: { panel: 'b' } };
+  const layout: Layout = { axis: Axis.row, ratio: 0.5, first: { panel: 'a' }, second: { panel: 'b' } };
   assert.deepEqual(boxes(dropIntoLayout(layout, 'new', { kind: 'split', panel: 'b', side: 'right' })), {
     a: { x: 0, y: 0, width: 0.5, height: 1 },
     b: { x: 0.5, y: 0, width: 0.25, height: 1 },
@@ -31,10 +30,10 @@ test('splitting a side of a target panel halves it with the dropped panel on tha
 
 test('swapping exchanges a rearranged panel with the target, and a panel from outside takes the target place', () => {
   const layout: Layout = {
-    axis: 'row',
+    axis: Axis.row,
     ratio: 0.25,
     first: { panel: 'a' },
-    second: { axis: 'column', ratio: 0.5, first: { panel: 'b' }, second: { panel: 'c' } },
+    second: { axis: Axis.column, ratio: 0.5, first: { panel: 'b' }, second: { panel: 'c' } },
   };
   assert.deepEqual(boxes(dropIntoLayout(layout, 'a', { kind: 'swap', panel: 'c' })), {
     c: { x: 0, y: 0, width: 0.25, height: 1 },
@@ -49,7 +48,7 @@ test('swapping exchanges a rearranged panel with the target, and a panel from ou
 });
 
 test('filling a side of the layout area puts the dropped panel along that whole side and the rest on the other side', () => {
-  const layout: Layout = { axis: 'row', ratio: 0.5, first: { panel: 'a' }, second: { panel: 'b' } };
+  const layout: Layout = { axis: Axis.row, ratio: 0.5, first: { panel: 'a' }, second: { panel: 'b' } };
   assert.deepEqual(boxes(dropIntoLayout(layout, 'new', { kind: 'fill', side: 'top' })), {
     new: { x: 0, y: 0, width: 1, height: 0.5 },
     a: { x: 0, y: 0.5, width: 0.5, height: 0.5 },
@@ -79,7 +78,7 @@ test('a panel dropped into an empty layout occupies the whole layout area', () =
 });
 
 test('rearranging a resident panel removes it from its place before placing it', () => {
-  const layout: Layout = { axis: 'row', ratio: 0.5, first: { panel: 'a' }, second: { panel: 'b' } };
+  const layout: Layout = { axis: Axis.row, ratio: 0.5, first: { panel: 'a' }, second: { panel: 'b' } };
   assert.deepEqual(boxes(dropIntoLayout(layout, 'b', { kind: 'fill', side: 'top' })), {
     b: { x: 0, y: 0, width: 1, height: 0.5 },
     a: { x: 0, y: 0.5, width: 1, height: 0.5 },
@@ -89,10 +88,10 @@ test('rearranging a resident panel removes it from its place before placing it',
     a: { x: 0, y: 0.5, width: 1, height: 0.5 },
   });
   const three: Layout = {
-    axis: 'column',
+    axis: Axis.column,
     ratio: 0.5,
     first: { panel: 'a' },
-    second: { axis: 'row', ratio: 0.5, first: { panel: 'b' }, second: { panel: 'c' } },
+    second: { axis: Axis.row, ratio: 0.5, first: { panel: 'b' }, second: { panel: 'c' } },
   };
   assert.deepEqual(boxes(dropIntoLayout(three, 'a', { kind: 'split', panel: 'c', side: 'right' })), {
     b: { x: 0, y: 0, width: 0.5, height: 1 },

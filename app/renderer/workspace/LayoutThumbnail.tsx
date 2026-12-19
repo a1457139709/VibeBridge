@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
 import { useResizeObserver } from '../../packages/ui/resize-observer';
 import { requireValue } from '../../packages/kit/require-value';
-import type { Layout } from '../../shared/model';
+import { type Layout, buildLayoutBoxes } from '../../packages/layout/contract';
 import type { PanelView } from '../../snapshot';
-import { buildLayoutBoxes } from '../../shared/layout';
 import { attentionStateSchema } from '../../packages/agent-status/contract';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 

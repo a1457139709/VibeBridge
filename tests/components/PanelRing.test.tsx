@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { Layout } from '../../app/shared/model';
+import type { Layout } from '../../app/packages/layout/contract';
 import type { PanelView, Snapshot } from '../../app/snapshot';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';

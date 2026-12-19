@@ -10,15 +10,14 @@ import {
   type Sidebar,
   type SidebarPreferences,
   listAssignedPanelTypes,
-  arrangePanels,
   validateDraft,
   type DirectoryInspection,
-  type Layout,
   type Project,
   type ProjectCreation,
   type ProjectDraft,
   type PanelCreation,
 } from '../shared/model';
+import { arrangePanels, type Layout } from '../packages/layout/contract';
 import type { Snapshot, WorkbenchEvent } from '../snapshot';
 import type { PanelType } from '../packages/panel-types/contract';
 import { join } from 'node:path';

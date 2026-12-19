@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { Snapshot, WorkbenchEvent } from '../app/snapshot';
-import { buildLayoutBoxes } from '../app/shared/layout';
+import { buildLayoutBoxes } from '../app/packages/layout/contract';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture, lastOf, pidOf } from './support/expected';

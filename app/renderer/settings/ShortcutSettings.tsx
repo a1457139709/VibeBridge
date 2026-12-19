@@ -8,7 +8,7 @@ import {
   shortcutNames,
   hasNoShortcutModifier,
   type ShortcutAction,
-} from '../../shared/settings/shortcuts';
+} from '../../packages/shortcuts/contract';
 import type { Settings } from '../../shared/model';
 
 export function ShortcutSettings({
