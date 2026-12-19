@@ -48,16 +48,13 @@ interface DropScene {
 export function findDropAt({ canvas, residentBoxes, source }: DropScene, x: number, y: number): Drop | undefined {
   if (!isInside(canvas, x, y)) return;
   const side = chooseNearestSide(canvas, x, y);
-  if (
-    (side === 'left'
-      ? x - canvas.left
-      : side === 'right'
-        ? canvas.right - x
-        : side === 'top'
-          ? y - canvas.top
-          : canvas.bottom - y) < edgeBand
-  )
-    return { kind: 'fill', side };
+  const edgeDistances: Record<Side, number> = {
+    left: x - canvas.left,
+    right: canvas.right - x,
+    top: y - canvas.top,
+    bottom: canvas.bottom - y,
+  };
+  if (edgeDistances[side] < edgeBand) return { kind: 'fill', side };
   const target = residentBoxes.find(({ box }) => isInside(box, x, y));
   if (!target || target.id === source) return;
   const { box } = target;
@@ -186,25 +183,24 @@ export function createDragPreview({
     );
     return element;
   };
-  const dropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) =>
-    outline(
-      !original
-        ? t('wholePreview', { panelType: typeName })
-        : drop.kind === 'fill'
-          ? t('fillPreview', { panelType: typeName, side: t(sideNames[drop.side]) })
-          : t('splitPreview', {
-              panelType: typeName,
-              side: t(sideNames[drop.side]),
-              target:
-                panelTypeDefinitions[
-                  requireValue(
-                    images.find(image => image.panel.id === drop.panel),
-                    'the split target panel',
-                  ).panel.type
-                ].name,
-            }),
-      placed(result),
-    );
+  const dropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) => {
+    let label: string;
+    if (!original) label = t('wholePreview', { panelType: typeName });
+    else if (drop.kind === 'fill') label = t('fillPreview', { panelType: typeName, side: t(sideNames[drop.side]) });
+    else
+      label = t('splitPreview', {
+        panelType: typeName,
+        side: t(sideNames[drop.side]),
+        target:
+          panelTypeDefinitions[
+            requireValue(
+              images.find(image => image.panel.id === drop.panel),
+              'the split target panel',
+            ).panel.type
+          ].name,
+      });
+    return outline(label, placed(result));
+  };
   const show = (candidate?: Target) => {
     if (JSON.stringify(candidate) === JSON.stringify(drop)) return;
     hidden?.classList.remove('panel-drag-hidden');

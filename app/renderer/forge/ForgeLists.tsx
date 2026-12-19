@@ -191,7 +191,10 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         host={host}
         open={isThisMenu(openMenu)}
         setOpen={open =>
-          setOpenMenu(current => (open ? { issue: issue.number, place } : isThisMenu(current) ? undefined : current))
+          setOpenMenu(current => {
+            if (open) return { issue: issue.number, place };
+            return isThisMenu(current) ? undefined : current;
+          })
         }
       />
     );

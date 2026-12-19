@@ -31,12 +31,10 @@ const suites = (await readdir('tests/desktop', { withFileTypes: true }))
   })
   .sort((a, b) => a.name.localeCompare(b.name));
 
-const selected =
-  list && !names.length
-    ? suites
-    : all || !names.length
-      ? suites.filter(suite => !suite.definition.manual)
-      : suites.filter(suite => suite.name === names[0]);
+let selected;
+if (list && !names.length) selected = suites;
+else if (all || !names.length) selected = suites.filter(suite => !suite.definition.manual);
+else selected = suites.filter(suite => suite.name === names[0]);
 if (!selected.length) throw new Error(`No desktop suites found for ${names[0] ?? '--all'}.`);
 if (list) {
   for (const suite of selected)

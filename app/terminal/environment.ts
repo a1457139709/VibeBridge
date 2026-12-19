@@ -38,14 +38,13 @@ export async function readLoginEnvironment(): Promise<Record<string, string>> {
 }
 
 export async function resolveExecutable(command: string, environment: { PATH?: string }): Promise<string> {
-  const paths = isAbsolute(command)
-    ? [command]
-    : command.includes('/')
-      ? []
-      : (environment.PATH || '')
-          .split(':')
-          .filter(isAbsolute)
-          .map(path => join(path, command));
+  let paths: string[] = [];
+  if (isAbsolute(command)) paths = [command];
+  else if (!command.includes('/'))
+    paths = (environment.PATH || '')
+      .split(':')
+      .filter(isAbsolute)
+      .map(path => join(path, command));
   for (const path of paths) {
     try {
       await access(path, constants.X_OK);

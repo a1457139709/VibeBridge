@@ -1,4 +1,4 @@
-import { useCallback, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useState, type MouseEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
 import { toNestedMessage } from '../../shared/messages';
@@ -120,6 +120,53 @@ export function ForgeDetailPane({
     open(linked);
   };
 
+  let detailDocument: ReactNode;
+  if (!result)
+    detailDocument = (
+      <p className="forge-empty" role="status">
+        {t('loadingDetail', { number })}
+      </p>
+    );
+  else if (!result.ok)
+    detailDocument = (
+      <div className="forge-sidebar-state">
+        <p role="alert">
+          {t('detailLoadFailed', {
+            number,
+            reason: toNestedMessage(forgeErrorText(result.error, project.forge.cli)),
+          })}
+        </p>
+        <button
+          onClick={() => {
+            setLoaded(null);
+            retry();
+          }}
+        >
+          {t('retry')}
+        </button>
+      </div>
+    );
+  else if (isIssueDetail(result.value))
+    detailDocument = (
+      <IssueDocument
+        project={project}
+        issue={result.value}
+        open={open}
+        openLinkInSidebar={openLinkInSidebar(result.value.links)}
+        actions={actions}
+        dispatch={buildIssueDispatch(result.value)}
+      />
+    );
+  else
+    detailDocument = (
+      <PullRequestDocument
+        project={project}
+        pullRequest={result.value}
+        open={open}
+        openLinkInSidebar={openLinkInSidebar(result.value.links)}
+        actions={actions}
+      />
+    );
   return (
     <section className="forge-detail" aria-label={t(kindText[kind].region)} onKeyDown={closeDetailByKey}>
       <div
@@ -146,45 +193,7 @@ export function ForgeDetailPane({
       </header>
       {stale && <StaleNotice detail={localizeText(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
       <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={focusAndRecordDocument} tabIndex={-1}>
-        {!result ? (
-          <p className="forge-empty" role="status">
-            {t('loadingDetail', { number })}
-          </p>
-        ) : !result.ok ? (
-          <div className="forge-sidebar-state">
-            <p role="alert">
-              {t('detailLoadFailed', {
-                number,
-                reason: toNestedMessage(forgeErrorText(result.error, project.forge.cli)),
-              })}
-            </p>
-            <button
-              onClick={() => {
-                setLoaded(null);
-                retry();
-              }}
-            >
-              {t('retry')}
-            </button>
-          </div>
-        ) : isIssueDetail(result.value) ? (
-          <IssueDocument
-            project={project}
-            issue={result.value}
-            open={open}
-            openLinkInSidebar={openLinkInSidebar(result.value.links)}
-            actions={actions}
-            dispatch={buildIssueDispatch(result.value)}
-          />
-        ) : (
-          <PullRequestDocument
-            project={project}
-            pullRequest={result.value}
-            open={open}
-            openLinkInSidebar={openLinkInSidebar(result.value.links)}
-            actions={actions}
-          />
-        )}
+        {detailDocument}
       </div>
     </section>
   );

@@ -169,14 +169,10 @@ export function PullRequestActions({
     setConfirming(false);
     actions.perform({ kind: 'merge', number: pullRequest.number, method });
   };
-  const mainLabel =
-    actions.performing?.kind === 'merge'
-      ? t('merging')
-      : !method
-        ? t('mergeButton')
-        : confirming
-          ? t(methodNames[method].confirm)
-          : t(methodNames[method].name);
+  let mainLabel = t('mergeButton');
+  if (actions.performing?.kind === 'merge') mainLabel = t('merging');
+  else if (method && confirming) mainLabel = t(methodNames[method].confirm);
+  else if (method) mainLabel = t(methodNames[method].name);
   return (
     <div className="forge-merge-actions">
       <div className="forge-merge-buttons">

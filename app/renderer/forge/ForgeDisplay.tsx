@@ -180,15 +180,11 @@ export function Label({ label, onClick }: { label: ForgeLabel; onClick?(): void 
 export function formatRelativeTime(iso: string, { t, language }: ReturnType<typeof useLocalization>) {
   const date = new Date(iso);
   const seconds = (Date.now() - date.getTime()) / 1000;
-  return seconds < 60
-    ? t('justNow')
-    : seconds < 3600
-      ? t('minutesAgo', { count: Math.floor(seconds / 60) })
-      : seconds < 86400
-        ? t('hoursAgo', { count: Math.floor(seconds / 3600) })
-        : seconds < 86400 * 30
-          ? t('daysAgo', { count: Math.floor(seconds / 86400) })
-          : date.toLocaleDateString(language);
+  if (seconds < 60) return t('justNow');
+  if (seconds < 3600) return t('minutesAgo', { count: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('hoursAgo', { count: Math.floor(seconds / 3600) });
+  if (seconds < 86400 * 30) return t('daysAgo', { count: Math.floor(seconds / 86400) });
+  return date.toLocaleDateString(language);
 }
 
 export function RelativeTime({

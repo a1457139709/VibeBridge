@@ -73,8 +73,11 @@ export const toIssueReference = (issue: z.infer<typeof issueReferenceSchema>) =>
 export const githubPullRequestStateSchema = z.enum(['OPEN', 'MERGED', 'CLOSED']);
 export type GithubPullRequestState = z.infer<typeof githubPullRequestStateSchema>;
 export const GithubPullRequestState = githubPullRequestStateSchema.enum;
-export const toPullRequestState = (state: GithubPullRequestState, draft: boolean): PullRequestState =>
-  state === 'MERGED' ? 'merged' : state === 'CLOSED' ? 'closed' : draft ? 'draft' : 'open';
+export function toPullRequestState(state: GithubPullRequestState, draft: boolean): PullRequestState {
+  if (state === 'MERGED') return 'merged';
+  if (state === 'CLOSED') return 'closed';
+  return draft ? 'draft' : 'open';
+}
 export const githubRepositoryPermissionSchema = z.enum(['ADMIN', 'MAINTAIN', 'WRITE', 'TRIAGE', 'READ']);
 export type GithubRepositoryPermission = z.infer<typeof githubRepositoryPermissionSchema>;
 export const GithubRepositoryPermission = githubRepositoryPermissionSchema.enum;

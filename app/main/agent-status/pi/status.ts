@@ -90,15 +90,10 @@ class PiInterpreter implements StatusInterpreter {
         delete this.evidence.stopReason;
         delete this.evidence.beforeCompaction;
         const interrupted = event.aborted === true || reason === 'aborted';
-        this.evidence.state = interrupted
-          ? event.isIdle === true && event.hasPendingMessages === false
-            ? 'ready'
-            : 'error'
-          : this.evidence.compactionFailed
-            ? 'error'
-            : reason === 'stop'
-              ? 'done'
-              : 'error';
+        if (interrupted)
+          this.evidence.state = event.isIdle === true && event.hasPendingMessages === false ? 'ready' : 'error';
+        else if (this.evidence.compactionFailed) this.evidence.state = 'error';
+        else this.evidence.state = reason === 'stop' ? 'done' : 'error';
         break;
       }
       case 'agent_end':

@@ -198,11 +198,9 @@ class ClaudeInterpreter implements StatusInterpreter {
   private classifyAndTrackWaits(event: Payload): Transition {
     const name = event.hook_event_name;
     const tool = typeof event.tool_use_id === 'string' ? event.tool_use_id : '';
-    const permission = tool
-      ? `id:${tool}`
-      : typeof event.tool_input_hash === 'string'
-        ? `input:${event.tool_input_hash}`
-        : '?';
+    let permission = '?';
+    if (tool) permission = `id:${tool}`;
+    else if (typeof event.tool_input_hash === 'string') permission = `input:${event.tool_input_hash}`;
     const elicitation = JSON.stringify([event.mcp_server_name ?? '', event.elicitation_id ?? '']);
     if (
       ['UserPromptSubmit', 'Stop', 'StopFailure'].includes(String(name)) ||
@@ -222,7 +220,8 @@ class ClaudeInterpreter implements StatusInterpreter {
     const waiting = !!(this.questions.size || this.permissions.size || this.elicitations.size);
     switch (name) {
       case 'SessionStart':
-        return event.source === 'compact' ? (waiting ? 'needs-input' : 'busy') : 'ready';
+        if (event.source !== 'compact') return 'ready';
+        return waiting ? 'needs-input' : 'busy';
       case 'PreToolUse':
       case 'PostToolUse':
       case 'PostToolUseFailure':

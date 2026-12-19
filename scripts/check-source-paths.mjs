@@ -15,11 +15,9 @@ async function checkSourcePaths(directory) {
       if (issuePath.test(file)) failures.push(`${file}: name files by their responsibility.`);
       const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = node => {
-        const parts = ts.isTemplateExpression(node)
-          ? [node.head, ...node.templateSpans.map(span => span.literal)]
-          : ts.isStringLiteralLike(node)
-            ? [node]
-            : [];
+        let parts = [];
+        if (ts.isTemplateExpression(node)) parts = [node.head, ...node.templateSpans.map(span => span.literal)];
+        else if (ts.isStringLiteralLike(node)) parts = [node];
         if (parts.length && !/^[a-z][a-z\d+.-]*:\/\//i.test(parts[0].text)) {
           for (const part of parts) {
             if (!issuePath.test(part.text)) continue;

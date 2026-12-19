@@ -1,6 +1,6 @@
 import { HoverHints } from './common/HoverHints';
 import { Localization, useLocalization } from './common/Localization';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type {} from '../shared/api';
 import { buildDefaultProjectDraft, Language, type Snapshot } from '../shared/model';
@@ -135,7 +135,7 @@ function WorkbenchView({
   };
   const navigation = useProjectNavigation({
     snapshot: snapshot,
-    page: settingsOpen ? 'settings' : setupOpen ? 'setup' : 'workbench',
+    page: chooseNavigationPage(settingsOpen, setupOpen),
     view: location.view,
     openProject: openProject,
     openBindingPane: project =>
@@ -206,6 +206,45 @@ function WorkbenchView({
     },
     { capture: true },
   );
+  let workbenchPage: ReactNode;
+  if (!snapshot) workbenchPage = <div className="empty">{t('opening')}</div>;
+  else if (setupOpen)
+    workbenchPage = (
+      <Setup
+        defaultLayout={snapshot.settings.defaultLayout}
+        draft={draft}
+        changeDraft={setDraft}
+        cancel={() => location.returnToWorkbench(() => setSetupOpen(false))}
+        onSetupFinished={id => {
+          setDraft(buildDefaultProjectDraft());
+          openProject(id);
+        }}
+        openProject={openProject}
+        report={report}
+        openLaunchCommands={openLaunchCommands}
+      />
+    );
+  else if (active)
+    workbenchPage = (
+      <Workspace
+        ref={workspace}
+        visible={!settingsOpen}
+        key={active.id}
+        project={active}
+        report={report}
+        openLaunchCommands={openLaunchCommands}
+        location={location}
+      />
+    );
+  else
+    workbenchPage = (
+      <div className="empty">
+        <p>{t('welcome')}</p>
+        <button className="primary" onClick={openSetup}>
+          {t('createProject')}
+        </button>
+      </div>
+    );
   return (
     <div className="app">
       <header className="system-bar">
@@ -230,40 +269,7 @@ function WorkbenchView({
             hidden={settingsOpen}
             inert={settingsOpen}
           >
-            {!snapshot ? (
-              <div className="empty">{t('opening')}</div>
-            ) : setupOpen ? (
-              <Setup
-                defaultLayout={snapshot.settings.defaultLayout}
-                draft={draft}
-                changeDraft={setDraft}
-                cancel={() => location.returnToWorkbench(() => setSetupOpen(false))}
-                onSetupFinished={id => {
-                  setDraft(buildDefaultProjectDraft());
-                  openProject(id);
-                }}
-                openProject={openProject}
-                report={report}
-                openLaunchCommands={openLaunchCommands}
-              />
-            ) : active ? (
-              <Workspace
-                ref={workspace}
-                visible={!settingsOpen}
-                key={active.id}
-                project={active}
-                report={report}
-                openLaunchCommands={openLaunchCommands}
-                location={location}
-              />
-            ) : (
-              <div className="empty">
-                <p>{t('welcome')}</p>
-                <button className="primary" onClick={openSetup}>
-                  {t('createProject')}
-                </button>
-              </div>
-            )}
+            {workbenchPage}
           </div>
           {snapshot && settingsOpen && (
             <SettingsPage
@@ -284,4 +290,10 @@ function WorkbenchView({
       )}
     </div>
   );
+}
+
+function chooseNavigationPage(settingsOpen: boolean, setupOpen: boolean) {
+  if (settingsOpen) return 'settings';
+  if (setupOpen) return 'setup';
+  return 'workbench';
 }
