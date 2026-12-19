@@ -1,9 +1,14 @@
 import { z } from 'zod';
-import { dispatchableTypeSchema } from '../packages/panel-types/contract';
-import type { Database, SqlStatement, StorageFormat, StoredProject } from '../packages/persistence/main';
-import { parseStoredRow } from '../packages/persistence/main';
-import { storedRepositorySchema, toRepositoryReference } from '../packages/forge/main';
-import type { DispatchRecord } from './dispatch';
+import { dispatchableTypeSchema } from '../../panel-types/contract';
+import {
+  parseStoredRow,
+  type Database,
+  type SqlStatement,
+  type StorageFormat,
+  type StoredProject,
+} from '../../persistence/main';
+import { storedRepositorySchema, toRepositoryReference } from '../../forge/main';
+import type { DispatchRecord } from './dispatch-record';
 
 export const dispatchRecordsFormat: StorageFormat = {
   definition: `

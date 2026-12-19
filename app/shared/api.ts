@@ -10,9 +10,8 @@ import {
 } from './model';
 import { layoutSchema } from '../packages/layout/contract';
 import type { Snapshot } from '../snapshot';
-import { panelTypeSchema, type CommandCheck, type DispatchMethod } from '../packages/panel-types/contract';
+import { panelTypeSchema, type CommandCheck } from '../packages/panel-types/contract';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
-import { dispatchRequestSchema } from './dispatch';
 import {
   directActionSchema,
   repositoryReferenceSchema,
@@ -58,10 +57,6 @@ export const unsplitRequests = {
   reportForgeRowResting: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: buildReply<void>() },
   reportForgeItemChanged: { arguments: z.tuple([id, detailItemSchema]), reply: buildReply<void>() },
   performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: buildReply<ForgeResult<string>>() },
-  dispatch: {
-    arguments: z.tuple([id, dispatchRequestSchema]),
-    reply: buildReply<{ method: DispatchMethod; panelId: string }>(),
-  },
   chooseDirectory: { arguments: z.tuple([]), reply: buildReply<string | null>() },
   activateProject: { arguments: z.tuple([id]), reply: buildReply<void>() },
   addPanel: { arguments: z.tuple([id, panelTypeSchema]), reply: buildReply<PanelCreation>() },

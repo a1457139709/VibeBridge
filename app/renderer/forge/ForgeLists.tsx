@@ -23,15 +23,19 @@ import {
 } from '../../shared/forge/sidebar-data';
 import { type DetailItem, DetailItemKind } from '../../packages/forge/contract';
 import type { ProjectView } from '../../snapshot';
-import { findLatestLocatableRecord } from '../../shared/dispatch';
+import { findLatestLocatableRecord } from '../../packages/dispatch/contract';
 import type { IssueShortcutAction } from '../../packages/shortcuts/contract';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';
 import { findRelatedIssueRow } from './SubIssueList';
 import { FilterBar } from './ForgeFilterBar';
-import { DispatchButton, hasDispatchButton, type DispatchHost } from '../dispatch/DispatchMenu';
-import { LatestDispatchSkill } from '../dispatch/DispatchRecords';
+import {
+  DispatchButton,
+  hasDispatchButton,
+  LatestDispatchSkill,
+  type DispatchHost,
+} from '../../packages/dispatch/renderer';
 import { IssueTree, findIssueRowOf, moveOrOpenRow, PullRequestRow, findRowTitleIn } from './ForgeRows';
 import { VirtualRows } from './VirtualRows';
 import { useScrolledRows } from './scrolled-rows';

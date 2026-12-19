@@ -1,8 +1,17 @@
 import { z } from 'zod';
-import { itemNumberSchema } from '../packages/forge/contract';
-import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } from '../packages/panel-types/contract';
-import type { Panel } from './model';
-import { isLiveRun, type Run } from '../packages/runs/contract';
+import { buildReply, type ClientOf, type RequestTable } from '../kit/request-table';
+import { itemNumberSchema } from '../forge/contract';
+import { dispatchableTypeSchema, type DispatchableType, type DispatchMethod } from '../panel-types/contract';
+
+export {
+  buildDefaultSettingsByWorkflow,
+  buildWorkflowsSettingSchema,
+  workflows,
+  workflowsById,
+  workflowsPatchSchema,
+  type SettingsByWorkflow,
+  type WorkflowSettings,
+} from './lib/workflows';
 
 export const dispatchPanelSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('existing'), panelId: z.string() }),
@@ -20,10 +29,13 @@ export const dispatchRequestSchema = z.object({
 });
 export type DispatchRequest = z.infer<typeof dispatchRequestSchema>;
 
-export type DispatchablePanel = Panel & { type: DispatchableType; run: Run };
-
-export const canReceiveDispatch = (panel: Panel & { run?: Run | undefined }): panel is DispatchablePanel =>
-  isLiveRun(panel.run) && isDispatchableType(panel.type);
+export const dispatchRequests = {
+  dispatch: {
+    arguments: z.tuple([z.string(), dispatchRequestSchema]),
+    reply: buildReply<{ method: DispatchMethod; panelId: string }>(),
+  },
+} satisfies RequestTable;
+export type DispatchClient = ClientOf<typeof dispatchRequests>;
 
 export interface DispatchLocation {
   projectId: string;

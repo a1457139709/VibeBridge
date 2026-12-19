@@ -1,38 +1,6 @@
 [
   {
     "type": "cycle",
-    "from": "app/main/dispatch-storage.ts",
-    "to": "app/main/dispatch.ts",
-    "unresolvedTo": "./dispatch",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-cycle"
-    },
-    "cycle": [
-      {
-        "name": "app/main/dispatch.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "app/main/dispatch-storage.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
     "from": "app/shared/model.ts",
     "to": "app/shared/settings/appearance.ts",
     "unresolvedTo": "./settings/appearance",

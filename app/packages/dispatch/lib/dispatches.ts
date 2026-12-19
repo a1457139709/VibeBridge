@@ -1,34 +1,22 @@
-import { encodeReference, encodeMessage } from '../packages/localization/messages';
-import { isSameRepository, type RepositoryReference } from '../packages/forge/contract';
+import { encodeReference, encodeMessage } from '../../localization/messages';
+import { isSameRepository, type RepositoryReference } from '../../forge/contract';
+import type { DispatchableType, LaunchResult } from '../../panel-types/contract';
+import type { Run } from '../../runs/contract';
+import type { PanelLocation, RunSupervision, SessionReceiver } from '../../runs/main';
+import type { Database, StoredProject } from '../../persistence/main';
+import { toErrorMessage } from '../../kit/caught-error';
 import {
-  canReceiveDispatch,
   dispatchRequestSchema,
-  type DispatchablePanel,
   type DispatchLocation,
   type DispatchPanel,
   type DispatchRecordView,
   type DispatchRequest,
-} from '../shared/dispatch';
-import { buildDispatchInstruction, type InstructionDelivery } from '../shared/dispatch-instruction';
-import type { SettingsByWorkflow } from '../shared/settings/workflows';
-import { listProjectPanels, type PanelCreation } from '../shared/model';
-import type { PanelView, ProjectView } from '../snapshot';
-import type { DispatchableType } from '../packages/panel-types/contract';
-import type { PanelLocation, RunSupervision, SessionReceiver } from '../packages/runs/main';
-import type { Database, StoredProject } from '../packages/persistence/main';
+} from '../contract';
+import { canReceiveDispatch, listProjectPanels, type DispatchablePanel, type ProjectPanel } from './dispatchable-panel';
+import { buildDispatchInstruction, type InstructionDelivery } from './dispatch-instruction';
+import type { SettingsByWorkflow } from './workflows';
+import type { DispatchRecord } from './dispatch-record';
 import { buildAppendDispatchRecordStatement, readDispatchRecords } from './dispatch-storage';
-import { toErrorMessage } from '../packages/kit/caught-error';
-
-export interface DispatchRecord {
-  projectId: string;
-  repository: RepositoryReference;
-  issue: number;
-  dispatchedAt: string;
-  panelType: DispatchableType;
-  skill: string;
-  text: string;
-  sessionId: string;
-}
 
 type ResolvedDispatchPanel =
   | { kind: 'new'; panelType: DispatchableType }
@@ -48,8 +36,18 @@ function resolveDispatchPanel(
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
 export interface ProjectPanelAccess {
-  findPanel(panelId: string): PanelView | undefined;
-  addPanel(panelType: DispatchableType, initialInstruction: string | undefined): Promise<PanelCreation>;
+  findPanel(panelId: string): ProjectPanel | undefined;
+  addPanel(
+    panelType: DispatchableType,
+    initialInstruction: string | undefined,
+  ): Promise<{ panel: { id: string }; launch: LaunchResult<Run> }>;
+}
+
+interface RecordedProject {
+  id: string;
+  repository: RepositoryReference | null;
+  residentPanels: { id: string }[];
+  ephemeralPanels: { id: string }[];
 }
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
@@ -68,7 +66,10 @@ interface PendingDispatch {
 
 interface DispatchesDependencies {
   database: Database;
-  supervision: RunSupervision;
+  supervision: Pick<
+    RunSupervision,
+    'findPanelLocation' | 'registerFirstSessionCallback' | 'registerFirstReadyCallback' | 'sendInput'
+  >;
   changed: () => void;
   report: (message: string) => void;
 }
@@ -88,7 +89,7 @@ export class Dispatches {
     this.records = await readDispatchRecords(this.dependencies.database, projects);
   }
 
-  attachDispatchRecords(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
+  attachDispatchRecords<P extends RecordedProject>(projects: P[]): (P & { dispatches: DispatchRecordView[] })[] {
     const where = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
       const project = projects.find(project => project.id === projectId);
       const open = project && listProjectPanels(project).some(panel => panel.id === panelId);
@@ -106,7 +107,7 @@ export class Dispatches {
       sessionId,
       location: location ? where(location) : null,
     });
-    const views = (project: Omit<ProjectView, 'dispatches'>) =>
+    const views = (project: RecordedProject) =>
       [
         ...this.records.map(record => ({
           record,

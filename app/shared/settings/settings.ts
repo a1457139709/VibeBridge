@@ -6,11 +6,14 @@ import {
   panelTypeDefinitions,
   buildPanelTypeRecord,
   panelTypeSchema,
-  defaultDispatchMethod,
-  dispatchMethodSchema,
   type PanelType,
 } from '../../packages/panel-types/contract';
-import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
+import {
+  buildDefaultSettingsByWorkflow,
+  buildWorkflowsSettingSchema,
+  workflowsById,
+  workflowsPatchSchema,
+} from '../../packages/dispatch/contract';
 import {
   buildDefaultShortcuts,
   shortcutActionSchema,
@@ -25,7 +28,7 @@ import {
   buildAppearanceSchemaShape,
   buildDefaultAppearanceSettings,
 } from './appearance';
-import { catchWhenReading } from './schema-fields';
+import { catchWhenReading } from '../../packages/kit/catch-when-reading';
 
 export const buildDefaultSettings = (): Settings => ({
   language: Language.en,
@@ -68,42 +71,6 @@ function settingsSchema(reading: boolean) {
       defaults.launchCommands[type],
     );
   const buildShortcutSettingSchema = (action: ShortcutAction) => field(shortcutSchema, defaults.shortcuts[action]);
-  const buildWorkflowSettingsSchema = (workflow: Workflow & { id: WorkflowId }) =>
-    field(
-      object(
-        {
-          enabled: field(
-            z.boolean({ error: encodeMessage('workflowsInvalid') }),
-            defaults.workflows[workflow.id].enabled,
-          ),
-          commands: field(
-            object(
-              Object.fromEntries(
-                workflow.commands.map(command => [
-                  command.id,
-                  field(
-                    object(
-                      {
-                        method: field(
-                          z.enum(dispatchMethodSchema.options, { error: encodeMessage('workflowsInvalid') }),
-                          defaultDispatchMethod,
-                        ),
-                      },
-                      encodeMessage('workflowsInvalid'),
-                    ),
-                    defaults.workflows[workflow.id].commands[command.id],
-                  ),
-                ]),
-              ),
-              encodeMessage('workflowsInvalid'),
-            ),
-            defaults.workflows[workflow.id].commands,
-          ),
-        },
-        encodeMessage('workflowsInvalid'),
-      ),
-      defaults.workflows[workflow.id],
-    );
   return z.looseObject(
     {
       language: field(z.enum(languageSchema.options, { error: encodeMessage('languageInvalid') }), defaults.language),
@@ -132,13 +99,7 @@ function settingsSchema(reading: boolean) {
         ),
         defaults.shortcuts,
       ),
-      workflows: field(
-        object(
-          { matt: buildWorkflowSettingsSchema(workflowsById.matt) } satisfies Record<WorkflowId, z.ZodType>,
-          encodeMessage('workflowsInvalid'),
-        ),
-        defaults.workflows,
-      ),
+      workflows: buildWorkflowsSettingSchema(reading),
     },
     { error: encodeMessage('settingsCorrupt') },
   );
@@ -153,15 +114,7 @@ export const settingsPatchSchema = z.looseObject({
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
   shortcuts: z.looseRecord(shortcutActionSchema, z.string()).exactOptional(),
-  workflows: z
-    .looseRecord(
-      z.literal(workflows.map(workflow => workflow.id)),
-      z.looseObject({
-        enabled: z.boolean(),
-        commands: z.record(z.string(), z.looseObject({ method: dispatchMethodSchema })),
-      }),
-    )
-    .exactOptional(),
+  workflows: workflowsPatchSchema,
 }) satisfies z.ZodType<Partial<Settings>>;
 
 export function parseStoredSettings(value: unknown): Settings {

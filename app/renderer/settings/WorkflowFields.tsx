@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
-import type { workflows, WorkflowSettings } from '../../shared/settings/workflows';
+import type { workflows, WorkflowSettings } from '../../packages/dispatch/contract';
 import { dispatchMethodLabels, dispatchMethodSchema } from '../../packages/panel-types/contract';
 import './workflow-settings.css';
 

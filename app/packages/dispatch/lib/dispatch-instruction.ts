@@ -1,24 +1,19 @@
-import {
-  encodeMessage,
-  toNestedMessage,
-  type MessageId,
-  type MessageReference,
-} from '../packages/localization/messages';
+import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '../../localization/messages';
 import {
   panelTypeDefinitions,
   DispatchMethod,
   defaultDispatchMethod,
   dispatchMethodLabels,
   type DispatchableType,
-} from '../packages/panel-types/contract';
-import type { DispatchPanelKind } from './dispatch';
+} from '../../panel-types/contract';
+import type { DispatchPanelKind } from '../contract';
 import {
   workflows,
   type SettingsByWorkflow,
   type WorkflowCommand,
   type WorkflowId,
   type WorkflowSettings,
-} from './settings/workflows';
+} from './workflows';
 
 export interface DispatchChoice {
   workflowId: string;

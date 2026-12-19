@@ -3,7 +3,7 @@ import type { Run, RunEvent } from './packages/runs/contract';
 import type { ProcessingState } from './packages/agent-status/contract';
 import type { SettingsIssue } from './shared/settings/settings';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './packages/forge/contract';
-import type { DispatchRecordView } from './shared/dispatch';
+import type { DispatchRecordView } from './packages/dispatch/contract';
 import type { ForgeSidebarEvent } from './shared/forge/sidebar-data';
 
 export type PanelView = Panel & { run?: Run; status?: ProcessingState | undefined };

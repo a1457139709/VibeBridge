@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { encodeMessage } from '../../packages/localization/messages';
 import { coexistenceSchema, themeSchema, Coexistence, Theme } from '../model';
 import { defaultLayoutSchema, DefaultLayout } from '../../packages/layout/contract';
-import { catchWhenReading } from './schema-fields';
+import { catchWhenReading } from '../../packages/kit/catch-when-reading';
 
 export interface AppearanceSettings {
   theme: Theme;

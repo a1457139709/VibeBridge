@@ -7,9 +7,9 @@ import {
   ListState,
 } from '../../packages/forge/contract';
 import type { ProjectView } from '../../snapshot';
-import type { DispatchRecordView } from '../../shared/dispatch';
+import type { DispatchRecordView } from '../../packages/dispatch/contract';
 import { IssueActions, type Actions } from './DirectActions';
-import { DispatchRecords, type DispatchRecordsHost } from '../dispatch/DispatchRecords';
+import { DispatchRecords, type DispatchRecordsHost } from '../../packages/dispatch/renderer';
 import { IssueComments } from './IssueComments';
 import { SubIssueList, type RelatedDispatch } from './SubIssueList';
 import { OtherRelations } from './OtherRelations';

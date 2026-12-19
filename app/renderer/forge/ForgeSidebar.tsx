@@ -10,7 +10,7 @@ import { focusAfterUpdate } from '../../packages/ui/focus';
 import { BindingChangePane, UnboundProjectPane } from './SidebarBinding';
 import { ForgeLists, defaultListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
-import type { DispatchPanel } from '../../shared/dispatch';
+import type { DispatchPanel } from '../../packages/dispatch/contract';
 import { capturePointer } from '../../packages/ui/pointer-capture';
 import { requireValue } from '../../packages/kit/require-value';
 import type { ReportNotice } from '../../packages/ui/notices';

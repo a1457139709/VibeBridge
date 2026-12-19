@@ -1,18 +1,17 @@
-import { listProjectPanels } from '../../shared/model';
-import type { PanelView, ProjectView } from '../../snapshot';
-import { dispatchableTypes, type DispatchableType } from '../../packages/panel-types/contract';
-import { canReceiveDispatch, type DispatchPanel } from '../../shared/dispatch';
+import { dispatchableTypes, type DispatchableType } from '../../panel-types/contract';
+import type { IssueSummary } from '../../forge/contract';
+import type { DispatchPanel } from '../contract';
+import { canReceiveDispatch, listProjectPanels, type DispatchProject, type ProjectPanel } from './dispatchable-panel';
 import {
   buildDispatchInstruction,
   listDispatchCommands,
   type DispatchAvailability,
   type DispatchCommand,
-} from '../../shared/dispatch-instruction';
-import { workflowsById, type SettingsByWorkflow, type WorkflowId } from '../../shared/settings/workflows';
-import type { IssueSummary } from '../../packages/forge/contract';
+} from './dispatch-instruction';
+import { workflowsById, type SettingsByWorkflow, type WorkflowId } from './workflows';
 
 export interface DispatchMenuState {
-  project: Pick<ProjectView, 'residentPanels' | 'ephemeralPanels'>;
+  project: Pick<DispatchProject, 'residentPanels' | 'ephemeralPanels'>;
   settingsByWorkflow: SettingsByWorkflow;
   lastDispatchPanels: ReadonlyMap<string, DispatchPanel>;
   expandedCommandKey: string | undefined;
@@ -25,7 +24,7 @@ export interface MenuDispatchPanel {
   key: string;
   dispatchPanel: DispatchPanel;
   panelType: DispatchableType;
-  panel: PanelView | undefined;
+  panel: ProjectPanel | undefined;
   resident: boolean;
   availability: DispatchAvailability;
 }

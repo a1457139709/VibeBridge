@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { useLocalization } from '../../packages/localization/renderer';
-import type { ReportNotice } from '../../packages/ui/notices';
-import { RelativeTime, formatRelativeTime } from '../../packages/forge/renderer';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
-import { panelTypeDefinitions } from '../../packages/panel-types/contract';
-import { formatShortcut } from '../../packages/shortcuts/contract';
-import type { DispatchRecordView } from '../../shared/dispatch';
-import { toErrorMessage } from '../../packages/kit/caught-error';
+import { useLocalization } from '../../localization/renderer';
+import type { ReportNotice } from '../../ui/notices';
+import { RelativeTime, formatRelativeTime } from '../../forge/renderer';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import { panelTypeDefinitions } from '../../panel-types/contract';
+import { formatShortcut } from '../../shortcuts/contract';
+import type { DispatchRecordView } from '../contract';
+import { toErrorMessage } from '../../kit/caught-error';
 import './dispatch.css';
 
 export interface DispatchRecordsHost {

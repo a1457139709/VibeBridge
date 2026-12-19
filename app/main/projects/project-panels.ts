@@ -28,7 +28,7 @@ import {
 import type { Database } from '../../packages/persistence/main';
 import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../../packages/runs/main';
-import type { ProjectPanelAccess } from '../dispatch';
+import type { ProjectPanelAccess } from '../../packages/dispatch/main';
 
 interface ProjectPanelsDependencies {
   database: Pick<Database, 'write'>;

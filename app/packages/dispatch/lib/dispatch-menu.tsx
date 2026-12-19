@@ -1,28 +1,28 @@
 import { Fragment, useId, useRef, useState, type RefObject } from 'react';
-import { useLocalization } from '../../packages/localization/renderer';
-import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
-import { useDocumentEvent } from '../../packages/ui/document-events';
-import { useDismissal } from '../../packages/ui/popover';
-import { useWindowEvent } from '../../packages/ui/window-events';
-import { listProjectPanels, type Settings } from '../../shared/model';
-import type { ProjectView } from '../../snapshot';
+import { useLocalization } from '../../localization/renderer';
+import { ProcessingStatusIcon } from '../../agent-status/renderer';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import { useDocumentEvent } from '../../ui/document-events';
+import { useDismissal } from '../../ui/popover';
+import { useWindowEvent } from '../../ui/window-events';
+import { listProjectPanels, type DispatchProject } from './dispatchable-panel';
+import type { SettingsByWorkflow } from './workflows';
 import {
   dispatchableTypes,
   panelTypeDefinitions,
   DispatchMethod,
   dispatchMethodLabels,
-} from '../../packages/panel-types/contract';
-import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
-import { formatShortcut } from '../../packages/shortcuts/contract';
-import type { IssueSummary } from '../../packages/forge/contract';
-import type { DispatchRecordsHost } from './DispatchRecords';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { presentDispatchMenu, type DispatchMenuState } from './dispatch-menu';
+} from '../../panel-types/contract';
+import type { DispatchRequest, DispatchPanel } from '../contract';
+import { formatShortcut } from '../../shortcuts/contract';
+import type { IssueSummary } from '../../forge/contract';
+import type { DispatchRecordsHost } from './dispatch-records';
+import { toErrorMessage } from '../../kit/caught-error';
+import { presentDispatchMenu, type DispatchMenuState } from './dispatch-menu-model';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
-  workflows: Settings['workflows'];
+  workflows: SettingsByWorkflow;
   openMenuShortcut: string;
   lastDispatchPanels: ReadonlyMap<string, DispatchPanel>;
   rememberLastDispatchPanel(commandKey: string, dispatchPanel: DispatchPanel): void;
@@ -52,8 +52,8 @@ function placeMenu(button: HTMLElement, menu: HTMLElement) {
   panelsMenu.classList.toggle('rightwards', width - right - menu.offsetWidth - gap - panelsMenu.offsetWidth < margin);
 }
 
-function watchProjectPanels(project: ProjectView) {
-  let shown: ProjectView | undefined = project;
+function watchProjectPanels(project: DispatchProject) {
+  let shown: DispatchProject | undefined = project;
   let awaited: { panelId: string; locate(): void } | undefined;
   const stopOrLocateAwaitedPanel = () => {
     if (!shown) stop();
@@ -86,7 +86,7 @@ export function DispatchButton({
   setOpen,
 }: {
   issue: DispatchedIssue;
-  project: ProjectView;
+  project: DispatchProject;
   host: DispatchHost;
   open: boolean;
   setOpen(open: boolean): void;
@@ -122,7 +122,7 @@ function DispatchMenu({
   close,
 }: {
   issue: DispatchedIssue;
-  project: ProjectView;
+  project: DispatchProject;
   host: DispatchHost;
   button: RefObject<HTMLButtonElement | null>;
   close(): void;

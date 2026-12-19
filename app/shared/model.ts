@@ -4,7 +4,7 @@ import type { Language } from '../packages/localization/localization';
 import type { Shortcuts } from '../packages/shortcuts/contract';
 import type { Layout } from '../packages/layout/contract';
 import { validateProjectName } from './project-name';
-import type { SettingsByWorkflow } from './settings/workflows';
+import type { SettingsByWorkflow } from '../packages/dispatch/contract';
 import type { AppearanceSettings } from './settings/appearance';
 import type { Run } from '../packages/runs/contract';
 import {

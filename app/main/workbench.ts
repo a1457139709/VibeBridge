@@ -40,10 +40,13 @@ import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../packages/forge/contract';
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, createGhRunner, type Forges } from '../packages/forge/main';
-import { Dispatches } from './dispatch';
-import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch-storage';
+import {
+  Dispatches,
+  buildDeleteProjectDispatchRecordsStatement,
+  dispatchRecordsFormat,
+} from '../packages/dispatch/main';
 import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from './sidebar-storage';
-import type { DispatchRequest } from '../shared/dispatch';
+import type { DispatchRequest } from '../packages/dispatch/contract';
 import { cleanUpAfterFailure, toErrorMessage } from '../packages/kit/caught-error';
 import { SerialQueue } from '../packages/kit/serial-queue';
 
