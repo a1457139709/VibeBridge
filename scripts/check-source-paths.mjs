@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
+import { toLiteralParts } from './source-files.mjs';
 
 const issuePath = /(?:^|[\\/])issue[-_]\d+(?=$|[\\/._-])/i;
 const failures = [];
@@ -15,9 +16,7 @@ async function checkSourcePaths(directory) {
       if (issuePath.test(file)) failures.push(`${file}: name files by their responsibility.`);
       const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = node => {
-        let parts = [];
-        if (ts.isTemplateExpression(node)) parts = [node.head, ...node.templateSpans.map(span => span.literal)];
-        else if (ts.isStringLiteralLike(node)) parts = [node];
+        const parts = toLiteralParts(node);
         if (parts.length && !/^[a-z][a-z\d+.-]*:\/\//i.test(parts[0].text)) {
           for (const part of parts) {
             if (!issuePath.test(part.text)) continue;

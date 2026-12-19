@@ -364,7 +364,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
   }
   function applyPanelAction(views: Views, projectId: string, { panelId, action }: PanelViewAction) {
     const target = project(projectId);
-    let placement: 'ephemeral' | 'resident' | undefined;
+    let placement: keyof (typeof viewAfter)[ViewAction] | undefined;
     if (isEphemeral(target, panelId)) placement = 'ephemeral';
     else if (isResident(target, panelId)) placement = 'resident';
     if (suspended || snapshot?.activeProjectId !== projectId || !placement) return;

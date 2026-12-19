@@ -58,13 +58,13 @@ const buildSplitNode = ({ side, ratio }: { side: Side; ratio: number }, dropped:
 
 export function dropIntoLayout(layout: Layout | null, panel: string, drop: Drop): Layout {
   if (drop.kind === 'swap' && layout) {
-    const swapped = new Map([
+    const swapPartners = new Map([
       [panel, drop.panel],
       [drop.panel, panel],
     ]);
     const swap = (node: Layout): Layout =>
       'panel' in node
-        ? { panel: swapped.get(node.panel) ?? node.panel }
+        ? { panel: swapPartners.get(node.panel) ?? node.panel }
         : { ...node, first: swap(node.first), second: swap(node.second) };
     return swap(layout);
   }

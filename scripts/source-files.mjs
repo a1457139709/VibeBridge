@@ -38,6 +38,12 @@ export const readSource = async file => parseSource(file, await readFile(file, '
 export const createSyntaxProgram = files =>
   ts.createProgram(files, { noResolve: true, noLib: true, types: [], jsx: ts.JsxEmit.Preserve });
 
+export function toLiteralParts(node) {
+  if (ts.isTemplateExpression(node)) return [node.head, ...node.templateSpans.map(span => span.literal)];
+  if (ts.isStringLiteralLike(node)) return [node];
+  return [];
+}
+
 export const toLineNumber = (tree, position) => tree.getLineAndCharacterOfPosition(position).line + 1;
 
 export function reportLines({ found, counted, explanation }) {
