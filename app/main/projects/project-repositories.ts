@@ -6,11 +6,10 @@ import {
   type ForgeResult,
   type RepositoryChoices,
   type RepositoryReference,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
 import { ForgeSidebarData } from '../forge/forge-sidebar-data';
-import { defaultForge, type Forges } from '../forge/forges';
-import { readOriginUrl } from '../forge/origin';
+import { defaultForge, readOriginUrl, type Forges } from '../../packages/forge/main';
 import type { Database, StoredProject } from '../../packages/persistence/main';
 import {
   buildDeleteRepositoryBindingStatement,

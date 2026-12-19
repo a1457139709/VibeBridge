@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { encodeMessage } from '../../packages/localization/messages';
+import { encodeMessage } from '../localization/messages';
 
 export const forgeIdSchema = z.enum(['github']);
 export type ForgeId = z.infer<typeof forgeIdSchema>;
@@ -188,6 +188,11 @@ export interface IssueDetail extends Omit<IssueSummary, 'openPrerequisites' | 'u
 }
 export const itemNumberSchema = z.number().int().positive();
 export const itemsPerRead = 100;
+export const detailItemKindSchema = z.enum(['issue', 'pullRequest']);
+export type DetailItemKind = z.infer<typeof detailItemKindSchema>;
+export const DetailItemKind = detailItemKindSchema.enum;
+export const detailItemSchema = z.object({ kind: detailItemKindSchema, number: itemNumberSchema });
+export type DetailItem = z.infer<typeof detailItemSchema>;
 export const itemNumbersSchema = z.array(itemNumberSchema).max(itemsPerRead);
 
 export type ReviewVerdict = 'approved' | 'changesRequested' | 'commented' | 'dismissed';

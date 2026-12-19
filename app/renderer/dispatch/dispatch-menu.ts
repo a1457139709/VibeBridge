@@ -9,7 +9,7 @@ import {
   type DispatchCommand,
 } from '../../shared/dispatch-instruction';
 import { workflowsById, type SettingsByWorkflow, type WorkflowId } from '../../shared/settings/workflows';
-import type { IssueSummary } from '../../shared/forge/forge';
+import type { IssueSummary } from '../../packages/forge/contract';
 
 export interface DispatchMenuState {
   project: Pick<ProjectView, 'residentPanels' | 'ephemeralPanels'>;

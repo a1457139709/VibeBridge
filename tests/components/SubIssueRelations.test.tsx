@@ -6,7 +6,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilitiesWith } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/shared/forge/forge';
+import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/packages/forge/contract';
 import { detail, pane, renderWorkbench, row, subIssue, summary } from './support/issue-detail';
 import { detailHeading } from './support/sidebar-queries';
 

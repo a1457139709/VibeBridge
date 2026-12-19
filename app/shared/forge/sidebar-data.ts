@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
-  itemNumberSchema,
   listQuerySchema,
+  type DetailItem,
   type ForgeError,
   type ForgeResult,
   type IssueDetail,
@@ -11,7 +11,7 @@ import {
   type PullRequestDetail,
   type PullRequestSummary,
   type RepositoryChoices,
-} from './forge';
+} from '../../packages/forge/contract';
 
 export interface ForgeListItems {
   issues: ListedIssue;
@@ -37,11 +37,6 @@ export type ForgeLists = { [T in ForgeListTab]: TabList<ForgeListItems[T]> } & {
 
 export type ShownRepositoryChoices = ForgeResult<RepositoryChoices> | null;
 
-export const detailItemKindSchema = z.enum(['issue', 'pullRequest']);
-export type DetailItemKind = z.infer<typeof detailItemKindSchema>;
-export const DetailItemKind = detailItemKindSchema.enum;
-export const detailItemSchema = z.object({ kind: detailItemKindSchema, number: itemNumberSchema });
-export type DetailItem = z.infer<typeof detailItemSchema>;
 export const isSameItem = (a: DetailItem | null, b: DetailItem | null) =>
   a?.kind === b?.kind && a?.number === b?.number;
 export type DetailResult = ForgeResult<IssueDetail> | ForgeResult<PullRequestDetail>;

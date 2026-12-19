@@ -3,7 +3,7 @@ import {
   type RelatedPrerequisite,
   type SubIssue,
   ListState,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 
 export type SubIssueRelation = 'highlighted' | 'prerequisiteOfHighlighted' | 'followUpOfHighlighted' | 'unrelated';
 

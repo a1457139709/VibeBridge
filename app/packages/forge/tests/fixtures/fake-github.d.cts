@@ -1,8 +1,8 @@
 export interface GhIssue {
   number: number;
   title: string;
-  state: 'OPEN' | 'CLOSED';
-  stateReason?: 'COMPLETED' | 'NOT_PLANNED' | 'DUPLICATE' | 'REOPENED';
+  state: string;
+  stateReason?: string;
   createdAt: string;
   labels: { name: string; color: string }[];
   author?: string | null;
@@ -10,15 +10,15 @@ export interface GhIssue {
   bodyHTML?: string;
   comments?: { author: string | null; createdAt: string; bodyHTML: string }[];
   parent?: number;
-  foreignSubIssues?: { path: string; number: number; title: string; state: 'OPEN' | 'CLOSED' }[];
-  blockedBy?: (number | { path: string; number: number; title: string; state: 'OPEN' | 'CLOSED' })[];
+  foreignSubIssues?: { path: string; number: number; title: string; state: string }[];
+  blockedBy?: (number | { path: string; number: number; title: string; state: string })[];
   closedBy?: number[];
 }
 
 export interface GhPullRequest {
   number: number;
   title: string;
-  state: 'OPEN' | 'MERGED' | 'CLOSED';
+  state: string;
   isDraft?: boolean;
   createdAt?: string;
   author?: string | null;
@@ -31,13 +31,13 @@ export interface GhPullRequest {
   comments?: { author: string | null; createdAt: string; bodyHTML: string }[];
   reviews?: {
     author: string | null;
-    state: 'PENDING' | 'COMMENTED' | 'APPROVED' | 'CHANGES_REQUESTED' | 'DISMISSED';
+    state: string;
     createdAt?: string;
     submittedAt: string | null;
     bodyHTML: string;
   }[];
-  reviewDecision?: 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null;
-  mergeStateStatus?: 'CLEAN' | 'HAS_HOOKS' | 'UNSTABLE' | 'DIRTY' | 'BEHIND' | 'BLOCKED' | 'DRAFT' | 'UNKNOWN';
+  reviewDecision?: string | null;
+  mergeStateStatus?: string;
   mergeQueue?: boolean;
   checkRuns?: (
     | {
@@ -68,8 +68,8 @@ export interface GhState {
   pullRequests?: GhPullRequest[];
   labels?: { name: string; color: string }[];
   mergeMethods?: { merge?: boolean; squash?: boolean; rebase?: boolean };
-  defaultMergeMethod?: 'MERGE' | 'SQUASH' | 'REBASE';
-  permission?: 'ADMIN' | 'MAINTAIN' | 'WRITE' | 'TRIAGE' | 'READ';
+  defaultMergeMethod?: string;
+  permission?: string;
   failure?: { code: number; stdout?: string; stderr?: string };
   labelPageFailure?: { code: number; stderr?: string };
 }

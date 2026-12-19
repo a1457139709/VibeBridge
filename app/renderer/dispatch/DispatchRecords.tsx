@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
 import type { ReportNotice } from '../../packages/ui/notices';
-import { RelativeTime, formatRelativeTime } from '../forge/ForgeDisplay';
+import { RelativeTime, formatRelativeTime } from '../../packages/forge/renderer';
 import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { panelTypeDefinitions } from '../../packages/panel-types/contract';
 import { formatShortcut } from '../../packages/shortcuts/contract';

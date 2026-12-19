@@ -4,7 +4,7 @@ import { focusAfterUpdate } from '../../packages/ui/focus';
 import { useMainProcessEvents } from '../common/main-process';
 import { useRepositoryChoicesShownReport } from './sidebar-reports';
 import type { ProjectView } from '../../snapshot';
-import { isSameRepository, type RepositoryReference } from '../../shared/forge/forge';
+import { isSameRepository, type RepositoryReference } from '../../packages/forge/contract';
 import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
 import { RepositoryList } from './RepositoryList';
 import { toErrorMessage } from '../../packages/kit/caught-error';

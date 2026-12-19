@@ -1,5 +1,5 @@
 import { encodeReference, encodeMessage } from '../packages/localization/messages';
-import { isSameRepository, type RepositoryReference } from '../shared/forge/forge';
+import { isSameRepository, type RepositoryReference } from '../packages/forge/contract';
 import {
   canReceiveDispatch,
   dispatchRequestSchema,

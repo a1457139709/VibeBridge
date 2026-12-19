@@ -9,16 +9,13 @@ import {
   type ListQuery,
   type RepositoryChoices,
   type RepositoryReference,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 import {
-  DetailItemKind,
   ForgeListTab,
-  detailItemSchema,
   forgeListViewSchema,
   forgeSidebarPresenceSchema,
   isSameItem,
   hasSameState,
-  type DetailItem,
   type DetailResult,
   type FailedPage,
   type ForgeListItems,
@@ -31,6 +28,7 @@ import {
   type ShownRepositoryChoices,
   type TabList,
 } from '../../shared/forge/sidebar-data';
+import { DetailItemKind, detailItemSchema, type DetailItem } from '../../packages/forge/contract';
 import { DetailCache } from './detail-cache';
 import {
   createEmptyLists,
@@ -43,7 +41,7 @@ import {
 } from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
-import type { Forges } from './forges';
+import type { Forges } from '../../packages/forge/main';
 import { LatestRequest, type RequestTicket } from '../../packages/kit/latest-request';
 
 export interface SidebarProjects {

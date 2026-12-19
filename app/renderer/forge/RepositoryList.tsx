@@ -6,7 +6,7 @@ import {
   isSameRepository,
   type ForgePresentation,
   type RepositoryReference,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
 import './repository-list.css';
 

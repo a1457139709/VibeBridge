@@ -9,7 +9,7 @@ import {
   type ForgeResult,
   type RepositoryChoices,
   type RepositoryReference,
-} from '../app/shared/forge/forge';
+} from '../app/packages/forge/contract';
 import { bindListed, refreshList, showList, shownLists } from './support/bound-workbench';
 import { interactiveWorkbench } from './support/interactive-workbench';
 import { createFakeForges, forgeErrors, toRepositoryReference, type FakeForgeContent } from './support/fake-forge';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { itemNumberSchema } from './forge/forge';
+import { itemNumberSchema } from '../packages/forge/contract';
 import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } from '../packages/panel-types/contract';
 import { isLiveRun, type Panel, type Run } from './model';
 

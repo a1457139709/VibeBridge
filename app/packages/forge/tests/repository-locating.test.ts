@@ -1,9 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGithubForge } from '../app/main/forge/github/forge';
 import type { GhState } from './fixtures/fake-github.cjs';
-import { accountWithBoundRepository, createMemoryGh, firstPageQuery, githubRepository } from './support/memory-gh';
-import { binding } from './support/fake-forge';
+import {
+  accountWithBoundRepository,
+  binding,
+  createGithubForge,
+  createMemoryGh,
+  firstPageQuery,
+  githubRepository,
+} from './memory-gh';
 
 const items = {
   issues: [{ number: 3, title: 'Issue 3', state: 'OPEN' as const, createdAt: '2026-01-04T00:00:00Z', labels: [] }],

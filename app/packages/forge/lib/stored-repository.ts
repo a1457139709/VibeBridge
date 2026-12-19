@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { forgeIdSchema, type RepositoryReference } from '../../shared/forge/forge';
+import { forgeIdSchema, type RepositoryReference } from '../contract';
 
 const filledSchema = z.string().min(1);
 

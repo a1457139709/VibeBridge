@@ -9,12 +9,13 @@ import {
   IssueOpenedIcon,
   SkipIcon,
 } from '@primer/octicons-react';
-import { useLocalization } from '../../packages/localization/renderer';
-import { sanitizeForgeHtml, attachForgeMarkdownRendering, type ItemOnForge } from './forge-html';
-import './forge-code.css';
-import './forge-alert.css';
-import './forge-math.css';
-import './forge-diagram.css';
+import { useLocalization } from '../localization/renderer';
+import { sanitizeForgeHtml, attachForgeMarkdownRendering, type ItemOnForge } from './lib/forge-html';
+export type { ItemOnForge } from './lib/forge-html';
+import './lib/forge-code.css';
+import './lib/forge-alert.css';
+import './lib/forge-math.css';
+import './lib/forge-diagram.css';
 import {
   type ChecksConclusion,
   type ForgeLabel,
@@ -22,10 +23,12 @@ import {
   type IssueSummary,
   type PullRequestState,
   type SubIssueProgress,
+  type DetailItem,
   CloseReason,
+  DetailItemKind,
+  detailItemKindSchema,
   ListState,
-} from '../../shared/forge/forge';
-import { type DetailItem, DetailItemKind, detailItemKindSchema } from '../../shared/forge/sidebar-data';
+} from './contract';
 
 export function findLinkedItem(url: string, links: ForgeLinks): DetailItem | null {
   for (const kind of detailItemKindSchema.options) {

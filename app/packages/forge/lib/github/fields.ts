@@ -6,7 +6,7 @@ import {
   type ChecksConclusion,
   type IssueState,
   type PullRequestState,
-} from '../../../shared/forge/forge';
+} from '../../contract';
 
 export const labelSchema = z.object({ name: z.string(), color: z.string() });
 const closedAs = {

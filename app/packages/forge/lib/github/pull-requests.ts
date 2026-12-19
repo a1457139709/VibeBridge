@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  DetailItemKind,
   MergeMethod,
   type Check,
   type CheckState,
@@ -8,8 +9,7 @@ import {
   type PullRequestDetail,
   type PullRequestSummary,
   type TimelineEntry,
-} from '../../../shared/forge/forge';
-import { DetailItemKind } from '../../../shared/forge/sidebar-data';
+} from '../../contract';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,

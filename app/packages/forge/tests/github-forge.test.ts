@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { DirectAction, ForgeError } from '../app/shared/forge/forge';
-import type { Forge } from '../app/main/forge/forge';
-import type { GhRunner } from '../app/main/forge/github/gh-runner';
-import { createGithubForge } from '../app/main/forge/github/forge';
+import { CloseReason, ListState, MergeMethod, type DirectAction, type ForgeError } from '../contract';
+import type { Forge, GhRunner } from '../main';
 import type { GhIssue, GhPullRequest, GhState } from './fixtures/fake-github.cjs';
-import { createMemoryGh, createMemoryGithubForge, firstPageQuery, githubRepository } from './support/memory-gh';
-import { binding } from './support/fake-forge';
+import {
+  binding,
+  createGithubForge,
+  createMemoryGh,
+  createMemoryGithubForge,
+  firstPageQuery,
+  githubRepository,
+} from './memory-gh';
 
 const listed: GhState = {
   account: 'octo',
@@ -262,15 +266,21 @@ test('closing an issue as completed or not planned and reopening it carry back t
     assert.ok(result.ok);
     return [result.value.state, result.value.closedAs];
   };
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closeIssue', number: 3, reason: 'completed' }), {
-    ok: true,
-    value: '✓ Closed issue octo/tools#3 (Issue 3)',
-  });
+  assert.deepEqual(
+    await forge.runDirectAction(binding, { kind: 'closeIssue', number: 3, reason: CloseReason.completed }),
+    {
+      ok: true,
+      value: '✓ Closed issue octo/tools#3 (Issue 3)',
+    },
+  );
   assert.deepEqual(await read(3), ['closed', 'completed']);
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closeIssue', number: 4, reason: 'notPlanned' }), {
-    ok: true,
-    value: '✓ Closed issue octo/tools#4 (Issue 4)',
-  });
+  assert.deepEqual(
+    await forge.runDirectAction(binding, { kind: 'closeIssue', number: 4, reason: CloseReason.notPlanned }),
+    {
+      ok: true,
+      value: '✓ Closed issue octo/tools#4 (Issue 4)',
+    },
+  );
   assert.deepEqual(await read(4), ['closed', 'notPlanned']);
   assert.deepEqual(await forge.runDirectAction(binding, { kind: 'reopenIssue', number: 3 }), {
     ok: true,
@@ -296,7 +306,7 @@ test('merging with a method, closing and reopening a pull request carry back the
     value: '✓ Reopened pull request octo/tools#13 (Change 13)',
   });
   assert.equal(await read(13), 'open');
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'merge', number: 12, method: 'squash' }), {
+  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'merge', number: 12, method: MergeMethod.squash }), {
     ok: true,
     value: '✓ Squashed and merged pull request octo/tools#12 (Change 12)',
   });
@@ -319,7 +329,7 @@ test('a direct action gh refuses fails as transient with the gh text unchanged',
     assert.ok(!result.ok);
     return result.error;
   };
-  assert.deepEqual(await failure(refusing, { kind: 'merge', number: 12, method: 'merge' }), {
+  assert.deepEqual(await failure(refusing, { kind: 'merge', number: 12, method: MergeMethod.merge }), {
     kind: 'transient',
     detail: 'X Pull request octo/tools#12 is not mergeable: the merge commit cannot be cleanly created.',
   });
@@ -327,17 +337,20 @@ test('a direct action gh refuses fails as transient with the gh text unchanged',
     kind: 'transient',
     detail: "X Pull request octo/tools#13 (Change 13) can't be reopened because it was already merged",
   });
-  assert.deepEqual(await failure(refusing, { kind: 'merge', number: 14, method: 'rebase' }), {
+  assert.deepEqual(await failure(refusing, { kind: 'merge', number: 14, method: MergeMethod.rebase }), {
     kind: 'transient',
     detail: 'GraphQL: Rebase merges are not allowed on this repository. (mergePullRequest)',
   });
-  assert.deepEqual(await failure(refusing, { kind: 'closeIssue', number: 99, reason: 'completed' }), {
+  assert.deepEqual(await failure(refusing, { kind: 'closeIssue', number: 99, reason: CloseReason.completed }), {
     kind: 'transient',
     detail:
       'GraphQL: Could not resolve to an issue or pull request with the number of 99. (repository.issueOrPullRequest)',
   });
   assert.deepEqual(
-    await failure({ ...refusing, permission: 'READ' }, { kind: 'closeIssue', number: 3, reason: 'completed' }),
+    await failure(
+      { ...refusing, permission: 'READ' },
+      { kind: 'closeIssue', number: 3, reason: CloseReason.completed },
+    ),
     {
       kind: 'transient',
       detail: 'GraphQL: octo does not have the correct permissions to execute `CloseIssue` (closeIssue)',
@@ -375,7 +388,7 @@ test('issues read by number have the shape of their rows on a list page', async 
       ghIssue(3, { state: 'CLOSED', stateReason: 'COMPLETED', labels: [{ name: 'ui', color: '7057ff' }] }),
     ],
   });
-  const page = await forge.fetchIssuePage(binding, firstPageQuery({ state: 'closed' }));
+  const page = await forge.fetchIssuePage(binding, firstPageQuery({ state: ListState.closed }));
   const byNumber = await forge.fetchIssuesByNumber(binding, [3]);
   assert.ok(page.ok && byNumber.ok);
   assert.deepEqual(byNumber.value, page.value.items);
@@ -397,7 +410,7 @@ test('issues read by number have the shape of their rows on a list page', async 
 test('pull requests read by number have the shape of their rows on a list page', async () => {
   const merged = ghPullRequest(12, { state: 'MERGED', checks: 'SUCCESS', labels: [{ name: 'ui', color: '7057ff' }] });
   const { forge } = createMemoryGithubForge({ ...listed, pullRequests: [merged, ghPullRequest(13)] });
-  const page = await forge.fetchPullRequestPage(binding, firstPageQuery({ state: 'closed' }));
+  const page = await forge.fetchPullRequestPage(binding, firstPageQuery({ state: ListState.closed }));
   const byNumber = await forge.fetchPullRequestsByNumber(binding, [12]);
   assert.ok(page.ok && byNumber.ok);
   assert.deepEqual(byNumber.value, page.value.items);

@@ -12,7 +12,7 @@ import type {
   IssueDetail,
   PullRequestDetail,
   PullRequestReference,
-} from '../../../app/shared/forge/forge';
+} from '../../../app/packages/forge/contract';
 import { deferred, provideWorkbench } from './workbench';
 import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';

@@ -1,7 +1,7 @@
 import type { Panel, Project, Run, Settings, Sidebar, SidebarPreferences, TerminalEvent } from './shared/model';
 import type { ProcessingState } from './shared/processing-status';
 import type { SettingsIssue } from './shared/settings/settings';
-import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './shared/forge/forge';
+import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './packages/forge/contract';
 import type { DispatchRecordView } from './shared/dispatch';
 import type { ForgeSidebarEvent } from './shared/forge/sidebar-data';
 

@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhPullRequest } from './fixtures/fake-github.cjs';
-import { accountWithBoundRepository, createMemoryGithubForge } from './support/memory-gh';
-import { binding, onDay } from './support/fake-forge';
+import { accountWithBoundRepository, binding, createMemoryGithubForge, onDay } from './memory-gh';
 
 const repositoryUrl = 'https://github.com/octo/tools';
 const bug = { name: 'bug', color: 'd73a4a' };

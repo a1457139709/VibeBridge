@@ -37,9 +37,9 @@ import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from '../packages/terminal/main';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
-import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
+import { type DirectAction, type RepositoryReference } from '../packages/forge/contract';
 import { ProjectRepositories } from './projects/project-repositories';
-import { createForges, type Forges } from './forge/forges';
+import { createForges, createGhRunner, type Forges } from '../packages/forge/main';
 import { Dispatches } from './dispatch';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch-storage';
 import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from './sidebar-storage';
@@ -90,7 +90,7 @@ export class Workbench {
   private constructor(
     { dataDirectory, database, settings }: WorkbenchStorage,
     {
-      forges = createForges(process.env),
+      forges = createForges(createGhRunner(process.env)),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
     }: Partial<WorkbenchDependencies>,
   ) {

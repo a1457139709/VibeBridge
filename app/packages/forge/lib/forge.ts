@@ -11,7 +11,7 @@ import type {
   PullRequestSummary,
   RepositoryChoices,
   RepositoryReference,
-} from '../../shared/forge/forge';
+} from '../contract';
 
 export interface Forge {
   readonly id: ForgeId;

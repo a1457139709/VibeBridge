@@ -10,10 +10,11 @@ import {
   type ForgeResult,
   type IssueDetail,
   type RepositoryReference,
-} from '../../shared/forge/forge';
-import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
+} from '../../packages/forge/contract';
+import { isIssueDetail, type ShownDetail } from '../../shared/forge/sidebar-data';
+import { type DetailItem } from '../../packages/forge/contract';
 import type { ProjectView } from '../../snapshot';
-import { findLinkedItem } from './ForgeDisplay';
+import { findLinkedItem } from '../../packages/forge/renderer';
 import { idleActionState, type Actions, type ActionState } from './DirectActions';
 import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
