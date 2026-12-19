@@ -207,7 +207,6 @@ export const englishForgeSidebar = {
     '{panelType} does not support {method} to {target}. Choose another dispatch method or another target.',
   dispatchToNewPanel: 'a new panel',
   dispatchToExistingPanel: 'an existing panel',
-  fillUnsupported: 'Cannot fill',
   unavailablePanelHint: 'Unavailable: Space / click will not dispatch',
   dispatchSkillLocatable: '{skill} · {age} · click to locate the panel ({shortcut})',
   dispatchSkillGone: '{skill} · {age} · the session it went to is not in any open panel',
