@@ -1,4 +1,5 @@
-import type { Panel, Project, Run, Settings, Sidebar, SidebarPreferences, TerminalEvent } from './shared/model';
+import type { Panel, Project, Settings, Sidebar, SidebarPreferences } from './shared/model';
+import type { Run, RunEvent } from './packages/runs/contract';
 import type { ProcessingState } from './packages/agent-status/contract';
 import type { SettingsIssue } from './shared/settings/settings';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './shared/forge/forge';
@@ -22,7 +23,7 @@ export interface Snapshot extends Record<Sidebar, SidebarPreferences> {
   errors: string[];
 }
 export type WorkbenchEvent =
-  | Extract<TerminalEvent, { kind: 'started' | 'output' | 'exit' }>
+  | RunEvent
   | { kind: 'snapshot'; snapshot: Snapshot }
   | { kind: 'error'; message: string }
   | ForgeSidebarEvent;

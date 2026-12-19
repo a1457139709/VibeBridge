@@ -1,4 +1,4 @@
-import type { Run } from '../../app/shared/model';
+import type { Run } from '../../app/packages/runs/contract';
 import { requireValue } from '../../app/packages/kit/require-value';
 
 export function firstCapture(text: string, pattern: RegExp): string {

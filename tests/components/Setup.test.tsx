@@ -9,8 +9,8 @@ import {
   type DirectoryInspection,
   type ProjectCreation,
   type ProjectDraft,
-  type Run,
 } from '../../app/shared/model';
+import { type Run } from '../../app/packages/runs/contract';
 import {
   type LaunchResult,
   type PanelType,

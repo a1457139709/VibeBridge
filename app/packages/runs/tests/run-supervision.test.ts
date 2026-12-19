@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeMessage } from '../app/packages/localization/messages';
-import type { TerminalEvent } from '../app/shared/model';
-import { statusAdapters } from '../app/packages/agent-status/main';
+import { encodeMessage } from '../../localization/messages';
+import type { TerminalEvent } from '../contract';
+import { statusAdapters } from '../../agent-status/main';
+import { RunState } from '../../terminal/contract';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('a confirmed launch is running and observed, and announces itself', async context => {
@@ -58,7 +59,7 @@ test("an unconfirmed launch stays starting and observed, then accepts the host's
   assert.equal(f.run(launch.run.id)?.state, 'starting');
   assert.equal(await f.report(launch.run.id), 204, 'an unconfirmed launch may still be running');
   const { id, panelId, projectId } = launch.run;
-  f.terminal.emitEvent({ kind: 'started', run: { id, panelId, projectId, state: 'running', pid: 2 } });
+  f.terminal.emitEvent({ kind: 'started', run: { id, panelId, projectId, state: RunState.running, pid: 2 } });
   f.terminal.emitEvent({ kind: 'title', runId: id, title: '⠋ Late title | project' });
   assert.equal(f.run(id)?.state, 'running');
   assert.equal(f.run(id)?.title, 'Late title');
@@ -137,7 +138,7 @@ test('stopping a panel is a controlled stop, and released panels drop their runs
     403,
     'a released panel keeps no observation, even for an unconfirmed launch',
   );
-  f.terminal.emitEvent({ kind: 'started', run: { ...pending, state: 'running' } });
+  f.terminal.emitEvent({ kind: 'started', run: { ...pending, state: RunState.running } });
   assert.equal(f.run(pending.id), undefined, 'late events of a released panel are ignored');
 });
 
@@ -170,7 +171,7 @@ test('events of a replaced run are ignored', async context => {
     { kind: 'exit', runId: old.id },
   ];
   for (const event of stale) f.terminal.emitEvent(event);
-  f.terminal.emitEvent({ kind: 'started', run: { ...old, state: 'running' } });
+  f.terminal.emitEvent({ kind: 'started', run: { ...old, state: RunState.running } });
   assert.equal(f.emitted.length, emitted);
   assert.deepEqual(f.exited, []);
   assert.deepEqual(

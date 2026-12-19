@@ -1,26 +1,40 @@
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
-import { RunSupervision, type SupervisionDependencies } from '../../app/main/runs/run-supervision';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { RunSupervision, type SupervisionDependencies } from '../../main';
 import { FakeTerminal } from './fake-terminal';
-import { statusAdapters } from '../../app/packages/agent-status/main';
-import type { Panel, Project, Run } from '../../app/shared/model';
-import type { WorkbenchEvent } from '../../app/snapshot';
-import { testDirectory } from './directory';
-import { cleanUpAfterFailure } from '../../app/packages/kit/caught-error';
+import { statusAdapters } from '../../../agent-status/main';
+import type { Run, RunEvent } from '../../contract';
+import { PanelType, type LaunchCommand } from '../../../panel-types/contract';
+import { cleanUpAfterFailure } from '../../../kit/caught-error';
+
+export interface Panel {
+  id: string;
+  type: PanelType;
+}
+
+async function createTestDirectory(context: TestContext) {
+  await mkdir('work', { recursive: true });
+  const directory = await mkdtemp(resolve('work', 'run-supervision-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
+}
 
 export async function runSupervisionFixture(
   context: TestContext,
   adapters: SupervisionDependencies['statusAdapters'] = statusAdapters,
+  dataSubdirectory = '',
 ) {
-  const directory = await testDirectory(context, 'run-supervision');
+  const directory = await createTestDirectory(context);
   const exited: Run[] = [],
     errors: string[] = [],
-    emitted: WorkbenchEvent[] = [];
+    emitted: RunEvent[] = [];
   let changes = 0;
   let onShutdown = async () => {};
   let terminal!: FakeTerminal;
   const supervision = new RunSupervision(
-    directory,
+    join(directory, dataSubdirectory),
     {
       onRunsChanged: () => {
         changes++;
@@ -35,16 +49,11 @@ export async function runSupervisionFixture(
     },
   );
   context.after(() => cleanUpAfterFailure(supervision.shutdown()));
-  const project: Project = {
-    id: 'project',
-    name: 'Project',
-    directory,
-    residentPanels: [
-      { id: 'one', type: 'codex' },
-      { id: 'two', type: 'codex' },
-    ],
-    layout: null,
-  };
+  const residentPanels: Panel[] = [
+    { id: 'one', type: PanelType.codex },
+    { id: 'two', type: PanelType.codex },
+  ];
+  const project = { id: 'project', directory, residentPanels };
   const command = { command: 'agent', args: [] };
   const credentials = new Map<string, { url: string; runId: string; agent: string; token: string }>();
   const f = {
@@ -58,8 +67,8 @@ export async function runSupervisionFixture(
     onShutdown: (action: () => Promise<void>) => {
       onShutdown = action;
     },
-    async start(panel: Panel = project.residentPanels[0]) {
-      const launch = await supervision.start(project, panel, command);
+    async start(panel: Panel = project.residentPanels[0], launchCommand: LaunchCommand = command) {
+      const launch = await supervision.start(project, panel, launchCommand);
       const statusContext = terminal.starts.find(start => start.id === launch.run.id)?.extraEnvironment
         .VIBEBRIDGE_STATUS_CONTEXT;
       if (statusContext) credentials.set(launch.run.id, JSON.parse(statusContext));

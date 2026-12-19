@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import { buildReply, noReply, type RequestTable } from '../packages/kit/request-table';
+import { buildReply, type RequestTable } from '../packages/kit/request-table';
 import {
   sidebarPreferencesSchema,
   sidebarSchema,
-  terminalSizeSchema,
   type DirectoryInspection,
   type PanelCreation,
   type ProjectCreation,
@@ -67,9 +66,6 @@ export const unsplitRequests = {
   saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: buildReply<void>() },
   saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
   checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
-  sendInput: { arguments: z.tuple([id, z.string()]), reply: buildReply<void>() },
-  resizeRun: { arguments: z.tuple([id, terminalSizeSchema]), reply: buildReply<void>() },
-  acknowledgeOutput: { arguments: z.tuple([id, z.number()]), reply: noReply },
   reportRendererReady: { arguments: z.tuple([]), reply: buildReply<void>() },
   quit: { arguments: z.tuple([]), reply: buildReply<void>() },
 } satisfies RequestTable;

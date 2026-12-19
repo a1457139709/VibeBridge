@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createServer, type Server } from 'node:http';
-import type { Run } from '../../shared/model';
-import { RunState } from '../../packages/terminal/contract';
-import type { LaunchCommand, PanelType } from '../../packages/panel-types/contract';
-import type { ProcessingState, ReportingContext } from '../../packages/agent-status/contract';
-import type { StatusAdapter, StatusInterpreter } from '../../packages/agent-status/main';
-import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
-import { toErrorMessage } from '../../packages/kit/caught-error';
+import type { Run } from '../contract';
+import { RunState } from '../../terminal/contract';
+import type { LaunchCommand, PanelType } from '../../panel-types/contract';
+import type { ProcessingState, ReportingContext } from '../../agent-status/contract';
+import type { StatusAdapter, StatusInterpreter } from '../../agent-status/main';
+import { encodeMessage, toNestedMessage } from '../../localization/messages';
+import { toErrorMessage } from '../../kit/caught-error';
 
 const report = z.looseObject({ payload: z.unknown() });
 const launchCredentials = z.looseObject({ runId: z.string(), token: z.string(), agent: z.string() });
