@@ -1,6 +1,6 @@
 import { useLocalization } from '../../packages/localization/renderer';
 import type { SettingsCategory } from '../../shared/settings/settings';
-import { showModalWhileAttached } from '../common/modal-dialog';
+import { showModalWhileAttached } from '../../packages/ui/modal-dialog';
 
 export function SettingsConflictDialog({
   category,

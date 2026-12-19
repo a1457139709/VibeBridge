@@ -4,7 +4,7 @@ import { encodeMessage } from '../../packages/localization/messages';
 import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { toErrorMessage } from '../../packages/kit/caught-error';
-import { showModalWhileAttached } from '../common/modal-dialog';
+import { showModalWhileAttached } from '../../packages/ui/modal-dialog';
 
 export function PanelTypePicker({
   projectId,

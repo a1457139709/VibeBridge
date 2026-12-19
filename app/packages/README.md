@@ -82,5 +82,5 @@ app/packages/<name>/
 
 1. 在 `scripts/dependency-rules.mjs` 的 `packageLayers` 和上面的分层表里，把包放进它的层。
 2. 建 `app/packages/<name>/`，按需要写 `contract.ts`、`main.ts`、`renderer.tsx`，实现放 `lib/`。包有独立进程的启动文件时，把它登记进 `standaloneEntries`。
-3. 测试放 `tests/`：`*.test.ts` 由 `npm test` 运行，`*.test.tsx` 由 `npm run test:components` 运行，测试运行脚本自动找到它们。
+3. 测试放 `tests/`：`*.test.ts` 由 `npm test` 运行，`*.test.tsx` 由 `npm run test:components` 运行，测试运行脚本自动找到它们。组件测试运行在 `tests/components/support/dom.ts` 提供的 DOM 里，测试文件不用 import 它。
 4. 把旧位置的文件一并移走，不留重新导出旧路径的兼容文件；修掉的违规用 `npm run check:dependencies -- --update` 从基线删掉。

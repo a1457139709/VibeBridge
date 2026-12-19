@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
-import { focusAfterUpdate } from '../common/focus';
+import { focusAfterUpdate } from '../../packages/ui/focus';
 import { useMainProcessEvents } from '../common/main-process';
 import { useRepositoryChoicesShownReport } from './sidebar-reports';
 import type { ProjectView } from '../../snapshot';

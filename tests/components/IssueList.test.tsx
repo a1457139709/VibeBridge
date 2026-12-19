@@ -1,4 +1,3 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { afterEach, before } from 'node:test';

@@ -6,14 +6,14 @@ import type { DesktopAPI } from '../../desktop-api';
 import { Coexistence, Sidebar } from '../../shared/model';
 import type { ProjectView, Snapshot } from '../../snapshot';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
-import { focusAfterUpdate } from '../common/focus';
+import { focusAfterUpdate } from '../../packages/ui/focus';
 import { BindingChangePane, UnboundProjectPane } from './SidebarBinding';
 import { ForgeLists, defaultListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
 import type { DispatchPanel } from '../../shared/dispatch';
-import { capturePointer } from '../common/pointer-capture';
+import { capturePointer } from '../../packages/ui/pointer-capture';
 import { requireValue } from '../../packages/kit/require-value';
-import type { ReportNotice } from '../common/Notices';
+import type { ReportNotice } from '../../packages/ui/notices';
 import { clampRegionWidth, type WidestOnResize } from '../common/region-widths';
 import './forge-sidebar.css';
 

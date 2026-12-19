@@ -12,7 +12,7 @@ import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from './
 import { Setup } from './projects/Setup';
 import { Workspace, type WorkspaceActions } from './workspace/Workspace';
 import { usePanelLocation } from './panels/panel-location';
-import { Notices, useNotices } from './common/Notices';
+import { Notices, useNotices } from '../packages/ui/notices';
 import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
 import { SettingsConflictDialog } from './settings/SettingsConflict';
 import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../shared/settings/shortcuts';
@@ -21,7 +21,7 @@ import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminal
 import { toErrorMessage } from '../packages/kit/caught-error';
 import { createAppearanceApplier } from './appearance';
 import { useMainProcessConnection } from './common/main-process';
-import { useWindowEvent } from './common/window-events';
+import { useWindowEvent } from '../packages/ui/window-events';
 
 function applyLanguage(language: Language) {
   document.documentElement.lang = language;

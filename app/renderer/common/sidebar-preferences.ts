@@ -3,7 +3,7 @@ import type { DesktopAPI } from '../../desktop-api';
 import { sidebars, type Sidebar, type SidebarPreferences } from '../../shared/model';
 import type { Snapshot } from '../../snapshot';
 import { toErrorMessage } from '../../packages/kit/caught-error';
-import { capturePointer } from './pointer-capture';
+import { capturePointer } from '../../packages/ui/pointer-capture';
 import { requireValue } from '../../packages/kit/require-value';
 import { LatestRequest, type RequestTicket } from '../../packages/kit/latest-request';
 import { clampRegionWidth, type WidestOnResize } from './region-widths';

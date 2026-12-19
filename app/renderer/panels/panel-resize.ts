@@ -1,7 +1,7 @@
 import { type Layout, Axis } from '../../shared/model';
 import { buildLayoutBoxes, type Divider } from '../../shared/layout';
 import { measurePanelMinimumSize } from './panel-measurement';
-import { requireElement } from '../common/required';
+import { requireElement } from '../../packages/ui/required-element';
 import { requireValue } from '../../packages/kit/require-value';
 
 export function createResizePreview({

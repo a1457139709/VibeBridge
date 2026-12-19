@@ -1,10 +1,11 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, type TestContext } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { Localization } from '../../app/packages/localization/renderer';
-import { Notices, useNotices, type ReportNotice } from '../../app/renderer/common/Notices';
-import { t } from './support/localization';
+import { createLocalization, Language } from '../../localization/localization';
+import { Localization } from '../../localization/renderer';
+import { Notices, useNotices, type ReportNotice } from '../notices';
+
+const { t } = createLocalization(Language.en);
 
 afterEach(cleanup);
 
@@ -15,7 +16,7 @@ function renderNotices(context: TestContext) {
     const shown = useNotices();
     report = shown.report;
     return (
-      <Localization language="en">
+      <Localization language={Language.en}>
         <Notices notices={shown.notices} dismiss={shown.dismiss} />
       </Localization>
     );

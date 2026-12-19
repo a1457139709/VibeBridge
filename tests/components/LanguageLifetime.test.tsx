@@ -1,4 +1,3 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -7,7 +6,7 @@ import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import { buildDefaultProjectDraft } from '../../app/shared/model';
 import { encodeMessage } from '../../app/packages/localization/messages';
 import { Localization } from '../../app/packages/localization/renderer';
-import { Notices, useNotices } from '../../app/renderer/common/Notices';
+import { Notices, useNotices } from '../../app/packages/ui/notices';
 import { SettingsPage } from '../../app/renderer/settings/SettingsPage';
 import { Setup } from '../../app/renderer/projects/Setup';
 import { provideWorkbench } from './support/workbench';

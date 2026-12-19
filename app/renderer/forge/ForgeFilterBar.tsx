@@ -7,7 +7,7 @@ import {
   listStateSchema,
 } from '../../shared/forge/forge';
 import { Label } from './ForgeDisplay';
-import { usePopover } from '../common/popover';
+import { usePopover } from '../../packages/ui/popover';
 
 export function FilterBar({
   searchLabel,

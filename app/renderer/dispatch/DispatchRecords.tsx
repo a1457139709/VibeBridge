@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
-import type { ReportNotice } from '../common/Notices';
+import type { ReportNotice } from '../../packages/ui/notices';
 import { RelativeTime, formatRelativeTime } from '../forge/ForgeDisplay';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '../../shared/panel-types';
