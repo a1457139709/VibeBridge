@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ProjectRepositories } from '../app/main/projects/project-repositories';
+import type { ProjectRepositories } from '../app/packages/forge-sidebar/main';
 import { execFileSync } from 'node:child_process';
 import { encodeMessage, toNestedMessage } from '../app/packages/localization/messages';
 import { forgeErrorText, type RepositoryReference } from '../app/packages/forge/contract';
-import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
+import type { ForgeSidebarEvent } from '../app/packages/forge-sidebar/contract';
 import { createFakeForges, forgeErrors, type FakeForge } from './support/fake-forge';
 import { testDirectory } from './support/directory';
 import { openNoFilter } from './support/bound-workbench';

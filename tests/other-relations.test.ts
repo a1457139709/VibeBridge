@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presentOtherRelationRows } from '../app/renderer/forge/other-relations';
+import { presentOtherRelationRows } from '../app/packages/forge-sidebar/lib/other-relations-model';
 import type { IssueDetail, RelatedIssue } from '../app/packages/forge/contract';
 
 const issue = (number: number, extra: Partial<RelatedIssue> = {}): RelatedIssue => ({

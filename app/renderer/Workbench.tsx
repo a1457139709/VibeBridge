@@ -6,7 +6,7 @@ import type {} from '../desktop-api';
 import { buildDefaultProjectDraft, isPanelLimitReached } from '../packages/projects/contract';
 import { Language } from '../packages/localization/localization';
 import type { Snapshot } from '../snapshot';
-import { useForgeSidebar } from './forge/ForgeSidebar';
+import { useForgeSidebar } from '../packages/forge-sidebar/renderer';
 import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from '../packages/sidebars/renderer';
 import { Setup, useProjectNavigation } from '../packages/projects/renderer';
 import {

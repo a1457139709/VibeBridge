@@ -7,7 +7,7 @@ import { testForge, testForgeCapabilitiesWith, testForgeUrl } from './support/fo
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
 import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../app/packages/forge/contract';
-import type { RelationRowName } from '../../app/renderer/forge/OtherRelations';
+import type { RelationRowName } from '../../app/packages/forge-sidebar/lib/other-relations';
 import {
   detail,
   pane,

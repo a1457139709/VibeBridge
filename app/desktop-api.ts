@@ -6,6 +6,7 @@ import { dispatchRequests } from './packages/dispatch/contract';
 import { sidebarsRequests } from './packages/sidebars/contract';
 import { projectsRequests } from './packages/projects/contract';
 import { settingsRequests } from './packages/settings/contract';
+import { forgeSidebarRequests } from './packages/forge-sidebar/contract';
 import type { WorkbenchEvent } from './snapshot';
 
 const requestTable = {
@@ -14,6 +15,7 @@ const requestTable = {
   ...sidebarsRequests,
   ...dispatchRequests,
   ...projectsRequests,
+  ...forgeSidebarRequests,
   ...settingsRequests,
 };
 type DesktopRequests = typeof requestTable;

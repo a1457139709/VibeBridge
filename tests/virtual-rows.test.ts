@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findReadingPositionAt, toScrollTop, buildRowWindow } from '../app/renderer/forge/virtual-rows';
+import { findReadingPositionAt, toScrollTop, buildRowWindow } from '../app/packages/forge-sidebar/lib/row-window';
 
 const tenRows = Array(10).fill(40);
 

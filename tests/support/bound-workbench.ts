@@ -5,7 +5,7 @@ import {
   type DetailResult,
   type ForgeLists,
   type ForgeListView,
-} from '../../app/shared/forge/sidebar-data';
+} from '../../app/packages/forge-sidebar/contract';
 import { type DetailItem } from '../../app/packages/forge/contract';
 import type { Workbench } from '../../app/main/workbench';
 import { interactiveWorkbench } from './interactive-workbench';

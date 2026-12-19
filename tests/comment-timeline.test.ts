@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { presentCommentTimeline } from '../app/renderer/forge/comment-timeline';
+import { presentCommentTimeline } from '../app/packages/forge-sidebar/lib/comment-timeline';
 
 const comments = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ author: 'kai', createdAt: '2026-01-01T00:00:00Z', html: `${index}` }));

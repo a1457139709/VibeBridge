@@ -20,7 +20,6 @@ import type { Snapshot, WorkbenchEvent } from '../snapshot';
 import type { PanelType } from '../packages/panel-types/contract';
 import { join } from 'node:path';
 import { Database } from '../packages/persistence/main';
-import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
 import {
   ProjectPanels,
   buildSaveActiveProjectStatement,
@@ -36,7 +35,11 @@ import { SettingsModule } from '../packages/settings/main';
 import { RunSupervision, type TerminalFactory } from '../packages/runs/main';
 import { TerminalClient } from '../packages/terminal/main';
 import { type DirectAction, type RepositoryReference } from '../packages/forge/contract';
-import { ProjectRepositories } from './projects/project-repositories';
+import {
+  buildDeleteRepositoryBindingStatement,
+  ProjectRepositories,
+  repositoryBindingsFormat,
+} from '../packages/forge-sidebar/main';
 import { createForges, createGhRunner, type Forges } from '../packages/forge/main';
 import {
   Dispatches,

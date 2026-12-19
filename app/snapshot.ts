@@ -5,7 +5,7 @@ import type { ProcessingState } from './packages/agent-status/contract';
 import type { Settings, SettingsIssue } from './packages/settings/contract';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './packages/forge/contract';
 import type { DispatchRecordView } from './packages/dispatch/contract';
-import type { ForgeSidebarEvent } from './shared/forge/sidebar-data';
+import type { ForgeSidebarEvent } from './packages/forge-sidebar/contract';
 
 export type PanelView = Panel & { run?: Run; status?: ProcessingState | undefined };
 export type ProjectView = Omit<Project, 'residentPanels'> & {

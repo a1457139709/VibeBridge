@@ -29,8 +29,3 @@ export function useMainProcessConnection(connection: Connection) {
     };
   }, []);
 }
-
-export function useMainProcessEvents(listener: (event: WorkbenchEvent) => void) {
-  const received = useEffectEvent(listener);
-  useEffect(() => window.workbench.subscribe(event => received(event)), []);
-}

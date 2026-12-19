@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presentDataAge } from '../app/renderer/forge/data-age';
+import { presentDataAge } from '../app/packages/forge-sidebar/lib/data-age';
 import { openNoFilter } from './support/bound-workbench';
 
 const fetchedAt = '2026-12-02T08:00:00.000Z';
