@@ -1,4 +1,4 @@
-import { requireValue } from '../../../app/renderer/common/required';
+import { requireValue } from '../../../app/packages/kit/require-value';
 
 export function requireInstance<T extends Element>(found: Element | null | undefined, type: abstract new () => T): T {
   const description = found ? found.tagName : String(found);

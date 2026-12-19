@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { access, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { findErrorCode } from '../shared/caught-error';
+import { findErrorCode } from '../packages/kit/caught-error';
 
 const unusableCandidate = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOOP']);
 

@@ -9,7 +9,7 @@ import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/
 import { deferred, provideWorkbench } from './support/workbench';
 import { encodeMessage } from '../../app/shared/messages';
 import type { Settings } from '../../app/shared/model';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';

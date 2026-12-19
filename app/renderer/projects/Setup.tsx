@@ -15,8 +15,8 @@ import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
 import { toDirectoryProblemMessage } from '../../shared/directory-problem';
-import { toErrorMessage } from '../../shared/caught-error';
-import { requireValue } from '../common/required';
+import { toErrorMessage } from '../../packages/kit/caught-error';
+import { requireValue } from '../../packages/kit/require-value';
 
 function Stepper({
   label,

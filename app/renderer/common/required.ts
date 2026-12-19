@@ -1,8 +1,3 @@
-export function requireValue<T>(value: T | null | undefined, what: string): T {
-  if (value === null || value === undefined) throw new Error(`Missing ${what}`);
-  return value;
-}
-
 export function requireElement(root: ParentNode, selector: string): HTMLElement {
   const found = root.querySelector(selector);
   if (!(found instanceof HTMLElement)) throw new Error(`Missing element ${selector}`);

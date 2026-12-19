@@ -1,5 +1,5 @@
 import type { Run } from '../../app/shared/model';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 
 export function firstCapture(text: string, pattern: RegExp): string {
   return requireValue(text.match(pattern), `output matching ${pattern}`)[1];

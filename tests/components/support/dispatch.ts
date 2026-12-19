@@ -5,7 +5,7 @@ import type { IssueDetail } from '../../../app/shared/forge/forge';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
 import { shownTextParts } from './elements';
-import { requireValue } from '../../../app/renderer/common/required';
+import { requireValue } from '../../../app/packages/kit/require-value';
 import { type Snapshot } from '../../../app/shared/model';
 import { type PanelType, panelTypeDefinitions } from '../../../app/shared/panel-types';
 import type { ProcessingState } from '../../../app/shared/processing-status';

@@ -19,7 +19,7 @@ import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
 import { StaleNotice } from './StaleNotice';
 import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 
 interface Props {
   project: ProjectView & { repository: RepositoryReference };

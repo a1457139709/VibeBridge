@@ -6,7 +6,7 @@ import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { DispatchRecordView } from '../../shared/dispatch';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import './dispatch.css';
 
 export interface DispatchRecordsHost {

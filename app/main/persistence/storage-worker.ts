@@ -10,7 +10,7 @@ import {
   type StorageRequest,
   type StoredRow,
 } from './storage-protocol';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 
 const { file } = storageWorkerDataSchema.parse(workerData);
 const db = new DatabaseSync(file);

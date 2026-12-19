@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parse, type ParseError } from 'jsonc-parser/lib/esm/main.js';
-import { findErrorCode } from '../../../shared/caught-error';
+import { findErrorCode } from '../../../packages/kit/caught-error';
 import type { ProcessingState } from '../../../shared/processing-status';
 import type { Launch, Outcome, Payload, PreparedLaunch, StatusAdapter, StatusInterpreter } from '../adapter';
 

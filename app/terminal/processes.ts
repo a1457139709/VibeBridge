@@ -1,5 +1,5 @@
 import { encodeMessage } from '../shared/messages';
-import { findErrorCode } from '../shared/caught-error';
+import { findErrorCode } from '../packages/kit/caught-error';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 

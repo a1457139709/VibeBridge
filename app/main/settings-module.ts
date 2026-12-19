@@ -7,9 +7,9 @@ import {
   settingsCategories,
   type SettingsSaveResult,
 } from '../shared/settings/settings';
-import { toErrorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../packages/kit/caught-error';
 import { SettingsFile } from './settings-file';
-import { SerialQueue } from './serial-queue';
+import { SerialQueue } from '../packages/kit/serial-queue';
 
 export interface SettingsChange {
   keys: (keyof Settings)[];

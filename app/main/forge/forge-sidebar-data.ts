@@ -44,7 +44,7 @@ import {
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
 import type { Forges } from './forges';
-import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
+import { LatestRequest, type RequestTicket } from '../../packages/kit/latest-request';
 
 export interface SidebarProjects {
   boundRepository(projectId: string): RepositoryReference | null;

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { encodeMessage } from '../../shared/messages';
 import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import { showModalWhileAttached } from '../common/modal-dialog';
 
 export function PanelTypePicker({

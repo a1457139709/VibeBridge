@@ -10,7 +10,7 @@ import type { CommandCheck, Settings } from '../../app/shared/model';
 import { encodeMessage } from '../../app/shared/messages';
 import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { descriptionParts } from './support/elements';
 import { t } from './support/localization';
 import { click, command, renderSettings, startsWith } from './support/settings-page';

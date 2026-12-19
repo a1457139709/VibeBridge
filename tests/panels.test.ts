@@ -9,7 +9,7 @@ import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture, lastOf, pidOf } from './support/expected';
 import { killUnlessExited } from './support/process-cleanup';
-import { cleanUpAfterFailure } from '../app/shared/caught-error';
+import { cleanUpAfterFailure } from '../app/packages/kit/caught-error';
 import { panelCounts } from './support/panel-counts';
 import { until } from './support/until';
 import { drainQueueBySavingNavigation, openFakeTerminalWorkbench } from './support/fake-terminal';

@@ -16,7 +16,7 @@ import { SettingsConflictDialog } from './settings/SettingsConflict';
 import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../shared/settings/shortcuts';
 import type { SettingsCategory } from '../shared/settings/settings';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
-import { toErrorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../packages/kit/caught-error';
 import { createAppearanceApplier } from './appearance';
 import { useMainProcessConnection } from './common/main-process';
 import { useWindowEvent } from './common/window-events';

@@ -5,7 +5,7 @@ import { type Run, type TerminalEvent, RunState } from '../shared/model';
 import { readLoginEnvironment, resolveExecutable } from './environment';
 import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
 import { recordFailure } from './failure';
-import { toErrorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../packages/kit/caught-error';
 import { hostRequestSchema, findRequestId, type HostOperation, type HostReport } from './protocol';
 
 interface ManagedRun {

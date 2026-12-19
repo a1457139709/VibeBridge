@@ -12,7 +12,7 @@ import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
 import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import { presentDispatchMenu, type DispatchMenuState } from './dispatch-menu';
 import './dispatch.css';
 

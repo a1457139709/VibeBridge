@@ -19,7 +19,7 @@ import {
   commandNamed,
 } from './support/dispatch';
 import { panelTypeDefinitions } from '../../app/shared/panel-types';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { selectElement } from './support/elements';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
 import { nameIncluding } from './support/accessible-names';

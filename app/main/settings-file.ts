@@ -10,8 +10,8 @@ import {
   findSettingsIssues,
   type SettingsSaveResult,
 } from '../shared/settings/settings';
-import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../shared/caught-error';
-import { SerialQueue } from './serial-queue';
+import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../packages/kit/caught-error';
+import { SerialQueue } from '../packages/kit/serial-queue';
 
 export class SettingsFile {
   private writes = new SerialQueue();

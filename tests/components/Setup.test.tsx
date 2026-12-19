@@ -15,7 +15,7 @@ import {
 import { type PanelType, panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { panelCounts } from '../support/panel-counts';
 
 afterEach(cleanup);

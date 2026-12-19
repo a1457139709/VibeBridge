@@ -1,10 +1,10 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { DesktopAPI } from '../../shared/api';
 import { sidebars, type Sidebar, type SidebarPreferences, type Snapshot } from '../../shared/model';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import { capturePointer } from './pointer-capture';
-import { requireValue } from './required';
-import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
+import { requireValue } from '../../packages/kit/require-value';
+import { LatestRequest, type RequestTicket } from '../../packages/kit/latest-request';
 import { clampRegionWidth, type WidestOnResize } from './region-widths';
 
 interface Options {

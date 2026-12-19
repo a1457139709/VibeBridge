@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { TestContext } from 'node:test';
 import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 
 type Start = Parameters<Terminal['start']>[0];
 type Answer = 'confirmed' | 'none';

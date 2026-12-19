@@ -6,7 +6,7 @@ import type { PanelType } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
 import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
 import { encodeMessage, toNestedMessage } from '../../shared/messages';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 
 const report = z.looseObject({ payload: z.unknown() });
 const launchCredentials = z.looseObject({ runId: z.string(), token: z.string(), agent: z.string() });

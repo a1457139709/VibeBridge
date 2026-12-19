@@ -10,7 +10,7 @@ import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
 import { testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { issue as listedIssue } from './forge-lists';
 import { pullRequest as listedPullRequest } from '../../support/pull-requests';
-import { requireValue } from '../../../app/renderer/common/required';
+import { requireValue } from '../../../app/packages/kit/require-value';
 import { t } from './localization';
 import { detailHeading, forgeSidebar } from './sidebar-queries';
 

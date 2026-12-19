@@ -5,7 +5,7 @@ import { FakeTerminal } from './fake-terminal';
 import { statusAdapters } from '../../app/main/agent-status/status-adapters';
 import type { Panel, Project, Run, WorkbenchEvent } from '../../app/shared/model';
 import { testDirectory } from './directory';
-import { cleanUpAfterFailure } from '../../app/shared/caught-error';
+import { cleanUpAfterFailure } from '../../app/packages/kit/caught-error';
 
 export async function runSupervisionFixture(
   context: TestContext,

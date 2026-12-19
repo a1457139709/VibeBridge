@@ -9,7 +9,7 @@ import type { DesktopAPI } from '../../../app/shared/api';
 import { provideWorkbench } from './workbench';
 import { forgeSidebarData, type ForgeAnswers } from './forge-sidebar-data';
 import { testForge, testForgeView, testForgeRepository } from './forge';
-import { requireValue } from '../../../app/renderer/common/required';
+import { requireValue } from '../../../app/packages/kit/require-value';
 import { requireInstance, selectElement } from './elements';
 import { t } from './localization';
 import { queryForgeSidebar } from './sidebar-queries';

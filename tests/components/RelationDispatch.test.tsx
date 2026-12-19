@@ -18,7 +18,7 @@ import { testForgeUrl } from './support/forge';
 import { t } from './support/localization';
 import { focusedElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { detailHeading, forgeSidebar } from './support/sidebar-queries';
 
 afterEach(cleanup);

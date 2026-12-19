@@ -17,7 +17,7 @@ import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { Database, StoredProject } from './persistence/database';
 import { buildAppendDispatchRecordStatement, readDispatchRecords } from './dispatch-storage';
-import { toErrorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../packages/kit/caught-error';
 
 export interface DispatchRecord {
   projectId: string;

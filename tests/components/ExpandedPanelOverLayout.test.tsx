@@ -13,7 +13,7 @@ import { t } from './support/localization';
 import { expandedCards, tray } from './support/panel-tray';
 import { selectElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 
 const frames = new Map<number, FrameRequestCallback>();
 let nextFrame = 0;

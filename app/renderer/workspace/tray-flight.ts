@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FlyIntoTrayCard } from '../panels/panel-location';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import { awaitAnimationEnd, type AnimationOutcome } from '../common/animation-outcome';
 
 export const canFly = (panel: Element | null | undefined): panel is Element =>

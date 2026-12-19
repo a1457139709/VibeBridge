@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './Workbench';
-import { requireValue } from './common/required';
+import { requireValue } from '../packages/kit/require-value';
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 import './panels/panel-slot.css';

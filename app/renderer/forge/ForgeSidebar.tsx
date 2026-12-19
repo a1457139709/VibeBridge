@@ -11,7 +11,7 @@ import { ForgeLists, defaultListsView, type DetailHost, type ForgeListsActions, 
 import { SidebarHead } from './SidebarHead';
 import type { DispatchPanel } from '../../shared/dispatch';
 import { capturePointer } from '../common/pointer-capture';
-import { requireValue } from '../common/required';
+import { requireValue } from '../../packages/kit/require-value';
 import type { ReportNotice } from '../common/Notices';
 import { clampRegionWidth, type WidestOnResize } from '../common/region-widths';
 import './forge-sidebar.css';

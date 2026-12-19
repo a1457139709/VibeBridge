@@ -11,7 +11,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { selectElement } from './support/elements';
 import { nameIncluding, summaryEntryName } from './support/accessible-names';
 

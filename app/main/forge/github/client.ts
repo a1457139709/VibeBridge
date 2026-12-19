@@ -1,4 +1,4 @@
-import { parseJsonText } from '../../../shared/json-text';
+import { parseJsonText } from '../../../packages/kit/json-text';
 import { z } from 'zod';
 import {
   ListState,

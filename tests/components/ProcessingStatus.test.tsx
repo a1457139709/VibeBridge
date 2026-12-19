@@ -10,7 +10,7 @@ import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { Snapshot, WorkbenchEvent } from '../../app/shared/model';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
 import { selectElement } from './support/elements';

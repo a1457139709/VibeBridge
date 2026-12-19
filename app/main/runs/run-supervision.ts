@@ -18,7 +18,7 @@ import { ProcessingStatus, type SessionReceiver } from './processing-status';
 import { statusAdapters } from '../agent-status/status-adapters';
 import type { StatusAdapter } from '../agent-status/adapter';
 import type { TerminalClient } from './terminal-client';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 
 export type Terminal = Pick<
   TerminalClient,

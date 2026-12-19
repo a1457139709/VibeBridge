@@ -7,7 +7,7 @@ import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../
 import { toNestedMessage, encodeMessage } from '../../app/shared/messages';
 import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeRepository } from './support/forge';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { requireInstance, selectElement } from './support/elements';
 import { t } from './support/localization';
 import { issue, page } from './support/forge-lists';

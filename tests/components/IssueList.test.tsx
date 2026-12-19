@@ -18,7 +18,7 @@ import {
   stateFilter,
   stubSidebarApis,
 } from './support/forge-lists';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { descriptionParts, requireInstance, selectElement } from './support/elements';
 import {
   alertMessages,

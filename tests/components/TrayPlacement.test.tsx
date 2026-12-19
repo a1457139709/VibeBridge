@@ -11,7 +11,7 @@ import type { WorkbenchEvent } from '../../app/shared/model';
 import { deferred, provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { stubLayoutApis } from './support/no-layout';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { selectElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
 

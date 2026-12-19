@@ -2,7 +2,8 @@ import { type Panel, type Layout, Language } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { createLocalization } from '../../shared/localization/localization';
-import { requireElement, requireValue } from '../common/required';
+import { requireElement } from '../common/required';
+import { requireValue } from '../../packages/kit/require-value';
 
 const edgeBand = 24;
 const sideNames = { top: 'sideTop', bottom: 'sideBottom', left: 'sideLeft', right: 'sideRight' } as const;

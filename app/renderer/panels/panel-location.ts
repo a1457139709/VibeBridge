@@ -4,7 +4,7 @@ import { type ProjectView, type Snapshot, Language, RunState } from '../../share
 import { createLocalization } from '../../shared/localization/localization';
 import type { ReportNotice } from '../common/Notices';
 import { focusTerminal, terminalHasFocus } from './terminals';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import { awaitAnimationEnd } from '../common/animation-outcome';
 import { formatSessionTitle } from './panel-title';
 import { stepRing } from './panel-ring';

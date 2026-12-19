@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { useResizeObserver } from '../common/resize-observer';
-import { requireValue } from '../common/required';
+import { requireValue } from '../../packages/kit/require-value';
 import type { Layout, PanelView } from '../../shared/model';
 import { buildLayoutBoxes } from '../../shared/layout';
 import { attentionStateSchema } from '../../shared/processing-status';

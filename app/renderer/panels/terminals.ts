@@ -2,7 +2,7 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { listProjectPanels, type Language, type ProjectView, type WorkbenchEvent, RunState } from '../../shared/model';
 import { createLocalization } from '../../shared/localization/localization';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import type { AppearanceApplier } from '../appearance';
 
 interface Screen {

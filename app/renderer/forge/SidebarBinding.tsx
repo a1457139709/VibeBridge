@@ -7,7 +7,7 @@ import type { ProjectView } from '../../shared/model';
 import { isSameRepository, type RepositoryReference } from '../../shared/forge/forge';
 import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
 import { RepositoryList } from './RepositoryList';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import './sidebar-binding.css';
 
 function useRepositoryChoices({ id: projectId }: ProjectView) {

@@ -45,8 +45,8 @@ import { Dispatches } from './dispatch';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch-storage';
 import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from './sidebar-storage';
 import type { DispatchRequest } from '../shared/dispatch';
-import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
-import { SerialQueue } from './serial-queue';
+import { cleanUpAfterFailure, toErrorMessage } from '../packages/kit/caught-error';
+import { SerialQueue } from '../packages/kit/serial-queue';
 
 export class WorkbenchOpenError extends Error {
   constructor(

@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { requireValue } from '../../../app/renderer/common/required';
+import { requireValue } from '../../../app/packages/kit/require-value';
 import { testForge } from './forge';
 import { selectElement } from './elements';
 import { t } from './localization';

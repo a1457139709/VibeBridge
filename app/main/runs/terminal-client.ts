@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { TerminalEvent, TerminalSize } from '../../shared/model';
 import { stopProcesses, type ProcessIdentity } from '../../terminal/processes';
 import { recordFailure } from '../../terminal/failure';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import {
   commandCheckSchema,
   completionSchema,

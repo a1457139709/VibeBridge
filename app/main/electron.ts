@@ -6,7 +6,7 @@ import { Language } from '../shared/model';
 import { createLocalization } from '../shared/localization/localization';
 import { encodeMessage } from '../shared/messages';
 import { readLoginEnvironment } from '../terminal/environment';
-import { toErrorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '../packages/kit/caught-error';
 import {
   toDesktopChannel,
   desktopRequests,

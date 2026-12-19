@@ -8,7 +8,7 @@ import type { Layout, PanelView, Snapshot, WorkbenchEvent } from '../../app/shar
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { selectElement } from './support/elements';
 import { summaryEntryName } from './support/accessible-names';
 

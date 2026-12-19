@@ -20,7 +20,8 @@ import {
 import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
-import { requireClosest, requireValue } from '../common/required';
+import { requireClosest } from '../common/required';
+import { requireValue } from '../../packages/kit/require-value';
 
 const rowTitleClass = 'forge-row-title',
   rowTitleSelector = `.${rowTitleClass}`;

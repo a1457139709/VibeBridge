@@ -9,7 +9,7 @@ import type { WorkbenchEvent } from '../app/shared/model';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
-import { cleanUpAfterFailure } from '../app/shared/caught-error';
+import { cleanUpAfterFailure } from '../app/packages/kit/caught-error';
 import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
 import { panelCounts } from './support/panel-counts';
 import {

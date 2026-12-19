@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SerialQueue } from '../app/main/serial-queue';
+import { SerialQueue } from '../serial-queue';
 
 test('actions run one at a time, in the order they were queued', async () => {
   const queue = new SerialQueue();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LatestRequest } from '../app/shared/latest-request';
+import { LatestRequest } from '../latest-request';
 
 test('a started request is the latest until a newer one starts', () => {
   const requests = new LatestRequest();

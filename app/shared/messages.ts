@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { english } from './localization/locales/en';
-import { parseJsonText } from './json-text';
+import { parseJsonText } from '../packages/kit/json-text';
 
 export type MessageId = keyof typeof english;
 export type MessageValue = string | number | { message: string } | readonly MessageValue[];

@@ -7,7 +7,7 @@ import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
 import { toDirectoryProblemMessage } from '../../shared/directory-problem';
 import { LaunchResults } from './LaunchResults';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import { useDismissal } from '../common/popover';
 import { focusAfterUpdate } from '../common/focus';
 import { useRequestResult } from '../common/request-result';
