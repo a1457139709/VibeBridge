@@ -1,12 +1,12 @@
 import { useState, type RefCallback } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import {
   type ForgeCapabilities,
   type IssueSummary,
   ListState,
   type ListedIssue,
   type PullRequestSummary,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 import {
   IssueIcon,
   Label,
@@ -16,11 +16,12 @@ import {
   SubIssueProgressBar,
   PullRequestIcon,
   RelativeTime,
-} from './ForgeDisplay';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
-import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
+} from '../../packages/forge/renderer';
+import { type DetailItem, DetailItemKind } from '../../packages/forge/contract';
+import { hasNoShortcutModifier } from '../../packages/shortcuts/contract';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
-import { requireClosest, requireValue } from '../common/required';
+import { requireClosest } from '../../packages/ui/required-element';
+import { requireValue } from '../../packages/kit/require-value';
 
 const rowTitleClass = 'forge-row-title',
   rowTitleSelector = `.${rowTitleClass}`;

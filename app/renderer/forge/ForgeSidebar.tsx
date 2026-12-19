@@ -1,19 +1,18 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { SidebarCollapseIcon, SidebarExpandIcon } from '@primer/octicons-react';
-import { formatShortcut, type IssueShortcutAction } from '../../shared/settings/shortcuts';
-import type { DesktopAPI } from '../../shared/api';
-import { type ProjectView, type Snapshot, Coexistence, Sidebar } from '../../shared/model';
-import { useSidebarPreferences } from '../common/sidebar-preferences';
-import { focusAfterUpdate } from '../common/focus';
+import { formatShortcut, type IssueShortcutAction } from '../../packages/shortcuts/contract';
+import { Coexistence, Sidebar } from '../../packages/sidebars/contract';
+import type { ProjectView, Snapshot } from '../../snapshot';
+import { clampRegionWidth, useSidebarPreferences, type WidestOnResize } from '../../packages/sidebars/renderer';
+import { focusAfterUpdate } from '../../packages/ui/focus';
 import { BindingChangePane, UnboundProjectPane } from './SidebarBinding';
 import { ForgeLists, defaultListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
-import type { DispatchPanel } from '../../shared/dispatch';
-import { capturePointer } from '../common/pointer-capture';
-import { requireValue } from '../common/required';
-import type { ReportNotice } from '../common/Notices';
-import { clampRegionWidth, type WidestOnResize } from '../common/region-widths';
+import type { DispatchPanel } from '../../packages/dispatch/contract';
+import { capturePointer } from '../../packages/ui/pointer-capture';
+import { requireValue } from '../../packages/kit/require-value';
+import type { ReportNotice } from '../../packages/ui/notices';
 import './forge-sidebar.css';
 
 interface Host {
@@ -26,7 +25,7 @@ interface Host {
 
 const detailWidth = { initial: 640, min: 420 };
 
-export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' | 'subscribe'> = window.workbench) {
+export function useForgeSidebar(host: Host) {
   const { t } = useLocalization();
   const { snapshot, project } = host;
   const {
@@ -36,7 +35,6 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   } = useSidebarPreferences({
     sidebar: Sidebar.forgeSidebar,
     snapshot,
-    api,
     edge: -1,
     widestOnResize: host.widestOnResize,
     report: host.report,

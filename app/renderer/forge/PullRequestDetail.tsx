@@ -1,5 +1,5 @@
 import { useId, type MouseEvent, type ReactNode } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import type {
   Check,
   CheckOutcome,
@@ -8,8 +8,8 @@ import type {
   PullRequestDetail,
   RepositoryReference,
   ReviewVerdict,
-} from '../../shared/forge/forge';
-import type { ProjectView } from '../../shared/model';
+} from '../../packages/forge/contract';
+import type { ProjectView } from '../../snapshot';
 import { ActionFailure, PullRequestActions, ReopenPullRequestButton, type Actions } from './DirectActions';
 import {
   IssueIcon,
@@ -21,10 +21,10 @@ import {
   PullRequestPill,
   RelativeTime,
   formatWithElements,
-} from './ForgeDisplay';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
+} from '../../packages/forge/renderer';
+import { type DetailItem, DetailItemKind } from '../../packages/forge/contract';
 import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
-import type { Translate } from '../../shared/localization/localization';
+import type { Translate } from '../../packages/localization/localization';
 import './pull-request-detail.css';
 
 interface Props {

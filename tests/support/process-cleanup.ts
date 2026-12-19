@@ -1,4 +1,4 @@
-import { findErrorCode } from '../../app/shared/caught-error';
+import { findErrorCode } from '../../app/packages/kit/caught-error';
 
 export function killUnlessExited(pid: number): void {
   try {

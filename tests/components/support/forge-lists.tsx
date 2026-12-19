@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../../app/shared/settings/settings';
-import type { ProjectView, Snapshot, WorkbenchEvent } from '../../../app/shared/model';
-import type { DesktopAPI } from '../../../app/shared/api';
+import { buildDefaultSettings } from '../../../app/packages/settings/contract';
+import type { ProjectView, Snapshot, WorkbenchEvent } from '../../../app/snapshot';
+import type { DesktopAPI } from '../../../app/desktop-api';
 import type {
   ForgeCapabilities,
   ForgeError,
@@ -14,7 +14,7 @@ import type {
   IssueSummary,
   ListedIssue,
   PullRequestSummary,
-} from '../../../app/shared/forge/forge';
+} from '../../../app/packages/forge/contract';
 import { deferred, provideWorkbench } from './workbench';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { stubLayoutApis } from './no-layout';

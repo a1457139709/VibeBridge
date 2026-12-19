@@ -1,16 +1,16 @@
-import { encodeMessage, encodeReference } from '../app/shared/messages';
+import { encodeMessage, encodeReference } from '../app/packages/localization/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
-import type { WorkbenchEvent } from '../app/shared/model';
+import type { WorkbenchEvent } from '../app/snapshot';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
-import { cleanUpAfterFailure } from '../app/shared/caught-error';
-import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
+import { cleanUpAfterFailure } from '../app/packages/kit/caught-error';
+import { buildPanelTypeRecord, panelTypes } from '../app/packages/panel-types/contract';
 import { panelCounts } from './support/panel-counts';
 import {
   drainQueueBySavingNavigation,

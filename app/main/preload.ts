@@ -1,4 +1,4 @@
-import { encodeMessage } from '../shared/messages';
+import { encodeMessage } from '../packages/localization/messages';
 import { contextBridge, ipcRenderer } from 'electron';
 import {
   toDesktopChannel,
@@ -7,7 +7,7 @@ import {
   workbenchEventChannel,
   type DesktopAPI,
   type DesktopRequest,
-} from '../shared/api';
+} from '../desktop-api';
 
 const createForwarder = (request: DesktopRequest) => {
   const channel = toDesktopChannel(request);

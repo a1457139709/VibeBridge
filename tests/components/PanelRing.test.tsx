@@ -1,11 +1,11 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { Layout, PanelView, Snapshot } from '../../app/shared/model';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
+import type { Layout } from '../../app/packages/layout/contract';
+import type { PanelView, Snapshot } from '../../app/snapshot';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

@@ -1,13 +1,13 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import {
   type ForgeLabel,
   type ListCounts,
   type ListFilter,
   ListState,
   listStateSchema,
-} from '../../shared/forge/forge';
-import { Label } from './ForgeDisplay';
-import { usePopover } from '../common/popover';
+} from '../../packages/forge/contract';
+import { Label } from '../../packages/forge/renderer';
+import { usePopover } from '../../packages/ui/popover';
 
 export function FilterBar({
   searchLabel,

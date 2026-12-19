@@ -1,4 +1,3 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -9,7 +8,7 @@ import { selectElement, focusedElement } from './support/elements';
 import { testForge } from './support/forge';
 import { t } from './support/localization';
 import { forgeSidebar, queryIssueDetail, queryPullRequestDetail } from './support/sidebar-queries';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 
 afterEach(cleanup);
 before(stubSidebarApis);

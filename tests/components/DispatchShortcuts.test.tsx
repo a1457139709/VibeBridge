@@ -1,11 +1,10 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import { issueButton, issueDetail, listed, menu, record, row } from './support/dispatch';
 import { t } from './support/localization';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { focusedElement } from './support/elements';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
 

@@ -1,19 +1,19 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before, beforeEach } from 'node:test';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import { type Layout, type PanelView, type Snapshot, type WorkbenchEvent } from '../../app/shared/model';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
+import { type Layout } from '../../app/packages/layout/contract';
+import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';
 import { expandedCards, tray } from './support/panel-tray';
 import { selectElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 
 const frames = new Map<number, FrameRequestCallback>();
 let nextFrame = 0;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ForgeSidebarData } from '../app/main/forge/forge-sidebar-data';
-import type { ForgeResult, RepositoryChoices } from '../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices } from '../app/packages/forge/contract';
 import type { ShownRepositoryChoices } from '../app/shared/forge/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { boundTo, detail, forge, numbers, page, sidebarData } from './support/forge-sidebar-fixtures';

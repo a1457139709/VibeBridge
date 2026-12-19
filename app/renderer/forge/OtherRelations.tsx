@@ -1,8 +1,14 @@
 import { useId, type ReactNode } from 'react';
-import { useLocalization } from '../common/Localization';
-import type { IssueDetail, RelatedIssue, SubIssue } from '../../shared/forge/forge';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
-import { IssueIcon, ItemReference, MoreOnForge, PullRequestChecksMark, PullRequestIcon } from './ForgeDisplay';
+import { useLocalization } from '../../packages/localization/renderer';
+import type { IssueDetail, RelatedIssue, SubIssue } from '../../packages/forge/contract';
+import { type DetailItem, DetailItemKind } from '../../packages/forge/contract';
+import {
+  IssueIcon,
+  ItemReference,
+  MoreOnForge,
+  PullRequestChecksMark,
+  PullRequestIcon,
+} from '../../packages/forge/renderer';
 import { presentOtherRelationRows } from './other-relations';
 import './other-relations.css';
 

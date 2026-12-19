@@ -1,13 +1,13 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import { type Layout, type PanelView, type ProjectView, type Snapshot } from '../../app/shared/model';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
-import type { ProcessingState } from '../../app/shared/processing-status';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
+import { type Layout } from '../../app/packages/layout/contract';
+import type { PanelView, ProjectView, Snapshot } from '../../app/snapshot';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
+import type { ProcessingState } from '../../app/packages/agent-status/contract';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

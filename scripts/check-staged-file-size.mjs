@@ -54,7 +54,7 @@ Split each file before committing:
 1. Group related responsibilities and move each group into a focused, clearly named file.
    Code: extract cohesive modules/components and update imports/exports and callers.
    A file every feature edits (such as app/main/workbench.ts) gives each feature's state
-   and calls their own module, as app/main/projects/project-panels.ts and
+   and calls their own module, as app/packages/projects/lib/project-panels.ts and
    app/main/projects/project-repositories.ts do; callers such as the IPC in app/main/electron.ts
    call that module directly.
    Tests: split by feature or scenario; move shared setup into a small helper.

@@ -4,7 +4,7 @@ import { fork, spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { Workbench } from '../app/main/workbench';
-import type { Snapshot } from '../app/shared/model';
+import type { Snapshot } from '../app/snapshot';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';

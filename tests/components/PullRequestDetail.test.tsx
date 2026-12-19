@@ -1,8 +1,7 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { PullRequestReference } from '../../app/shared/forge/forge';
+import type { PullRequestReference } from '../../app/packages/forge/contract';
 import { issue as listedIssue, stubSidebarApis } from './support/forge-lists';
 import { selectElement } from './support/elements';
 import {

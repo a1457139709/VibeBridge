@@ -1,4 +1,3 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, waitFor, within } from '@testing-library/react';
@@ -7,7 +6,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilitiesWith } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/shared/forge/forge';
+import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/packages/forge/contract';
 import { detail, pane, reference, renderWorkbench, row, subIssue, summary } from './support/issue-detail';
 import { detailHeading } from './support/sidebar-queries';
 

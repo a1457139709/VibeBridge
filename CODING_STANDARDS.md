@@ -76,6 +76,32 @@ Names fixed by an external contract (stored columns, wire formats, third-party A
 
 A function earns its name by hiding more than it shows.
 
+## Modules
+
+Code is grouped by feature into **packages**; a process is an entry file of a package, not a directory. `app/packages/README.md` holds the layer table, the dependency rules `npm run check:dependencies` enforces, and the steps to add a package.
+
+### Package shape
+
+A package is `app/packages/<name>/`. Every file on its root is an **entry**: `contract.ts` for schemas and types any process loads, `main.ts` for the main process, `renderer.tsx` for the renderer, and the start files of standalone processes. `lib/` holds the implementation and is invisible outside the package; files inside one package import each other freely. `tests/` reaches the package only through entries.
+
+### Composition roots
+
+Composition roots sit outside `app/packages/` and join the packages. Only they define aggregate types (`Snapshot`, `ProjectView`, `PanelView`, `WorkbenchEvent`). A package's contract declares only the fields it uses, and the root passes its values in by structural typing, with no conversion. Feature packages do not import settings; the root hands each the slice of settings it needs.
+
+### No barrels
+
+An entry exports what its callers use. A file that only re-exports a whole subdirectory is a barrel and shows the internals instead of an interface.
+
+### Flat packages
+
+Packages sit side by side under `app/packages/` and never hold another package, so each file belongs to exactly one package.
+
+### Where a utility goes
+
+- Used by one package: that package's `lib/`.
+- Named as a utility but standing for a domain concept (processing status, panel-type icons, project names, directory problems, sidebar preferences, region widths): the package that owns the concept.
+- Free of domain and used by at least two packages: `kit` (plain TypeScript) or `ui` (React and DOM), one entry per utility. There is no `common` package.
+
 ## Failure handling
 
 ### Where a caught error goes
@@ -118,6 +144,10 @@ A fixed set the program uses at runtime, to validate data or list its values, is
 
 ## Tests
 
+### Entry points serve callers
+
+A package's tests live in its `tests/` and import only package entries and their own test helpers. An entry exists for its callers, not for tests: when a test cannot reach a behaviour through the entries, the entry lacks something callers need, so the entry grows for those callers; internals are never exported for a test.
+
 ### Own data
 
 Each test creates the data it needs and cleans it up, so a clean checkout passes.
@@ -140,11 +170,11 @@ A test confirms **observable behaviour**: the state the program ends in, the dat
 
 ### State verification
 
-Assertions use **state verification** on structured values: a return value, the `Workbench`'s state, the arguments a main-process call received.
+Assertions use **state verification** on structured values: the state a package entry returns or the requests it sends, such as the arguments a main-process call received.
 
 ### Presentation Model
 
-Logic that decides what a view shows is a **Presentation Model**: a pure function beside the view, tested directly. The component is a **Humble Object** that only renders its result.
+Logic that decides what a view shows is a **Presentation Model**: a pure function beside the view, inside its package. It is tested through the component that renders it, not directly. The component is a **Humble Object** that only renders its result.
 
 ### Accessibility as the seam
 

@@ -1,0 +1,238 @@
+import { useLocalization } from '../../localization/renderer';
+import { useState } from 'react';
+import { listProjectPanels } from '../contract';
+import type { NavigationPanel, NavigationProject, NavigationSnapshot } from './navigation-project';
+import { Sidebar } from '../../sidebars/contract';
+import { attentionStateSchema } from '../../agent-status/contract';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import { findInputPanelId, formatSessionTitle, type PanelLocation } from '../../workspace/renderer';
+import { useSidebarPreferences, type WidestOnResize } from '../../sidebars/renderer';
+import { ProjectNavigationItem } from './project-management';
+import { ProcessingStatusIcon } from '../../agent-status/renderer';
+
+const nameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const formatProjectInitial = (name: string) =>
+  nameSegments.segment(name)[Symbol.iterator]().next().value?.segment.toUpperCase() ?? '';
+
+interface Host<P extends NavigationProject> {
+  snapshot: NavigationSnapshot<P> | undefined;
+  page: 'workbench' | 'setup' | 'settings';
+  view: PanelLocation['view'];
+  openProject(id: string): void;
+  openBindingPane(project: P): void;
+  locatePanel(projectId: string, panelId: string): void;
+  openSetup(): void;
+  toggleSettings(): void;
+  widestOnResize: WidestOnResize;
+  report(message: string): void;
+}
+
+export function useProjectNavigation<P extends NavigationProject>(host: Host<P>) {
+  const { t } = useLocalization();
+  const { snapshot, page } = host;
+  const { preferences, toggle, startResize } = useSidebarPreferences({
+    sidebar: Sidebar.navigation,
+    snapshot,
+    edge: 1,
+    widestOnResize: host.widestOnResize,
+    report: host.report,
+  });
+  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
+  const [expandedEphemeralGroups, setExpandedEphemeralGroups] = useState<Record<string, boolean>>({});
+  const activeProjectId = snapshot?.activeProjectId;
+  if (activeProjectId && expandedProjects[activeProjectId] === undefined)
+    setExpandedProjects({ ...expandedProjects, [activeProjectId]: true });
+  const collapsed = !preferences.visible;
+  return {
+    width: collapsed ? 0 : preferences.width,
+    toggleButton: (
+      <button
+        aria-label={collapsed ? t('expandNavigation') : t('collapseNavigation')}
+        aria-expanded={!collapsed}
+        disabled={!snapshot}
+        onClick={toggle}
+      >
+        ☷
+      </button>
+    ),
+    sidebar: (
+      <nav className={`navigation ${collapsed ? 'collapsed' : ''}`} aria-label={t('projectNavigation')}>
+        <div className="navigation-projects">
+          <div className="nav-heading">{t('projects')}</div>
+          {snapshot?.projects.map(project => {
+            const expanded = expandedProjects[project.id] ?? snapshot.activeProjectId === project.id;
+            const active = page === 'workbench' && snapshot.activeProjectId === project.id;
+            const currentPanelId = active ? findInputPanelId(host.view(project.id)) : undefined;
+            const count = listProjectPanels(project).length;
+            return (
+              <section key={project.id} className="project-group" data-project-id={project.id}>
+                <ProjectNavigationItem
+                  project={project}
+                  openProject={host.openProject}
+                  openBindingPane={host.openBindingPane}
+                >
+                  <button
+                    className="project-disclosure"
+                    aria-label={t(expanded ? 'collapseProject' : 'expandProject', { name: project.name })}
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedProjects(previous => ({ ...previous, [project.id]: !expanded }))}
+                  >
+                    {expanded ? '⌄' : '›'}
+                  </button>
+                  <button
+                    data-hint={t('projectPanelCount', { name: project.name, panels: t('panelCount', { count }) })}
+                    aria-label={project.name}
+                    aria-current={active ? 'page' : undefined}
+                    className={`project-link ${active ? 'selected' : ''}`}
+                    onClick={() => host.openProject(project.id)}
+                  >
+                    <span className="project-initial" aria-hidden="true">
+                      {formatProjectInitial(project.name)}
+                    </span>
+                    <span className="project-name">{project.name}</span>
+                    <small>{count}</small>
+                  </button>
+                </ProjectNavigationItem>
+                {expanded && !!project.residentPanels.length && (
+                  <div className="project-panels" aria-label={t('projectPanels', { name: project.name })}>
+                    {project.residentPanels.map(panel => (
+                      <PanelLink
+                        key={panel.id}
+                        panel={panel}
+                        current={currentPanelId === panel.id}
+                        locate={() => host.locatePanel(project.id, panel.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+                {expanded && !!project.ephemeralPanels.length && (
+                  <EphemeralGroup
+                    project={project}
+                    currentPanelId={currentPanelId}
+                    expanded={!!expandedEphemeralGroups[project.id]}
+                    toggle={() =>
+                      setExpandedEphemeralGroups(previous => ({ ...previous, [project.id]: !previous[project.id] }))
+                    }
+                    locate={panelId => host.locatePanel(project.id, panelId)}
+                  />
+                )}
+              </section>
+            );
+          })}
+          <button
+            className={`add-project ${page === 'setup' ? 'selected' : ''}`}
+            aria-label={t('addProject')}
+            aria-current={page === 'setup' ? 'page' : undefined}
+            onClick={host.openSetup}
+          >
+            <span>＋</span>
+            {t('addProject')}
+          </button>
+        </div>
+        <div className="nav-footer">
+          <span>{t('localWorkbench')}</span>
+          <button
+            className={`settings-entry ${page === 'settings' ? 'selected' : ''}`}
+            aria-label={t('settings')}
+            aria-current={page === 'settings' ? 'page' : undefined}
+            disabled={!snapshot}
+            onClick={host.toggleSettings}
+          >
+            ⚙
+          </button>
+        </div>
+        <div
+          className="navigation-resize"
+          role="separator"
+          aria-label={t('resizeNavigation')}
+          aria-orientation="vertical"
+          onPointerDown={startResize}
+        />
+      </nav>
+    ),
+  };
+}
+
+function PanelLink({ panel, current, locate }: { panel: NavigationPanel; current: boolean; locate(): void }) {
+  const { t } = useLocalization();
+  const title = formatSessionTitle(t, panel);
+  const { status } = panel;
+  const label = status ? t('panelStateTitle', { state: t(status), title }) : title;
+  return (
+    <button
+      data-locate-panel-id={panel.id}
+      data-hint={label}
+      aria-label={label}
+      aria-current={current ? 'true' : undefined}
+      className={`panel-link ${panel.type} ${current ? 'selected' : ''}`}
+      onClick={locate}
+    >
+      <span className="agent-symbols">
+        <ProcessingStatusIcon state={status} />
+        <span className="agent-mark" aria-hidden="true">
+          {panelTypeIcons[panel.type]}
+        </span>
+      </span>
+      <span className="session-title">{title}</span>
+    </button>
+  );
+}
+
+function EphemeralGroup({
+  project,
+  currentPanelId,
+  expanded,
+  toggle,
+  locate,
+}: {
+  project: NavigationProject;
+  currentPanelId: string | undefined;
+  expanded: boolean;
+  toggle(): void;
+  locate(panelId: string): void;
+}) {
+  const { t } = useLocalization();
+  const attention = attentionStateSchema.options.filter(state =>
+    project.ephemeralPanels.some(panel => panel.status === state),
+  );
+  const heading = t('ephemeralGroup', { count: project.ephemeralPanels.length });
+  const label =
+    !expanded && attention.length
+      ? t('ephemeralGroupAttention', { group: heading, states: attention.map(state => t(state)) })
+      : heading;
+  return (
+    <div className="ephemeral-group">
+      <button
+        className="ephemeral-toggle"
+        aria-expanded={expanded}
+        aria-label={label}
+        data-hint={label}
+        onClick={toggle}
+      >
+        <span className="ephemeral-disclosure" aria-hidden="true">
+          {expanded ? '⌄' : '›'}
+        </span>
+        <span className="ephemeral-heading">{heading}</span>
+        {!expanded && (
+          <span className="ephemeral-attention">
+            {attention.map(state => (
+              <ProcessingStatusIcon key={state} state={state} />
+            ))}
+          </span>
+        )}
+      </button>
+      {expanded && (
+        <div className="project-panels" role="group" aria-label={t('ephemeralPanels', { name: project.name })}>
+          {project.ephemeralPanels.map(panel => (
+            <PanelLink
+              key={panel.id}
+              panel={panel}
+              current={currentPanelId === panel.id}
+              locate={() => locate(panel.id)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

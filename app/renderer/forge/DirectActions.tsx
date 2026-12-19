@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { useLocalization } from '../common/Localization';
-import { usePopover } from '../common/popover';
+import { useLocalization } from '../../packages/localization/renderer';
+import { usePopover } from '../../packages/ui/popover';
 import './direct-actions.css';
 import { formatMergeBlockedReasons, chooseMergeMethod } from './merge-requirements';
 import {
@@ -11,7 +11,7 @@ import {
   type MergeMethod,
   type PullRequestDetail,
   ListState,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 
 export interface ActionState {
   performing: DirectAction | null;

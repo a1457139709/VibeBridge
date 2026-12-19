@@ -1,18 +1,21 @@
 import { readdir, readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import ts from '@typescript/typescript6';
 
 const toForwardSlashes = path => path.replaceAll('\\', '/');
 
-async function listFiles(directory, pattern, skippedDirectories) {
-  let entries;
+async function readEntries(directory) {
   try {
-    entries = await readdir(directory, { withFileTypes: true });
+    return await readdir(directory, { withFileTypes: true });
   } catch (error) {
     if (error.code === 'ENOENT') return [];
     throw error;
   }
+}
+
+async function listFiles(directory, pattern, skippedDirectories) {
   const files = [];
-  for (const entry of entries) {
+  for (const entry of await readEntries(directory)) {
     const path = `${toForwardSlashes(directory)}/${entry.name}`;
     if (entry.isDirectory() && !skippedDirectories.includes(entry.name))
       files.push(...(await listFiles(path, pattern, skippedDirectories)));
@@ -21,7 +24,38 @@ async function listFiles(directory, pattern, skippedDirectories) {
   return files;
 }
 
-export const listTests = async pattern => (await listFiles('tests', pattern, ['fixtures'])).sort();
+async function listDirectFiles(directory, pattern) {
+  return (await readEntries(directory))
+    .filter(entry => entry.isFile() && pattern.test(entry.name))
+    .map(entry => `${directory}/${entry.name}`)
+    .sort();
+}
+
+const packageTest = /^app\/packages\/([^/]+)\/tests\/(.+)$/;
+
+const listPackageTests = async pattern =>
+  (await listSources(['app/packages'], pattern)).filter(
+    file => packageTest.test(file) && !file.includes('/tests/fixtures/'),
+  );
+
+export const listTests = async pattern =>
+  [...(await listFiles('tests', pattern, ['fixtures'])), ...(await listPackageTests(pattern))].sort();
+
+export const listUnitTests = async () => [
+  ...(await listDirectFiles('tests', /\.test\.ts$/)),
+  ...(await listPackageTests(/\.test\.ts$/)),
+];
+
+export const listComponentTests = async () => [
+  ...(await listDirectFiles('tests/components', /\.test\.tsx$/)),
+  ...(await listPackageTests(/\.test\.tsx$/)),
+];
+
+export function toTestBundleName(file) {
+  const [, packageName, path] = packageTest.exec(toForwardSlashes(file)) ?? [];
+  const name = packageName ? `${packageName}/${path}` : basename(file);
+  return name.replace(/\.tsx?$/, '').replaceAll('/', '.');
+}
 
 export async function listSources(roots, pattern) {
   const listed = await Promise.all(roots.map(root => listFiles(root, pattern, ['node_modules', 'dist'])));

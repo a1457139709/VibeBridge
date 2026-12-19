@@ -1,11 +1,10 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
-import { buildDefaultShortcuts, formatShortcut } from '../../app/shared/settings/shortcuts';
-import { dispatchableTypes } from '../../app/shared/panel-types';
-import { requireValue } from '../../app/renderer/common/required';
+import { buildDefaultShortcuts, formatShortcut } from '../../app/packages/shortcuts/contract';
+import { dispatchableTypes } from '../../app/packages/panel-types/contract';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
   command,

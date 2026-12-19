@@ -1,11 +1,11 @@
 import { useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 import { flushSync } from 'react-dom';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
-import { Timeout } from '../common/timer';
-import { toNestedMessage } from '../../shared/messages';
-import { DispatchMethod } from '../../shared/dispatch-method';
+import { Timeout } from '../../packages/ui/timer';
+import { toNestedMessage } from '../../packages/localization/messages';
+import { DispatchMethod } from '../../packages/panel-types/contract';
 import {
   forgeErrorText,
   type ForgeError,
@@ -14,25 +14,28 @@ import {
   type ListFilter,
   type RepositoryReference,
   ListState,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 import {
   forgeListTabSchema,
   isSameItem,
-  type DetailItem,
   ForgeListTab,
   type ForgeLists as ListsData,
-  DetailItemKind,
 } from '../../shared/forge/sidebar-data';
-import type { ProjectView } from '../../shared/model';
-import { findLatestLocatableRecord } from '../../shared/dispatch';
-import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
-import { toErrorMessage } from '../../shared/caught-error';
+import { type DetailItem, DetailItemKind } from '../../packages/forge/contract';
+import type { ProjectView } from '../../snapshot';
+import { findLatestLocatableRecord } from '../../packages/dispatch/contract';
+import type { IssueShortcutAction } from '../../packages/shortcuts/contract';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';
 import { findRelatedIssueRow } from './SubIssueList';
 import { FilterBar } from './ForgeFilterBar';
-import { DispatchButton, hasDispatchButton, type DispatchHost } from '../dispatch/DispatchMenu';
-import { LatestDispatchSkill } from '../dispatch/DispatchRecords';
+import {
+  DispatchButton,
+  hasDispatchButton,
+  LatestDispatchSkill,
+  type DispatchHost,
+} from '../../packages/dispatch/renderer';
 import { IssueTree, findIssueRowOf, moveOrOpenRow, PullRequestRow, findRowTitleIn } from './ForgeRows';
 import { VirtualRows } from './VirtualRows';
 import { useScrolledRows } from './scrolled-rows';

@@ -1,52 +1,58 @@
-import { encodeReference, encodeMessage, toNestedMessage } from '../shared/messages';
-import { toDirectoryProblemMessage } from '../shared/directory-problem';
-import { validateProjectName } from '../shared/project-name';
-import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
+import { encodeReference, encodeMessage, toNestedMessage } from '../packages/localization/messages';
+import type { Language } from '../packages/localization/localization';
 import { randomUUID } from 'node:crypto';
+import {
+  listAssignedPanelTypes,
+  toDirectoryProblemMessage,
+  validateDraft,
+  validateProjectName,
+  type DirectoryInspection,
+  type PanelCreation,
+  type PanelPlacement,
+  type Project,
+  type ProjectCreation,
+  type ProjectDraft,
+  type ProjectEditRequest,
+  type ProjectEditResult,
+} from '../packages/projects/contract';
+import { arrangePanels, type Layout } from '../packages/layout/contract';
+import type { Snapshot, WorkbenchEvent } from '../snapshot';
+import type { PanelType } from '../packages/panel-types/contract';
+import { join } from 'node:path';
+import { Database } from '../packages/persistence/main';
+import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
+import {
+  ProjectPanels,
+  buildSaveActiveProjectStatement,
+  buildDeleteProjectPanelsStatement,
+  buildDeleteProjectStatement,
+  buildSaveProjectStatements,
+  inspectDirectory,
+  projectsFormat,
+  readActiveProjectId,
+  readProjects,
+} from '../packages/projects/main';
+import { SettingsModule } from '../packages/settings/main';
+import { RunSupervision, type TerminalFactory } from '../packages/runs/main';
+import { TerminalClient } from '../packages/terminal/main';
+import { type DirectAction, type RepositoryReference } from '../packages/forge/contract';
+import { ProjectRepositories } from './projects/project-repositories';
+import { createForges, createGhRunner, type Forges } from '../packages/forge/main';
+import {
+  Dispatches,
+  buildDeleteProjectDispatchRecordsStatement,
+  dispatchRecordsFormat,
+} from '../packages/dispatch/main';
+import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from '../packages/sidebars/main';
 import {
   sidebars,
   sidebarPreferencesSchema,
   type Sidebar,
   type SidebarPreferences,
-  listAssignedPanelTypes,
-  arrangePanels,
-  validateDraft,
-  type DirectoryInspection,
-  type Layout,
-  type Project,
-  type ProjectCreation,
-  type ProjectDraft,
-  type PanelCreation,
-  type Snapshot,
-  type WorkbenchEvent,
-} from '../shared/model';
-import type { PanelType } from '../shared/panel-types';
-import { join } from 'node:path';
-import { Database } from './persistence/database';
-import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
-import {
-  buildSaveActiveProjectStatement,
-  buildDeleteProjectPanelsStatement,
-  buildDeleteProjectStatement,
-  buildSaveProjectStatements,
-  projectsFormat,
-  readActiveProjectId,
-  readProjects,
-} from './projects/project-storage';
-import { SettingsModule } from './settings-module';
-import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
-import { TerminalClient } from './runs/terminal-client';
-import { ProjectPanels } from './projects/project-panels';
-import { inspectDirectory } from './projects/project-directory';
-import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
-import { ProjectRepositories } from './projects/project-repositories';
-import { createForges, type Forges } from './forge/forges';
-import { Dispatches } from './dispatch';
-import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch-storage';
-import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from './sidebar-storage';
-import type { DispatchRequest } from '../shared/dispatch';
-import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
-import { SerialQueue } from './serial-queue';
+} from '../packages/sidebars/contract';
+import type { DispatchRequest } from '../packages/dispatch/contract';
+import { cleanUpAfterFailure, toErrorMessage } from '../packages/kit/caught-error';
+import { SerialQueue } from '../packages/kit/serial-queue';
 
 export class WorkbenchOpenError extends Error {
   constructor(
@@ -91,7 +97,7 @@ export class Workbench {
   private constructor(
     { dataDirectory, database, settings }: WorkbenchStorage,
     {
-      forges = createForges(process.env),
+      forges = createForges(createGhRunner(process.env)),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
     }: Partial<WorkbenchDependencies>,
   ) {

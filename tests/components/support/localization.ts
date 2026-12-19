@@ -1,3 +1,3 @@
-import { createLocalization } from '../../../app/shared/localization/localization';
+import { createLocalization } from '../../../app/packages/localization/localization';
 
 export const { t } = createLocalization('en');

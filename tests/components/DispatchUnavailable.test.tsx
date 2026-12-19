@@ -1,10 +1,9 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
-import type { Snapshot } from '../../app/shared/model';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
+import type { Snapshot } from '../../app/snapshot';
 import { stubSidebarApis } from './support/forge-lists';
 import {
   commandNamed,

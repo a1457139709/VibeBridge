@@ -1,4 +1,4 @@
-import type { ForgeComment, IssueDetail } from '../../shared/forge/forge';
+import type { ForgeComment, IssueDetail } from '../../packages/forge/contract';
 
 export const foldedCommentCount = 2;
 

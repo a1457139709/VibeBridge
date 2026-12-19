@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Workbench } from '../app/main/workbench';
-import type { Project } from '../app/shared/model';
+import type { Project } from '../app/packages/projects/contract';
 import { runsOf, storedProjects } from './support/panel-views';
 import { alive, interactiveWorkbench, until } from './support/interactive-workbench';
 import { firstCapture, pidOf } from './support/expected';
@@ -13,7 +13,7 @@ import {
   drainQueueBySavingNavigation,
   openFakeTerminalWorkbenchAt,
 } from './support/fake-terminal';
-import { encodeMessage, encodeReference } from '../app/shared/messages';
+import { encodeMessage, encodeReference } from '../app/packages/localization/messages';
 
 const fixture = () => interactiveWorkbench('project-management');
 async function fakeTerminalFixture() {

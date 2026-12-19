@@ -14,14 +14,14 @@ macOS 本地多项目 Agent CLI 工作台。在一个窗口中管理多个项目
 
 ## 支持的 Agent CLI
 
-| Agent CLI | 处理状态 | 会话标题 | 提交到新面板 | 填入到新面板 | 派发到已有面板 | 最低版本 | 状态说明 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | 部分支持：等待输入覆盖提问、权限请求和 Elicitation，不覆盖自由文本提问；本轮结束计入附属任务 | 支持 | 支持 | 支持 | 支持 | 依据 2.1.316 | [Claude Code 状态说明](docs/claude-status.md) |
-| Codex | 部分支持：等待输入覆盖权限请求和结构化提问，不覆盖 Default 模式下的自由文本提问；本轮结束不计附属任务 | 支持 | 支持 | 支持 | 支持 | 依据 0.164.0 | [Codex 状态说明](docs/codex-status.md) |
-| pi | 部分支持：等待输入只覆盖扩展的阻塞式 UI；本轮结束不计扩展留下的后台工作 | 支持 | 支持 | 支持 | 支持 | 依据 v1.4.0 | [pi 状态说明](docs/pi-status.md) |
-| OpenCode | 部分支持：只反映当前显示的会话，其他标签页（包括等待批准的）不显示；附属任务里的后台命令依赖 Experimental 的 Job 接口 | 部分支持：超过 40 个字会被截断，关掉 `terminal.title` 后没有标题 | 支持 | 支持 | 支持：skill 由模型加载 | v2（依据 v2.4.6） | [OpenCode 状态说明](docs/opencode-status.md) |
-| GitHub Copilot | 部分支持：本轮结束不计后台任务；等待输入覆盖权限请求和提问 | 支持 | 支持 | 不支持：Copilot 在第一次提交前不发任何事件 | 支持 | 1.0.115（skill 参数；依据 1.0.123） | [GitHub Copilot 状态说明](docs/copilot-status.md) |
-| Antigravity | 部分支持：本轮结束计入后台任务；等待输入只覆盖 `ask_question`，不包括权限确认和产物审查（如 `/plan`）；要先运行 `npm run install:antigravity-plugin`，把插件放进全局插件目录 `~/.gemini/config/plugins/` | 不支持 | 支持 | 不支持：Antigravity 在第一次提交前不发任何事件 | 支持 | 按最新版支持（依据 1.5.27） | [Antigravity 状态说明](docs/antigravity-status.md) |
+| Agent CLI      | 处理状态                                                                                                                                                                                                 | 会话标题                                                         | 提交到新面板 | 填入到新面板                                   | 派发到已有面板         | 最低版本                            | 状态说明                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------ | ---------------------------------------------- | ---------------------- | ----------------------------------- | -------------------------------------------------- |
+| Claude Code    | 部分支持：等待输入覆盖提问、权限请求和 Elicitation，不覆盖自由文本提问；本轮结束计入附属任务                                                                                                             | 支持                                                             | 支持         | 支持                                           | 支持                   | 依据 2.1.316                        | [Claude Code 状态说明](docs/claude-status.md)      |
+| Codex          | 部分支持：等待输入覆盖权限请求和结构化提问，不覆盖 Default 模式下的自由文本提问；本轮结束不计附属任务                                                                                                    | 支持                                                             | 支持         | 支持                                           | 支持                   | 依据 0.164.0                        | [Codex 状态说明](docs/codex-status.md)             |
+| pi             | 部分支持：等待输入只覆盖扩展的阻塞式 UI；本轮结束不计扩展留下的后台工作                                                                                                                                  | 支持                                                             | 支持         | 支持                                           | 支持                   | 依据 v1.4.0                         | [pi 状态说明](docs/pi-status.md)                   |
+| OpenCode       | 部分支持：只反映当前显示的会话，其他标签页（包括等待批准的）不显示；附属任务里的后台命令依赖 Experimental 的 Job 接口                                                                                    | 部分支持：超过 40 个字会被截断，关掉 `terminal.title` 后没有标题 | 支持         | 支持                                           | 支持：skill 由模型加载 | v2（依据 v2.4.6）                   | [OpenCode 状态说明](docs/opencode-status.md)       |
+| GitHub Copilot | 部分支持：本轮结束不计后台任务；等待输入覆盖权限请求和提问                                                                                                                                               | 支持                                                             | 支持         | 不支持：Copilot 在第一次提交前不发任何事件     | 支持                   | 1.0.115（skill 参数；依据 1.0.123） | [GitHub Copilot 状态说明](docs/copilot-status.md)  |
+| Antigravity    | 部分支持：本轮结束计入后台任务；等待输入只覆盖 `ask_question`，不包括权限确认和产物审查（如 `/plan`）；要先运行 `npm run install:antigravity-plugin`，把插件放进全局插件目录 `~/.gemini/config/plugins/` | 不支持                                                           | 支持         | 不支持：Antigravity 在第一次提交前不发任何事件 | 支持                   | 按最新版支持（依据 1.5.27）         | [Antigravity 状态说明](docs/antigravity-status.md) |
 
 ## 环境要求
 
@@ -59,7 +59,7 @@ npm run package
 
 `VIBEBRIDGE_DATA_DIR` 可指定隔离的数据目录（供验收使用）；不要在多个应用实例间共用同一数据目录。
 
-缺失或非法的配置项使用默认值，未知的键保留在文件中。各项默认值以 `app/shared/settings/settings.ts` 中的 `buildDefaultSettings` 为准。
+缺失或非法的配置项使用默认值，未知的键保留在文件中。各项默认值以 `app/packages/settings/contract.ts` 中的 `buildDefaultSettings` 为准。
 
 设置存在冲突（如两个动作使用同一快捷键）时配置照常生效，启动后会要求在对应设置中修正。
 
@@ -84,23 +84,25 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过�
 ```text
 app/main/        主进程：electron.ts（IPC）· workbench.ts · dispatch.ts
   projects/      项目目录检查 · 项目的常驻面板与临时面板托盘
-  runs/          Agent 运行监管 · 终端进程客户端 · 处理状态 · 会话标题
+  runs/          Agent 运行监管 · 处理状态
   forge/         Forge 接口与 GitHub adapter · 仓库绑定
-  persistence/   projects.sqlite（工作线程）· settings.json
-  agent-status/  各 Agent 类型的状态上报
 app/renderer/    界面：Workbench.tsx 组装下列功能
-  workspace/ panels/ projects/ forge/ dispatch/ settings/ common/
+  projects/ forge/ dispatch/ settings/ common/
 app/shared/      两端共用的模型与契约
   forge/ settings/ localization/
-app/terminal/    共用终端进程
+app/packages/    按功能分的包，见 app/packages/README.md
+  persistence/   projects.sqlite（工作线程）
+  terminal/      共用终端进程 · 终端进程客户端 · 会话标题 · 登录环境
+  agent-status/  各 Agent 类型的状态上报 · 处理状态图标
+  workspace/     布局区域 · 面板交互 · 临时面板托盘 · 布局缩略图 · 项目汇总 · 终端视图
 ```
 
 - `app/main/workbench.ts`：只做跨功能模块的协调（操作队列、按 ID 找项目、项目的创建与删除等跨模块流程、快照），各功能的状态归它自己的模块，见 [ADR 0007](docs/adr/0007-workbench-only-coordinates.md)。
-- `app/terminal/host.ts`：全部项目共用的独立终端进程，持有 PTY 和权威运行事实。
-- `app/main/persistence/database.ts`：与功能无关的 `Database`，在工作线程中执行通用 SQL 与事务，避免阻塞主进程；各功能持有自己的存储格式，见 [ADR 0020](docs/adr/0020-each-feature-owns-its-storage-format.md)。
+- `app/packages/terminal/host.ts`：全部项目共用的独立终端进程，持有 PTY 和权威运行事实。
+- `app/packages/persistence/main.ts`：与功能无关的 `Database`，在工作线程中执行通用 SQL 与事务，避免阻塞主进程；各功能持有自己的存储格式，见 [ADR 0020](docs/adr/0020-each-feature-owns-its-storage-format.md)。
 - `app/main/settings-file.ts`：串行、完整临时写入后替换的配置保存。
-- `app/renderer/panels/terminals.ts`：xterm.js 实例及有界滚动缓冲，视图卸载不结束运行。
-- `app/renderer/panels/panel-interactions.ts`：面板布局交互入口，统一落点预览与交换预览、分隔线约束、取消与面板测量调度。
+- `app/packages/workspace/lib/terminals.ts`：xterm.js 实例及有界滚动缓冲，视图卸载不结束运行。
+- `app/packages/workspace/lib/panel-interactions.ts`：面板布局交互入口，统一落点预览与交换预览、分隔线约束、取消与面板测量调度。
 
 ## 署名
 

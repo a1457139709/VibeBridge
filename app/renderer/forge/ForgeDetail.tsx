@@ -1,7 +1,7 @@
 import { useCallback, useState, type MouseEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useMainProcessEvents } from '../common/main-process';
-import { toNestedMessage } from '../../shared/messages';
+import { toNestedMessage } from '../../packages/localization/messages';
 import {
   forgeErrorText,
   type DirectAction,
@@ -10,16 +10,17 @@ import {
   type ForgeResult,
   type IssueDetail,
   type RepositoryReference,
-} from '../../shared/forge/forge';
-import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
-import type { ProjectView } from '../../shared/model';
-import { findLinkedItem } from './ForgeDisplay';
+} from '../../packages/forge/contract';
+import { isIssueDetail, type ShownDetail } from '../../shared/forge/sidebar-data';
+import { type DetailItem } from '../../packages/forge/contract';
+import type { ProjectView } from '../../snapshot';
+import { findLinkedItem } from '../../packages/forge/renderer';
 import { idleActionState, type Actions, type ActionState } from './DirectActions';
 import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
 import { StaleNotice } from './StaleNotice';
-import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
-import { toErrorMessage } from '../../shared/caught-error';
+import { hasNoShortcutModifier } from '../../packages/shortcuts/contract';
+import { toErrorMessage } from '../../packages/kit/caught-error';
 
 interface Props {
   project: ProjectView & { repository: RepositoryReference };

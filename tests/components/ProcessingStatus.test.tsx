@@ -1,17 +1,16 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { useEffect, useState } from 'react';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
-import { Localization } from '../../app/renderer/common/Localization';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { Snapshot, WorkbenchEvent } from '../../app/shared/model';
+import { useProjectNavigation } from '../../app/packages/projects/renderer';
+import { Localization } from '../../app/packages/localization/renderer';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
+import type { Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
-import { requireValue } from '../../app/renderer/common/required';
-import { createLocalization } from '../../app/shared/localization/localization';
+import { requireValue } from '../../app/packages/kit/require-value';
+import { createLocalization } from '../../app/packages/localization/localization';
 import { t } from './support/localization';
 import { selectElement } from './support/elements';
 

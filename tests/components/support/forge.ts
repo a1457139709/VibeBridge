@@ -4,7 +4,7 @@ import type {
   ForgeId,
   ForgePresentation,
   RepositoryReference,
-} from '../../../app/shared/forge/forge';
+} from '../../../app/packages/forge/contract';
 
 export const testForgeId: ForgeId = fromAny('test-forge');
 export const testForgeHost = 'forge.test';

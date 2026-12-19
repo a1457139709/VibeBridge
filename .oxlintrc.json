@@ -97,7 +97,7 @@
     },
     {
       // Synchronizes a request whose result belongs to the key that asked for it.
-      "files": ["app/renderer/common/request-result.ts"],
+      "files": ["app/packages/projects/lib/request-result.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
@@ -122,7 +122,7 @@
     },
     {
       // The pi extension runs inside pi: a session id pi cannot give leaves the report without one rather than failing pi's event.
-      "files": ["app/main/agent-status/pi/reporter.ts"],
+      "files": ["app/packages/agent-status/pi-reporter.ts"],
       "rules": { "no-empty": "off" }
     }
   ]

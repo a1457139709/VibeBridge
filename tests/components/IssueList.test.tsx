@@ -1,11 +1,10 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { testForge, testForgeRepository } from './support/forge';
-import type { ForgeResult, RepositoryChoices } from '../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices } from '../../app/packages/forge/contract';
 import {
   bug,
   failed,
@@ -18,7 +17,7 @@ import {
   stateFilter,
   stubSidebarApis,
 } from './support/forge-lists';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { descriptionParts, requireInstance, selectElement } from './support/elements';
 import {
   alertMessages,

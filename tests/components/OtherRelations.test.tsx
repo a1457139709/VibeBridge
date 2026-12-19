@@ -1,4 +1,3 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, within } from '@testing-library/react';
@@ -7,7 +6,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeCapabilitiesWith, testForgeUrl } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../app/shared/forge/forge';
+import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../app/packages/forge/contract';
 import type { RelationRowName } from '../../app/renderer/forge/OtherRelations';
 import {
   detail,

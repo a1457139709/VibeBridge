@@ -1,14 +1,14 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { Layout, PanelView, Snapshot, WorkbenchEvent } from '../../app/shared/model';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
+import type { Layout } from '../../app/packages/layout/contract';
+import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { selectElement } from './support/elements';
 import { summaryEntryName } from './support/accessible-names';
 

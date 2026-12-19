@@ -1,11 +1,13 @@
-import { encodeMessage } from '../../app/shared/messages';
-import type { Terminal, TerminalFactory } from '../../app/main/runs/run-supervision';
-import type { CommandCheck, Run, Snapshot, TerminalEvent, TerminalSize } from '../../app/shared/model';
+import { encodeMessage } from '../../app/packages/localization/messages';
+import type { Terminal, TerminalFactory } from '../../app/packages/runs/main';
+import type { CommandCheck } from '../../app/packages/panel-types/contract';
+import type { Run, TerminalEvent, TerminalSize } from '../../app/packages/runs/contract';
+import type { Snapshot } from '../../app/snapshot';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { TestContext } from 'node:test';
 import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 
 type Start = Parameters<Terminal['start']>[0];
 type Answer = 'confirmed' | 'none';

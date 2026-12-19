@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useLocalization } from '../common/Localization';
-import type { ForgeComment, IssueDetail } from '../../shared/forge/forge';
-import { ForgeMarkdown, RelativeTime, useSanitizedForgeHtml } from './ForgeDisplay';
-import type { ItemOnForge } from './forge-html';
+import { useLocalization } from '../../packages/localization/renderer';
+import type { ForgeComment, IssueDetail } from '../../packages/forge/contract';
+import { ForgeMarkdown, RelativeTime, useSanitizedForgeHtml } from '../../packages/forge/renderer';
+import type { ItemOnForge } from '../../packages/forge/renderer';
 import { presentCommentTimeline } from './comment-timeline';
 
 export function IssueComments({

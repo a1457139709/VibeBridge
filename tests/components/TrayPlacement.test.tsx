@@ -1,17 +1,17 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { t } from './support/localization';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { PanelPlacement, Snapshot } from '../../app/shared/model';
-import type { WorkbenchEvent } from '../../app/shared/model';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
+import type { PanelPlacement } from '../../app/packages/projects/contract';
+import type { Snapshot } from '../../app/snapshot';
+import type { WorkbenchEvent } from '../../app/snapshot';
 import { deferred, provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { stubLayoutApis } from './support/no-layout';
-import { requireValue } from '../../app/renderer/common/required';
+import { requireValue } from '../../app/packages/kit/require-value';
 import { selectElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
 

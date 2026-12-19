@@ -1,5 +1,5 @@
 import { fromPartial } from '@total-typescript/shoehorn';
-import type { DesktopAPI } from '../../../app/shared/api';
+import type { DesktopAPI } from '../../../app/desktop-api';
 import type {
   ForgeResult,
   IssueDetail,
@@ -10,11 +10,10 @@ import type {
   PullRequestSummary,
   RepositoryChoices,
   RepositoryReference,
-} from '../../../app/shared/forge/forge';
+} from '../../../app/packages/forge/contract';
 import type { ForgeSidebarEvent } from '../../../app/shared/forge/sidebar-data';
-import type { WorkbenchEvent } from '../../../app/shared/model';
-import type { Forge } from '../../../app/main/forge/forge';
-import type { Forges } from '../../../app/main/forge/forges';
+import type { WorkbenchEvent } from '../../../app/snapshot';
+import type { Forge, Forges } from '../../../app/packages/forge/main';
 import { ForgeSidebarData } from '../../../app/main/forge/forge-sidebar-data';
 import { testForgeId, testForgeRepository } from './forge';
 

@@ -76,3 +76,13 @@ test('test wait checks allow polling inside until, frame stubs, timeouts that re
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
 });
+
+test("test wait checks read each package's tests too", async context => {
+  const f = await fixture(context);
+  await f.write('app/packages/ui/tests/timer.test.ts', `await ${promise('resolve => setTimeout(resolve, 300)')};\n`);
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.ok(result.stderr.includes('app/packages/ui/tests/timer.test.ts:1:'), result.stderr);
+});
