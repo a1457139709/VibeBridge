@@ -8,7 +8,7 @@ import { Language } from '../packages/localization/localization';
 import type { Snapshot } from '../snapshot';
 import { useProjectNavigation } from './projects/ProjectNavigation';
 import { useForgeSidebar } from './forge/ForgeSidebar';
-import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from './common/region-widths';
+import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from '../packages/sidebars/renderer';
 import { Setup } from './projects/Setup';
 import { Workspace, type WorkspaceActions } from './workspace/Workspace';
 import { usePanelLocation } from './panels/panel-location';

@@ -1,4 +1,5 @@
-import type { Panel, Project, Run, Settings, Sidebar, SidebarPreferences, TerminalEvent } from './shared/model';
+import type { Panel, Project, Run, Settings, TerminalEvent } from './shared/model';
+import type { Sidebar, SidebarPreferences } from './packages/sidebars/contract';
 import type { ProcessingState } from './packages/agent-status/contract';
 import type { SettingsIssue } from './shared/settings/settings';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './packages/forge/contract';

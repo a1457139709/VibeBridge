@@ -1,7 +1,7 @@
 {
   "app/packages/kit/serial-queue.ts": 1,
   "app/renderer/common/HoverHints.tsx": 1,
-  "app/renderer/common/sidebar-preferences.ts": 1,
+  "app/packages/sidebars/lib/sidebar-preferences.ts": 1,
   "app/renderer/panels/panel-location.ts": 1,
   "app/renderer/workspace/tray-flight.ts": 1,
   "app/shared/settings/settings.ts": 1

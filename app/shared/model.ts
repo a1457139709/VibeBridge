@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { encodeMessage, type MessageId } from '../packages/localization/messages';
+import { encodeMessage } from '../packages/localization/messages';
 import type { Language } from '../packages/localization/localization';
 import type { Shortcuts } from '../packages/shortcuts/contract';
 import type { Layout } from '../packages/layout/contract';
@@ -41,9 +41,6 @@ export interface Project {
 export const themeSchema = z.enum(['system', 'dark', 'light']);
 export type Theme = z.infer<typeof themeSchema>;
 export const Theme = themeSchema.enum;
-export const coexistenceSchema = z.enum(['squeeze', 'overlay']);
-export type Coexistence = z.infer<typeof coexistenceSchema>;
-export const Coexistence = coexistenceSchema.enum;
 export interface Settings extends AppearanceSettings {
   language: Language;
   launchCommands: Record<PanelType, LaunchCommand>;
@@ -86,18 +83,6 @@ export interface PanelCreation {
   panel: Panel;
   launch: LaunchResult<Run>;
 }
-export interface SidebarPreferences {
-  visible: boolean;
-  width: number;
-}
-export const sidebarPreferencesSchema = z.strictObject({ visible: z.boolean(), width: z.number() });
-export const sidebars = {
-  navigation: { defaults: { visible: true, width: 212 }, minWidth: 168, invalidMessage: 'navigationInvalid' },
-  forgeSidebar: { defaults: { visible: false, width: 380 }, minWidth: 300, invalidMessage: 'forgeSidebarInvalid' },
-} as const satisfies Record<Sidebar, { defaults: SidebarPreferences; minWidth: number; invalidMessage: MessageId }>;
-export const sidebarSchema = z.enum(['navigation', 'forgeSidebar']);
-export type Sidebar = z.infer<typeof sidebarSchema>;
-export const Sidebar = sidebarSchema.enum;
 export type TerminalEvent =
   | { kind: 'title'; runId: string; title: string }
   | { kind: 'output'; runId: string; data: string }

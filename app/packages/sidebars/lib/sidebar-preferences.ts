@@ -1,25 +1,24 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import type { DesktopAPI } from '../../desktop-api';
-import { sidebars, type Sidebar, type SidebarPreferences } from '../../shared/model';
-import type { Snapshot } from '../../snapshot';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { capturePointer } from '../../packages/ui/pointer-capture';
-import { requireValue } from '../../packages/kit/require-value';
-import { LatestRequest, type RequestTicket } from '../../packages/kit/latest-request';
+import { sidebars, type Sidebar, type SidebarPreferences, type SidebarsClient } from '../contract';
+import { toErrorMessage } from '../../kit/caught-error';
+import { capturePointer } from '../../ui/pointer-capture';
+import { requireValue } from '../../kit/require-value';
+import { LatestRequest, type RequestTicket } from '../../kit/latest-request';
 import { clampRegionWidth, type WidestOnResize } from './region-widths';
+
+type SidebarsSnapshot = Record<Sidebar, SidebarPreferences>;
 
 interface Options {
   sidebar: Sidebar;
-  snapshot: Snapshot | undefined;
-  api: Pick<DesktopAPI, 'saveSidebar'>;
+  snapshot: SidebarsSnapshot | undefined;
   edge: 1 | -1;
   widestOnResize: WidestOnResize;
   report(message: string): void;
 }
 
-export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnResize, report }: Options) {
+export function useSidebarPreferences({ sidebar, snapshot, edge, widestOnResize, report }: Options) {
   const { defaults, minWidth } = sidebars[sidebar];
-  const [stored, setStored] = useState<{ preferences: SidebarPreferences; snapshot?: Snapshot }>({
+  const [stored, setStored] = useState<{ preferences: SidebarPreferences; snapshot?: SidebarsSnapshot }>({
     preferences: defaults,
   });
   if (snapshot && snapshot !== stored.snapshot) setStored({ preferences: snapshot[sidebar], snapshot });
@@ -39,7 +38,8 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
     return true;
   }
   function save(operation: RequestTicket, next: SidebarPreferences) {
-    void api
+    const workbench: SidebarsClient = window.workbench;
+    void workbench
       .saveSidebar(sidebar, next)
       .then(() => {
         if (settle(operation)) setStored(previous => ({ ...previous, preferences: next }));

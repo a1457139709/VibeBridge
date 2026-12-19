@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { encodeMessage } from '../../packages/localization/messages';
-import { coexistenceSchema, themeSchema, Coexistence, Theme } from '../model';
+import { themeSchema, Theme } from '../model';
+import { coexistenceSchema, Coexistence } from '../../packages/sidebars/contract';
 import { defaultLayoutSchema, DefaultLayout } from '../../packages/layout/contract';
 import { catchWhenReading } from './schema-fields';
 

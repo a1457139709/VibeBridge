@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { buildReply, noReply, type RequestTable } from '../packages/kit/request-table';
 import {
-  sidebarPreferencesSchema,
-  sidebarSchema,
   terminalSizeSchema,
   type DirectoryInspection,
   type PanelCreation,
@@ -70,7 +68,6 @@ export const unsplitRequests = {
   placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: buildReply<void>() },
   moveToTray: { arguments: z.tuple([id, id]), reply: buildReply<void>() },
   saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: buildReply<void>() },
-  saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: buildReply<void>() },
   saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
   checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
   sendInput: { arguments: z.tuple([id, z.string()]), reply: buildReply<void>() },

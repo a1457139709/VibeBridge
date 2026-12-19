@@ -5,10 +5,6 @@ import type { PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../s
 import type { Language } from '../packages/localization/localization';
 import { randomUUID } from 'node:crypto';
 import {
-  sidebars,
-  sidebarPreferencesSchema,
-  type Sidebar,
-  type SidebarPreferences,
   listAssignedPanelTypes,
   validateDraft,
   type DirectoryInspection,
@@ -42,7 +38,13 @@ import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, createGhRunner, type Forges } from '../packages/forge/main';
 import { Dispatches } from './dispatch';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch-storage';
-import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from './sidebar-storage';
+import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from '../packages/sidebars/main';
+import {
+  sidebars,
+  sidebarPreferencesSchema,
+  type Sidebar,
+  type SidebarPreferences,
+} from '../packages/sidebars/contract';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../packages/kit/caught-error';
 import { SerialQueue } from '../packages/kit/serial-queue';
