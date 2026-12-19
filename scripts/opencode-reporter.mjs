@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 export async function buildOpenCodeReporter(outdir, options = {}) {
   await build({
-    entryPoints: { 'opencode-reporter/tui': 'app/main/agent-status/opencode/reporter.ts' },
+    entryPoints: { 'opencode-reporter/tui': 'app/packages/agent-status/opencode-reporter.ts' },
     outdir,
     bundle: true,
     platform: 'node',

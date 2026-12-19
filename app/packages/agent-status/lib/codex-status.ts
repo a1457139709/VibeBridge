@@ -1,5 +1,5 @@
 import { parse } from 'smol-toml';
-import type { LaunchCommand } from '../../../packages/panel-types/contract';
+import type { LaunchCommand } from '../../panel-types/contract';
 import {
   buildReporterCommand,
   type Outcome,
@@ -7,7 +7,7 @@ import {
   type StatusAdapter,
   type StatusInterpreter,
   type Transition,
-} from '../adapter';
+} from './adapter';
 
 const events = [
   'SessionStart',

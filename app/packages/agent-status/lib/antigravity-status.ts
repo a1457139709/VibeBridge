@@ -1,4 +1,4 @@
-import type { Launch, Outcome, Payload, PreparedLaunch, StatusAdapter, StatusInterpreter } from '../adapter';
+import type { Launch, Outcome, Payload, PreparedLaunch, StatusAdapter, StatusInterpreter } from './adapter';
 
 const addStatusReporter = async ({ command }: Launch): Promise<PreparedLaunch> => ({ command });
 

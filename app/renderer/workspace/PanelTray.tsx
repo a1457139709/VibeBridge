@@ -2,7 +2,7 @@ import { useLocalization } from '../../packages/localization/renderer';
 import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import type { PanelView } from '../../snapshot';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
-import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
+import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
 import { useId, type PointerEvent, type Ref } from 'react';
 
 export function PanelTray({

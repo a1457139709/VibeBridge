@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef, useState, type RefObject } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
-import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
+import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
 import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { useDocumentEvent } from '../../packages/ui/document-events';
 import { useDismissal } from '../../packages/ui/popover';

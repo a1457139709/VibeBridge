@@ -5,7 +5,7 @@ import { requireValue } from '../../packages/kit/require-value';
 import type { Layout } from '../../shared/model';
 import type { PanelView } from '../../snapshot';
 import { buildLayoutBoxes } from '../../shared/layout';
-import { attentionStateSchema } from '../../shared/processing-status';
+import { attentionStateSchema } from '../../packages/agent-status/contract';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 
 const thumbnailHeight = 30;

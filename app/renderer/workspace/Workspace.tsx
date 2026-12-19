@@ -26,7 +26,7 @@ import { ShortcutAction } from '../../shared/settings/shortcuts';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
-import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
+import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
 import { PanelTray } from './PanelTray';
 import { LayoutThumbnail } from './LayoutThumbnail';
 import { chooseResidentSlot } from './layout-slots';

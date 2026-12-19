@@ -2,19 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import type { Payload } from '../app/main/agent-status/adapter';
-import { copilotStatusAdapter } from '../app/main/agent-status/copilot/status';
-import { statusAdapters } from '../app/main/agent-status/status-adapters';
-import { ProcessingStatus } from '../app/main/runs/processing-status';
-import type { Run } from '../app/shared/model';
-import type { ProcessingState } from '../app/shared/processing-status';
+import { statusAdapters, type Payload } from '../main';
+import type { ProcessingState } from '../contract';
 import { observe } from './support/interpreter';
 
 const userPrompt = { event: 'userPromptSubmitted', systemNotification: false, fromSubAgent: false };
 const permissionPrompt = { event: 'notification', notification_type: 'permission_prompt', fromSubAgent: false };
 
 function started() {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
+  const accept = observe(statusAdapters.copilot, { sessionId: 'session', fromSubAgent: false });
   return (payload: Payload, expected: ProcessingState | undefined) =>
     assert.equal(accept(payload), expected, JSON.stringify(payload));
 }
@@ -82,12 +78,12 @@ test('a Copilot wait for input ends with the end of the turn or an error', () =>
 });
 
 test('a Copilot hook without a session is Error', () => {
-  const accept = observe(copilotStatusAdapter);
+  const accept = observe(statusAdapters.copilot);
   assert.equal(accept({ event: 'agentStop', fromSubAgent: false }), 'error');
 });
 
 test('Copilot sub-agent prompts and turn ends neither switch the session nor change the state', () => {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
+  const accept = observe(statusAdapters.copilot, { sessionId: 'session', fromSubAgent: false });
   accept({ event: 'sessionStart', source: 'new' });
   assert.equal(accept(userPrompt), 'busy');
   for (const [event, sessionId] of [
@@ -103,7 +99,7 @@ test('Copilot sub-agent prompts and turn ends neither switch the session nor cha
 });
 
 test('a Copilot system notification prompt makes the panel busy without switching the session', () => {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
+  const accept = observe(statusAdapters.copilot, { sessionId: 'session', fromSubAgent: false });
   accept(userPrompt);
   assert.equal(accept({ event: 'agentStop' }), 'done');
   assert.equal(accept({ ...userPrompt, systemNotification: true }), 'busy');
@@ -114,7 +110,7 @@ test('a Copilot system notification prompt makes the panel busy without switchin
 });
 
 test('after a Copilot fork the panel ignores the background session until the user prompts in it again', () => {
-  const accept = observe(copilotStatusAdapter, { fromSubAgent: false });
+  const accept = observe(statusAdapters.copilot, { fromSubAgent: false });
   accept({ ...userPrompt, sessionId: 'original' });
   assert.equal(accept({ event: 'sessionStart', source: 'new', sessionId: 'fork' }), 'ready');
   assert.equal(accept.session(), 'fork');
@@ -133,7 +129,7 @@ test('after a Copilot fork the panel ignores the background session until the us
 });
 
 test('a Copilot session that ended is no longer current and changes the state no more, until it is resumed', () => {
-  const accept = observe(copilotStatusAdapter, { sessionId: 'session', fromSubAgent: false });
+  const accept = observe(statusAdapters.copilot, { sessionId: 'session', fromSubAgent: false });
   accept(userPrompt);
   assert.equal(accept({ event: 'sessionEnd' }), 'busy');
   assert.equal(accept.session(), undefined);
@@ -146,7 +142,7 @@ test('a Copilot session that ended is no longer current and changes the state no
 });
 
 test('a Copilot session is followed from its session start or user prompt, not from other hooks', () => {
-  const accept = observe(copilotStatusAdapter, { fromSubAgent: false });
+  const accept = observe(statusAdapters.copilot, { fromSubAgent: false });
   assert.equal(accept({ event: 'agentStop', sessionId: 'unfollowed' }), undefined);
   assert.equal(accept.session(), undefined);
   accept({ ...userPrompt, sessionId: 'first' });
@@ -161,7 +157,7 @@ test('Copilot launches with a private two-file plugin before the user arguments 
     const resources = join(directory, 'resources');
     await mkdir(resources);
     const args = ['--plugin-dir', './mine', '--model', 'user-model', '--', '--plugin-dir=literal'];
-    const prepared = await copilotStatusAdapter.addStatusReporter({
+    const prepared = await statusAdapters.copilot.addStatusReporter({
       command: { command: 'copilot', args },
       directory,
       resourceDirectory: resources,
@@ -198,22 +194,4 @@ test('Copilot launches with a private two-file plugin before the user arguments 
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-});
-
-test('a Copilot launch whose plugin cannot be written starts with the original command and shows Error', async t => {
-  const directory = await mkdtemp(resolve("work/copilot-status-'$-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const processing = new ProcessingStatus(() => {}, join(directory, 'missing'), statusAdapters);
-  t.after(() => processing.close());
-  const command = { command: 'copilot', args: ['--model', 'user-model'] };
-  assert.deepEqual(
-    await processing.observeRunAndPrepareLaunch('unprepared', { panelType: 'copilot', command, directory }),
-    {
-      command,
-      extraEnvironment: {},
-    },
-  );
-  const run: Run = { id: 'unprepared', projectId: 'project', panelId: 'panel', state: 'running' };
-  processing.trackRunState(run);
-  assert.equal(processing.findProcessingState(run, 'copilot'), 'error');
 });

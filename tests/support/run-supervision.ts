@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { RunSupervision, type SupervisionDependencies } from '../../app/main/runs/run-supervision';
 import { FakeTerminal } from './fake-terminal';
-import { statusAdapters } from '../../app/main/agent-status/status-adapters';
+import { statusAdapters } from '../../app/packages/agent-status/main';
 import type { Panel, Project, Run } from '../../app/shared/model';
 import type { WorkbenchEvent } from '../../app/snapshot';
 import { testDirectory } from './directory';

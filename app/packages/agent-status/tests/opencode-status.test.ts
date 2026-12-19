@@ -2,10 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
-import type { Payload } from '../app/main/agent-status/adapter';
-import { openCodeStatusAdapter } from '../app/main/agent-status/opencode/status';
-import { ProcessingStatus } from '../app/main/runs/processing-status';
-import type { ProcessingState } from '../app/shared/processing-status';
+import { statusAdapters, type Payload } from '../main';
+import type { ProcessingState } from '../contract';
 import { observe } from './support/interpreter';
 
 const current = (currentSessionID: string | null, status?: string) => ({
@@ -24,7 +22,7 @@ const asked = (waitID: string, sessionID = 'root') => reportedFact('permission.a
 const replied = (waitID: string, sessionID = 'root') => reportedFact('permission.replied', sessionID, { waitID });
 
 function showingRoot(first: Payload = current('root', 'idle')) {
-  const accept = observe(openCodeStatusAdapter);
+  const accept = observe(statusAdapters.opencode);
   accept(first);
   const check = (payload: Payload, expected: ProcessingState) =>
     assert.equal(accept(payload), expected, JSON.stringify(payload));
@@ -78,7 +76,7 @@ test('OpenCode maps each native fact of the current session to its processing st
     [[reportedFact('session.execution.started'), { observation: 'lost' }], 'error'],
     [[reportedFact('session.execution.started'), current('other', 'unknown')], 'error'],
   ] as const) {
-    const accept = observe(openCodeStatusAdapter);
+    const accept = observe(statusAdapters.opencode);
     assert.equal(facts.map(fact => accept(fact)).at(-1), expected, JSON.stringify(facts));
   }
 });
@@ -193,7 +191,7 @@ test("switching the current session shows the new session's status and session I
     ],
     [[current('first', 'running'), asked('per_1', 'first'), current('first', 'running')], 'needs-input', 'first'],
   ] as const) {
-    const accept = observe(openCodeStatusAdapter);
+    const accept = observe(statusAdapters.opencode);
     assert.deepEqual(
       [facts.map(fact => accept(fact)).at(-1), accept.session()],
       [state, session],
@@ -246,7 +244,7 @@ function prepareWith<T>({ cliJson, variable }: UserConfiguration, prepare: (dire
 
 async function configurationBeforeReporter(user: UserConfiguration) {
   const prepared = await prepareWith(user, directory =>
-    openCodeStatusAdapter.addStatusReporter({ command: launch, directory, resourceDirectory: directory }),
+    statusAdapters.opencode.addStatusReporter({ command: launch, directory, resourceDirectory: directory }),
   );
   assert.deepEqual(prepared.command, launch);
   const content = prepared.extraEnvironment?.OPENCODE_CLI_CONFIG_CONTENT;
@@ -258,22 +256,11 @@ async function configurationBeforeReporter(user: UserConfiguration) {
   return { ...configuration, plugins: configuration.plugins.slice(0, -1) };
 }
 
-async function fallbackLaunch(user: UserConfiguration) {
-  return prepareWith(user, async directory => {
-    const processing = new ProcessingStatus(() => {}, directory, { opencode: openCodeStatusAdapter });
-    try {
-      return await processing.observeRunAndPrepareLaunch('fallback', {
-        panelType: 'opencode',
-        command: launch,
-        directory,
-      });
-    } finally {
-      await processing.close();
-    }
-  });
-}
-
-const originalLaunch = { command: launch, extraEnvironment: {} };
+const refusedLaunch = (directory: string, message?: string) =>
+  assert.rejects(
+    statusAdapters.opencode.addStatusReporter({ command: launch, directory, resourceDirectory: directory }),
+    message,
+  );
 
 test('without a cli.json, the launch keeps its command and lists only the Status Reporter as a plugin', async () => {
   assert.deepEqual(await configurationBeforeReporter({}), { plugins: [] });
@@ -323,7 +310,7 @@ test('a user variable without plugins keeps its keys and takes the existing plug
   );
 });
 
-test('an unreadable or invalid plugin configuration launches the original command without the variable', async () => {
+test('an unreadable or invalid plugin configuration refuses the Status Reporter, so the original command launches', async () => {
   for (const user of [
     { cliJson: '{ "plugins": [' },
     { cliJson: '[]' },
@@ -331,35 +318,23 @@ test('an unreadable or invalid plugin configuration launches the original comman
     { variable: '{ "plugins": [' },
     { variable: '{ "plugins": {} }' },
   ]) {
-    assert.deepEqual(await fallbackLaunch(user), originalLaunch, JSON.stringify(user));
+    await prepareWith(user, directory => refusedLaunch(directory, JSON.stringify(user)));
   }
 });
 
-test('a plugin configuration longer than an environment variable safely holds launches the original command', async () => {
+test('a plugin configuration longer than an environment variable safely holds refuses the Status Reporter', async () => {
   const plugins = Array.from({ length: 2_000 }, (_, index) => `/plugins/user-plugin-${index}`);
-  assert.deepEqual(await fallbackLaunch({ cliJson: JSON.stringify({ plugins }) }), originalLaunch);
+  await prepareWith({ cliJson: JSON.stringify({ plugins }) }, directory => refusedLaunch(directory));
   assert.deepEqual(await configurationBeforeReporter({ cliJson: JSON.stringify({ plugins: plugins.slice(0, 200) }) }), {
     plugins: plugins.slice(0, 200),
   });
 });
 
-test('a cli.json that exists but cannot be read launches the original command without the variable', async () => {
+test('a cli.json that exists but cannot be read refuses the Status Reporter, so the original command launches', async () => {
   await withConfigDirectory(async directory => {
     await mkdir(join(directory, 'cli.json'));
     delete process.env.OPENCODE_CLI_CONFIG_CONTENT;
-    const processing = new ProcessingStatus(() => {}, directory, { opencode: openCodeStatusAdapter });
-    try {
-      assert.deepEqual(
-        await processing.observeRunAndPrepareLaunch('unreadable', {
-          panelType: 'opencode',
-          command: launch,
-          directory,
-        }),
-        originalLaunch,
-      );
-    } finally {
-      await processing.close();
-    }
+    await refusedLaunch(directory);
   });
 });
 
@@ -372,7 +347,7 @@ test('without OPENCODE_CONFIG_DIR, cli.json is read from the opencode directory 
     try {
       await mkdir(join(directory, 'opencode'));
       await writeFile(join(directory, 'opencode', 'cli.json'), '{ "plugins": ["./xdg-plugin"] }');
-      const prepared = await openCodeStatusAdapter.addStatusReporter({
+      const prepared = await statusAdapters.opencode.addStatusReporter({
         command: launch,
         directory,
         resourceDirectory: directory,

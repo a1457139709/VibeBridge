@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeMessage } from '../app/packages/localization/messages';
 import type { TerminalEvent } from '../app/shared/model';
-import { statusAdapters } from '../app/main/agent-status/status-adapters';
+import { statusAdapters } from '../app/packages/agent-status/main';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('a confirmed launch is running and observed, and announces itself', async context => {

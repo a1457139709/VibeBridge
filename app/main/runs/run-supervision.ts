@@ -16,8 +16,7 @@ import {
   type PanelType,
 } from '../../packages/panel-types/contract';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
-import { statusAdapters } from '../agent-status/status-adapters';
-import type { StatusAdapter } from '../agent-status/adapter';
+import { statusAdapters, type StatusAdapter } from '../../packages/agent-status/main';
 import type { TerminalClient } from '../../packages/terminal/main';
 import { RunState } from '../../packages/terminal/contract';
 import { toErrorMessage } from '../../packages/kit/caught-error';

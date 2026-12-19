@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Payload } from '../app/main/agent-status/adapter';
-import { piStatusAdapter } from '../app/main/agent-status/pi/status';
-import type { ProcessingState } from '../app/shared/processing-status';
+import { statusAdapters, type Payload } from '../main';
+import type { ProcessingState } from '../contract';
 import { observe } from './support/interpreter';
 
 const isPayload = (value: unknown): value is Payload => typeof value === 'object' && value !== null;
@@ -13,7 +12,7 @@ interface Context {
 }
 
 function started() {
-  const accept = observe(piStatusAdapter);
+  const accept = observe(statusAdapters.pi);
   let idle = true,
     messages: Payload[] = [];
   const send = (event: Payload, context: Context = {}) => {
@@ -212,7 +211,7 @@ test('pi late manual completion preserves the outcome of a turn started by an ea
 });
 
 test('pi reports the session ID its reporter forwards, following session replacement', () => {
-  const accept = observe(piStatusAdapter);
+  const accept = observe(statusAdapters.pi);
   assert.equal(accept.session(), undefined, 'no session before the first report');
   accept({ type: 'session_start', sessionId: 'first', isIdle: true, hasPendingMessages: false });
   assert.equal(accept.session(), 'first');

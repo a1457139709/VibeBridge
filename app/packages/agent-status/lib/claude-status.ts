@@ -9,7 +9,7 @@ import {
   type StatusAdapter,
   type StatusInterpreter,
   type Transition,
-} from '../adapter';
+} from './adapter';
 
 const events = [
   'SessionStart',

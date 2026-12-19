@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { buildReporterCommand } from '../app/main/agent-status/adapter';
-import type { ReportingContext } from '../app/main/agent-status/reporter';
+import { join } from 'node:path';
+import type { ReportingContext } from '../app/packages/agent-status/contract';
 import { fixture } from './support/cli-double';
 
 async function capturingEndpoint() {
@@ -30,8 +30,8 @@ async function capturingEndpoint() {
 
 function runReporter(event: string, input: string | Buffer, context: ReportingContext) {
   return new Promise<{ code: number | null; output: string }>((resolve, reject) => {
-    const child = spawn('/bin/sh', ['-c', buildReporterCommand('copilot-reporter.cjs', event)], {
-      env: { ...process.env, VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify(context) },
+    const child = spawn(process.execPath, [join(__dirname, 'copilot-reporter.cjs'), event], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify(context) },
     });
     let output = '';
     child.stdout.on('data', data => (output += data));
@@ -180,15 +180,4 @@ test('a Copilot panel follows the foreground session past sub-agent hooks, backg
   } finally {
     await f.close();
   }
-});
-
-test('a reporter command without hook arguments runs only the reporter file, as Claude and Codex hooks use it', () => {
-  assert.match(
-    buildReporterCommand('claude-reporter.cjs'),
-    /^ELECTRON_RUN_AS_NODE=1 '[^']+' '[^']+\/claude-reporter\.cjs'$/,
-  );
-  assert.match(
-    buildReporterCommand('copilot-reporter.cjs', 'agentStop'),
-    /^ELECTRON_RUN_AS_NODE=1 '[^']+' '[^']+\/copilot-reporter\.cjs' 'agentStop'$/,
-  );
 });

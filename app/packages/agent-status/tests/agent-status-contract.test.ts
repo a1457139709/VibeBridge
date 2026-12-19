@@ -2,13 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { StatusReportingType } from '../app/packages/panel-types/contract';
-import type { Outcome, Payload, StatusAdapter } from '../app/main/agent-status/adapter';
-import { codexStatusAdapter } from '../app/main/agent-status/codex/status';
-import { claudeStatusAdapter } from '../app/main/agent-status/claude/status';
-import { piStatusAdapter } from '../app/main/agent-status/pi/status';
-import { openCodeStatusAdapter } from '../app/main/agent-status/opencode/status';
-import { copilotStatusAdapter } from '../app/main/agent-status/copilot/status';
+import type { StatusReportingType } from '../../panel-types/contract';
+import { statusAdapters, type Outcome, type Payload, type StatusAdapter } from '../main';
 
 interface Contract {
   adapter: StatusAdapter;
@@ -42,7 +37,7 @@ type LaunchConfiguredType = Exclude<StatusReportingType, 'antigravity'>;
 
 const contracts: Record<LaunchConfiguredType, Contract> = {
   codex: {
-    adapter: codexStatusAdapter,
+    adapter: statusAdapters.codex,
     configured: ['-c', 'hooks.Stop=[]'],
     unsafe: ['-c', 'hooks=1'],
     ready: [hook('SessionStart', { source: 'startup' })],
@@ -56,7 +51,7 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [hook('Unclassified')],
   },
   claude: {
-    adapter: claudeStatusAdapter,
+    adapter: statusAdapters.claude,
     configured: ['--settings', 'settings.json'],
     unsafe: ['--settings', '[]'],
     ready: [hook('SessionStart', { source: 'startup' })],
@@ -67,7 +62,7 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [hook('Unclassified')],
   },
   pi: {
-    adapter: piStatusAdapter,
+    adapter: statusAdapters.pi,
     configured: ['--extension', './mine.mjs'],
     unsafe: null,
     ready: [fact('session_start', { isIdle: true, sessionId: 'session' })],
@@ -82,7 +77,7 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [fact('unclassified')],
   },
   opencode: {
-    adapter: openCodeStatusAdapter,
+    adapter: statusAdapters.opencode,
     configured: ['--model', 'provider/model'],
     unsafe: null,
     ready: [{ type: 'session.current', currentSessionID: 'session', status: 'idle' }],
@@ -96,7 +91,7 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [reportedFact('unclassified')],
   },
   copilot: {
-    adapter: copilotStatusAdapter,
+    adapter: statusAdapters.copilot,
     configured: ['--plugin-dir', './mine'],
     unsafe: null,
     ready: [copilotReport('sessionStart', { source: 'new' })],

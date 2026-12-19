@@ -1,12 +1,8 @@
 import { request } from 'node:http';
 
+import type { ReportingContext } from '../contract';
+
 type Payload = Record<string, unknown>;
-export interface ReportingContext {
-  url: string;
-  runId: string;
-  agent: string;
-  token: string;
-}
 
 export function readReportingContext(agent: string): ReportingContext | undefined {
   try {

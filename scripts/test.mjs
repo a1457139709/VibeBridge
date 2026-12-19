@@ -24,10 +24,10 @@ try {
     entryPoints: {
       storage: 'app/packages/persistence/worker.ts',
       terminal: 'app/packages/terminal/host.ts',
-      'codex-reporter': 'app/main/agent-status/codex/reporter.ts',
-      'claude-reporter': 'app/main/agent-status/claude/reporter.ts',
-      'copilot-reporter': 'app/main/agent-status/copilot/reporter.ts',
-      'antigravity-reporter': 'app/main/agent-status/antigravity/reporter.ts',
+      'codex-reporter': 'app/packages/agent-status/codex-reporter.ts',
+      'claude-reporter': 'app/packages/agent-status/claude-reporter.ts',
+      'copilot-reporter': 'app/packages/agent-status/copilot-reporter.ts',
+      'antigravity-reporter': 'app/packages/agent-status/antigravity-reporter.ts',
       'workbench-process': 'tests/fixtures/workbench-process.ts',
     },
     outdir: directory,
@@ -42,7 +42,7 @@ try {
     (await readFile('node_modules/electron/path.txt', 'utf8')).trim(),
   );
   await build({
-    entryPoints: { 'pi-reporter': 'app/main/agent-status/pi/reporter.ts' },
+    entryPoints: { 'pi-reporter': 'app/packages/agent-status/pi-reporter.ts' },
     outdir: directory,
     bundle: true,
     platform: 'node',

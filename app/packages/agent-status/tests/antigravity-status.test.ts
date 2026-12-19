@@ -2,15 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { Payload } from '../app/main/agent-status/adapter';
-import { antigravityStatusAdapter } from '../app/main/agent-status/antigravity/status';
-import { statusAdapters } from '../app/main/agent-status/status-adapters';
-import { ProcessingStatus } from '../app/main/runs/processing-status';
-import type { ProcessingState } from '../app/shared/processing-status';
+import { statusAdapters, type Payload } from '../main';
+import type { ProcessingState } from '../contract';
 import { observe } from './support/interpreter';
 
 function started() {
-  const accept = observe(antigravityStatusAdapter, { conversationId: 'conversation' });
+  const accept = observe(statusAdapters.antigravity, { conversationId: 'conversation' });
   return Object.assign(
     (payload: Payload, expected: ProcessingState | undefined) =>
       assert.equal(accept(payload), expected, JSON.stringify(payload)),
@@ -146,7 +143,7 @@ test('Antigravity follows hooks that arrive before any session start, since -i c
 });
 
 test('an Antigravity session start without a conversation is Error', () => {
-  const accept = observe(antigravityStatusAdapter);
+  const accept = observe(statusAdapters.antigravity);
   assert.equal(accept({ event: 'SessionStart' }), 'error');
   assert.equal(accept.session(), undefined);
 });
@@ -155,32 +152,11 @@ test('Antigravity launches with the command unchanged, since its plugin is insta
   const command = { command: 'agy', args: ['--model', 'user-model', '--', '--literal'] };
   const directory = resolve('work');
   assert.deepEqual(
-    await antigravityStatusAdapter.addStatusReporter({
+    await statusAdapters.antigravity.addStatusReporter({
       command,
       directory,
       resourceDirectory: resolve('work/missing'),
     }),
     { command },
   );
-});
-
-test('an Antigravity launch hands its hooks the reporting context and shows Error until a hook reports', async t => {
-  const directory = await mkdtemp(resolve('work/antigravity-status-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const processing = new ProcessingStatus(() => {}, directory, statusAdapters);
-  t.after(() => processing.close());
-  const command = { command: 'agy', args: ['--model', 'user-model'] };
-  const prepared = await processing.observeRunAndPrepareLaunch('launch', {
-    panelType: 'antigravity',
-    command,
-    directory,
-  });
-  assert.deepEqual(prepared.command, command);
-  assert.deepEqual(Object.keys(prepared.extraEnvironment), ['VIBEBRIDGE_STATUS_CONTEXT']);
-  const context = JSON.parse(prepared.extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT);
-  assert.equal(context.agent, 'antigravity');
-  assert.equal(context.runId, 'launch');
-  const run = { id: 'launch', projectId: 'project', panelId: 'panel', state: 'running' } as const;
-  processing.trackRunState(run);
-  assert.equal(processing.findProcessingState(run, 'antigravity'), 'error');
 });

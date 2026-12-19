@@ -7,10 +7,10 @@ await build({
     preload: 'app/main/preload.ts',
     terminal: 'app/packages/terminal/host.ts',
     storage: 'app/packages/persistence/worker.ts',
-    'codex-reporter': 'app/main/agent-status/codex/reporter.ts',
-    'claude-reporter': 'app/main/agent-status/claude/reporter.ts',
-    'copilot-reporter': 'app/main/agent-status/copilot/reporter.ts',
-    'antigravity-reporter': 'app/main/agent-status/antigravity/reporter.ts',
+    'codex-reporter': 'app/packages/agent-status/codex-reporter.ts',
+    'claude-reporter': 'app/packages/agent-status/claude-reporter.ts',
+    'copilot-reporter': 'app/packages/agent-status/copilot-reporter.ts',
+    'antigravity-reporter': 'app/packages/agent-status/antigravity-reporter.ts',
   },
   outdir: 'dist',
   outExtension: { '.js': '.cjs' },
@@ -23,7 +23,7 @@ await build({
 });
 
 await build({
-  entryPoints: { 'pi-reporter': 'app/main/agent-status/pi/reporter.ts' },
+  entryPoints: { 'pi-reporter': 'app/packages/agent-status/pi-reporter.ts' },
   outdir: 'dist',
   outExtension: { '.js': '.mjs' },
   bundle: true,

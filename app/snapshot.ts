@@ -1,5 +1,5 @@
 import type { Panel, Project, Run, Settings, Sidebar, SidebarPreferences, TerminalEvent } from './shared/model';
-import type { ProcessingState } from './shared/processing-status';
+import type { ProcessingState } from './packages/agent-status/contract';
 import type { SettingsIssue } from './shared/settings/settings';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './shared/forge/forge';
 import type { DispatchRecordView } from './shared/dispatch';
