@@ -3,8 +3,7 @@ import { buildReply, type RequestTable } from '../packages/kit/request-table';
 import { type DirectoryInspection, type PanelCreation, type ProjectCreation, type ProjectEditResult } from './model';
 import { layoutSchema } from '../packages/layout/contract';
 import type { Snapshot } from '../snapshot';
-import { panelTypeSchema, type CommandCheck } from '../packages/panel-types/contract';
-import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
+import { panelTypeSchema } from '../packages/panel-types/contract';
 import {
   directActionSchema,
   repositoryReferenceSchema,
@@ -57,8 +56,6 @@ export const unsplitRequests = {
   placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: buildReply<void>() },
   moveToTray: { arguments: z.tuple([id, id]), reply: buildReply<void>() },
   saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: buildReply<void>() },
-  saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
-  checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
   reportRendererReady: { arguments: z.tuple([]), reply: buildReply<void>() },
   quit: { arguments: z.tuple([]), reply: buildReply<void>() },
 } satisfies RequestTable;

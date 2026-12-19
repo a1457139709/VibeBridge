@@ -1,8 +1,8 @@
-import { useLocalization } from '../../packages/localization/renderer';
-import type { Settings } from '../../shared/model';
-import { themeSchema } from '../../packages/appearance/contract';
-import { Coexistence, coexistenceSchema } from '../../packages/sidebars/contract';
-import { defaultLayoutSchema } from '../../packages/layout/contract';
+import { useLocalization } from '../../localization/renderer';
+import type { Settings } from '../contract';
+import { themeSchema } from '../../appearance/contract';
+import { Coexistence, coexistenceSchema } from '../../sidebars/contract';
+import { defaultLayoutSchema } from '../../layout/contract';
 
 export function AppearanceSettings({
   draft,

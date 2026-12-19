@@ -1,15 +1,15 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Settings } from '../shared/model';
-import { encodeMessage } from '../packages/localization/messages';
+import { encodeMessage } from '../localization/messages';
 import {
+  type Settings,
   buildDefaultSettings,
   findSettingsConflicts,
   settingsCategories,
   type SettingsSaveResult,
-} from '../shared/settings/settings';
-import { toErrorMessage } from '../packages/kit/caught-error';
-import { SettingsFile } from './settings-file';
-import { SerialQueue } from '../packages/kit/serial-queue';
+} from './contract';
+import { toErrorMessage } from '../kit/caught-error';
+import { SettingsFile } from './lib/settings-file';
+import { SerialQueue } from '../kit/serial-queue';
 
 export interface SettingsChange {
   keys: (keyof Settings)[];

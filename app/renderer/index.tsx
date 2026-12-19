@@ -4,7 +4,6 @@ import { requireValue } from '../packages/kit/require-value';
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 import './panels/panel-slot.css';
-import './settings/settings-page.css';
 import './panels/terminal.css';
 import './common/processing-status.css';
 import './workspace/project-summary.css';

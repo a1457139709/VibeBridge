@@ -1,18 +1,19 @@
-import { Localization, useLocalization } from '../../packages/localization/renderer';
-import { createLocalization } from '../../packages/localization/localization';
-import { encodeMessage } from '../../packages/localization/messages';
+import { Localization, useLocalization } from '../../localization/renderer';
+import { createLocalization } from '../../localization/localization';
+import { encodeMessage } from '../../localization/messages';
 import { flushSync } from 'react-dom';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import type { Settings } from '../../shared/model';
-import type { ShortcutAction } from '../../packages/shortcuts/contract';
-import type { ReportNotice } from '../../packages/ui/notices';
-import { showModalWhileAttached } from '../../packages/ui/modal-dialog';
-import { LaunchCommandSettings } from './LaunchCommandSettings';
-import { AppearanceSettings } from './AppearanceSettings';
-import { GeneralSettings } from './GeneralSettings';
-import { ShortcutSettings } from './ShortcutSettings';
-import { WorkflowSettings } from './WorkflowSettings';
+import type { ShortcutAction } from '../../shortcuts/contract';
+import type { ReportNotice } from '../../ui/notices';
+import { showModalWhileAttached } from '../../ui/modal-dialog';
+import { LaunchCommandSettings } from './launch-command-settings';
+import { AppearanceSettings } from './appearance-settings';
+import { GeneralSettings } from './general-settings';
+import { ShortcutSettings } from './shortcut-settings';
+import { WorkflowSettings } from './workflow-settings';
 import {
+  type Settings,
+  type SettingsClient,
   buildDefaultSettings,
   listDirtySettingsCategories,
   settingsCategories,
@@ -21,7 +22,7 @@ import {
   buildSettingsPatch,
   type SettingsCategory,
   type SettingsIssue,
-} from '../../shared/settings/settings';
+} from '../contract';
 
 export interface SettingsPageActions {
   requestLeave(): Promise<boolean>;
@@ -111,7 +112,8 @@ function SettingsEditor({
     let problem: SettingsIssue | undefined;
     try {
       const patch = buildSettingsPatch(draft, categories);
-      const result = await window.workbench.saveSettings(patch);
+      const workbench: SettingsClient = window.workbench;
+      const result = await workbench.saveSettings(patch);
       if (result.ok) {
         setStored(previous => ({ ...previous, saved: result.settings }));
         setSubmittedIssues([]);

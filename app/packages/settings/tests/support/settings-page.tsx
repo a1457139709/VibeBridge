@@ -2,8 +2,8 @@ import { createRef } from 'react';
 import { mock } from 'node:test';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { SettingsPage, type SettingsPageActions } from '../../../app/renderer/settings/SettingsPage';
-import { buildDefaultSettings } from '../../../app/shared/settings/settings';
+import { SettingsPage, type SettingsPageActions } from '../../renderer';
+import { buildDefaultSettings } from '../../contract';
 import { t } from './localization';
 
 export function renderSettings(settings = buildDefaultSettings()) {

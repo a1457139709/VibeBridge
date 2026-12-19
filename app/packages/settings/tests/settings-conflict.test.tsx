@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test, { afterEach, mock } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Localization } from '../../app/packages/localization/renderer';
-import { SettingsConflictDialog } from '../../app/renderer/settings/SettingsConflict';
+import { Localization } from '../../localization/renderer';
+import { Language } from '../../localization/localization';
+import { SettingsConflictDialog } from '../renderer';
 import { provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
 
@@ -14,7 +15,7 @@ test('the startup settings conflict dialog cannot be dismissed and offers only t
   provideWorkbench({ quit });
   const openSettings = mock.fn();
   render(
-    <Localization language="en">
+    <Localization language={Language.en}>
       <SettingsConflictDialog category="shortcuts" openSettings={openSettings} />
     </Localization>,
   );

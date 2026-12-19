@@ -28,7 +28,7 @@ import {
   readActiveProjectId,
   readProjects,
 } from './projects/project-storage';
-import { SettingsModule } from './settings-module';
+import { SettingsModule } from '../packages/settings/main';
 import { RunSupervision, type TerminalFactory } from '../packages/runs/main';
 import { TerminalClient } from '../packages/terminal/main';
 import { ProjectPanels } from './projects/project-panels';

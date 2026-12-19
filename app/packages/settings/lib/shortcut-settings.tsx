@@ -1,4 +1,4 @@
-import { useLocalization } from '../../packages/localization/renderer';
+import { useLocalization } from '../../localization/renderer';
 import {
   buildDefaultShortcuts,
   formatShortcut,
@@ -8,8 +8,8 @@ import {
   shortcutNames,
   hasNoShortcutModifier,
   type ShortcutAction,
-} from '../../packages/shortcuts/contract';
-import type { Settings } from '../../shared/model';
+} from '../../shortcuts/contract';
+import type { Settings } from '../contract';
 
 export function ShortcutSettings({
   shortcuts,

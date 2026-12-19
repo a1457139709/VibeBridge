@@ -59,7 +59,7 @@ npm run package
 
 `VIBEBRIDGE_DATA_DIR` 可指定隔离的数据目录（供验收使用）；不要在多个应用实例间共用同一数据目录。
 
-缺失或非法的配置项使用默认值，未知的键保留在文件中。各项默认值以 `app/shared/settings/settings.ts` 中的 `buildDefaultSettings` 为准。
+缺失或非法的配置项使用默认值，未知的键保留在文件中。各项默认值以 `app/packages/settings/contract.ts` 中的 `buildDefaultSettings` 为准。
 
 设置存在冲突（如两个动作使用同一快捷键）时配置照常生效，启动后会要求在对应设置中修正。
 

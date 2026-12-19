@@ -4,5 +4,5 @@
   "app/packages/sidebars/lib/sidebar-preferences.ts": 1,
   "app/renderer/panels/panel-location.ts": 1,
   "app/renderer/workspace/tray-flight.ts": 1,
-  "app/shared/settings/settings.ts": 1
+  "app/packages/settings/contract.ts": 1
 }

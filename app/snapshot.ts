@@ -1,8 +1,8 @@
-import type { Panel, Project, Settings } from './shared/model';
+import type { Panel, Project } from './shared/model';
 import type { Sidebar, SidebarPreferences } from './packages/sidebars/contract';
 import type { Run, RunEvent } from './packages/runs/contract';
 import type { ProcessingState } from './packages/agent-status/contract';
-import type { SettingsIssue } from './shared/settings/settings';
+import type { Settings, SettingsIssue } from './packages/settings/contract';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './packages/forge/contract';
 import type { DispatchRecordView } from './packages/dispatch/contract';
 import type { ForgeSidebarEvent } from './shared/forge/sidebar-data';

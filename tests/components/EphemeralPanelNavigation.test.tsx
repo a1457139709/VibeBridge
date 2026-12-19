@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
 import { Localization } from '../../app/packages/localization/renderer';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
 import type { PanelView, Snapshot } from '../../app/snapshot';
 import type { ProcessingState } from '../../app/packages/agent-status/contract';
 import { provideWorkbench } from './support/workbench';

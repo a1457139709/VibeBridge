@@ -1,19 +1,21 @@
 import { z } from 'zod';
-import { encodeMessage } from '../../packages/localization/messages';
-import { type Settings } from '../model';
-import { languageSchema, Language } from '../../packages/localization/localization';
+import { encodeMessage } from '../localization/messages';
+import { languageSchema, Language } from '../localization/localization';
 import {
   panelTypeDefinitions,
   buildPanelTypeRecord,
   panelTypeSchema,
+  type CommandCheck,
+  type LaunchCommand,
   type PanelType,
-} from '../../packages/panel-types/contract';
+} from '../panel-types/contract';
 import {
   buildDefaultSettingsByWorkflow,
+  type SettingsByWorkflow,
   buildWorkflowsSettingSchema,
   workflowsById,
   workflowsPatchSchema,
-} from '../../packages/dispatch/contract';
+} from '../dispatch/contract';
 import {
   buildDefaultShortcuts,
   shortcutActionSchema,
@@ -21,23 +23,35 @@ import {
   buildShortcutConflictMessage,
   findShortcutFormatError,
   ShortcutAction,
-} from '../../packages/shortcuts/contract';
+  type Shortcuts,
+} from '../shortcuts/contract';
 import {
   appearancePatchShape,
   buildAppearanceSchemaShape,
   buildDefaultAppearanceSettings,
-} from '../../packages/appearance/contract';
+  type AppearanceSettings,
+} from '../appearance/contract';
 import {
   buildCoexistenceSchemaShape,
   buildDefaultCoexistenceSettings,
   coexistencePatchShape,
-} from '../../packages/sidebars/contract';
+  type CoexistenceSettings,
+} from '../sidebars/contract';
 import {
   buildDefaultLayoutSettings,
   buildLayoutSettingsSchemaShape,
   layoutSettingsPatchShape,
-} from '../../packages/layout/contract';
-import { catchWhenReading } from '../../packages/kit/catch-when-reading';
+  type LayoutSettings,
+} from '../layout/contract';
+import { catchWhenReading } from '../kit/catch-when-reading';
+import { buildReply, type ClientOf, type RequestTable } from '../kit/request-table';
+
+export interface Settings extends AppearanceSettings, LayoutSettings, CoexistenceSettings {
+  language: Language;
+  launchCommands: Record<PanelType, LaunchCommand>;
+  shortcuts: Shortcuts;
+  workflows: SettingsByWorkflow;
+}
 
 export const buildDefaultSettings = (): Settings => ({
   language: Language.en,
@@ -228,3 +242,9 @@ export function listDirtySettingsCategories(draft: Settings, saved: Settings): S
     .filter(category => category.keys.some(key => JSON.stringify(draft[key]) !== JSON.stringify(saved[key])))
     .map(category => category.id);
 }
+
+export const settingsRequests = {
+  saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
+  checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
+} satisfies RequestTable;
+export type SettingsClient = ClientOf<typeof settingsRequests>;

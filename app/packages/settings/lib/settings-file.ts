@@ -1,17 +1,17 @@
-import { encodeMessage, toNestedMessage } from '../packages/localization/messages';
+import { encodeMessage, toNestedMessage } from '../../localization/messages';
 import { readFile, writeFile, rename, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Settings } from '../shared/model';
 
 import {
+  type Settings,
   buildDefaultSettings,
   parseStoredSettings,
   settingsCategories,
   findSettingsIssues,
   type SettingsSaveResult,
-} from '../shared/settings/settings';
-import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../packages/kit/caught-error';
-import { SerialQueue } from '../packages/kit/serial-queue';
+} from '../contract';
+import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../../kit/caught-error';
+import { SerialQueue } from '../../kit/serial-queue';
 
 export class SettingsFile {
   private writes = new SerialQueue();

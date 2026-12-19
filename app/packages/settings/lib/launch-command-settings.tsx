@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react';
-import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
-import type { Settings } from '../../shared/model';
+import { useLocalization } from '../../localization/renderer';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import type { Settings, SettingsClient } from '../contract';
 import {
   panelTypes,
   panelTypeDefinitions,
   type CommandCheck,
   type LaunchCommand,
   type PanelType,
-} from '../../packages/panel-types/contract';
-import { toErrorMessage } from '../../packages/kit/caught-error';
+} from '../../panel-types/contract';
+import { toErrorMessage } from '../../kit/caught-error';
 
 function LaunchCommandFields({
   type,
@@ -32,8 +32,9 @@ function LaunchCommandFields({
     const request = ++revision.current;
     setChecking(true);
     setCheck(undefined);
+    const workbench: SettingsClient = window.workbench;
     try {
-      const result = await window.workbench.checkCommand(value.command);
+      const result = await workbench.checkCommand(value.command);
       if (request === revision.current) setCheck(result);
     } catch (error) {
       if (request === revision.current) setCheck({ available: false, message: toErrorMessage(error) });

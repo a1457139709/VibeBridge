@@ -3,17 +3,16 @@ import test, { afterEach } from 'node:test';
 import { createRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
-import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
+import { SettingsPage, type SettingsPageActions } from '../renderer';
+import { buildDefaultSettings, type Settings, type SettingsSaveResult } from '../contract';
 import { deferred, provideWorkbench } from './support/workbench';
-import { encodeMessage } from '../../app/packages/localization/messages';
-import type { Settings } from '../../app/shared/model';
-import { requireValue } from '../../app/packages/kit/require-value';
-import { createLocalization } from '../../app/packages/localization/localization';
+import { encodeMessage } from '../../localization/messages';
+import { requireValue } from '../../kit/require-value';
+import { createLocalization, Language } from '../../localization/localization';
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';
 
-const zh = createLocalization('zh-CN').t;
+const zh = createLocalization(Language['zh-CN']).t;
 
 afterEach(cleanup);
 

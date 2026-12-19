@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../../app/packages/settings/contract';
 import type { SidebarPreferences } from '../../../app/packages/sidebars/contract';
 import type { ProjectView, Snapshot, WorkbenchEvent } from '../../../app/snapshot';
 import type { ForgeResult, RepositoryChoices } from '../../../app/packages/forge/contract';

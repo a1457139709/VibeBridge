@@ -1,20 +1,9 @@
 import { z } from 'zod';
 import { encodeMessage } from '../packages/localization/messages';
-import type { Language } from '../packages/localization/localization';
-import type { Shortcuts } from '../packages/shortcuts/contract';
-import type { Layout, LayoutSettings } from '../packages/layout/contract';
+import type { Layout } from '../packages/layout/contract';
 import { validateProjectName } from './project-name';
-import type { SettingsByWorkflow } from '../packages/dispatch/contract';
-import type { AppearanceSettings } from '../packages/appearance/contract';
-import type { CoexistenceSettings } from '../packages/sidebars/contract';
 import type { Run } from '../packages/runs/contract';
-import {
-  buildPanelTypeRecord,
-  panelTypes,
-  type LaunchCommand,
-  type LaunchResult,
-  type PanelType,
-} from '../packages/panel-types/contract';
+import { buildPanelTypeRecord, panelTypes, type LaunchResult, type PanelType } from '../packages/panel-types/contract';
 
 export interface ProjectDraft {
   name: string;
@@ -38,12 +27,6 @@ export interface Project {
   directory: string;
   residentPanels: Panel[];
   layout: Layout | null;
-}
-export interface Settings extends AppearanceSettings, LayoutSettings, CoexistenceSettings {
-  language: Language;
-  launchCommands: Record<PanelType, LaunchCommand>;
-  shortcuts: Shortcuts;
-  workflows: SettingsByWorkflow;
 }
 export interface ProjectCreation {
   project: Project;

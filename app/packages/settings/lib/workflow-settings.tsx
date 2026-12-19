@@ -1,7 +1,7 @@
-import { useLocalization } from '../../packages/localization/renderer';
-import type { Settings } from '../../shared/model';
-import { workflows } from '../../packages/dispatch/contract';
-import { WorkflowFields } from './WorkflowFields';
+import { useLocalization } from '../../localization/renderer';
+import type { Settings } from '../contract';
+import { workflows } from '../../dispatch/contract';
+import { WorkflowFields } from './workflow-fields';
 
 export function WorkflowSettings({
   workflowValues,
