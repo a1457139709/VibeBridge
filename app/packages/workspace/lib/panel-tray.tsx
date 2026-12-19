@@ -1,8 +1,8 @@
-import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
-import type { PanelView } from '../../snapshot';
-import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
-import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
+import { useLocalization } from '../../localization/renderer';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import type { Panel } from './project';
+import { formatPanelTitle, formatSessionTitle } from './panel-title';
+import { ProcessingStatusIcon } from '../../agent-status/renderer';
 import { useId, type PointerEvent, type Ref } from 'react';
 
 export function PanelTray({
@@ -15,7 +15,7 @@ export function PanelTray({
   startDrag,
   ref,
 }: {
-  ephemeralPanels: PanelView[];
+  ephemeralPanels: Panel[];
   expandedPanelId: string | undefined;
   landedPanelId: string | undefined;
   expand(panelId: string): void;

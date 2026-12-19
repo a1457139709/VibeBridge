@@ -1,7 +1,7 @@
-import { type Layout, Axis, buildLayoutBoxes, type Divider } from '../../packages/layout/contract';
+import { type Layout, Axis, buildLayoutBoxes, type Divider } from '../../layout/contract';
 import { measurePanelMinimumSize } from './panel-measurement';
-import { requireElement } from '../../packages/ui/required-element';
-import { requireValue } from '../../packages/kit/require-value';
+import { requireElement } from '../../ui/required-element';
+import { requireValue } from '../../kit/require-value';
 
 export function createResizePreview({
   event,

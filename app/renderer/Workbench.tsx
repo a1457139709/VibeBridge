@@ -3,21 +3,27 @@ import { Localization, useLocalization } from '../packages/localization/renderer
 import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type {} from '../desktop-api';
-import { buildDefaultProjectDraft } from '../shared/model';
+import { buildDefaultProjectDraft, isPanelLimitReached } from '../shared/model';
 import { Language } from '../packages/localization/localization';
 import type { Snapshot } from '../snapshot';
 import { useProjectNavigation } from './projects/ProjectNavigation';
 import { useForgeSidebar } from './forge/ForgeSidebar';
 import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from '../packages/sidebars/renderer';
 import { Setup } from './projects/Setup';
-import { Workspace, type WorkspaceActions } from './workspace/Workspace';
-import { usePanelLocation } from './panels/panel-location';
+import {
+  Workspace,
+  usePanelLocation,
+  configureTerminals,
+  reconcileTerminals,
+  applyTerminalEvent,
+  setTerminalLanguage,
+  type WorkspaceActions,
+} from '../packages/workspace/renderer';
 import { Notices, useNotices } from '../packages/ui/notices';
 import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
 import { SettingsConflictDialog } from './settings/SettingsConflict';
 import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../packages/shortcuts/contract';
 import type { SettingsCategory } from '../shared/settings/settings';
-import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { toErrorMessage } from '../packages/kit/caught-error';
 import { createAppearanceApplier } from '../packages/appearance/renderer';
 import { useMainProcessConnection } from './common/main-process';
@@ -233,6 +239,7 @@ function WorkbenchView({
         visible={!settingsOpen}
         key={active.id}
         project={active}
+        atPanelLimit={isPanelLimitReached(active)}
         report={report}
         openLaunchCommands={openLaunchCommands}
         location={location}

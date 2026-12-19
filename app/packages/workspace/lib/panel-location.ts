@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { RunState } from '../../packages/terminal/contract';
-import type { ProjectView, Snapshot } from '../../snapshot';
-import { createLocalization, Language } from '../../packages/localization/localization';
-import type { ReportNotice } from '../../packages/ui/notices';
+import { RunState } from '../../terminal/contract';
+import type { Project, WorkspaceSnapshot } from './project';
+import { createLocalization, Language } from '../../localization/localization';
+import type { ReportNotice } from '../../ui/notices';
 import { focusTerminal, terminalHasFocus } from './terminals';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { awaitAnimationEnd } from '../common/animation-outcome';
+import { toErrorMessage } from '../../kit/caught-error';
+import { awaitAnimationEnd } from './animation-outcome';
 import { formatSessionTitle } from './panel-title';
 import { stepRing } from './panel-ring';
 import {
@@ -22,7 +22,7 @@ import {
 } from './panel-view';
 
 interface Host {
-  snapshot: Snapshot | undefined;
+  snapshot: WorkspaceSnapshot | undefined;
   activateProject(projectId: string): Promise<void>;
   showWorkbench(): void;
   report: ReportNotice;
@@ -81,7 +81,7 @@ const readInputPanelId = (canvas: HTMLElement) =>
   canvas.querySelector<HTMLElement>('[data-input-panel]')?.dataset.panelId;
 
 function createLocator(showLocating: (locating: boolean) => void) {
-  let snapshot: Snapshot | undefined;
+  let snapshot: WorkspaceSnapshot | undefined;
   let current: LocateOperation | undefined;
   let canvas: HTMLElement | undefined;
   let flyIntoTrayCard: FlyIntoTrayCard | undefined;
@@ -333,7 +333,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     return true;
   }
   return {
-    applySnapshot(next: Snapshot) {
+    applySnapshot(next: WorkspaceSnapshot) {
       snapshot = next;
       if (current && !targetExists(current.projectId, current.panelId, current.runId)) rejectTarget();
       if (!project(focusProjectId)) focusProjectId = next.activeProjectId ?? undefined;
@@ -428,7 +428,7 @@ export function usePanelLocation(host: Host) {
   return {
     view: viewsOf.view,
     locating,
-    applySnapshot(snapshot: Snapshot) {
+    applySnapshot(snapshot: WorkspaceSnapshot) {
       setViews(previous => pruneViews(previous, snapshot));
       locator.applySnapshot(snapshot);
     },
@@ -445,7 +445,7 @@ export function usePanelLocation(host: Host) {
 }
 export type PanelLocation = ReturnType<typeof usePanelLocation>;
 
-export function useWorkspacePanelLocation(location: PanelLocation, project: ProjectView, order: string[]) {
+export function useWorkspacePanelLocation(location: PanelLocation, project: Project, order: string[]) {
   const view = location.view(project.id);
   const { locator, views } = location[workspaceConnection];
   return {

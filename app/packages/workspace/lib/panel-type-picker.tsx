@@ -1,10 +1,11 @@
-import { useLocalization } from '../../packages/localization/renderer';
+import { useLocalization } from '../../localization/renderer';
 import { useState } from 'react';
-import { encodeMessage } from '../../packages/localization/messages';
-import { panelTypes, panelTypeDefinitions } from '../../packages/panel-types/contract';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { showModalWhileAttached } from '../../packages/ui/modal-dialog';
+import { encodeMessage } from '../../localization/messages';
+import { panelTypes, panelTypeDefinitions } from '../../panel-types/contract';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import { toErrorMessage } from '../../kit/caught-error';
+import { showModalWhileAttached } from '../../ui/modal-dialog';
+import type { PanelRequests } from './panel-requests';
 
 export function PanelTypePicker({
   projectId,
@@ -41,7 +42,8 @@ export function PanelTypePicker({
             setBusy(true);
             setFailure(undefined);
             try {
-              const result = await window.workbench.addPanel(projectId, type);
+              const workbench: PanelRequests = window.workbench;
+              const result = await workbench.addPanel(projectId, type);
               const { launch } = result;
               if (launch.outcome === 'started') onPanelAdded(result.panel.id);
               else if (launch.outcome === 'failed')

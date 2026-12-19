@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useLocalization } from '../../packages/localization/renderer';
-import { useResizeObserver } from '../../packages/ui/resize-observer';
-import { requireValue } from '../../packages/kit/require-value';
-import { type Layout, buildLayoutBoxes } from '../../packages/layout/contract';
-import type { PanelView } from '../../snapshot';
-import { attentionStateSchema } from '../../packages/agent-status/contract';
-import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
+import { useLocalization } from '../../localization/renderer';
+import { useResizeObserver } from '../../ui/resize-observer';
+import { requireValue } from '../../kit/require-value';
+import { type Layout, buildLayoutBoxes } from '../../layout/contract';
+import type { Panel } from './project';
+import { attentionStateSchema } from '../../agent-status/contract';
+import { formatPanelTitle, formatSessionTitle } from './panel-title';
 
 const thumbnailHeight = 30;
 const narrowest = 36;
@@ -21,7 +21,7 @@ export function LayoutThumbnail({
   locate,
 }: {
   layout: Layout;
-  residentPanels: PanelView[];
+  residentPanels: Panel[];
   canvas: HTMLElement | null;
   selectedPanelId: string | undefined;
   maximizedPanelId: string | undefined;

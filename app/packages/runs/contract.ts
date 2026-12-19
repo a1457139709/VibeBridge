@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { buildReply, noReply, type RequestTable } from '../kit/request-table';
+import { buildReply, noReply, type ClientOf, type RequestTable } from '../kit/request-table';
 import { RunState } from '../terminal/contract';
 
 export interface Run {
@@ -27,3 +27,4 @@ export const runRequests = {
   resizeRun: { arguments: z.tuple([runId, terminalSizeSchema]), reply: buildReply<void>() },
   acknowledgeOutput: { arguments: z.tuple([runId, z.number()]), reply: noReply },
 } satisfies RequestTable;
+export type RunsClient = ClientOf<typeof runRequests>;

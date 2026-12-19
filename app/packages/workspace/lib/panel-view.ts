@@ -1,4 +1,4 @@
-import type { ProjectView, Snapshot } from '../../snapshot';
+import type { Project, WorkspaceSnapshot } from './project';
 
 export interface View {
   selected?: string | undefined;
@@ -7,11 +7,11 @@ export interface View {
   lastExpanded?: string | undefined;
 }
 export type ViewAction = 'select' | 'focus' | 'toggleMaximize' | 'expand' | 'collapse';
-export const isEphemeral = (project: ProjectView | undefined, id?: string) =>
+export const isEphemeral = (project: Project | undefined, id?: string) =>
   !!project?.ephemeralPanels.some(panel => panel.id === id);
-export const isResident = (project: ProjectView | undefined, id?: string) =>
+export const isResident = (project: Project | undefined, id?: string) =>
   !!project?.residentPanels.some(panel => panel.id === id);
-export function pruneView(project: ProjectView | undefined, view?: View): View {
+export function pruneView(project: Project | undefined, view?: View): View {
   return {
     selected: isResident(project, view?.selected) ? view?.selected : project?.residentPanels[0]?.id,
     maximized: isResident(project, view?.maximized) ? view?.maximized : undefined,
@@ -51,7 +51,7 @@ export const viewAfter: Record<ViewAction, { ephemeral: ViewChange; resident: Vi
   },
 };
 
-export function pruneViews(views: Record<string, View>, snapshot: Snapshot) {
+export function pruneViews(views: Record<string, View>, snapshot: WorkspaceSnapshot) {
   let changed = false;
   const valid: Record<string, View> = {};
   for (const [id, saved] of Object.entries(views)) {

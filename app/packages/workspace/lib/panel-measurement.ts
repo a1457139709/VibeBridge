@@ -1,5 +1,5 @@
 import { measureTerminalCell } from './terminals';
-import { requireClosest, requireElement } from '../../packages/ui/required-element';
+import { requireClosest, requireElement } from '../../ui/required-element';
 
 function measurePanel(panel: HTMLElement) {
   const header = requireElement(panel, '.panel-header');

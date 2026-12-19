@@ -1,14 +1,14 @@
-import { useLocalization } from '../../packages/localization/renderer';
+import { useLocalization } from '../../localization/renderer';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import type { PanelView } from '../../snapshot';
-import { panelTypeDefinitions } from '../../packages/panel-types/contract';
-import { attentionStateSchema, type ProcessingState } from '../../packages/agent-status/contract';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
-import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
-import { useWindowEvent } from '../../packages/ui/window-events';
-import { useDismissal } from '../../packages/ui/popover';
-import { focusAfterUpdate } from '../../packages/ui/focus';
-import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
+import type { Panel } from './project';
+import { panelTypeDefinitions } from '../../panel-types/contract';
+import { attentionStateSchema, type ProcessingState } from '../../agent-status/contract';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import { ProcessingStatusIcon } from '../../agent-status/renderer';
+import { useWindowEvent } from '../../ui/window-events';
+import { useDismissal } from '../../ui/popover';
+import { focusAfterUpdate } from '../../ui/focus';
+import { formatPanelTitle, formatSessionTitle } from './panel-title';
 
 const summaryStates = ['ready', 'busy', ...attentionStateSchema.options] as const satisfies readonly ProcessingState[];
 type SummaryState = (typeof summaryStates)[number];
@@ -22,8 +22,8 @@ export function ProjectSummary({
   locate,
   ref,
 }: {
-  panels: PanelView[];
-  locate(panel: PanelView): void;
+  panels: Panel[];
+  locate(panel: Panel): void;
   ref?: Ref<ProjectSummaryActions>;
 }) {
   const { t } = useLocalization();

@@ -1,5 +1,5 @@
-import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
+import { useLocalization } from '../../localization/renderer';
+import { panelTypeIcons } from '../../panel-types/renderer';
 import {
   useCallback,
   useImperativeHandle,
@@ -10,33 +10,33 @@ import {
   type Ref,
   type PointerEvent,
 } from 'react';
-import { isPanelLimitReached, listProjectPanels } from '../../shared/model';
-import { type Run } from '../../packages/runs/contract';
-import { type Layout, Axis, buildLayoutBoxes } from '../../packages/layout/contract';
-import { RunState } from '../../packages/terminal/contract';
-import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
-import { mountTerminal } from '../panels/terminals';
-import { PanelTypePicker } from './PanelTypePicker';
-import { createPanelGestures, type PanelGestureContext } from '../panels/panel-interactions';
-import { updateCompactLayout } from '../panels/panel-measurement';
-import { useResizeObserver } from '../../packages/ui/resize-observer';
-import { useWindowEvent } from '../../packages/ui/window-events';
-import { useDocumentEvent } from '../../packages/ui/document-events';
-import { requireValue } from '../../packages/kit/require-value';
-import { ShortcutAction } from '../../packages/shortcuts/contract';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
-import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
-import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
-import { PanelTray } from './PanelTray';
-import { LayoutThumbnail } from './LayoutThumbnail';
+import { type Run } from '../../runs/contract';
+import { type Layout, Axis, buildLayoutBoxes } from '../../layout/contract';
+import { RunState } from '../../terminal/contract';
+import { listProjectPanels, type Panel, type Project, type WorkspaceSnapshot } from './project';
+import { mountTerminal } from './terminals';
+import { PanelTypePicker } from './panel-type-picker';
+import { createPanelGestures, type PanelGestureContext } from './panel-interactions';
+import { updateCompactLayout } from './panel-measurement';
+import { useResizeObserver } from '../../ui/resize-observer';
+import { useWindowEvent } from '../../ui/window-events';
+import { useDocumentEvent } from '../../ui/document-events';
+import { requireValue } from '../../kit/require-value';
+import { ShortcutAction } from '../../shortcuts/contract';
+import { toErrorMessage } from '../../kit/caught-error';
+import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from './panel-location';
+import { formatPanelTitle, formatSessionTitle } from './panel-title';
+import { ProcessingStatusIcon } from '../../agent-status/renderer';
+import { PanelTray } from './panel-tray';
+import { LayoutThumbnail } from './layout-thumbnail';
 import { chooseResidentSlot } from './layout-slots';
 import { growExpandedPanel, useTrayFlight } from './tray-flight';
-import { ProjectSummary, type ProjectSummaryActions } from './ProjectSummary';
+import { ProjectSummary, type ProjectSummaryActions } from './project-summary';
+import type { PanelRequests } from './panel-requests';
 
 export interface WorkspaceActions {
   runShortcut(action: ShortcutAction): boolean;
-  applySnapshot(snapshot: Snapshot): void;
+  applySnapshot(snapshot: WorkspaceSnapshot): void;
 }
 
 function TerminalView({ run }: { run: Run | undefined }) {
@@ -62,7 +62,7 @@ const fullAreaPosition: CSSProperties = { left: 0, top: 0, width: '100%', height
 
 type SlotRole = { kind: 'shown' } | { kind: 'covered' } | { kind: 'revealed'; reveal(): void } | { kind: 'expanded' };
 
-function RevealedSegment({ panel, reveal }: { panel: PanelView; reveal(): void }) {
+function RevealedSegment({ panel, reveal }: { panel: Panel; reveal(): void }) {
   const { t } = useLocalization();
   return <button className="revealed-segment" aria-label={formatPanelTitle(t, panel)} onClick={reveal} />;
 }
@@ -79,7 +79,7 @@ function PanelSlot({
   startDrag,
   focusPanel,
 }: {
-  panel: PanelView;
+  panel: Panel;
   position: CSSProperties;
   focused: boolean;
   isInputPanel: boolean;
@@ -161,19 +161,22 @@ function PanelAction({ label, perform, children }: { label: string; perform(): v
 
 export function Workspace({
   project,
+  atPanelLimit,
   report,
   openLaunchCommands,
   location,
   visible,
   ref,
 }: {
-  project: ProjectView;
+  project: Project;
+  atPanelLimit: boolean;
   report(message: string): void;
   openLaunchCommands(): void;
   location: PanelLocation;
   visible: boolean;
   ref: Ref<WorkspaceActions>;
 }) {
+  const workbench: PanelRequests = window.workbench;
   const { t, language } = useLocalization();
   const savedLayout = JSON.stringify(project.layout);
   const [shown, setShown] = useState<{ saved: string; layout: Layout | null; base: string | undefined }>({
@@ -195,7 +198,6 @@ export function Workspace({
   const panelLocation = useWorkspacePanelLocation(location, project, [...positions.panels.keys()]);
   const { selected, maximized } = panelLocation;
   const expandedPanel = project.ephemeralPanels.find(panel => panel.id === panelLocation.expanded);
-  const atPanelLimit = isPanelLimitReached(project);
   const docked = project.residentPanels.length > 0 || project.ephemeralPanels.length > 0;
   const flight = useTrayFlight({
     expandedPanelId: expandedPanel?.id,
@@ -213,19 +215,19 @@ export function Workspace({
     [connectCanvas, flyIntoTrayCard],
   );
   const saveLayout = (next: Layout) => {
-    void window.workbench.saveLayout(project.id, next).catch(error => report(toErrorMessage(error)));
+    void workbench.saveLayout(project.id, next).catch(error => report(toErrorMessage(error)));
   };
   const placeInLayout = (panelId: string, next: Layout) => {
     const expanded = expandedPanel?.id;
     panelLocation.collapse();
-    void window.workbench.placeInLayout(project.id, { panelId, layout: next }).catch(error => {
+    void workbench.placeInLayout(project.id, { panelId, layout: next }).catch(error => {
       if (expanded) panelLocation.restoreExpanded(expanded);
       report(toErrorMessage(error));
     });
   };
   const moveToTray = (panelId: string) => {
     if (maximized === panelId) panelLocation.toggleMaximize(panelId);
-    void window.workbench.moveToTray(project.id, panelId).catch(error => report(toErrorMessage(error)));
+    void workbench.moveToTray(project.id, panelId).catch(error => report(toErrorMessage(error)));
   };
   const gestureContext = (): PanelGestureContext => ({
     canvas: requireValue(canvas, 'the layout area'),
@@ -250,7 +252,7 @@ export function Workspace({
   });
   useDocumentEvent('click', gestures.suppressClickAfterDrag, { capture: true });
   const close = (panelId: string) => {
-    void window.workbench.closePanel(project.id, panelId).catch(error => report(toErrorMessage(error)));
+    void workbench.closePanel(project.id, panelId).catch(error => report(toErrorMessage(error)));
   };
   const inputPanelId = findInputPanelId(panelLocation);
   const renderPanelSlot = ({
@@ -260,7 +262,7 @@ export function Workspace({
     action,
     slotRole,
   }: {
-    panel: PanelView;
+    panel: Panel;
     position: CSSProperties;
     isFocused: boolean;
     action: ReactNode;

@@ -1,9 +1,9 @@
-import { type Panel } from '../../shared/model';
-import { type Layout, dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../packages/layout/contract';
-import { panelTypeDefinitions } from '../../packages/panel-types/contract';
-import { createLocalization, Language } from '../../packages/localization/localization';
-import { requireElement } from '../../packages/ui/required-element';
-import { requireValue } from '../../packages/kit/require-value';
+import type { Panel } from './project';
+import { type Layout, dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../layout/contract';
+import { panelTypeDefinitions } from '../../panel-types/contract';
+import { createLocalization, Language } from '../../localization/localization';
+import { requireElement } from '../../ui/required-element';
+import { requireValue } from '../../kit/require-value';
 
 const edgeBand = 24;
 const sideNames = { top: 'sideTop', bottom: 'sideBottom', left: 'sideLeft', right: 'sideRight' } as const;

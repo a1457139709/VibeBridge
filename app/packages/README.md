@@ -16,6 +16,7 @@ app/packages/<name>/
 - 包根目录上的文件都是**入口**，可以有多个（例如 persistence 的存储 worker、terminal 的终端宿主、agent-status 的各状态上报器）。任何子目录对包外不可见。
 - 不用 barrel 文件。入口可以只导出 `lib/` 里的少数几项，但不能把一整棵子目录原样重新导出。
 - 包平铺在 `app/packages/` 下，不嵌套。
+- 渲染进程组合根（`index.tsx`）按固定顺序加载的样式表放在包根上（例如 workspace 的 `*.css`）：样式的层叠取决于加载顺序，由组合根统一排定。
 - 只被一个包用的工具放在那个包的 `lib/`；与领域无关、被至少两个包用到的工具放在 `kit`（纯 TypeScript）或 `ui`（React 和 DOM），每个工具一个入口文件。
 
 ## 分层

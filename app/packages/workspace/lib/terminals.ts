@@ -1,11 +1,11 @@
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import { listProjectPanels } from '../../shared/model';
-import { RunState } from '../../packages/terminal/contract';
-import type { ProjectView, WorkbenchEvent } from '../../snapshot';
-import { createLocalization, type Language } from '../../packages/localization/localization';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import type { AppearanceApplier } from '../../packages/appearance/renderer';
+import { RunState } from '../../terminal/contract';
+import type { RunEvent, RunsClient } from '../../runs/contract';
+import { listProjectPanels, type Project } from './project';
+import { createLocalization, type Language } from '../../localization/localization';
+import { toErrorMessage } from '../../kit/caught-error';
+import type { AppearanceApplier } from '../../appearance/renderer';
 
 interface Screen {
   terminal: Terminal;
@@ -62,13 +62,14 @@ function ensureScreen(runId: string): Screen {
     unacknowledgedOutput: 0,
   };
   screens.set(runId, screen);
+  const workbench: RunsClient = window.workbench;
   terminal.onData(data => {
-    void window.workbench.sendInput(runId, data).catch(error => {
+    void workbench.sendInput(runId, data).catch(error => {
       if (screens.get(runId) === screen) report(toErrorMessage(error));
     });
   });
   terminal.onResize(size => {
-    void window.workbench.resizeRun(runId, size).catch(error => report(toErrorMessage(error)));
+    void workbench.resizeRun(runId, size).catch(error => report(toErrorMessage(error)));
   });
   terminal.attachCustomKeyEventHandler(event => {
     if (
@@ -88,7 +89,11 @@ function ensureScreen(runId: string): Screen {
   });
   return screen;
 }
-export function applyTerminalEvent(event: WorkbenchEvent) {
+const runEventKinds: ReadonlySet<string> = new Set<RunEvent['kind']>(['started', 'output', 'exit']);
+const isRunEvent = (event: { kind: string }): event is RunEvent => runEventKinds.has(event.kind);
+
+export function applyTerminalEvent(event: { kind: string }) {
+  if (!isRunEvent(event)) return;
   if (event.kind === 'started' && event.run.state === RunState.running) ensureScreen(event.run.id);
   if (event.kind === 'output') {
     const screen = screens.get(event.runId);
@@ -96,14 +101,15 @@ export function applyTerminalEvent(event: WorkbenchEvent) {
       if (screens.get(event.runId) !== screen) return;
       screen.unacknowledgedOutput += event.data.length;
       if (screen.unacknowledgedOutput >= 32 * 1024) {
-        window.workbench.acknowledgeOutput(event.runId, screen.unacknowledgedOutput);
+        const workbench: RunsClient = window.workbench;
+        workbench.acknowledgeOutput(event.runId, screen.unacknowledgedOutput);
         screen.unacknowledgedOutput = 0;
       }
     });
   }
   if (event.kind === 'exit') disposeScreen(event.runId);
 }
-export function reconcileTerminals(projects: ProjectView[]) {
+export function reconcileTerminals(projects: Project[]) {
   const running = new Set(
     projects.flatMap(project =>
       listProjectPanels(project).flatMap(({ run }) => (run?.state === RunState.running ? [run.id] : [])),

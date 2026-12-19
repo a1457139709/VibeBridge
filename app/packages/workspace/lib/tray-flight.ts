@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { FlyIntoTrayCard } from '../panels/panel-location';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { awaitAnimationEnd, type AnimationOutcome } from '../common/animation-outcome';
+import type { FlyIntoTrayCard } from './panel-location';
+import { toErrorMessage } from '../../kit/caught-error';
+import { awaitAnimationEnd, type AnimationOutcome } from './animation-outcome';
 
 export const canFly = (panel: Element | null | undefined): panel is Element =>
   !!panel && typeof panel.animate === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;

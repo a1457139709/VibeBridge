@@ -1,14 +1,14 @@
-import type { Layout, Divider } from '../../packages/layout/contract';
-import type { Language } from '../../packages/localization/localization';
-import type { ProjectView } from '../../snapshot';
-import { capturePointer } from '../../packages/ui/pointer-capture';
+import type { Layout, Divider } from '../../layout/contract';
+import type { Language } from '../../localization/localization';
+import type { Project } from './project';
+import { capturePointer } from '../../ui/pointer-capture';
 import { createDragPreview } from './panel-drag';
 import { updateCompactLayout } from './panel-measurement';
 import { createResizePreview } from './panel-resize';
 
 export interface PanelGestureContext {
   canvas: HTMLElement;
-  project: ProjectView;
+  project: Project;
   shownLayout: Layout | null;
   trayElement: HTMLElement | null;
   language: Language;
@@ -60,7 +60,7 @@ interface Gesture {
   cancel(): void;
 }
 
-const toSavedState = (project: ProjectView): SavedState => ({
+const toSavedState = (project: Project): SavedState => ({
   layoutKey: JSON.stringify(project.layout),
   layout: project.layout,
   residentPanelsKey: JSON.stringify(project.residentPanels.map(panel => [panel.id, panel.type])),
@@ -202,7 +202,7 @@ export function createPanelGestures() {
           },
         });
     },
-    cancelStaleGesture(project: ProjectView | undefined) {
+    cancelStaleGesture(project: Project | undefined) {
       const gesture = active;
       if (!gesture) return;
       if (!project) {
