@@ -14,15 +14,14 @@ import {
   type ListFilter,
   type RepositoryReference,
   ListState,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/contract';
 import {
   forgeListTabSchema,
   isSameItem,
-  type DetailItem,
   ForgeListTab,
   type ForgeLists as ListsData,
-  DetailItemKind,
 } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../packages/forge/contract';
 import type { ProjectView } from '../../snapshot';
 import { findLatestLocatableRecord } from '../../shared/dispatch';
 import type { IssueShortcutAction } from '../../packages/shortcuts/contract';

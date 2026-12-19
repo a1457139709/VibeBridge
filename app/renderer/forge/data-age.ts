@@ -1,4 +1,4 @@
-import { isSameFilter, type ListFilter } from '../../shared/forge/forge';
+import { isSameFilter, type ListFilter } from '../../packages/forge/contract';
 
 export type DataAge = { kind: 'none' } | { kind: 'updating' } | { kind: 'fetched'; fetchedAt: string; failed: boolean };
 

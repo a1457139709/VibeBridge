@@ -2,7 +2,7 @@ import type { Panel, Project, Settings, Sidebar, SidebarPreferences } from './sh
 import type { Run, RunEvent } from './packages/runs/contract';
 import type { ProcessingState } from './packages/agent-status/contract';
 import type { SettingsIssue } from './shared/settings/settings';
-import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './shared/forge/forge';
+import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './packages/forge/contract';
 import type { DispatchRecordView } from './shared/dispatch';
 import type { ForgeSidebarEvent } from './shared/forge/sidebar-data';
 

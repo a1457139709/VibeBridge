@@ -1,4 +1,4 @@
-import { ForgeId, MergeMethod, type DirectAction, type RepositoryReference } from '../../../shared/forge/forge';
+import { ForgeId, MergeMethod, type DirectAction, type RepositoryReference } from '../../contract';
 import type { Forge } from '../forge';
 import {
   runGhForStdoutAndStderr,

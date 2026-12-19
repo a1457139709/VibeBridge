@@ -34,7 +34,9 @@ async function listDirectFiles(directory, pattern) {
 const packageTest = /^app\/packages\/([^/]+)\/tests\/(.+)$/;
 
 const listPackageTests = async pattern =>
-  (await listSources(['app/packages'], pattern)).filter(file => packageTest.test(file));
+  (await listSources(['app/packages'], pattern)).filter(
+    file => packageTest.test(file) && !file.includes('/tests/fixtures/'),
+  );
 
 export const listTests = async pattern =>
   [...(await listFiles('tests', pattern, ['fixtures'])), ...(await listPackageTests(pattern))].sort();

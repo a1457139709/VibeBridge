@@ -1,6 +1,6 @@
 import { fromPartial } from '@total-typescript/shoehorn';
 import { ForgeSidebarData } from '../../app/main/forge/forge-sidebar-data';
-import type { Forge } from '../../app/main/forge/forge';
+import type { Forge } from '../../app/packages/forge/main';
 import type {
   ForgeResult,
   IssueDetail,
@@ -8,8 +8,9 @@ import type {
   ListQuery,
   ListedIssue,
   RepositoryReference,
-} from '../../app/shared/forge/forge';
-import type { DetailItem, ForgeLists, ForgeSidebarEvent, ShownDetail } from '../../app/shared/forge/sidebar-data';
+} from '../../app/packages/forge/contract';
+import type { ForgeLists, ForgeSidebarEvent, ShownDetail } from '../../app/shared/forge/sidebar-data';
+import type { DetailItem } from '../../app/packages/forge/contract';
 import { openNoFilter } from './bound-workbench';
 import { lastOf } from './expected';
 

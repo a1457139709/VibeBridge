@@ -6,7 +6,7 @@ import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManage
 import { Localization } from '../../app/packages/localization/renderer';
 import type { ProjectEditRequest } from '../../app/shared/model';
 import type { ProjectView } from '../../app/snapshot';
-import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/packages/forge/contract';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeRepository, testForgeView } from './support/forge';
 import { t } from './support/localization';

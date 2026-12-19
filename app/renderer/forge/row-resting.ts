@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { isSameItem, type DetailItem } from '../../shared/forge/sidebar-data';
+import { isSameItem } from '../../shared/forge/sidebar-data';
+import { type DetailItem } from '../../packages/forge/contract';
 import { useChildListObserver } from '../common/child-list-observer';
 import { findListRowOf } from './ForgeRows';
 

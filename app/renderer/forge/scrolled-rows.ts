@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { type DetailItem, ForgeListTab, DetailItemKind } from '../../shared/forge/sidebar-data';
+import { ForgeListTab } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../packages/forge/contract';
 import { useResizeObserver } from '../../packages/ui/resize-observer';
 import { findRowTitleOf } from './ForgeRows';
 import type { ScrollAreaView, VirtualRowsHandle, VirtualRowsHost } from './VirtualRows';

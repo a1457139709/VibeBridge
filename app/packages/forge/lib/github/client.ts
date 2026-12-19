@@ -1,12 +1,6 @@
-import { parseJsonText } from '../../../packages/kit/json-text';
+import { parseJsonText } from '../../../kit/json-text';
 import { z } from 'zod';
-import {
-  ListState,
-  type ForgeError,
-  type ForgeResult,
-  type ListFilter,
-  type ListQuery,
-} from '../../../shared/forge/forge';
+import { ListState, type ForgeError, type ForgeResult, type ListFilter, type ListQuery } from '../../contract';
 import { labelSchema } from './fields';
 import type { GhProcessOutcome, GhRunner } from './gh-runner';
 

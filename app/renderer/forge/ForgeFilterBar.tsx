@@ -5,8 +5,8 @@ import {
   type ListFilter,
   ListState,
   listStateSchema,
-} from '../../shared/forge/forge';
-import { Label } from './ForgeDisplay';
+} from '../../packages/forge/contract';
+import { Label } from '../../packages/forge/renderer';
 import { usePopover } from '../../packages/ui/popover';
 
 export function FilterBar({

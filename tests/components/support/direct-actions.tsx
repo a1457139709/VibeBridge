@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../../app/shared/settings/settings';
 import type { ProjectView, Snapshot } from '../../../app/snapshot';
-import type { DirectAction, ForgeResult, IssueDetail, PullRequestDetail } from '../../../app/shared/forge/forge';
+import type { DirectAction, ForgeResult, IssueDetail, PullRequestDetail } from '../../../app/packages/forge/contract';
 import { deferred, provideWorkbench } from './workbench';
 import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
 import { testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';

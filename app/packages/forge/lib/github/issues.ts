@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  DetailItemKind,
   CloseReason,
   type DirectAction,
   type IssueDetail,
@@ -8,8 +9,7 @@ import {
   type ListQuery,
   type RelatedIssue,
   type SubIssue,
-} from '../../../shared/forge/forge';
-import { DetailItemKind } from '../../../shared/forge/sidebar-data';
+} from '../../contract';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,

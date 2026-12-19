@@ -1,4 +1,4 @@
-import { type IssueDetail, type IssueReference, type RelatedIssue, ListState } from '../../shared/forge/forge';
+import { type IssueDetail, type IssueReference, type RelatedIssue, ListState } from '../../packages/forge/contract';
 
 interface RelatedIssues {
   issues: RelatedIssue[];

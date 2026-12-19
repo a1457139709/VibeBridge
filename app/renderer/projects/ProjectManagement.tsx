@@ -3,7 +3,11 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import type { Project, ProjectEditResult } from '../../shared/model';
 import { RunState } from '../../packages/terminal/contract';
 import type { ProjectView } from '../../snapshot';
-import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../shared/forge/forge';
+import {
+  findOriginElsewhereThanBinding,
+  type ForgeResult,
+  type RepositoryChoices,
+} from '../../packages/forge/contract';
 import { toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';

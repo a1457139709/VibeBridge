@@ -1,4 +1,4 @@
-import type { PullRequestSummary } from '../../app/shared/forge/forge';
+import type { PullRequestSummary } from '../../app/packages/forge/contract';
 
 export const pullRequest = (number: number, extra: Partial<PullRequestSummary> = {}): PullRequestSummary => ({
   number,

@@ -13,8 +13,14 @@ import type { Snapshot } from '../snapshot';
 import { panelTypeSchema, type CommandCheck, type DispatchMethod } from '../packages/panel-types/contract';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
 import { dispatchRequestSchema } from './dispatch';
-import { directActionSchema, repositoryReferenceSchema, type ForgeResult, type RepositoryChoices } from './forge/forge';
-import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge/sidebar-data';
+import {
+  directActionSchema,
+  repositoryReferenceSchema,
+  type ForgeResult,
+  type RepositoryChoices,
+} from '../packages/forge/contract';
+import { forgeListViewSchema, forgeSidebarPresenceSchema } from './forge/sidebar-data';
+import { detailItemSchema } from '../packages/forge/contract';
 
 const id = z.string();
 const projectDraftSchema = z.object({

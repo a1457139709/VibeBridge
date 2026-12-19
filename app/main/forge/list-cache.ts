@@ -1,5 +1,5 @@
 import { LatestRequest } from '../../packages/kit/latest-request';
-import { isSameFilter, type ForgeResult, type ListFilter, type ListPage } from '../../shared/forge/forge';
+import { isSameFilter, type ForgeResult, type ListFilter, type ListPage } from '../../packages/forge/contract';
 import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../shared/forge/sidebar-data';
 
 export interface CachedLists {

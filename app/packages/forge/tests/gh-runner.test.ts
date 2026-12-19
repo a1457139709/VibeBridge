@@ -1,10 +1,16 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { createGhRunner, type GhEnvironment } from '../app/main/forge/github/gh-runner';
-import { createGithubForge } from '../app/main/forge/github/forge';
-import { testDirectory } from './support/directory';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { createGhRunner, type GhEnvironment } from '../main';
+import { createGithubForge } from './memory-gh';
+
+async function testDirectory(context: TestContext, scope: string) {
+  await mkdir('work', { recursive: true });
+  const directory = await mkdtemp(resolve('work', `${scope}-`));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
+}
 
 const ghEnvironment: GhEnvironment = {
   GH_HOST: 'ghe.example.com',

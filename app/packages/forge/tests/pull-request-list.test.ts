@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhPullRequest, type GhState } from './fixtures/fake-github.cjs';
-import type { ListFilter } from '../app/shared/forge/forge';
-import { accountWithBoundRepository, createMemoryGithubForge, firstPageQuery } from './support/memory-gh';
-import { binding, onDay } from './support/fake-forge';
+import { ListState, type ListFilter } from '../contract';
+import { accountWithBoundRepository, binding, createMemoryGithubForge, firstPageQuery, onDay } from './memory-gh';
 
 async function fetchPullRequestPage(state: GhState, filter: Partial<ListFilter> = {}) {
   const page = await createMemoryGithubForge(state).forge.fetchPullRequestPage(binding, firstPageQuery(filter));
@@ -130,7 +129,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
   ]);
   assert.deepEqual(open.labels, [bug, docs], 'the page carries the labels the repository defines');
   assert.deepEqual(open.counts, { open: 3, closed: 2 }, 'closed counts merged ones');
-  const closed = await list({ state: 'closed' });
+  const closed = await list({ state: ListState.closed });
   assert.deepEqual(closed.items, [
     {
       number: 4,
@@ -161,7 +160,7 @@ test('a pull request is open, draft, merged or closed with its checks conclusion
     [12],
     'a number matches the pull request number',
   );
-  const labelled = await list({ state: 'closed', labels: ['bug', 'docs'] });
+  const labelled = await list({ state: ListState.closed, labels: ['bug', 'docs'] });
   assert.deepEqual(
     labelled.items.map(item => item.number),
     [3],
