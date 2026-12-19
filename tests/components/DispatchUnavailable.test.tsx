@@ -26,14 +26,12 @@ const anyImplement = commandNamed(implement);
 
 const newCopilotPanelItem = () =>
   within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(newPanelName('copilot')) });
-const fillRefusalDescription = [
-  t('dispatchMethodUnsupported', {
-    panelType: panelTypeDefinitions.copilot.name,
-    method: t('methodFill'),
-    target: t('dispatchToNewPanel'),
-  }),
-  t('unavailablePanelHint'),
-];
+const fillRefusal = t('dispatchMethodUnsupported', {
+  panelType: panelTypeDefinitions.copilot.name,
+  method: t('methodFill'),
+  target: t('dispatchToNewPanel'),
+});
+const fillRefusalDescription = [fillRefusal, t('unavailablePanelHint')];
 const fillingImplement = (snapshot: Snapshot) => {
   snapshot.settings.workflows.matt.commands[implement] = { method: 'fill' };
 };
@@ -44,7 +42,7 @@ test('under Fill a new panel of a type that does not declare Fill for a new pane
   await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
   await f.user.hover(newCopilotPanelItem());
   assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotPanelItem().id, 'the cursor stops on it');
-  assert.deepEqual(shownTextParts(newCopilotPanelItem()), [newPanelName('copilot'), t('fillUnsupported')]);
+  assert.deepEqual(shownTextParts(newCopilotPanelItem()), [newPanelName('copilot'), fillRefusal]);
   assert.equal(newCopilotPanelItem().getAttribute('aria-disabled'), 'true');
   assert.deepEqual(descriptionParts(newCopilotPanelItem()), fillRefusalDescription, 'the preview explains why');
   await f.user.click(newCopilotPanelItem());
@@ -78,7 +76,7 @@ test('the cursor returns to a last target that is unavailable under Fill', async
   assert.equal(menu().getAttribute('aria-activedescendant'), newCopilotPanelItem().id);
   assert.deepEqual(shownTextParts(newCopilotPanelItem()), [
     newPanelName('copilot'),
-    t('fillUnsupported'),
+    fillRefusal,
     t('lastDispatchPanel'),
   ]);
   assert.deepEqual(descriptionParts(newCopilotPanelItem()), fillRefusalDescription);
