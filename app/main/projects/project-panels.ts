@@ -6,9 +6,9 @@ import {
   type Panel,
   type PanelCreation,
   type Project,
-  type Run,
   type Settings,
 } from '../../shared/model';
+import { type Run } from '../../packages/runs/contract';
 import {
   arrangePanels,
   removePanelFromLayout,
@@ -27,7 +27,7 @@ import {
 } from '../../packages/panel-types/contract';
 import type { Database } from '../../packages/persistence/main';
 import { buildSaveProjectStatements } from './project-storage';
-import type { RunSupervision } from '../runs/run-supervision';
+import type { RunSupervision } from '../../packages/runs/main';
 import type { ProjectPanelAccess } from '../dispatch';
 
 interface ProjectPanelsDependencies {

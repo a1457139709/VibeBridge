@@ -29,7 +29,7 @@ import {
   readProjects,
 } from './projects/project-storage';
 import { SettingsModule } from './settings-module';
-import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
+import { RunSupervision, type TerminalFactory } from '../packages/runs/main';
 import { TerminalClient } from '../packages/terminal/main';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';

@@ -1,12 +1,6 @@
 import { z } from 'zod';
-import { buildReply, noReply, type RequestTable } from '../packages/kit/request-table';
-import {
-  terminalSizeSchema,
-  type DirectoryInspection,
-  type PanelCreation,
-  type ProjectCreation,
-  type ProjectEditResult,
-} from './model';
+import { buildReply, type RequestTable } from '../packages/kit/request-table';
+import { type DirectoryInspection, type PanelCreation, type ProjectCreation, type ProjectEditResult } from './model';
 import { layoutSchema } from '../packages/layout/contract';
 import type { Snapshot } from '../snapshot';
 import { panelTypeSchema, type CommandCheck, type DispatchMethod } from '../packages/panel-types/contract';
@@ -70,9 +64,6 @@ export const unsplitRequests = {
   saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: buildReply<void>() },
   saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
   checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
-  sendInput: { arguments: z.tuple([id, z.string()]), reply: buildReply<void>() },
-  resizeRun: { arguments: z.tuple([id, terminalSizeSchema]), reply: buildReply<void>() },
-  acknowledgeOutput: { arguments: z.tuple([id, z.number()]), reply: noReply },
   reportRendererReady: { arguments: z.tuple([]), reply: buildReply<void>() },
   quit: { arguments: z.tuple([]), reply: buildReply<void>() },
 } satisfies RequestTable;

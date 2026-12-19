@@ -6,7 +6,7 @@ import type { Layout } from '../packages/layout/contract';
 import { validateProjectName } from './project-name';
 import type { SettingsByWorkflow } from './settings/workflows';
 import type { AppearanceSettings } from './settings/appearance';
-import { RunState } from '../packages/terminal/contract';
+import type { Run } from '../packages/runs/contract';
 import {
   buildPanelTypeRecord,
   panelTypes,
@@ -47,15 +47,6 @@ export interface Settings extends AppearanceSettings {
   shortcuts: Shortcuts;
   workflows: SettingsByWorkflow;
 }
-export interface Run {
-  id: string;
-  projectId: string;
-  panelId: string;
-  state: RunState;
-  pid?: number | undefined;
-  title?: string;
-}
-export const isLiveRun = (run?: Run) => run?.state === RunState.running || run?.state === RunState.starting;
 export interface ProjectCreation {
   project: Project;
   launches: LaunchResult<Run>[];
@@ -77,18 +68,10 @@ export interface PanelPlacement {
   panelId: string;
   layout: Layout;
 }
-export const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() });
-export type TerminalSize = z.infer<typeof terminalSizeSchema>;
 export interface PanelCreation {
   panel: Panel;
   launch: LaunchResult<Run>;
 }
-export type TerminalEvent =
-  | { kind: 'title'; runId: string; title: string }
-  | { kind: 'output'; runId: string; data: string }
-  | { kind: 'started'; run: Run }
-  | { kind: 'stopping'; runId: string }
-  | { kind: 'exit'; runId: string };
 export type DirectoryProblem =
   | { kind: 'missing' }
   | { kind: 'notDirectory' }

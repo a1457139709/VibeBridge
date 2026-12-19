@@ -1,4 +1,5 @@
-import type { Project, Run } from '../../app/shared/model';
+import type { Project } from '../../app/shared/model';
+import type { Run } from '../../app/packages/runs/contract';
 import type { PanelView, ProjectView, Snapshot } from '../../app/snapshot';
 import type { ProcessingState } from '../../app/packages/agent-status/contract';
 

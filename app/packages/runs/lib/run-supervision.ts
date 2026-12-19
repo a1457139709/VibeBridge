@@ -1,25 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
-import {
-  isLiveRun,
-  type Panel,
-  type Project,
-  type Run,
-  type TerminalEvent,
-  type TerminalSize,
-} from '../../shared/model';
-import type { PanelView, WorkbenchEvent } from '../../snapshot';
+import { encodeMessage, toNestedMessage } from '../../localization/messages';
+import { isLiveRun, type Run, type RunEvent, type TerminalEvent, type TerminalSize } from '../contract';
 import {
   panelTypeDefinitions,
   type LaunchCommand,
   type LaunchResult,
   type PanelType,
-} from '../../packages/panel-types/contract';
+} from '../../panel-types/contract';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
-import { statusAdapters, type StatusAdapter } from '../../packages/agent-status/main';
-import type { TerminalClient } from '../../packages/terminal/main';
-import { RunState } from '../../packages/terminal/contract';
-import { toErrorMessage } from '../../packages/kit/caught-error';
+import { statusAdapters, type StatusAdapter } from '../../agent-status/main';
+import type { ProcessingState } from '../../agent-status/contract';
+import type { TerminalClient } from '../../terminal/main';
+import { RunState } from '../../terminal/contract';
+import { toErrorMessage } from '../../kit/caught-error';
 
 export type Terminal = Pick<
   TerminalClient,
@@ -35,6 +28,15 @@ export interface SupervisionDependencies {
   statusAdapters?: Partial<Record<PanelType, StatusAdapter>>;
 }
 
+interface Panel {
+  id: string;
+  type: PanelType;
+}
+interface Project {
+  id: string;
+  directory: string;
+}
+
 export interface PanelLocation {
   projectId: string;
   panelId: string;
@@ -42,7 +44,7 @@ export interface PanelLocation {
 
 export interface SupervisionCallbacks {
   onRunsChanged(): void;
-  onTerminalEvent(event: WorkbenchEvent): void;
+  onTerminalEvent(event: RunEvent): void;
   onFailure(message: string): void;
   onRunExited(run: Run): void;
 }
@@ -76,7 +78,7 @@ export class RunSupervision {
       },
     );
   }
-  toPanelView(panel: Panel): PanelView {
+  toPanelView<P extends Panel>(panel: P): P & { run?: Run; status?: ProcessingState } {
     const run = this.runs.find(run => run.panelId === panel.id);
     if (!run) return { ...panel };
     const status = this.processing.findProcessingState(run, panel.type);
