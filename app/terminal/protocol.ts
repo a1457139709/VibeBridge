@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { runStateSchema, terminalSizeSchema, type CommandCheck, type Run, type TerminalEvent } from '../shared/model';
+import { runStateSchema, terminalSizeSchema, type Run, type TerminalEvent } from '../shared/model';
+import type { CommandCheck } from '../packages/panel-types/contract';
 import type { ProcessIdentity } from './processes';
 
 export const runSchema: z.ZodType<Run> = z.object({

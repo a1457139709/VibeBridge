@@ -5,9 +5,9 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
 import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
-import type { CommandCheck, Settings } from '../../app/shared/model';
+import type { Settings } from '../../app/shared/model';
 import { encodeMessage } from '../../app/packages/localization/messages';
-import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
+import { panelTypeDefinitions, panelTypes, type CommandCheck } from '../../app/packages/panel-types/contract';
 import { deferred, provideWorkbench } from './support/workbench';
 import { requireValue } from '../../app/packages/kit/require-value';
 import { descriptionParts } from './support/elements';

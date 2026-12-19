@@ -1,5 +1,5 @@
 import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../common/panel-type-icons';
+import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import type { PanelView } from '../../snapshot';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';

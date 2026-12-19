@@ -6,7 +6,7 @@ import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManage
 import { Localization } from '../../app/packages/localization/renderer';
 import { encodeMessage } from '../../app/packages/localization/messages';
 import type { ProjectView } from '../../app/snapshot';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
 import { createLocalization } from '../../app/packages/localization/localization';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeView } from './support/forge';

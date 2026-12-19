@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
-import { panelTypeDefinitions, panelTypes } from '../app/shared/panel-types';
+import { panelTypeDefinitions, panelTypes } from '../app/packages/panel-types/contract';
 import type { WorkbenchEvent } from '../app/snapshot';
 import { runsOf, showing, statusOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';

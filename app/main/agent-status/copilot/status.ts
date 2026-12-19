@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { insertBeforeOptionsEnd } from '../../../shared/panel-types';
+import { insertBeforeOptionsEnd } from '../../../packages/panel-types/contract';
 import {
   buildReporterCommand,
   type Launch,

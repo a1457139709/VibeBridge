@@ -20,7 +20,7 @@ import {
   type PanelCreation,
 } from '../shared/model';
 import type { Snapshot, WorkbenchEvent } from '../snapshot';
-import type { PanelType } from '../shared/panel-types';
+import type { PanelType } from '../packages/panel-types/contract';
 import { join } from 'node:path';
 import { Database } from '../packages/persistence/main';
 import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';

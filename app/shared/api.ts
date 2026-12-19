@@ -5,17 +5,15 @@ import {
   sidebarPreferencesSchema,
   sidebarSchema,
   terminalSizeSchema,
-  type CommandCheck,
   type DirectoryInspection,
   type PanelCreation,
   type ProjectCreation,
   type ProjectEditResult,
 } from './model';
 import type { Snapshot } from '../snapshot';
-import { panelTypeSchema } from './panel-types';
+import { panelTypeSchema, type CommandCheck, type DispatchMethod } from '../packages/panel-types/contract';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
 import { dispatchRequestSchema } from './dispatch';
-import type { DispatchMethod } from './dispatch-method';
 import { directActionSchema, repositoryReferenceSchema, type ForgeResult, type RepositoryChoices } from './forge/forge';
 import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge/sidebar-data';
 

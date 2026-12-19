@@ -1,6 +1,6 @@
 import { listProjectPanels } from '../../shared/model';
 import type { PanelView, ProjectView } from '../../snapshot';
-import { dispatchableTypes, type DispatchableType } from '../../shared/panel-types';
+import { dispatchableTypes, type DispatchableType } from '../../packages/panel-types/contract';
 import { canReceiveDispatch, type DispatchPanel } from '../../shared/dispatch';
 import {
   buildDispatchInstruction,

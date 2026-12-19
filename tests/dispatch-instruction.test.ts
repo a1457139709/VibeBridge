@@ -6,8 +6,13 @@ import {
   type DispatchChoice,
 } from '../app/shared/dispatch-instruction';
 import { buildDefaultSettingsByWorkflow, workflowsById } from '../app/shared/settings/workflows';
-import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../app/shared/panel-types';
-import { dispatchMethodSchema, type DispatchMethod } from '../app/shared/dispatch-method';
+import {
+  dispatchableTypes,
+  dispatchMethodSchema,
+  panelTypeDefinitions,
+  type DispatchableType,
+  type DispatchMethod,
+} from '../app/packages/panel-types/contract';
 import { dispatchPanelSchema, type DispatchPanelKind } from '../app/shared/dispatch';
 import { encodeMessage, toNestedMessage } from '../app/packages/localization/messages';
 

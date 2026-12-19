@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { StatusReportingType } from '../app/shared/panel-types';
+import type { StatusReportingType } from '../app/packages/panel-types/contract';
 import type { Outcome, Payload, StatusAdapter } from '../app/main/agent-status/adapter';
 import { codexStatusAdapter } from '../app/main/agent-status/codex/status';
 import { claudeStatusAdapter } from '../app/main/agent-status/claude/status';

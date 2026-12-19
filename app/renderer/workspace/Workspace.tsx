@@ -1,5 +1,5 @@
 import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../common/panel-type-icons';
+import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import {
   useCallback,
   useImperativeHandle,

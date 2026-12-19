@@ -6,7 +6,7 @@ import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { fromAny } from '@total-typescript/shoehorn';
 import { cleanUpAfterFailure } from '../app/packages/kit/caught-error';
-import { panelTypeDefinitions, buildPanelTypeRecord } from '../app/shared/panel-types';
+import { panelTypeDefinitions, buildPanelTypeRecord } from '../app/packages/panel-types/contract';
 
 const mattCommands = [
   'grill-with-docs',

@@ -1,8 +1,14 @@
 import { useRef, useState } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../common/panel-type-icons';
-import { type LaunchCommand, type CommandCheck, type Settings } from '../../shared/model';
-import { panelTypes, panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
+import { panelTypeIcons } from '../../packages/panel-types/renderer';
+import type { Settings } from '../../shared/model';
+import {
+  panelTypes,
+  panelTypeDefinitions,
+  type CommandCheck,
+  type LaunchCommand,
+  type PanelType,
+} from '../../packages/panel-types/contract';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 
 function LaunchCommandFields({

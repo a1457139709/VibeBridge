@@ -9,15 +9,20 @@ import {
   findPanelPath,
   listProjectPanels,
   isPanelLimitReached,
-  type LaunchResult,
   type Layout,
   type Panel,
   type PanelCreation,
   type Project,
+  type Run,
   type Settings,
 } from '../../shared/model';
 import type { PanelView } from '../../snapshot';
-import { buildLaunchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
+import {
+  buildLaunchArguments,
+  panelTypes,
+  type LaunchResult,
+  type PanelType,
+} from '../../packages/panel-types/contract';
 import type { Database } from '../../packages/persistence/main';
 import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../runs/run-supervision';
@@ -57,19 +62,19 @@ export class ProjectPanels {
       args: buildLaunchArguments(panel.type, command.args, initialInstruction),
     });
   }
-  async startResidentPanelsOnce(project: Project): Promise<LaunchResult[]> {
+  async startResidentPanelsOnce(project: Project): Promise<LaunchResult<Run>[]> {
     if (this.startedProjects.has(project.id)) return [];
     this.startedProjects.add(project.id);
-    const launches: LaunchResult[] = [];
+    const launches: LaunchResult<Run>[] = [];
     for (const panel of project.residentPanels) launches.push(await this.startPanel(project, panel));
     return launches;
   }
-  async withdrawFailedPanels(project: Project, launches: LaunchResult[]) {
+  async withdrawFailedPanels(project: Project, launches: LaunchResult<Run>[]) {
     const panelIds = launches.filter(launch => launch.outcome === 'failed').map(launch => launch.run.panelId);
     if (panelIds.length) await this.removeResidentPanels(project, panelIds);
   }
-  async restartResidentPanels(project: Project): Promise<{ launches: LaunchResult[]; error?: string }> {
-    const launches: LaunchResult[] = [];
+  async restartResidentPanels(project: Project): Promise<{ launches: LaunchResult<Run>[]; error?: string }> {
+    const launches: LaunchResult<Run>[] = [];
     if (!this.startedProjects.has(project.id)) return { launches };
     const failures = await this.dependencies.supervision.stopPanels(project.residentPanels);
     if (failures.length)

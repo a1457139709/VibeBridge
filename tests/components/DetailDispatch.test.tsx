@@ -17,7 +17,7 @@ import {
   trayTitle,
   commandNamed,
 } from './support/dispatch';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
 import { requireValue } from '../../app/packages/kit/require-value';
 import { selectElement } from './support/elements';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';

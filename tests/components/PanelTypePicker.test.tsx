@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import { PanelTypePicker } from '../../app/renderer/workspace/PanelTypePicker';
 import { Localization } from '../../app/packages/localization/renderer';
 import { encodeMessage } from '../../app/packages/localization/messages';
-import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
+import { panelTypeDefinitions, panelTypes } from '../../app/packages/panel-types/contract';
 import { createLocalization } from '../../app/packages/localization/localization';
 import { t } from './support/localization';
 import type { PanelCreation } from '../../app/shared/model';

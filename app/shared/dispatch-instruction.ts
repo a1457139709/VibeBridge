@@ -4,8 +4,13 @@ import {
   type MessageId,
   type MessageReference,
 } from '../packages/localization/messages';
-import { panelTypeDefinitions, type DispatchableType } from './panel-types';
-import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
+import {
+  panelTypeDefinitions,
+  DispatchMethod,
+  defaultDispatchMethod,
+  dispatchMethodLabels,
+  type DispatchableType,
+} from '../packages/panel-types/contract';
 import type { DispatchPanelKind } from './dispatch';
 import {
   workflows,

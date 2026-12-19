@@ -1,14 +1,18 @@
 import { Fragment, useId, useRef, useState, type RefObject } from 'react';
 import { useLocalization } from '../../packages/localization/renderer';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
-import { panelTypeIcons } from '../common/panel-type-icons';
+import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { useDocumentEvent } from '../../packages/ui/document-events';
 import { useDismissal } from '../../packages/ui/popover';
 import { useWindowEvent } from '../../packages/ui/window-events';
 import { listProjectPanels, type Settings } from '../../shared/model';
 import type { ProjectView } from '../../snapshot';
-import { dispatchableTypes, panelTypeDefinitions } from '../../shared/panel-types';
-import { DispatchMethod, dispatchMethodLabels } from '../../shared/dispatch-method';
+import {
+  dispatchableTypes,
+  panelTypeDefinitions,
+  DispatchMethod,
+  dispatchMethodLabels,
+} from '../../packages/panel-types/contract';
 import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
 import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';

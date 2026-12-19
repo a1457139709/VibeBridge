@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
 import type { WorkbenchEvent } from '../../app/snapshot';
-import type { PanelType } from '../../app/shared/panel-types';
+import type { PanelType } from '../../app/packages/panel-types/contract';
 import { statusOf } from './panel-views';
 import { firstCapture } from './expected';
 import { testNode } from './test-node';

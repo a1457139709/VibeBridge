@@ -1,5 +1,5 @@
 import { parse } from 'smol-toml';
-import type { LaunchCommand } from '../../../shared/model';
+import type { LaunchCommand } from '../../../packages/panel-types/contract';
 import {
   buildReporterCommand,
   type Outcome,

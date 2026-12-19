@@ -4,7 +4,7 @@ import type { DesktopAPI } from '../../desktop-api';
 import { listProjectPanels, Sidebar } from '../../shared/model';
 import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
 import { attentionStateSchema } from '../../shared/processing-status';
-import { panelTypeIcons } from '../common/panel-type-icons';
+import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { findInputPanelId, type PanelLocation } from '../panels/panel-location';
 import { formatSessionTitle } from '../panels/panel-title';
 import { useSidebarPreferences } from '../common/sidebar-preferences';

@@ -13,7 +13,7 @@ import { buildDispatchInstruction, type InstructionDelivery } from '../shared/di
 import type { SettingsByWorkflow } from '../shared/settings/workflows';
 import { listProjectPanels, type PanelCreation } from '../shared/model';
 import type { PanelView, ProjectView } from '../snapshot';
-import type { DispatchableType } from '../shared/panel-types';
+import type { DispatchableType } from '../packages/panel-types/contract';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
 import type { Database, StoredProject } from '../packages/persistence/main';

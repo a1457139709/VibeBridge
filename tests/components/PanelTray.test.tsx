@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import { PanelTray } from '../../app/renderer/workspace/PanelTray';
 import { Localization } from '../../app/packages/localization/renderer';
 import type { PanelView } from '../../app/snapshot';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
 import { createLocalization } from '../../app/packages/localization/localization';
 import { t } from './support/localization';
 

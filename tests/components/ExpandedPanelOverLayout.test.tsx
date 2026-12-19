@@ -6,7 +6,7 @@ import { App } from '../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import { type Layout } from '../../app/shared/model';
 import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { t } from './support/localization';

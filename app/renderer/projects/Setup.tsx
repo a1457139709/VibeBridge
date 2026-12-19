@@ -1,15 +1,9 @@
 import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../common/panel-type-icons';
+import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import {
-  arrangePanels,
-  listAssignedPanelTypes,
-  type DefaultLayout,
-  type LaunchResult,
-  type ProjectDraft,
-} from '../../shared/model';
-import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
-import { LaunchResults } from './LaunchResults';
+import { arrangePanels, listAssignedPanelTypes, type DefaultLayout, type ProjectDraft } from '../../shared/model';
+import { panelTypes, panelTypeDefinitions } from '../../packages/panel-types/contract';
+import { LaunchResults, type ReportedLaunch } from './LaunchResults';
 import { buildLayoutBoxes } from '../../shared/layout';
 import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
@@ -73,7 +67,7 @@ export function Setup({
   const pastedNameProblem = pastedName.problem;
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [launchReport, setLaunchReport] = useState<{ projectId: string; launches: LaunchResult[] }>();
+  const [launchReport, setLaunchReport] = useState<{ projectId: string; launches: ReportedLaunch[] }>();
   const pending = useRef(false);
   const directoryField = presentDirectoryField({
     input: draft.directory,

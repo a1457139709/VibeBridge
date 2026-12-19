@@ -8,7 +8,7 @@ import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { Workbench } from '../app/main/workbench';
 import type { Run } from '../app/shared/model';
 import type { WorkbenchEvent } from '../app/snapshot';
-import { buildPanelTypeRecord, type PanelType } from '../app/shared/panel-types';
+import { buildPanelTypeRecord, type PanelType } from '../app/packages/panel-types/contract';
 import type { ProcessingState } from '../app/shared/processing-status';
 import { testDirectory } from './support/directory';
 import { panelViews, runsOf, showing, statusOf, storedProjects } from './support/panel-views';

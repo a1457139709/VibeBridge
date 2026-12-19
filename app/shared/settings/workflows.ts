@@ -1,5 +1,5 @@
 import type { MessageId } from '../../packages/localization/messages';
-import { defaultDispatchMethod, type DispatchMethod } from '../dispatch-method';
+import { defaultDispatchMethod, type DispatchMethod } from '../../packages/panel-types/contract';
 
 export interface WorkflowCommand {
   id: string;

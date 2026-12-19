@@ -6,7 +6,7 @@ import { App } from '../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import { type Layout } from '../../app/shared/model';
 import type { PanelView, ProjectView, Snapshot } from '../../app/snapshot';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';

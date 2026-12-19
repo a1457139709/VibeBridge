@@ -1,9 +1,9 @@
 import { useLocalization } from '../../packages/localization/renderer';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { PanelView } from '../../snapshot';
-import { panelTypeDefinitions } from '../../shared/panel-types';
+import { panelTypeDefinitions } from '../../packages/panel-types/contract';
 import { attentionStateSchema, type ProcessingState } from '../../shared/processing-status';
-import { panelTypeIcons } from '../common/panel-type-icons';
+import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useWindowEvent } from '../../packages/ui/window-events';
 import { useDismissal } from '../../packages/ui/popover';

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentDispatchMenu, type DispatchMenuState } from '../app/renderer/dispatch/dispatch-menu';
 import { buildDefaultSettingsByWorkflow } from '../app/shared/settings/workflows';
-import { dispatchableTypes, type PanelType } from '../app/shared/panel-types';
+import { dispatchableTypes, type PanelType } from '../app/packages/panel-types/contract';
 import type { RunState } from '../app/shared/model';
 import type { PanelView } from '../app/snapshot';
 import { encodeMessage, toNestedMessage } from '../app/packages/localization/messages';

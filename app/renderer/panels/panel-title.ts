@@ -1,5 +1,5 @@
 import type { PanelView } from '../../snapshot';
-import { panelTypeDefinitions } from '../../shared/panel-types';
+import { panelTypeDefinitions } from '../../packages/panel-types/contract';
 import type { Translate } from '../../packages/localization/localization';
 
 export const formatSessionTitle = (t: Translate, panel: PanelView) => panel.run?.title ?? t('untitled');

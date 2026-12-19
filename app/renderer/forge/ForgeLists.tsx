@@ -5,7 +5,7 @@ import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
 import { Timeout } from '../../packages/ui/timer';
 import { toNestedMessage } from '../../packages/localization/messages';
-import { DispatchMethod } from '../../shared/dispatch-method';
+import { DispatchMethod } from '../../packages/panel-types/contract';
 import {
   forgeErrorText,
   type ForgeError,

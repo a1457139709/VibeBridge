@@ -7,11 +7,16 @@ import { Setup } from '../../app/renderer/projects/Setup';
 import {
   buildDefaultProjectDraft,
   type DirectoryInspection,
-  type LaunchResult,
   type ProjectCreation,
   type ProjectDraft,
+  type Run,
 } from '../../app/shared/model';
-import { type PanelType, panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
+import {
+  type LaunchResult,
+  type PanelType,
+  panelTypeDefinitions,
+  panelTypes,
+} from '../../app/packages/panel-types/contract';
 import { deferred, provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
 import { requireValue } from '../../app/packages/kit/require-value';
@@ -217,7 +222,7 @@ test('choosing fills an empty name, while chooser and inspection failures preser
   assert.equal(screen.getByRole<HTMLButtonElement>('button', { name: t('chooseDirectory') }).disabled, false);
 });
 
-function launch(panelId: string, panelType: PanelType, outcome: 'started' | 'failed'): LaunchResult {
+function launch(panelId: string, panelType: PanelType, outcome: 'started' | 'failed'): LaunchResult<Run> {
   return {
     outcome,
     panelType,

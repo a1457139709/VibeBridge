@@ -1,5 +1,5 @@
 import { type Panel, type Layout } from '../../shared/model';
-import { panelTypeDefinitions } from '../../shared/panel-types';
+import { panelTypeDefinitions } from '../../packages/panel-types/contract';
 import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { createLocalization, Language } from '../../packages/localization/localization';
 import { requireElement } from '../../packages/ui/required-element';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dispatchableTypeSchema } from '../shared/panel-types';
+import { dispatchableTypeSchema } from '../packages/panel-types/contract';
 import type { Database, SqlStatement, StorageFormat, StoredProject } from '../packages/persistence/main';
 import { parseStoredRow } from '../packages/persistence/main';
 import { storedRepositorySchema, toRepositoryReference } from './forge/stored-repository';

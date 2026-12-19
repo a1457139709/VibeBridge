@@ -13,7 +13,7 @@ import { testForgeView } from './support/forge';
 import { requireValue } from '../../app/packages/kit/require-value';
 import { focusedElement, shownTextParts } from './support/elements';
 import { createLocalization } from '../../app/packages/localization/localization';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
 import { t } from './support/localization';
 import { nameIncluding, summaryEntryName } from './support/accessible-names';
 

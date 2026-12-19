@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { Run } from '../app/shared/model';
 import type { WorkbenchEvent } from '../app/snapshot';
-import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
+import { buildPanelTypeRecord, panelTypes } from '../app/packages/panel-types/contract';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';

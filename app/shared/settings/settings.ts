@@ -2,9 +2,15 @@ import { z } from 'zod';
 import { encodeMessage } from '../../packages/localization/messages';
 import { type Settings } from '../model';
 import { languageSchema, Language } from '../../packages/localization/localization';
-import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
+import {
+  panelTypeDefinitions,
+  buildPanelTypeRecord,
+  panelTypeSchema,
+  defaultDispatchMethod,
+  dispatchMethodSchema,
+  type PanelType,
+} from '../../packages/panel-types/contract';
 import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
-import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
   buildDefaultShortcuts,
   shortcutActionSchema,

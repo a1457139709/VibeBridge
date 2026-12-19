@@ -1,8 +1,9 @@
 import { useLocalization } from '../../packages/localization/renderer';
-import { type LaunchResult } from '../../shared/model';
-import { panelTypeDefinitions } from '../../shared/panel-types';
+import { panelTypeDefinitions, type LaunchResult } from '../../packages/panel-types/contract';
 
-export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
+export type ReportedLaunch = LaunchResult<{ panelId: string }>;
+
+export function LaunchResults({ launches }: { launches: ReportedLaunch[] }) {
   const localization = useLocalization();
   const { t } = localization;
   return (
@@ -20,7 +21,7 @@ export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
   );
 }
 
-function formatLaunchOutcome(launch: LaunchResult, { t, localizeText }: ReturnType<typeof useLocalization>) {
+function formatLaunchOutcome(launch: ReportedLaunch, { t, localizeText }: ReturnType<typeof useLocalization>) {
   if (launch.outcome === 'started') return t('launchSuccess');
   if (launch.outcome === 'failed') return t('launchFailed');
   return localizeText(launch.reason);

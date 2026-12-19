@@ -5,7 +5,13 @@ import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
 import type { SettingsByWorkflow } from './settings/workflows';
 import type { AppearanceSettings } from './settings/appearance';
-import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
+import {
+  buildPanelTypeRecord,
+  panelTypes,
+  type LaunchCommand,
+  type LaunchResult,
+  type PanelType,
+} from '../packages/panel-types/contract';
 
 export interface ProjectDraft {
   name: string;
@@ -34,10 +40,6 @@ export interface Project {
   residentPanels: Panel[];
   layout: Layout | null;
 }
-export type LaunchCommand = {
-  command: string;
-  args: string[];
-};
 export const defaultLayoutSchema = z.enum(['auto', ...axisSchema.options]);
 export type DefaultLayout = z.infer<typeof defaultLayoutSchema>;
 export const DefaultLayout = defaultLayoutSchema.enum;
@@ -53,7 +55,6 @@ export interface Settings extends AppearanceSettings {
   shortcuts: Shortcuts;
   workflows: SettingsByWorkflow;
 }
-export type CommandCheck = { available: true; path: string } | { available: false; message: string };
 export const runStateSchema = z.enum(['running', 'starting', 'failed', 'stopped']);
 export type RunState = z.infer<typeof runStateSchema>;
 export const RunState = runStateSchema.enum;
@@ -66,13 +67,9 @@ export interface Run {
   title?: string;
 }
 export const isLiveRun = (run?: Run) => run?.state === 'running' || run?.state === 'starting';
-export type LaunchResult =
-  | { outcome: 'started'; run: Run; panelType: PanelType }
-  | { outcome: 'failed'; run: Run; panelType: PanelType }
-  | { outcome: 'unconfirmed'; run: Run; panelType: PanelType; reason: string };
 export interface ProjectCreation {
   project: Project;
-  launches: LaunchResult[];
+  launches: LaunchResult<Run>[];
 }
 export interface ProjectEdit {
   name: string;
@@ -84,7 +81,7 @@ export interface ProjectEditRequest {
 }
 export interface ProjectEditResult {
   project: Project;
-  launches: LaunchResult[];
+  launches: LaunchResult<Run>[];
   error?: string;
 }
 export interface PanelPlacement {
@@ -95,7 +92,7 @@ export const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() 
 export type TerminalSize = z.infer<typeof terminalSizeSchema>;
 export interface PanelCreation {
   panel: Panel;
-  launch: LaunchResult;
+  launch: LaunchResult<Run>;
 }
 export interface SidebarPreferences {
   visible: boolean;

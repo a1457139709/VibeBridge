@@ -3,8 +3,6 @@ import { encodeMessage, toNestedMessage } from '../../packages/localization/mess
 import {
   isLiveRun,
   RunState,
-  type LaunchCommand,
-  type LaunchResult,
   type Panel,
   type Project,
   type Run,
@@ -12,7 +10,12 @@ import {
   type TerminalSize,
 } from '../../shared/model';
 import type { PanelView, WorkbenchEvent } from '../../snapshot';
-import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
+import {
+  panelTypeDefinitions,
+  type LaunchCommand,
+  type LaunchResult,
+  type PanelType,
+} from '../../packages/panel-types/contract';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
 import { statusAdapters } from '../agent-status/status-adapters';
 import type { StatusAdapter } from '../agent-status/adapter';
@@ -132,7 +135,7 @@ export class RunSupervision {
     }
     this.callbacks.onTerminalEvent(event);
   }
-  async start(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
+  async start(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult<Run>> {
     const id = randomUUID();
     this.expectedRuns.set(panel.id, { runId: id, panelType: panel.type });
     try {
