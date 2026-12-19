@@ -1,10 +1,9 @@
 import { useState, type ClipboardEvent } from 'react';
 import { wait } from '../../ui/timer';
 import { useRequestResult } from './request-result';
-import { hasControlCharacters, type ProjectNameProblem } from './project-name';
 import { toErrorMessage } from '../../kit/caught-error';
 import type { DirectoryCheck } from './directory-field';
-import type { ProjectsClient } from '../contract';
+import { hasControlCharacters, type ProjectNameProblem, type ProjectsClient } from '../contract';
 
 const inspectionDelay = 180;
 

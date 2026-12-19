@@ -1,13 +1,17 @@
 import { useLocalization } from '../../localization/renderer';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import type { ProjectEditResult, ProjectsClient } from '../contract';
+import {
+  findProjectNameProblem,
+  toDirectoryProblemMessage,
+  toProjectNameMessage,
+  type ProjectEditResult,
+  type ProjectsClient,
+} from '../contract';
 import type { NavigationProject } from './navigation-project';
 import { RunState } from '../../terminal/contract';
 import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../forge/contract';
-import { toProjectNameMessage, findProjectNameProblem } from './project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { toDirectoryProblemMessage } from './directory-problem';
 import { LaunchResults } from './launch-results';
 import { toErrorMessage } from '../../kit/caught-error';
 import { useDismissal } from '../../ui/popover';

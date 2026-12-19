@@ -6,14 +6,14 @@ import {
   dispatchMethodLabels,
   type DispatchableType,
 } from '../../panel-types/contract';
-import type { DispatchPanelKind } from '../contract';
 import {
   workflows,
+  type DispatchPanelKind,
   type SettingsByWorkflow,
   type WorkflowCommand,
   type WorkflowId,
   type WorkflowSettings,
-} from './workflows';
+} from '../contract';
 
 export interface DispatchChoice {
   workflowId: string;

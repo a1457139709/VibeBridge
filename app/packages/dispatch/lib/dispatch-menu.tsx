@@ -6,14 +6,13 @@ import { useDocumentEvent } from '../../ui/document-events';
 import { useDismissal } from '../../ui/popover';
 import { useWindowEvent } from '../../ui/window-events';
 import { listProjectPanels, type DispatchProject } from './dispatchable-panel';
-import type { SettingsByWorkflow } from './workflows';
 import {
   dispatchableTypes,
   panelTypeDefinitions,
   DispatchMethod,
   dispatchMethodLabels,
 } from '../../panel-types/contract';
-import type { DispatchRequest, DispatchPanel } from '../contract';
+import type { DispatchRequest, DispatchPanel, SettingsByWorkflow } from '../contract';
 import { formatShortcut } from '../../shortcuts/contract';
 import type { IssueSummary } from '../../forge/contract';
 import type { DispatchRecordsHost } from './dispatch-records';

@@ -1,5 +1,4 @@
-import type { DirectoryCheckProblem, DirectoryFieldProblem } from './directory-problem';
-import type { DirectoryInspection } from '../contract';
+import type { DirectoryCheckProblem, DirectoryFieldProblem, DirectoryInspection } from '../contract';
 
 export type DirectoryCheck = Extract<DirectoryInspection, { ok: true }> | { ok: false; problem: DirectoryCheckProblem };
 

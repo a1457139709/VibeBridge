@@ -1,6 +1,6 @@
 import { dispatchableTypes, type DispatchableType } from '../../panel-types/contract';
 import type { IssueSummary } from '../../forge/contract';
-import type { DispatchPanel } from '../contract';
+import { workflowsById, type DispatchPanel, type SettingsByWorkflow, type WorkflowId } from '../contract';
 import { canReceiveDispatch, listProjectPanels, type DispatchProject, type ProjectPanel } from './dispatchable-panel';
 import {
   buildDispatchInstruction,
@@ -8,7 +8,6 @@ import {
   type DispatchAvailability,
   type DispatchCommand,
 } from './dispatch-instruction';
-import { workflowsById, type SettingsByWorkflow, type WorkflowId } from './workflows';
 
 export interface DispatchMenuState {
   project: Pick<DispatchProject, 'residentPanels' | 'ephemeralPanels'>;

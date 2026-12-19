@@ -1,8 +1,6 @@
 import { z } from 'zod';
-import { encodeMessage } from '../localization/messages';
+import { encodeMessage, encodeReference, type MessageReference } from '../localization/messages';
 import { layoutSchema, type Layout } from '../layout/contract';
-import { validateProjectName } from './lib/project-name';
-import type { DirectoryInspection } from './lib/directory-problem';
 import type { Run } from '../runs/contract';
 import type { ForgeResult, RepositoryChoices } from '../forge/contract';
 import { buildReply, type ClientOf, type RequestTable } from '../kit/request-table';
@@ -14,13 +12,62 @@ import {
   type PanelType,
 } from '../panel-types/contract';
 
-export { validateProjectName } from './lib/project-name';
-export {
-  toDirectoryProblemMessage,
-  type DirectoryCheckProblem,
-  type DirectoryInspection,
-  type DirectoryProblem,
-} from './lib/directory-problem';
+export type ProjectNameProblem = { kind: 'required' } | { kind: 'controls' };
+
+export function hasControlCharacters(name: string): boolean {
+  return /[\p{Cc}\u2028\u2029]/u.test(name);
+}
+
+export function findProjectNameProblem(name: string): ProjectNameProblem | null {
+  if (hasControlCharacters(name)) return { kind: 'controls' };
+  return name.trim() ? null : { kind: 'required' };
+}
+
+export function toProjectNameMessage(problem: ProjectNameProblem): MessageReference {
+  switch (problem.kind) {
+    case 'required':
+      return { id: 'nameRequired' };
+    case 'controls':
+      return { id: 'nameControls' };
+  }
+}
+
+export function validateProjectName(name: string): void {
+  const problem = findProjectNameProblem(name);
+  if (problem) throw new Error(encodeReference(toProjectNameMessage(problem)));
+}
+
+export function toProjectName(directory: string): string {
+  const leaf = directory.replace(/\/+$/, '').split('/').at(-1) ?? '';
+  return leaf
+    .replace(/\r\n|[\r\n\t\u0085\u2028\u2029]/g, ' ')
+    .replace(/\p{Cc}/gu, '')
+    .trim();
+}
+
+export type DirectoryProblem =
+  | { kind: 'missing' }
+  | { kind: 'notDirectory' }
+  | { kind: 'duplicate'; projectId: string; projectName: string };
+export type DirectoryInspection =
+  | { ok: true; directory: string; name: string }
+  | { ok: false; problem: DirectoryProblem };
+
+export type DirectoryCheckProblem = DirectoryProblem | { kind: 'checkFailed' };
+export type DirectoryFieldProblem = DirectoryCheckProblem | { kind: 'required' };
+
+export function toDirectoryProblemMessage(problem: DirectoryFieldProblem, form: 'create' | 'edit'): MessageReference {
+  switch (problem.kind) {
+    case 'required':
+      return { id: 'directoryRequired' };
+    case 'missing':
+    case 'notDirectory':
+    case 'checkFailed':
+      return { id: 'directoryInvalid' };
+    case 'duplicate':
+      return { id: form === 'create' ? 'duplicateCreate' : 'duplicateEdit', values: { name: problem.projectName } };
+  }
+}
 
 export interface ProjectDraft {
   name: string;

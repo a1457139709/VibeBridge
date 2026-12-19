@@ -50,9 +50,9 @@ test('files import a package through its root files, and files inside one packag
   const f = await fixture(context);
   await f.write(
     'app/renderer/menu.ts',
-    "import { order } from '../packages/dispatch/contract';\nexport const menu = order;",
+    "import { order } from '../packages/dispatch/renderer';\nexport const menu = order;",
   );
-  await f.write('app/packages/dispatch/contract.ts', "import { order } from './lib/order';\nexport { order };");
+  await f.write('app/packages/dispatch/renderer.tsx', "import { order } from './lib/order';\nexport { order };");
   await f.write(
     'app/packages/dispatch/lib/order.ts',
     "import { step } from './steps/step';\nexport const order = step;",
@@ -157,9 +157,9 @@ test('a contract that reaches a third-party library other than zod fails', async
   const f = await fixture(context);
   await f.write(
     'app/packages/settings/contract.ts',
-    "import { z } from 'zod';\nimport { parse } from './lib/toml';\nexport const schema = z.string().transform(parse);",
+    "import { z } from 'zod';\nimport { parse } from '../kit/toml';\nexport const schema = z.string().transform(parse);",
   );
-  await f.write('app/packages/settings/lib/toml.ts', "import { parse } from 'smol-toml';\nexport { parse };");
+  await f.write('app/packages/kit/toml.ts', "import { parse } from 'smol-toml';\nexport { parse };");
 
   const result = f.run();
 
@@ -168,16 +168,48 @@ test('a contract that reaches a third-party library other than zod fails', async
     reported(result.stderr).map(({ rule, from }) => ({ rule, from })),
     [{ rule: 'contract-any-process', from: 'app/packages/settings/contract.ts' }],
   );
-  assert.match(result.stderr, /^contract-any-process: .* → app\/packages\/settings\/lib\/toml\.ts → \S*smol-toml\S*$/m);
+  assert.match(result.stderr, /^contract-any-process: .* → app\/packages\/kit\/toml\.ts → \S*smol-toml\S*$/m);
 });
 
-test('a contract reaches zod and other contracts', async context => {
+test("a contract that reaches its own package's implementation fails", async context => {
   const f = await fixture(context);
   await f.write(
     'app/packages/settings/contract.ts',
-    "import { z } from 'zod';\nimport { workflow } from '../dispatch/contract';\nexport const schema = z.object({ workflow });",
+    "import { z } from 'zod';\nimport { field } from './lib/field';\nexport const schema = z.object({ field });",
+  );
+  await f.write('app/packages/settings/lib/field.ts', "import { z } from 'zod';\nexport const field = z.string();");
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.deepEqual(reported(result.stderr), [
+    {
+      rule: 'contract-any-process',
+      from: 'app/packages/settings/contract.ts',
+      to: 'app/packages/settings/lib/field.ts',
+    },
+  ]);
+});
+
+test('a contract reaches zod, other contracts, kit entries and the localization messages', async context => {
+  const f = await fixture(context);
+  await f.write(
+    'app/packages/settings/contract.ts',
+    [
+      "import { z } from 'zod';",
+      "import { workflow } from '../dispatch/contract';",
+      "import { readField } from '../kit/read-field';",
+      "import { encodeMessage } from '../localization/messages';",
+      'export const schema = z.object({ workflow: readField(workflow) }, { error: encodeMessage() });',
+    ].join('\n'),
   );
   await f.write('app/packages/dispatch/contract.ts', "import { z } from 'zod';\nexport const workflow = z.string();");
+  await f.write('app/packages/kit/read-field.ts', 'export const readField = <T>(field: T) => field;');
+  await f.write(
+    'app/packages/localization/messages.ts',
+    "import { english } from './lib/locales/en';\nexport const encodeMessage = () => english;",
+  );
+  await f.write('app/packages/localization/lib/locales/en.ts', "export const english = 'message';");
 
   const result = f.run();
 

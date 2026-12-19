@@ -41,6 +41,12 @@ const standaloneEntries = [
   'app/packages/terminal/host\\.ts',
   'app/packages/agent-status/[a-z]+-reporter\\.ts',
 ];
+const contractReach = [
+  'app/packages/[^/]+/contract\\.ts',
+  'app/packages/kit/[^/]+\\.ts',
+  'app/packages/localization/(?:messages|localization)\\.ts',
+  'app/packages/localization/lib/locales/[^/]+\\.ts',
+];
 const rendererLibraries = ['react', 'react-dom', '@primer/octicons-react', '@xterm/[^/]+', 'dompurify', 'mermaid'];
 
 const inPackage = '^app/packages/([^/]+)/';
@@ -71,14 +77,7 @@ export const dependencyRules = [
   {
     name: 'contract-any-process',
     from: { path: anyOf(['app/packages/[^/]+/contract\\.ts']) },
-    to: {
-      reachable: true,
-      path: [
-        nodeBuiltins,
-        '(?:^|/)node_modules/(?!zod/)',
-        anyOf([...mainEntries, ...rendererEntries, ...standaloneEntries]),
-      ],
-    },
+    to: { reachable: true, pathNot: [npmPackages(['zod']), anyOf(contractReach)] },
   },
   {
     name: 'main-process',
@@ -108,9 +107,11 @@ which import is still undefined. Move what both sides share into a file both imp
   'renderer-process': `A renderer entry reaches Node, Electron's main-process API, node-pty or a package's main.ts.
 The renderer runs in a browser window without Node, so such an import breaks the renderer bundle or fails at
 runtime. Ask the main process through window.workbench, or move the code the renderer needs into a contract.ts.`,
-  'contract-any-process': `A contract.ts reaches Node, a library other than zod, or a process's entry.
+  'contract-any-process': `A contract.ts reaches a file other than zod, another contract.ts, a kit entry or the
+localization messages and catalogs.
 A contract holds the schemas and types every process shares, so it must load in the main process, the renderer and
-the standalone processes alike. Keep the contract to zod schemas and plain types, and move the code that needs a
+the standalone processes alike; those files are the only ones known to load anywhere. Keep the contract to zod
+schemas, plain types and the functions on them, written in the contract itself, and move the code that needs a
 process into that process's entry.`,
   'main-process': `A main-process or standalone-process entry reaches React or a DOM library.
 Those processes run in Node: the import puts interface code in their bundle, and a DOM library fails without a

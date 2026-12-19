@@ -60,7 +60,7 @@ app/packages/<name>/
 4. **无环**（`no-cycle`）：文件之间不能有环。理由：环里的文件谁也不能单独理解、测试或挪走，加载顺序还决定哪个 import 还是 `undefined`。修法：把两边共用的东西移到两边都 import 的文件，或者把值传进去。
 5. **进程边界按可达性检查**：
    - `renderer-process`：从渲染进程入口（各包的 `renderer.tsx`、渲染进程组合根）能到达的文件不能引用 `node:*`、Electron、`node-pty`，也不能到达任何包的 `main.ts`。理由：渲染进程跑在没有 Node 的窗口里，这样的 import 会让打包或运行失败。修法：经 `window.workbench` 请求主进程，或把渲染进程需要的部分移进 `contract.ts`。
-   - `contract-any-process`：从 `contract.ts` 只能到达 zod、别的 contract 和不依赖进程的代码，不能到达 Node、zod 以外的第三方库或任何进程的入口。理由：contract 在每个进程里都要能加载。修法：contract 只放 zod schema 和类型，用到进程的代码移到对应进程的入口。
+   - `contract-any-process`：从 `contract.ts` 只能到达 zod、别的 `contract.ts`、kit 的入口，以及 localization 的 `messages.ts`、`localization.ts` 和它们读的文案目录（`lib/locales/`）；连本包的 `lib/` 也不行。kit 按规定一个工具一个入口、没有 contract，文案目录集中在 localization 包，这两处是规则里点名放行的、在任何进程都能加载的代码。理由：contract 在每个进程里都要能加载。修法：contract 只放 zod schema、类型和作用在它们上面的函数，就写在 contract 里；用到进程的代码移到对应进程的入口。
    - `main-process`：从主进程入口（各包的 `main.ts`、主进程组合根）和独立进程入口到达不了 React 和 DOM 相关的库。理由：这些进程跑在 Node 里，界面代码会被打包进去，DOM 库没有窗口就会失败。修法：从对方的 `contract.ts` 而不是 `renderer.tsx` import，视图用的类型放在视图旁边。
    - 独立进程入口（存储 worker、终端宿主、各状态上报器）在 `scripts/dependency-rules.mjs` 的 `standaloneEntries` 里单独登记：它们受 `main-process` 约束，又不会被当作渲染进程入口或 contract。
 6. **包之间分层**：

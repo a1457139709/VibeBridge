@@ -11,10 +11,10 @@ import {
   type DispatchPanel,
   type DispatchRecordView,
   type DispatchRequest,
+  type SettingsByWorkflow,
 } from '../contract';
 import { canReceiveDispatch, listProjectPanels, type DispatchablePanel, type ProjectPanel } from './dispatchable-panel';
 import { buildDispatchInstruction, type InstructionDelivery } from './dispatch-instruction';
-import type { SettingsByWorkflow } from './workflows';
 import type { DispatchRecord } from './dispatch-record';
 import { buildAppendDispatchRecordStatement, readDispatchRecords } from './dispatch-storage';
 
