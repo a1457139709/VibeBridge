@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import type { DesktopAPI } from '../../shared/api';
+import type { DesktopAPI } from '../../desktop-api';
 import { sidebars, type Sidebar, type SidebarPreferences } from '../../shared/model';
 import type { Snapshot } from '../../snapshot';
 import { toErrorMessage } from '../../packages/kit/caught-error';

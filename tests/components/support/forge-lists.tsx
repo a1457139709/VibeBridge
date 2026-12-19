@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../../app/shared/settings/settings';
 import type { ProjectView, Snapshot, WorkbenchEvent } from '../../../app/snapshot';
-import type { DesktopAPI } from '../../../app/shared/api';
+import type { DesktopAPI } from '../../../app/desktop-api';
 import type {
   ForgeCapabilities,
   ForgeError,

@@ -16,7 +16,7 @@ import {
   type DesktopReply,
   type DesktopRequest,
   type RepliedRequest,
-} from '../shared/api';
+} from '../desktop-api';
 import type { z } from 'zod';
 
 app.setName('VibeBridge');

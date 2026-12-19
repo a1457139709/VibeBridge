@@ -43,8 +43,8 @@ app/packages/<name>/
 组合根不是包，放在 `app/packages/` 之外，把各包拼起来：
 
 - **主进程**：electron 入口、`preload`、`Workbench`。
-- **`desktop-api.ts`**：把各包 contract 里的请求表拼成一张总表，并声明 `window.workbench` 的全局类型。
-- **`snapshot.ts`**：只有这里定义 `Snapshot`、`ProjectView`、`PanelView`、`WorkbenchEvent` 这些汇总类型。
+- **`app/desktop-api.ts`**：把各包 contract 里的请求表拼成一张总表，推出 `DesktopAPI`，并声明 `window.workbench` 的全局类型。包从自己的请求表用 kit 的 `RequestTable`、`ClientOf` 推出自己的客户端类型。
+- **`app/snapshot.ts`**：只有这里定义 `Snapshot`、`ProjectView`、`PanelView`、`WorkbenchEvent` 这些汇总类型。
 - **渲染进程**：`index.tsx`、`Workbench.tsx`、`main-process`（取快照、订阅事件）、`HoverHints`。
 
 汇总类型只留在组合根。包在自己的 contract 里只声明它用到的字段，组合根拼出的值靠结构类型直接传进去，不做转换。功能包不 import settings 包，由组合根把它们需要的设置片段传进去。

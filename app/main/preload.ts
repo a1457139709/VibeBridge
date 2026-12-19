@@ -7,7 +7,7 @@ import {
   workbenchEventChannel,
   type DesktopAPI,
   type DesktopRequest,
-} from '../shared/api';
+} from '../desktop-api';
 
 const createForwarder = (request: DesktopRequest) => {
   const channel = toDesktopChannel(request);

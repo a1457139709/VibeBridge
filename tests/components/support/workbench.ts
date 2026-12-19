@@ -1,5 +1,5 @@
 import { fromPartial } from '@total-typescript/shoehorn';
-import type { DesktopAPI } from '../../../app/shared/api';
+import type { DesktopAPI } from '../../../app/desktop-api';
 
 export function deferred<T>() {
   let resolve!: (value: T) => void;

@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
-import type { DesktopAPI } from '../../shared/api';
+import type { DesktopAPI } from '../../desktop-api';
 import { listProjectPanels, Sidebar } from '../../shared/model';
 import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
 import { attentionStateSchema } from '../../shared/processing-status';

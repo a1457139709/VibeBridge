@@ -17,8 +17,10 @@ export interface RequestDefinition {
 export type RequestTable = Record<string, RequestDefinition>;
 
 export type RequestArguments<Definition extends RequestDefinition> = z.output<Definition['arguments']>;
-export type RequestReply<Definition extends RequestDefinition> =
-  Definition['reply'] extends Reply<infer Result> ? Promise<Result> : void;
+export type ReplyResult<Definition extends RequestDefinition> =
+  Definition['reply'] extends Reply<infer Result> ? Result : never;
 export type ClientOf<Table extends RequestTable> = {
-  [Request in keyof Table]: (...args: RequestArguments<Table[Request]>) => RequestReply<Table[Request]>;
+  [Request in keyof Table]: (
+    ...args: RequestArguments<Table[Request]>
+  ) => Table[Request]['reply'] extends Reply<unknown> ? Promise<ReplyResult<Table[Request]>> : void;
 };

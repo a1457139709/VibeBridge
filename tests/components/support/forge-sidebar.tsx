@@ -6,7 +6,7 @@ import { buildDefaultSettings } from '../../../app/shared/settings/settings';
 import type { SidebarPreferences } from '../../../app/shared/model';
 import type { ProjectView, Snapshot, WorkbenchEvent } from '../../../app/snapshot';
 import type { ForgeResult, RepositoryChoices } from '../../../app/shared/forge/forge';
-import type { DesktopAPI } from '../../../app/shared/api';
+import type { DesktopAPI } from '../../../app/desktop-api';
 import { provideWorkbench } from './workbench';
 import { forgeSidebarData, type ForgeAnswers } from './forge-sidebar-data';
 import { testForge, testForgeView, testForgeRepository } from './forge';

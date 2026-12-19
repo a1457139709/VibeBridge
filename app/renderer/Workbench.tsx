@@ -2,7 +2,7 @@ import { HoverHints } from './common/HoverHints';
 import { Localization, useLocalization } from './common/Localization';
 import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import type {} from '../shared/api';
+import type {} from '../desktop-api';
 import { buildDefaultProjectDraft, Language } from '../shared/model';
 import type { Snapshot } from '../snapshot';
 import { useProjectNavigation } from './projects/ProjectNavigation';
