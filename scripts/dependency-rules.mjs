@@ -40,7 +40,6 @@ const standaloneEntries = [
   'app/packages/persistence/worker\\.ts',
   'app/packages/terminal/host\\.ts',
   'app/packages/agent-status/[a-z]+-reporter\\.ts',
-  'app/main/persistence/storage-worker\\.ts',
   'app/terminal/host\\.ts',
   'app/main/agent-status/[a-z]+/reporter\\.ts',
 ];

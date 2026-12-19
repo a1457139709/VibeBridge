@@ -22,7 +22,7 @@ import {
 import type { Snapshot, WorkbenchEvent } from '../snapshot';
 import type { PanelType } from '../shared/panel-types';
 import { join } from 'node:path';
-import { Database } from './persistence/database';
+import { Database } from '../packages/persistence/main';
 import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
 import {
   buildSaveActiveProjectStatement,

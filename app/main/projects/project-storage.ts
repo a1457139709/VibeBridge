@@ -9,7 +9,7 @@ import {
   type SqlStatement,
   type StorageFormat,
   type StoredRow,
-} from '../persistence/database';
+} from '../../packages/persistence/main';
 
 export const projectsFormat: StorageFormat = {
   definition: `

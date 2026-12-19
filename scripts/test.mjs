@@ -22,7 +22,7 @@ try {
   });
   await build({
     entryPoints: {
-      storage: 'app/main/persistence/storage-worker.ts',
+      storage: 'app/packages/persistence/worker.ts',
       terminal: 'app/terminal/host.ts',
       'codex-reporter': 'app/main/agent-status/codex/reporter.ts',
       'claude-reporter': 'app/main/agent-status/claude/reporter.ts',

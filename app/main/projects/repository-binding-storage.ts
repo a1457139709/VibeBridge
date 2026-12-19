@@ -1,6 +1,6 @@
 import type { RepositoryReference } from '../../shared/forge/forge';
-import type { Database, SqlStatement, StorageFormat, StoredProject } from '../persistence/database';
-import { parseStoredRow } from '../persistence/database';
+import type { Database, SqlStatement, StorageFormat, StoredProject } from '../../packages/persistence/main';
+import { parseStoredRow } from '../../packages/persistence/main';
 import { storedRepositorySchema, toRepositoryReference } from '../forge/stored-repository';
 
 export const repositoryBindingsFormat: StorageFormat = {
