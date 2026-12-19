@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
 import type { Layout } from '../../app/packages/layout/contract';
 import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { stubLayoutApis } from './support/no-layout';

@@ -3,9 +3,7 @@ import { buildReply, type RequestTable } from '../packages/kit/request-table';
 import { type DirectoryInspection, type PanelCreation, type ProjectCreation, type ProjectEditResult } from './model';
 import { layoutSchema } from '../packages/layout/contract';
 import type { Snapshot } from '../snapshot';
-import { panelTypeSchema, type CommandCheck, type DispatchMethod } from '../packages/panel-types/contract';
-import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
-import { dispatchRequestSchema } from './dispatch';
+import { panelTypeSchema } from '../packages/panel-types/contract';
 import {
   directActionSchema,
   repositoryReferenceSchema,
@@ -51,10 +49,6 @@ export const unsplitRequests = {
   reportForgeRowResting: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: buildReply<void>() },
   reportForgeItemChanged: { arguments: z.tuple([id, detailItemSchema]), reply: buildReply<void>() },
   performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: buildReply<ForgeResult<string>>() },
-  dispatch: {
-    arguments: z.tuple([id, dispatchRequestSchema]),
-    reply: buildReply<{ method: DispatchMethod; panelId: string }>(),
-  },
   chooseDirectory: { arguments: z.tuple([]), reply: buildReply<string | null>() },
   activateProject: { arguments: z.tuple([id]), reply: buildReply<void>() },
   addPanel: { arguments: z.tuple([id, panelTypeSchema]), reply: buildReply<PanelCreation>() },
@@ -62,8 +56,6 @@ export const unsplitRequests = {
   placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: buildReply<void>() },
   moveToTray: { arguments: z.tuple([id, id]), reply: buildReply<void>() },
   saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: buildReply<void>() },
-  saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
-  checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
   reportRendererReady: { arguments: z.tuple([]), reply: buildReply<void>() },
   quit: { arguments: z.tuple([]), reply: buildReply<void>() },
 } satisfies RequestTable;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { screen, waitFor, within } from '@testing-library/react';
-import type { DispatchRecordView, DispatchRequest } from '../../../app/shared/dispatch';
+import type { DispatchRecordView, DispatchRequest } from '../../../app/packages/dispatch/contract';
 import type { IssueDetail } from '../../../app/packages/forge/contract';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';

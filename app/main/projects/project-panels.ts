@@ -6,7 +6,6 @@ import {
   type Panel,
   type PanelCreation,
   type Project,
-  type Settings,
 } from '../../shared/model';
 import { type Run } from '../../packages/runs/contract';
 import {
@@ -16,24 +15,26 @@ import {
   parseLayoutStructure,
   listLayoutPanelIds,
   findPanelPath,
+  type DefaultLayout,
   type Layout,
 } from '../../packages/layout/contract';
 import type { PanelView } from '../../snapshot';
 import {
   buildLaunchArguments,
   panelTypes,
+  type LaunchCommand,
   type LaunchResult,
   type PanelType,
 } from '../../packages/panel-types/contract';
 import type { Database } from '../../packages/persistence/main';
 import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../../packages/runs/main';
-import type { ProjectPanelAccess } from '../dispatch';
+import type { ProjectPanelAccess } from '../../packages/dispatch/main';
 
 interface ProjectPanelsDependencies {
   database: Pick<Database, 'write'>;
   supervision: RunSupervision;
-  launchCommands: () => Settings['launchCommands'];
+  launchCommands: () => Record<PanelType, LaunchCommand>;
   changed: () => void;
 }
 
@@ -84,7 +85,7 @@ export class ProjectPanels {
     for (const panel of project.residentPanels) launches.push(await this.startPanel(project, panel));
     return { launches };
   }
-  async arrangeMissingLayout(project: Project, defaultLayout: Settings['defaultLayout']) {
+  async arrangeMissingLayout(project: Project, defaultLayout: DefaultLayout) {
     if (!project.layout && project.residentPanels.length) {
       const layout = arrangePanels(
         project.residentPanels.map(panel => panel.id),

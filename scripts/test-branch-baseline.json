@@ -4,7 +4,7 @@
   "tests/components/IssueDetail.test.tsx": 1,
   "tests/components/ProcessingStatus.test.tsx": 1,
   "app/packages/workspace/tests/project-summary.test.tsx": 2,
-  "tests/components/SettingsPage.test.tsx": 1,
+  "app/packages/settings/tests/settings-page.test.tsx": 1,
   "tests/components/Setup.test.tsx": 2,
   "tests/desktop/dispatch-menu.test.cjs": 1,
   "tests/desktop/processing-status.test.cjs": 7,

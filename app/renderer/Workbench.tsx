@@ -20,10 +20,9 @@ import {
   type WorkspaceActions,
 } from '../packages/workspace/renderer';
 import { Notices, useNotices } from '../packages/ui/notices';
-import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
-import { SettingsConflictDialog } from './settings/SettingsConflict';
+import { SettingsPage, SettingsConflictDialog, type SettingsPageActions } from '../packages/settings/renderer';
 import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../packages/shortcuts/contract';
-import type { SettingsCategory } from '../shared/settings/settings';
+import type { SettingsCategory } from '../packages/settings/contract';
 import { toErrorMessage } from '../packages/kit/caught-error';
 import { createAppearanceApplier } from '../packages/appearance/renderer';
 import { useMainProcessConnection } from './common/main-process';

@@ -5,7 +5,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
 import { Localization } from '../../app/packages/localization/renderer';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
 import type { Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

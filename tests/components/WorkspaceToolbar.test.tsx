@@ -3,7 +3,7 @@ import test, { afterEach, before } from 'node:test';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
+import { buildDefaultSettings } from '../../app/packages/settings/contract';
 import type { PanelView, ProjectView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import type { ProcessingState } from '../../app/packages/agent-status/contract';
 import { stubLayoutApis } from './support/no-layout';
