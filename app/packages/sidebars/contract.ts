@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { MessageId } from '../localization/messages';
+import { encodeMessage, type MessageId } from '../localization/messages';
 import { buildReply, type ClientOf, type RequestTable } from '../kit/request-table';
+import { catchWhenReading } from '../kit/catch-when-reading';
 
 export interface SidebarPreferences {
   visible: boolean;
@@ -17,6 +18,37 @@ export const sidebars = {
 export const coexistenceSchema = z.enum(['squeeze', 'overlay']);
 export type Coexistence = z.infer<typeof coexistenceSchema>;
 export const Coexistence = coexistenceSchema.enum;
+
+export interface CoexistenceSettings {
+  sidebarCoexistence: Coexistence;
+  detailCoexistence: Coexistence;
+}
+
+export const buildDefaultCoexistenceSettings = (): CoexistenceSettings => ({
+  sidebarCoexistence: Coexistence.squeeze,
+  detailCoexistence: Coexistence.overlay,
+});
+
+export function buildCoexistenceSchemaShape(reading: boolean) {
+  const defaults = buildDefaultCoexistenceSettings();
+  return {
+    sidebarCoexistence: catchWhenReading(
+      reading,
+      z.enum(coexistenceSchema.options, { error: encodeMessage('sidebarCoexistenceInvalid') }),
+      defaults.sidebarCoexistence,
+    ),
+    detailCoexistence: catchWhenReading(
+      reading,
+      z.enum(coexistenceSchema.options, { error: encodeMessage('detailCoexistenceInvalid') }),
+      defaults.detailCoexistence,
+    ),
+  } satisfies Record<keyof CoexistenceSettings, z.ZodType>;
+}
+
+export const coexistencePatchShape = {
+  sidebarCoexistence: coexistenceSchema.exactOptional(),
+  detailCoexistence: coexistenceSchema.exactOptional(),
+} satisfies Record<keyof CoexistenceSettings, z.ZodType>;
 
 export const sidebarsRequests = {
   saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: buildReply<void>() },

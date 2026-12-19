@@ -5,7 +5,7 @@ import { RunState } from '../../packages/terminal/contract';
 import type { ProjectView, WorkbenchEvent } from '../../snapshot';
 import { createLocalization, type Language } from '../../packages/localization/localization';
 import { toErrorMessage } from '../../packages/kit/caught-error';
-import type { AppearanceApplier } from '../appearance';
+import type { AppearanceApplier } from '../../packages/appearance/renderer';
 
 interface Screen {
   terminal: Terminal;

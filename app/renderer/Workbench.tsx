@@ -19,7 +19,7 @@ import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../pack
 import type { SettingsCategory } from '../shared/settings/settings';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { toErrorMessage } from '../packages/kit/caught-error';
-import { createAppearanceApplier } from './appearance';
+import { createAppearanceApplier } from '../packages/appearance/renderer';
 import { useMainProcessConnection } from './common/main-process';
 import { useWindowEvent } from '../packages/ui/window-events';
 
