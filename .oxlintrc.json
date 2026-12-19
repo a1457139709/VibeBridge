@@ -107,17 +107,22 @@
     },
     {
       // Synchronizes an element observer that reports elements added to or removed from the element's subtree.
-      "files": ["app/renderer/common/child-list-observer.ts"],
+      "files": ["app/packages/forge-sidebar/lib/child-list-observer.ts"],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      // Synchronizes the main process's forge sidebar events.
+      "files": ["app/packages/forge-sidebar/lib/forge-sidebar-events.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
       // Synchronizes the pointer and focus events of a list element, to report the row they rest on.
-      "files": ["app/renderer/forge/row-resting.ts"],
+      "files": ["app/packages/forge-sidebar/lib/row-resting.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
       // Synchronizes the main process's forge sidebar data with the sidebar's presence, shown rows and repository choices.
-      "files": ["app/renderer/forge/sidebar-reports.ts"],
+      "files": ["app/packages/forge-sidebar/lib/sidebar-reports.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {

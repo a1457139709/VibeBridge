@@ -55,7 +55,7 @@ Split each file before committing:
    Code: extract cohesive modules/components and update imports/exports and callers.
    A file every feature edits (such as app/main/workbench.ts) gives each feature's state
    and calls their own module, as app/packages/projects/lib/project-panels.ts and
-   app/main/projects/project-repositories.ts do; callers such as the IPC in app/main/electron.ts
+   app/packages/forge-sidebar/lib/project-repositories.ts do; callers such as the IPC in app/main/electron.ts
    call that module directly.
    Tests: split by feature or scenario; move shared setup into a small helper.
    Docs/data: split by topic or logical section and update links or loaders.
