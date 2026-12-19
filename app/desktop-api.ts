@@ -3,9 +3,10 @@ import type { ClientOf, Reply, RequestArguments, ReplyResult } from './packages/
 import { unsplitRequests } from './shared/api';
 import { runRequests } from './packages/runs/contract';
 import { dispatchRequests } from './packages/dispatch/contract';
+import { sidebarsRequests } from './packages/sidebars/contract';
 import type { WorkbenchEvent } from './snapshot';
 
-const requestTable = { ...unsplitRequests, ...runRequests, ...dispatchRequests };
+const requestTable = { ...unsplitRequests, ...runRequests, ...sidebarsRequests, ...dispatchRequests };
 type DesktopRequests = typeof requestTable;
 export type DesktopRequest = keyof DesktopRequests;
 export type RepliedRequest = {

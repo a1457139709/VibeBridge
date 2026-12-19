@@ -1,14 +1,13 @@
 import { useLocalization } from '../../packages/localization/renderer';
 import { useState } from 'react';
-import type { DesktopAPI } from '../../desktop-api';
-import { listProjectPanels, Sidebar } from '../../shared/model';
+import { listProjectPanels } from '../../shared/model';
+import { Sidebar } from '../../packages/sidebars/contract';
 import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
 import { attentionStateSchema } from '../../packages/agent-status/contract';
 import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { findInputPanelId, type PanelLocation } from '../panels/panel-location';
 import { formatSessionTitle } from '../panels/panel-title';
-import { useSidebarPreferences } from '../common/sidebar-preferences';
-import type { WidestOnResize } from '../common/region-widths';
+import { useSidebarPreferences, type WidestOnResize } from '../../packages/sidebars/renderer';
 import { ProjectNavigationItem } from './ProjectManagement';
 import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
 
@@ -29,16 +28,12 @@ interface Host {
   report(message: string): void;
 }
 
-export function useProjectNavigation(
-  host: Host,
-  api: Pick<DesktopAPI, 'saveSidebar' | 'subscribe'> = window.workbench,
-) {
+export function useProjectNavigation(host: Host) {
   const { t } = useLocalization();
   const { snapshot, page } = host;
   const { preferences, toggle, startResize } = useSidebarPreferences({
     sidebar: Sidebar.navigation,
     snapshot,
-    api,
     edge: 1,
     widestOnResize: host.widestOnResize,
     report: host.report,

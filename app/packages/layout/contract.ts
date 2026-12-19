@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { encodeMessage } from '../localization/messages';
+import { catchWhenReading } from '../kit/catch-when-reading';
 
 export const axisSchema = z.enum(['row', 'column']);
 export type Axis = z.infer<typeof axisSchema>;
@@ -8,6 +9,22 @@ export type Layout = { panel: string } | { axis: Axis; ratio: number; first: Lay
 export const defaultLayoutSchema = z.enum(['auto', ...axisSchema.options]);
 export type DefaultLayout = z.infer<typeof defaultLayoutSchema>;
 export const DefaultLayout = defaultLayoutSchema.enum;
+
+export interface LayoutSettings {
+  defaultLayout: DefaultLayout;
+}
+export const buildDefaultLayoutSettings = (): LayoutSettings => ({ defaultLayout: DefaultLayout.auto });
+export const buildLayoutSettingsSchemaShape = (reading: boolean) =>
+  ({
+    defaultLayout: catchWhenReading(
+      reading,
+      z.enum(defaultLayoutSchema.options, { error: encodeMessage('layoutPreferenceInvalid') }),
+      buildDefaultLayoutSettings().defaultLayout,
+    ),
+  }) satisfies Record<keyof LayoutSettings, z.ZodType>;
+export const layoutSettingsPatchShape = {
+  defaultLayout: defaultLayoutSchema.exactOptional(),
+} satisfies Record<keyof LayoutSettings, z.ZodType>;
 
 export function arrangePanels(ids: string[], preference: DefaultLayout = 'auto'): Layout | null {
   return ids.length ? arrangeNonEmptyPanels(ids, preference) : null;

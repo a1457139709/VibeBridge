@@ -1,13 +1,6 @@
 import { z } from 'zod';
 import { buildReply, type RequestTable } from '../packages/kit/request-table';
-import {
-  sidebarPreferencesSchema,
-  sidebarSchema,
-  type DirectoryInspection,
-  type PanelCreation,
-  type ProjectCreation,
-  type ProjectEditResult,
-} from './model';
+import { type DirectoryInspection, type PanelCreation, type ProjectCreation, type ProjectEditResult } from './model';
 import { layoutSchema } from '../packages/layout/contract';
 import type { Snapshot } from '../snapshot';
 import { panelTypeSchema, type CommandCheck } from '../packages/panel-types/contract';
@@ -64,7 +57,6 @@ export const unsplitRequests = {
   placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: buildReply<void>() },
   moveToTray: { arguments: z.tuple([id, id]), reply: buildReply<void>() },
   saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: buildReply<void>() },
-  saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: buildReply<void>() },
   saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
   checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
   reportRendererReady: { arguments: z.tuple([]), reply: buildReply<void>() },

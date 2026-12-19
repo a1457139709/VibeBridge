@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { createAppearanceApplier, type ColorSchemeQuery, type ThemedTerminal } from '../app/renderer/appearance';
+import { createAppearanceApplier, type ColorSchemeQuery, type ThemedTerminal } from '../renderer';
 
 function createColorScheme(dark: boolean) {
   const listeners: (() => void)[] = [];

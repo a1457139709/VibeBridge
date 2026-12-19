@@ -1,4 +1,5 @@
-import type { Panel, Project, Settings, Sidebar, SidebarPreferences } from './shared/model';
+import type { Panel, Project, Settings } from './shared/model';
+import type { Sidebar, SidebarPreferences } from './packages/sidebars/contract';
 import type { Run, RunEvent } from './packages/runs/contract';
 import type { ProcessingState } from './packages/agent-status/contract';
 import type { SettingsIssue } from './shared/settings/settings';

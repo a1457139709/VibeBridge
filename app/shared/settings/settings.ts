@@ -24,15 +24,26 @@ import {
 } from '../../packages/shortcuts/contract';
 import {
   appearancePatchShape,
-  appearanceSettingsCategory,
   buildAppearanceSchemaShape,
   buildDefaultAppearanceSettings,
-} from './appearance';
+} from '../../packages/appearance/contract';
+import {
+  buildCoexistenceSchemaShape,
+  buildDefaultCoexistenceSettings,
+  coexistencePatchShape,
+} from '../../packages/sidebars/contract';
+import {
+  buildDefaultLayoutSettings,
+  buildLayoutSettingsSchemaShape,
+  layoutSettingsPatchShape,
+} from '../../packages/layout/contract';
 import { catchWhenReading } from '../../packages/kit/catch-when-reading';
 
 export const buildDefaultSettings = (): Settings => ({
   language: Language.en,
   ...buildDefaultAppearanceSettings(),
+  ...buildDefaultLayoutSettings(),
+  ...buildDefaultCoexistenceSettings(),
   shortcuts: buildDefaultShortcuts(),
   launchCommands: buildPanelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: buildDefaultSettingsByWorkflow(),
@@ -75,6 +86,8 @@ function settingsSchema(reading: boolean) {
     {
       language: field(z.enum(languageSchema.options, { error: encodeMessage('languageInvalid') }), defaults.language),
       ...buildAppearanceSchemaShape(reading),
+      ...buildLayoutSettingsSchemaShape(reading),
+      ...buildCoexistenceSchemaShape(reading),
       launchCommands: field(
         object(buildPanelTypeRecord(buildLaunchCommandSchema), encodeMessage('settingsInvalid')),
         defaults.launchCommands,
@@ -110,6 +123,8 @@ const saveSchema = settingsSchema(false);
 export const settingsPatchSchema = z.looseObject({
   language: languageSchema.exactOptional(),
   ...appearancePatchShape,
+  ...layoutSettingsPatchShape,
+  ...coexistencePatchShape,
   launchCommands: z
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
@@ -138,7 +153,10 @@ export const settingsCategories = [
   { id: 'general', keys: ['language'] },
   { id: 'launchCommands', keys: ['launchCommands'] },
   { id: 'workflows', keys: ['workflows'] },
-  appearanceSettingsCategory,
+  {
+    id: 'appearance',
+    keys: z.object({ ...appearancePatchShape, ...layoutSettingsPatchShape, ...coexistencePatchShape }).keyof().options,
+  },
   {
     id: 'shortcuts',
     keys: ['shortcuts'],

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampRegionWidth, fitRegions } from '../app/renderer/common/region-widths';
+import { clampRegionWidth, fitRegions } from '../renderer';
 
 const roomy = { navigation: 212, forgeSidebar: 380, detail: 640 };
 
