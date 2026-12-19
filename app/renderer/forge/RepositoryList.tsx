@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { toNestedMessage } from '../../shared/messages';
 import {
@@ -53,22 +53,27 @@ export function RepositoryList({
   if (!choices) return <span className="muted">{t('loadingRepositories')}</span>;
   if (!choices.ok) {
     const { error } = choices;
+    let failure: ReactNode;
+    if (error.kind === 'notInstalled')
+      failure = (
+        <>
+          <span role="alert">{t('forgeNotInstalled', { cli: forge.cli })}</span>
+          <a href={forge.installUrl} target="_blank" rel="noreferrer">
+            {t('installInstructions')}
+          </a>
+        </>
+      );
+    else if (error.kind === 'loggedOut')
+      failure = <span role="alert">{t('forgeLoggedOut', { cli: forge.cli, command: forge.loginCommand })}</span>;
+    else
+      failure = (
+        <span role="alert">
+          {t('repositoryListFailed', { reason: toNestedMessage(forgeErrorText(error, forge.cli)) })}
+        </span>
+      );
     return (
       <div className="repository-error">
-        {error.kind === 'notInstalled' ? (
-          <>
-            <span role="alert">{t('forgeNotInstalled', { cli: forge.cli })}</span>
-            <a href={forge.installUrl} target="_blank" rel="noreferrer">
-              {t('installInstructions')}
-            </a>
-          </>
-        ) : error.kind === 'loggedOut' ? (
-          <span role="alert">{t('forgeLoggedOut', { cli: forge.cli, command: forge.loginCommand })}</span>
-        ) : (
-          <span role="alert">
-            {t('repositoryListFailed', { reason: toNestedMessage(forgeErrorText(error, forge.cli)) })}
-          </span>
-        )}
+        {failure}
         {retryButton}
       </div>
     );

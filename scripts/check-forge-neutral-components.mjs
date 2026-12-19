@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
+import { toLiteralParts } from './source-files.mjs';
 
 const githubText = /github|\bgh auth\b/i;
 const failures = [];
@@ -13,11 +14,7 @@ async function checkForgeNeutralComponents(directory) {
     } else if (entry.isFile() && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(entry.name)) {
       const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = node => {
-        const parts = ts.isTemplateExpression(node)
-          ? [node.head, ...node.templateSpans.map(span => span.literal)]
-          : ts.isStringLiteralLike(node) || ts.isJsxText(node)
-            ? [node]
-            : [];
+        const parts = ts.isJsxText(node) ? [node] : toLiteralParts(node);
         const githubName = ts.isIdentifier(node) && /github/i.test(node.text);
         if (githubName || parts.some(part => githubText.test(part.text))) {
           const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));

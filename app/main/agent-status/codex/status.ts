@@ -33,22 +33,22 @@ function toInlineToml(value: unknown): string {
   return JSON.stringify(value);
 }
 
+const attachedConfigPrefixes = ['--config=', '-c=', '-c'];
+
 function addReporterHooksAndDisableDaemon(command: LaunchCommand): LaunchCommand {
   const hooks: Record<string, unknown> = {};
   const boundary = command.args.indexOf('--');
   const args = command.args.slice(0, boundary < 0 ? undefined : boundary);
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
-    const override =
-      arg === '-c' || arg === '--config'
-        ? args[++index]
-        : arg.startsWith('--config=')
-          ? arg.slice(9)
-          : arg.startsWith('-c=')
-            ? arg.slice(3)
-            : arg.startsWith('-c')
-              ? arg.slice(2)
-              : undefined;
+    let override: string | undefined;
+    if (arg === '-c' || arg === '--config') {
+      index++;
+      override = args[index];
+    } else {
+      const prefix = attachedConfigPrefixes.find(candidate => arg.startsWith(candidate));
+      override = prefix === undefined ? undefined : arg.slice(prefix.length);
+    }
     if (!override || !/^\s*["']?hooks(?:["']?\s*[.=])/.test(override)) continue;
     const parsed = parse(override).hooks;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid Codex hook override');
@@ -159,11 +159,8 @@ class CodexInterpreter implements StatusInterpreter {
       return 'needs-input';
     switch (name) {
       case 'SessionStart':
-        return event.source === 'compact'
-          ? 'busy'
-          : ['startup', 'resume', 'clear', 'fork'].includes(String(event.source))
-            ? 'ready'
-            : 'error';
+        if (event.source === 'compact') return 'busy';
+        return ['startup', 'resume', 'clear', 'fork'].includes(String(event.source)) ? 'ready' : 'error';
       case 'UserPromptSubmit':
       case 'PostToolUse':
       case 'PreCompact':

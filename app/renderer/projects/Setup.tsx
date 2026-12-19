@@ -160,6 +160,9 @@ export function Setup({
       </div>
     );
   }
+  let allocationStatus = t('assignmentComplete');
+  if (assigned < draft.total) allocationStatus = t('assignRemaining', { count: draft.total - assigned });
+  else if (assigned > draft.total) allocationStatus = t('assignExcess', { count: assigned - draft.total });
   return (
     <div className="setup-scroll">
       <form
@@ -281,13 +284,7 @@ export function Setup({
         ))}
         <div className="allocation-status" role="status" aria-labelledby="allocation-label">
           <span>{t('assigned', { count: assigned, total: draft.total })}</span>
-          <span className={assigned > draft.total ? 'error-text' : 'muted'}>
-            {assigned < draft.total
-              ? t('assignRemaining', { count: draft.total - assigned })
-              : assigned > draft.total
-                ? t('assignExcess', { count: assigned - draft.total })
-                : t('assignmentComplete')}
-          </span>
+          <span className={assigned > draft.total ? 'error-text' : 'muted'}>{allocationStatus}</span>
         </div>
         <div className="setup-actions">
           <button type="button" onClick={cancel} disabled={busy}>

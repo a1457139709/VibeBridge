@@ -209,11 +209,9 @@ export async function fetchItemsByNumber<Node extends z.ZodType>(
 function buildSearchQuery(path: string, searchType: 'issue' | 'pr', { search, state, labels }: ListFilter) {
   const quote = (text: string) => `"${text.replace(/"/g, '')}"`;
   const term = search.trim();
-  const words = /^#?\d+$/.test(term)
-    ? [term.replace('#', '')]
-    : term
-      ? [...term.split(/\s+/).map(quote), 'in:title']
-      : [];
+  let words: string[] = [];
+  if (/^#?\d+$/.test(term)) words = [term.replace('#', '')];
+  else if (term) words = [...term.split(/\s+/).map(quote), 'in:title'];
   return [
     `repo:${path}`,
     `is:${searchType}`,

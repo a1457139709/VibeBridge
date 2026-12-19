@@ -58,20 +58,24 @@ const buildSplitNode = ({ side, ratio }: { side: Side; ratio: number }, dropped:
 
 export function dropIntoLayout(layout: Layout | null, panel: string, drop: Drop): Layout {
   if (drop.kind === 'swap' && layout) {
+    const swapPartners = new Map([
+      [panel, drop.panel],
+      [drop.panel, panel],
+    ]);
     const swap = (node: Layout): Layout =>
       'panel' in node
-        ? { panel: node.panel === panel ? drop.panel : node.panel === drop.panel ? panel : node.panel }
+        ? { panel: swapPartners.get(node.panel) ?? node.panel }
         : { ...node, first: swap(node.first), second: swap(node.second) };
     return swap(layout);
   }
   const rest = removePanelFromLayout(layout, panel);
   if (!rest) return { panel };
   if (drop.kind === 'fill') return buildSplitNode({ side: drop.side, ratio: fillRatio }, { panel }, rest);
-  const split = (node: Layout): Layout =>
-    'panel' in node
-      ? drop.kind === 'split' && node.panel === drop.panel
-        ? buildSplitNode({ side: drop.side, ratio: splitRatio }, { panel }, node)
-        : node
-      : { ...node, first: split(node.first), second: split(node.second) };
+  const split = (node: Layout): Layout => {
+    if (!('panel' in node)) return { ...node, first: split(node.first), second: split(node.second) };
+    return drop.kind === 'split' && node.panel === drop.panel
+      ? buildSplitNode({ side: drop.side, ratio: splitRatio }, { panel }, node)
+      : node;
+  };
   return split(rest);
 }

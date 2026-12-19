@@ -68,14 +68,11 @@ function applyCompactLayout(container: HTMLElement, runId?: string) {
     metrics.borderHeight;
   const tiny = panel.clientWidth < metrics.normalWidth || panel.clientHeight < normalHeight;
   panel.dataset.tiny = String(tiny);
-  if (tiny)
-    panel.dataset.compactLayout =
-      panel.clientHeight < metrics.rowHeight
-        ? 'strip'
-        : panel.clientWidth < metrics.rowWidth && panel.clientHeight >= metrics.stackedHeight
-          ? 'stacked'
-          : 'row';
-  else delete panel.dataset.compactLayout;
+  if (!tiny) delete panel.dataset.compactLayout;
+  else if (panel.clientHeight < metrics.rowHeight) panel.dataset.compactLayout = 'strip';
+  else if (panel.clientWidth < metrics.rowWidth && panel.clientHeight >= metrics.stackedHeight)
+    panel.dataset.compactLayout = 'stacked';
+  else panel.dataset.compactLayout = 'row';
 }
 
 export function updateCompactLayout(panel: HTMLElement, runId?: string) {

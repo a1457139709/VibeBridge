@@ -53,17 +53,14 @@ function TerminalView({ run }: { run: Run | undefined }) {
     (container: HTMLDivElement) => (runningId ? mountTerminal(runningId, container) : undefined),
     [runningId],
   );
+  let runMessage: ReactNode = null;
+  if (!run) runMessage = <div className="terminal-message muted">{t('starting')}</div>;
+  else if (run.state === RunState.starting) runMessage = <div className="terminal-message">{t('launchPending')}</div>;
+  else if (run.state === RunState.failed) runMessage = <div className="terminal-message">{t('launchFailed')}</div>;
+  else if (run.state === RunState.stopped) runMessage = <div className="terminal-message">{t('runStopped')}</div>;
   return (
     <div className="terminal-container" ref={showTerminal}>
-      {run?.state === RunState.starting ? (
-        <div className="terminal-message">{t('launchPending')}</div>
-      ) : run?.state === RunState.failed ? (
-        <div className="terminal-message">{t('launchFailed')}</div>
-      ) : run?.state === RunState.stopped ? (
-        <div className="terminal-message">{t('runStopped')}</div>
-      ) : !run ? (
-        <div className="terminal-message muted">{t('starting')}</div>
-      ) : null}
+      {runMessage}
     </div>
   );
 }

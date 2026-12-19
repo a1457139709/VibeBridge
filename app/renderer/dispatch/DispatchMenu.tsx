@@ -232,6 +232,7 @@ function DispatchMenu({
     buildPanelElementId = (index: number) => `${menuId}-panel-${index}`;
   const unavailableReasonId = `${menuId}-unavailable-reason`,
     unavailableHintId = `${menuId}-unavailable`;
+  const activeItemId = expandedCommand ? buildPanelElementId(cursorIndex) : buildCommandElementId(commandIndex);
   return (
     <div
       ref={attachMenu}
@@ -240,13 +241,7 @@ function DispatchMenu({
       tabIndex={-1}
       aria-label={t('dispatchMenu', { number: issue.number })}
       aria-describedby={commands.length ? undefined : `${menuId}-empty`}
-      aria-activedescendant={
-        commands.length
-          ? expandedCommand
-            ? buildPanelElementId(cursorIndex)
-            : buildCommandElementId(commandIndex)
-          : undefined
-      }
+      aria-activedescendant={commands.length ? activeItemId : undefined}
       onKeyDown={moveOrDispatchByKey}
       onMouseDown={event => event.preventDefault()}
     >

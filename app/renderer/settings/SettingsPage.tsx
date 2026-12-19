@@ -182,10 +182,8 @@ function SettingsEditor({
                     <span className="error-text" role="alert">
                       {error}
                     </span>
-                  ) : saving ? (
-                    t('saving')
                   ) : (
-                    ''
+                    saving && t('saving')
                   )}
                 </span>
                 <button disabled={saving} onClick={() => resetCategoryDraft(buildDefaultSettings())}>

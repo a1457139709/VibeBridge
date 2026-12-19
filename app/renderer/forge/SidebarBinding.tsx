@@ -90,6 +90,9 @@ export function UnboundProjectPane({ project }: { project: ProjectView }) {
         </button>
       </div>
     );
+  let bindLabel = t('bind');
+  if (call.busy) bindLabel = t('binding');
+  else if (selection) bindLabel = t('bindTo', { repository: selection.path });
   return (
     <div className="binding-pane">
       <b>{t('bindForgeRepository', { forge: project.forge.name })}</b>
@@ -126,7 +129,7 @@ export function UnboundProjectPane({ project }: { project: ProjectView }) {
       {call.errorAlert}
       <div className="binding-actions">
         <button className="primary" disabled={!selection || call.busy} onClick={() => selection && bind(selection)}>
-          {call.busy ? t('binding') : selection ? t('bindTo', { repository: selection.path }) : t('bind')}
+          {bindLabel}
         </button>
       </div>
     </div>
@@ -160,6 +163,9 @@ export function BindingChangePane({
   if (unbinding) consequence = consequenceOf(t('unbindConsequence'), t('unbindImpact'));
   else if (rebindTarget)
     consequence = consequenceOf(t('rebindConsequence', { repository: rebindTarget.path }), t('rebindImpact'));
+  let rebindLabel = t('rebind');
+  if (call.busy) rebindLabel = t('changingBinding');
+  else if (rebindTarget) rebindLabel = t('rebindTo', { repository: rebindTarget.path });
   return (
     <div className="binding-pane">
       <button className="binding-link" onClick={back}>
@@ -237,11 +243,7 @@ export function BindingChangePane({
                 rebindTarget && void call.run(() => window.workbench.bindRepository(project.id, rebindTarget), back)
               }
             >
-              {call.busy
-                ? t('changingBinding')
-                : rebindTarget
-                  ? t('rebindTo', { repository: rebindTarget.path })
-                  : t('rebind')}
+              {rebindLabel}
             </button>
           </>
         )}

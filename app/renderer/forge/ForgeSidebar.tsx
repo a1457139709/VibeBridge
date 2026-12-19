@@ -98,6 +98,50 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     : t('toggleForgeSidebar');
   const toggleShortcut = snapshot?.settings.shortcuts.toggleForgeSidebar;
   const overlay = snapshot?.settings.sidebarCoexistence === Coexistence.overlay;
+  const renderSidebarContent = (project: ProjectView, snapshot: Snapshot) => {
+    if (project.repository && changingBindingOf === bindingKey)
+      return (
+        <>
+          <SidebarHead title={project.repository.path} />
+          <BindingChangePane
+            key={toDirectoryKey(project)}
+            project={{ ...project, repository: project.repository }}
+            back={() => {
+              setChangingBindingOf(undefined);
+              requireValue(element.current, 'the forge sidebar').focus();
+            }}
+          />
+        </>
+      );
+    if (project.repository && bindingKey)
+      return (
+        <ForgeLists
+          ref={listsActions}
+          key={bindingKey}
+          view={listsViews.get(bindingKey) ?? defaultListsView}
+          rememberView={view => setListsViews(views => new Map(views).set(bindingKey, view))}
+          project={{ ...project, repository: project.repository }}
+          changeBinding={() => setChangingBindingOf(bindingKey)}
+          detailHost={detail}
+          dispatchHost={{
+            workflows: snapshot.settings.workflows,
+            openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
+            lastDispatchPanels,
+            locate: host.locatePanel,
+            locateShortcut: snapshot.settings.shortcuts.locateDispatchedPanel,
+            report: host.report,
+            rememberLastDispatchPanel: (command, dispatchPanel) =>
+              setLastDispatchPanels(panels => new Map(panels).set(command, dispatchPanel)),
+          }}
+        />
+      );
+    return (
+      <>
+        <SidebarHead title={t('noRepositoryBound')} />
+        <UnboundProjectPane key={toDirectoryKey(project)} project={project} />
+      </>
+    );
+  };
   return {
     toggle,
     openBindingPane,
@@ -136,44 +180,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
           aria-label={t('resizeForgeSidebar', { forge: project.forge.name })}
           onPointerDown={startResize}
         />
-        {project.repository && changingBindingOf === bindingKey ? (
-          <>
-            <SidebarHead title={project.repository.path} />
-            <BindingChangePane
-              key={toDirectoryKey(project)}
-              project={{ ...project, repository: project.repository }}
-              back={() => {
-                setChangingBindingOf(undefined);
-                requireValue(element.current, 'the forge sidebar').focus();
-              }}
-            />
-          </>
-        ) : project.repository && bindingKey ? (
-          <ForgeLists
-            ref={listsActions}
-            key={bindingKey}
-            view={listsViews.get(bindingKey) ?? defaultListsView}
-            rememberView={view => setListsViews(views => new Map(views).set(bindingKey, view))}
-            project={{ ...project, repository: project.repository }}
-            changeBinding={() => setChangingBindingOf(bindingKey)}
-            detailHost={detail}
-            dispatchHost={{
-              workflows: snapshot.settings.workflows,
-              openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
-              lastDispatchPanels,
-              locate: host.locatePanel,
-              locateShortcut: snapshot.settings.shortcuts.locateDispatchedPanel,
-              report: host.report,
-              rememberLastDispatchPanel: (command, dispatchPanel) =>
-                setLastDispatchPanels(panels => new Map(panels).set(command, dispatchPanel)),
-            }}
-          />
-        ) : (
-          <>
-            <SidebarHead title={t('noRepositoryBound')} />
-            <UnboundProjectPane key={toDirectoryKey(project)} project={project} />
-          </>
-        )}
+        {renderSidebarContent(project, snapshot)}
       </aside>
     ),
   };

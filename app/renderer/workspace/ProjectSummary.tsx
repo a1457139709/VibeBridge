@@ -137,12 +137,9 @@ export function ProjectSummary({
             const members = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('li button')];
             if (!members.length) return;
             const index = members.findIndex(member => member === document.activeElement);
-            const next =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? members.length - 1
-                  : (index + (event.key === 'ArrowDown' ? 1 : -1) + members.length) % members.length;
+            let next = (index + (event.key === 'ArrowDown' ? 1 : -1) + members.length) % members.length;
+            if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = members.length - 1;
             event.preventDefault();
             members[next].focus();
             members[next].scrollIntoView({ block: 'nearest' });

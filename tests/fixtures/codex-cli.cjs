@@ -6,16 +6,14 @@ const hooks = {};
 const args = process.argv.slice(2);
 for (let index = 0; index < args.length; index++) {
   const arg = args[index];
-  const value =
-    arg === '-c' || arg === '--config'
-      ? args[++index]
-      : arg.startsWith('--config=')
-        ? arg.slice(9)
-        : arg.startsWith('-c=')
-          ? arg.slice(3)
-          : arg.startsWith('-c')
-            ? arg.slice(2)
-            : undefined;
+  let value;
+  if (arg === '-c' || arg === '--config') {
+    index++;
+    value = args[index];
+  } else {
+    const prefix = ['--config=', '-c=', '-c'].find(candidate => arg.startsWith(candidate));
+    if (prefix !== undefined) value = arg.slice(prefix.length);
+  }
   if (!value) continue;
   const config = parse(value);
   if (config.hooks) Object.assign(hooks, config.hooks);
@@ -44,13 +42,8 @@ function runHook(handler, input) {
     });
     child.once('close', (code, signal) => {
       clearTimeout(timer);
-      resolve(
-        timedOut
-          ? `HOOK-TIMEOUT:${handler.timeout}s`
-          : code === 0
-            ? undefined
-            : `HOOK-FAILED:${signal ?? `exit ${code}`}`,
-      );
+      if (timedOut) resolve(`HOOK-TIMEOUT:${handler.timeout}s`);
+      else resolve(code === 0 ? undefined : `HOOK-FAILED:${signal ?? `exit ${code}`}`);
     });
     child.stdin.end(JSON.stringify(input));
   });

@@ -6,7 +6,8 @@ export function stepRing(
 ): RingStep | undefined {
   const panels = [...ring.residentPanelIds, ...ring.ephemeralPanelIds];
   if (!panels.length) return undefined;
-  const index = ring.current ? panels.indexOf(ring.current) : offset === 1 ? -1 : 0;
+  let index = offset === 1 ? -1 : 0;
+  if (ring.current) index = panels.indexOf(ring.current);
   const next = panels[(index + offset + panels.length) % panels.length];
   if (next === ring.current) return { kind: 'stay' };
   return ring.ephemeralPanelIds.includes(next) ? { kind: 'expand', panelId: next } : { kind: 'locate', panelId: next };

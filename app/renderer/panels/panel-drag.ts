@@ -29,15 +29,15 @@ function cloneFrozenElement(element: HTMLElement) {
 
 const isInside = (box: DOMRect, x: number, y: number) =>
   x >= box.left && x < box.right && y >= box.top && y < box.bottom;
-const chooseNearestSide = (box: DOMRect, x: number, y: number): Side =>
+const chooseNearestEdge = (box: DOMRect, x: number, y: number): { side: Side; distance: number } =>
   (
     [
-      ['left', x - box.left],
-      ['right', box.right - x],
-      ['top', y - box.top],
-      ['bottom', box.bottom - y],
+      { side: 'left', distance: x - box.left },
+      { side: 'right', distance: box.right - x },
+      { side: 'top', distance: y - box.top },
+      { side: 'bottom', distance: box.bottom - y },
     ] as const
-  ).reduce((best, edge) => (edge[1] < best[1] ? edge : best))[0];
+  ).reduce((best, edge) => (edge.distance < best.distance ? edge : best));
 
 interface DropScene {
   canvas: DOMRect;
@@ -47,24 +47,15 @@ interface DropScene {
 
 export function findDropAt({ canvas, residentBoxes, source }: DropScene, x: number, y: number): Drop | undefined {
   if (!isInside(canvas, x, y)) return;
-  const side = chooseNearestSide(canvas, x, y);
-  if (
-    (side === 'left'
-      ? x - canvas.left
-      : side === 'right'
-        ? canvas.right - x
-        : side === 'top'
-          ? y - canvas.top
-          : canvas.bottom - y) < edgeBand
-  )
-    return { kind: 'fill', side };
+  const edge = chooseNearestEdge(canvas, x, y);
+  if (edge.distance < edgeBand) return { kind: 'fill', side: edge.side };
   const target = residentBoxes.find(({ box }) => isInside(box, x, y));
   if (!target || target.id === source) return;
   const { box } = target;
   const middle = (offset: number, size: number) => offset >= size / 3 && offset <= (size * 2) / 3;
   return middle(x - box.left, box.width) && middle(y - box.top, box.height)
     ? { kind: 'swap', panel: target.id }
-    : { kind: 'split', panel: target.id, side: chooseNearestSide(box, x, y) };
+    : { kind: 'split', panel: target.id, side: chooseNearestEdge(box, x, y).side };
 }
 
 export type DragResult = { kind: 'layout'; layout: Layout } | { kind: 'tray' };
@@ -186,25 +177,24 @@ export function createDragPreview({
     );
     return element;
   };
-  const dropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) =>
-    outline(
-      !original
-        ? t('wholePreview', { panelType: typeName })
-        : drop.kind === 'fill'
-          ? t('fillPreview', { panelType: typeName, side: t(sideNames[drop.side]) })
-          : t('splitPreview', {
-              panelType: typeName,
-              side: t(sideNames[drop.side]),
-              target:
-                panelTypeDefinitions[
-                  requireValue(
-                    images.find(image => image.panel.id === drop.panel),
-                    'the split target panel',
-                  ).panel.type
-                ].name,
-            }),
-      placed(result),
-    );
+  const dropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) => {
+    let label: string;
+    if (!original) label = t('wholePreview', { panelType: typeName });
+    else if (drop.kind === 'fill') label = t('fillPreview', { panelType: typeName, side: t(sideNames[drop.side]) });
+    else
+      label = t('splitPreview', {
+        panelType: typeName,
+        side: t(sideNames[drop.side]),
+        target:
+          panelTypeDefinitions[
+            requireValue(
+              images.find(image => image.panel.id === drop.panel),
+              'the split target panel',
+            ).panel.type
+          ].name,
+      });
+    return outline(label, placed(result));
+  };
   const show = (candidate?: Target) => {
     if (JSON.stringify(candidate) === JSON.stringify(drop)) return;
     hidden?.classList.remove('panel-drag-hidden');
@@ -227,7 +217,7 @@ export function createDragPreview({
   };
   const target = (x: number, y: number): Target | undefined => {
     if (trayArea && isInside(trayArea, x, y)) return { kind: 'tray' };
-    if (!original) return isInside(area, x, y) ? { kind: 'fill', side: chooseNearestSide(area, x, y) } : undefined;
+    if (!original) return isInside(area, x, y) ? { kind: 'fill', side: chooseNearestEdge(area, x, y).side } : undefined;
     return findDropAt(
       {
         canvas: dropArea,
