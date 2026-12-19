@@ -1,16 +1,28 @@
-import type { z } from 'zod';
-import type { ClientOf, Reply, RequestArguments, ReplyResult } from './packages/kit/request-table';
-import { unsplitRequests } from './shared/api';
+import { z } from 'zod';
+import {
+  buildReply,
+  type ClientOf,
+  type Reply,
+  type RequestArguments,
+  type ReplyResult,
+  type RequestTable,
+} from './packages/kit/request-table';
 import { runRequests } from './packages/runs/contract';
 import { dispatchRequests } from './packages/dispatch/contract';
 import { sidebarsRequests } from './packages/sidebars/contract';
 import { projectsRequests } from './packages/projects/contract';
 import { settingsRequests } from './packages/settings/contract';
 import { forgeSidebarRequests } from './packages/forge-sidebar/contract';
-import type { WorkbenchEvent } from './snapshot';
+import type { Snapshot, WorkbenchEvent } from './snapshot';
+
+const workbenchRequests = {
+  fetchSnapshot: { arguments: z.tuple([]), reply: buildReply<Snapshot>() },
+  reportRendererReady: { arguments: z.tuple([]), reply: buildReply<void>() },
+  quit: { arguments: z.tuple([]), reply: buildReply<void>() },
+} satisfies RequestTable;
 
 const requestTable = {
-  ...unsplitRequests,
+  ...workbenchRequests,
   ...runRequests,
   ...sidebarsRequests,
   ...dispatchRequests,

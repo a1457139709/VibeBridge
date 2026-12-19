@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
-import type { PullRequestState } from '../../app/packages/forge/contract';
-import { PullRequestPill } from '../../app/packages/forge/renderer';
+import type { PullRequestState } from '../../forge/contract';
+import { PullRequestPill } from '../../forge/renderer';
 import { selectElement } from './support/elements';
 
 afterEach(cleanup);

@@ -1,4 +1,4 @@
-import { HoverHints } from './common/HoverHints';
+import { HoverHints } from './HoverHints';
 import { Localization, useLocalization } from '../packages/localization/renderer';
 import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -24,7 +24,7 @@ import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../pack
 import type { SettingsCategory } from '../packages/settings/contract';
 import { toErrorMessage } from '../packages/kit/caught-error';
 import { createAppearanceApplier } from '../packages/appearance/renderer';
-import { useMainProcessConnection } from './common/main-process';
+import { useMainProcessConnection } from './main-process';
 import { useWindowEvent } from '../packages/ui/window-events';
 
 function applyLanguage(language: Language) {

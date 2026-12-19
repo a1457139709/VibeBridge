@@ -5,7 +5,7 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 import '../packages/workspace/panel-slot.css';
 import '../packages/workspace/terminal.css';
-import './common/processing-status.css';
+import '../packages/agent-status/processing-status.css';
 import '../packages/workspace/project-summary.css';
 import '../packages/workspace/panel-tray.css';
 import '../packages/workspace/workspace-dock.css';
