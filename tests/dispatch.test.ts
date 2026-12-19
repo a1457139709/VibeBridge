@@ -4,7 +4,6 @@ import { bindListed } from './support/bound-workbench';
 import { createFakeForges, listedIssue, boundRepository } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
-import { ProjectStore } from '../app/main/persistence/storage';
 import { encodeMessage } from '../app/shared/messages';
 import type { Snapshot } from '../app/shared/model';
 import { firstCapture } from './support/expected';
@@ -115,22 +114,23 @@ test('submitting to an existing panel pastes the command for its Agent type, the
   }
 });
 
-test('a dispatch is recorded with the path its repository was at when dispatched, and still shows under the binding', async context => {
+test('a dispatch made after its repository was renamed still shows under the binding after the app reopens', async context => {
   const f = await dispatching(context);
-  let store: ProjectStore | undefined;
+  let reopened: Workbench | undefined;
   try {
     f.forge.repositories = [{ ...boundRepository, path: 'octo/tools-x' }, other];
     await f.dispatch(7);
     await f.recorded(1);
     await f.workbench.quit();
-    store = await ProjectStore.open(f.directory);
-    const { dispatches } = await store.readStoredContent();
+    reopened = await f.reopen();
+    const [project] = reopened.buildSnapshot().projects;
+    assert.deepEqual(project.repository, { forge: 'github', host: 'github.com', ...boundRepository });
     assert.deepEqual(
-      dispatches.map(record => record.repository),
-      [{ forge: 'github', host: 'github.com', id: boundRepository.id, path: 'octo/tools-x' }],
+      project.dispatches.map(record => record.issueNumber),
+      [7],
     );
   } finally {
-    await store?.close();
+    await reopened?.quit();
     await f.close();
   }
 });

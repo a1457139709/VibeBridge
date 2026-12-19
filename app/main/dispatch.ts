@@ -15,7 +15,8 @@ import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView
 import type { DispatchableType } from '../shared/panel-types';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';
-import type { ProjectStore } from './persistence/storage';
+import type { Database, StoredProject } from './persistence/database';
+import { buildAppendDispatchRecordStatement, readDispatchRecords } from './dispatch-storage';
 import { toErrorMessage } from '../shared/caught-error';
 
 export interface DispatchRecord {
@@ -66,7 +67,7 @@ interface PendingDispatch {
 }
 
 interface DispatchesDependencies {
-  store: ProjectStore;
+  database: Database;
   supervision: RunSupervision;
   changed: () => void;
   report: (message: string) => void;
@@ -81,10 +82,11 @@ interface DispatchingProject {
 
 export class Dispatches {
   private pending: PendingDispatch[] = [];
-  constructor(
-    private records: DispatchRecord[],
-    private dependencies: DispatchesDependencies,
-  ) {}
+  private records: DispatchRecord[] = [];
+  constructor(private dependencies: DispatchesDependencies) {}
+  async restoreRecords(projects: StoredProject[]) {
+    this.records = await readDispatchRecords(this.dependencies.database, projects);
+  }
 
   attachDispatchRecords(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
     const where = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
@@ -207,7 +209,7 @@ export class Dispatches {
   private async recordDispatch(record: DispatchRecord, onSaveFinished?: () => void) {
     let stored = true;
     try {
-      await this.dependencies.store.appendDispatchRecord(record);
+      await this.dependencies.database.write([buildAppendDispatchRecordStatement(record)]);
     } catch (error) {
       stored = false;
       this.dependencies.report(toErrorMessage(error));

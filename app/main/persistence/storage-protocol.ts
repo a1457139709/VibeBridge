@@ -1,43 +1,15 @@
 import { z } from 'zod';
-import {
-  layoutSchema,
-  sidebarPreferencesSchema,
-  sidebarSchema,
-  type Sidebar,
-  type SidebarPreferences,
-  type Project,
-} from '../../shared/model';
-import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
-import { repositoryReferenceSchema } from '../../shared/forge/forge';
-import type { DispatchRecord } from '../dispatch';
 
-const projectSchema: z.ZodType<Project> = z.object({
-  id: z.string(),
-  name: z.string(),
-  directory: z.string(),
-  residentPanels: z.array(z.object({ id: z.string(), type: panelTypeSchema })),
-  layout: layoutSchema.nullable(),
-});
-const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
-  projectId: z.string(),
-  repository: repositoryReferenceSchema,
-  issue: z.number(),
-  dispatchedAt: z.string(),
-  panelType: dispatchableTypeSchema,
-  skill: z.string(),
-  text: z.string(),
-  sessionId: z.string(),
-});
+const sqlParameterSchema = z.union([z.null(), z.number(), z.string()]);
+export type SqlParameter = z.infer<typeof sqlParameterSchema>;
+
+const sqlStatementSchema = z.object({ sql: z.string(), parameters: z.array(sqlParameterSchema) });
+export type SqlStatement = z.infer<typeof sqlStatementSchema>;
 
 const storageRequestSchema = z.discriminatedUnion('operation', [
-  z.object({ operation: z.literal('load') }),
-  z.object({ operation: z.literal('save'), project: projectSchema }),
-  z.object({ operation: z.literal('bind'), projectId: z.string(), repository: repositoryReferenceSchema }),
-  z.object({ operation: z.literal('unbind'), projectId: z.string() }),
-  z.object({ operation: z.literal('dispatch'), record: dispatchRecordSchema }),
-  z.object({ operation: z.literal('sidebar'), sidebar: sidebarSchema, preferences: sidebarPreferencesSchema }),
-  z.object({ operation: z.literal('delete'), projectId: z.string(), nextActiveProjectId: z.string().nullable() }),
-  z.object({ operation: z.literal('active'), projectId: z.string() }),
+  z.object({ operation: z.literal('define'), definition: z.string() }),
+  z.object({ operation: z.literal('read'), statement: sqlStatementSchema }),
+  z.object({ operation: z.literal('write'), statements: z.array(sqlStatementSchema) }),
   z.object({ operation: z.literal('close') }),
 ]);
 export type StorageRequest = z.infer<typeof storageRequestSchema>;
@@ -48,15 +20,8 @@ export const storageMessageIdSchema = z.object({ id: z.number() });
 
 export const storageWorkerDataSchema = z.object({ file: z.string() });
 
-export const storedContentSchema = z.object({
-  projects: z.array(projectSchema),
-  bindings: z.record(z.string(), repositoryReferenceSchema),
-  dispatches: z.array(dispatchRecordSchema),
-  activeProjectId: z.string().nullable(),
-  navigation: sidebarPreferencesSchema,
-  forgeSidebar: sidebarPreferencesSchema,
-}) satisfies z.ZodType<Record<Sidebar, SidebarPreferences>>;
-export type StoredContent = z.infer<typeof storedContentSchema>;
+export const storedRowsSchema = z.array(z.record(z.string(), z.unknown()));
+export type StoredRow = z.infer<typeof storedRowsSchema>[number];
 export const completionSchema = z.void();
 
 export const storageReplySchema = z.discriminatedUnion('kind', [
