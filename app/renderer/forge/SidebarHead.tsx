@@ -1,6 +1,6 @@
 import { LinkIcon, SyncIcon } from '@primer/octicons-react';
 import { useLocalization } from '../../packages/localization/renderer';
-import { useRedrawEvery } from '../common/timer';
+import { useRedrawEvery } from '../../packages/ui/timer';
 import { RelativeTime } from './ForgeDisplay';
 import type { DataAge } from './data-age';
 

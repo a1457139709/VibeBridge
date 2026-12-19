@@ -1,5 +1,5 @@
 import { useState, type ClipboardEvent } from 'react';
-import { wait } from '../common/timer';
+import { wait } from '../../packages/ui/timer';
 import { useRequestResult } from '../common/request-result';
 import { hasControlCharacters, type ProjectNameProblem } from '../../shared/project-name';
 import { toErrorMessage } from '../../packages/kit/caught-error';

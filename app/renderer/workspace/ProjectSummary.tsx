@@ -5,9 +5,9 @@ import { panelTypeDefinitions } from '../../shared/panel-types';
 import { attentionStateSchema, type ProcessingState } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
-import { useWindowEvent } from '../common/window-events';
-import { useDismissal } from '../common/popover';
-import { focusAfterUpdate } from '../common/focus';
+import { useWindowEvent } from '../../packages/ui/window-events';
+import { useDismissal } from '../../packages/ui/popover';
+import { focusAfterUpdate } from '../../packages/ui/focus';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 
 const summaryStates = ['ready', 'busy', ...attentionStateSchema.options] as const satisfies readonly ProcessingState[];

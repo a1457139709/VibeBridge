@@ -24,8 +24,6 @@ async function listFiles(directory, pattern, skippedDirectories) {
   return files;
 }
 
-export const listTests = async pattern => (await listFiles('tests', pattern, ['fixtures'])).sort();
-
 async function listDirectFiles(directory, pattern) {
   return (await readEntries(directory))
     .filter(entry => entry.isFile() && pattern.test(entry.name))
@@ -37,6 +35,9 @@ const packageTest = /^app\/packages\/([^/]+)\/tests\/(.+)$/;
 
 const listPackageTests = async pattern =>
   (await listSources(['app/packages'], pattern)).filter(file => packageTest.test(file));
+
+export const listTests = async pattern =>
+  [...(await listFiles('tests', pattern, ['fixtures'])), ...(await listPackageTests(pattern))].sort();
 
 export const listUnitTests = async () => [
   ...(await listDirectFiles('tests', /\.test\.ts$/)),

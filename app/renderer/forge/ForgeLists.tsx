@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useLocalization } from '../../packages/localization/renderer';
 import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
-import { Timeout } from '../common/timer';
+import { Timeout } from '../../packages/ui/timer';
 import { toNestedMessage } from '../../packages/localization/messages';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import {

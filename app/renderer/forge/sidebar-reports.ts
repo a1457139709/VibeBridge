@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { useWindowEvent } from '../common/window-events';
+import { useWindowEvent } from '../../packages/ui/window-events';
 
 export function useForgeSidebarPresenceReport(projectId: string, failed: (error: unknown) => void) {
   const reportFailure = useEffectEvent(failed);

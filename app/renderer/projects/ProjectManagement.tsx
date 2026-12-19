@@ -10,10 +10,10 @@ import { useInspectedDirectory, usePastedNameProblem } from './project-form';
 import { toDirectoryProblemMessage } from '../../shared/directory-problem';
 import { LaunchResults } from './LaunchResults';
 import { toErrorMessage } from '../../packages/kit/caught-error';
-import { useDismissal } from '../common/popover';
-import { focusAfterUpdate } from '../common/focus';
+import { useDismissal } from '../../packages/ui/popover';
+import { focusAfterUpdate } from '../../packages/ui/focus';
 import { useRequestResult } from '../common/request-result';
-import { showModalWhileAttached } from '../common/modal-dialog';
+import { showModalWhileAttached } from '../../packages/ui/modal-dialog';
 import './project-management.css';
 
 export function ProjectNavigationItem({

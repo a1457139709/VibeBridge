@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { useDocumentEvent } from './document-events';
-import { Timeout } from './timer';
+import { useDocumentEvent } from '../../packages/ui/document-events';
+import { Timeout } from '../../packages/ui/timer';
 
 const showDelay = 400;
 const gap = 6,

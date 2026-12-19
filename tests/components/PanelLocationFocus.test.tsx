@@ -1,4 +1,3 @@
-import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before, beforeEach } from 'node:test';
 import { act, cleanup, render, screen, within } from '@testing-library/react';

@@ -116,3 +116,14 @@ test('the test wording check accepts localized names, structural queries, fixtur
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
 });
+
+test("the test wording check reads each package's tests too", async context => {
+  const f = await fixture(context);
+  await f.write('app/packages/ui/tests/notices.test.tsx', "screen.getByText('Saved');\n");
+  await f.write('app/packages/ui/notices.tsx', "export const saved = 'Saved';\n");
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.deepEqual(reported(result.stderr), [['app/packages/ui/tests/notices.test.tsx', 1, '1']]);
+});

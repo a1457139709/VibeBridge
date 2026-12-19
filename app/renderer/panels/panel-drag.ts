@@ -2,7 +2,7 @@ import { type Panel, type Layout } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { createLocalization, Language } from '../../packages/localization/localization';
-import { requireElement } from '../common/required';
+import { requireElement } from '../../packages/ui/required-element';
 import { requireValue } from '../../packages/kit/require-value';
 
 const edgeBand = 24;

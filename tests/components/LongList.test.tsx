@@ -1,4 +1,3 @@
-import './support/dom';
 import { t } from './support/localization';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';

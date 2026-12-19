@@ -79,3 +79,16 @@ test('the component test run runs package tests beside root tests, even when two
   for (const title of ['root panel', 'dispatch panel', 'workspace panel'])
     assert.match(result.stdout, new RegExp(`^✔ ${title} `, 'm'));
 });
+
+test('every component test runs in a DOM without importing one', async context => {
+  const f = await fixture(context);
+  await f.write(
+    'app/packages/ui/tests/notices.test.tsx',
+    `import assert from 'node:assert/strict';\nimport test from 'node:test';\ntest('has a document', () => assert.equal(document.body.tagName, 'BODY'));\n`,
+  );
+
+  const result = f.runComponentTests();
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /^✔ has a document /m);
+});
