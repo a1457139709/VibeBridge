@@ -79,31 +79,33 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过�
 
 ## 代码结构
 
-`app/` 先按进程分层，层内再按功能分目录：
+代码按功能分成包，进程只是包的入口文件；包的形状、分层和依赖规则见 [app/packages/README.md](app/packages/README.md)。包之外只有把各包拼起来的组合根：
 
 ```text
-app/main/        主进程：electron.ts（IPC）· workbench.ts · dispatch.ts
-  projects/      项目目录检查 · 项目的常驻面板与临时面板托盘
-  runs/          Agent 运行监管 · 处理状态
-  forge/         Forge 接口与 GitHub adapter · 仓库绑定
-app/renderer/    界面：Workbench.tsx 组装下列功能
-  projects/ forge/ dispatch/ settings/ common/
-app/shared/      两端共用的模型与契约
-  forge/ settings/ localization/
-app/packages/    按功能分的包，见 app/packages/README.md
-  persistence/   projects.sqlite（工作线程）
-  terminal/      共用终端进程 · 终端进程客户端 · 会话标题 · 登录环境
-  agent-status/  各 Agent 类型的状态上报 · 处理状态图标
-  workspace/     布局区域 · 面板交互 · 临时面板托盘 · 布局缩略图 · 项目汇总 · 终端视图
+app/main/          主进程组合根：electron.ts（IPC）· preload.ts · workbench.ts
+app/renderer/      渲染进程组合根：index.tsx · Workbench.tsx · main-process.ts · HoverHints.tsx
+app/desktop-api.ts 各包请求表拼成的总表与 window.workbench 的类型
+app/snapshot.ts    汇总类型：Snapshot · ProjectView · PanelView · WorkbenchEvent
+app/packages/      按功能分的包（全部 18 个包和分层见 app/packages/README.md）
+  persistence/     projects.sqlite（工作线程）
+  terminal/        共用终端进程 · 终端进程客户端 · 会话标题 · 登录环境
+  agent-status/    各 Agent 类型的状态上报 · 处理状态图标
+  runs/            Agent 运行监管 · 处理状态
+  forge/           Forge 接口与 GitHub adapter
+  dispatch/        派发 · 派发记录 · 工作流
+  workspace/       布局区域 · 面板交互 · 临时面板托盘 · 布局缩略图 · 项目汇总 · 终端视图
+  projects/        项目存储 · 项目目录检查 · 常驻面板与临时面板 · 项目导航
+  forge-sidebar/   Forge 侧边栏 · 仓库绑定
+  settings/        settings.json 的读写与校验 · 设置页
 ```
 
 - `app/main/workbench.ts`：只做跨功能模块的协调（操作队列、按 ID 找项目、项目的创建与删除等跨模块流程、快照），各功能的状态归它自己的模块，见 [ADR 0007](docs/adr/0007-workbench-only-coordinates.md)。
 - `app/packages/terminal/host.ts`：全部项目共用的独立终端进程，持有 PTY 和权威运行事实。
 - `app/packages/persistence/main.ts`：与功能无关的 `Database`，在工作线程中执行通用 SQL 与事务，避免阻塞主进程；各功能持有自己的存储格式，见 [ADR 0020](docs/adr/0020-each-feature-owns-its-storage-format.md)。
-- `app/main/settings-file.ts`：串行、完整临时写入后替换的配置保存。
+- `app/packages/settings/lib/settings-file.ts`：串行、完整临时写入后替换的配置保存。
 - `app/packages/workspace/lib/terminals.ts`：xterm.js 实例及有界滚动缓冲，视图卸载不结束运行。
 - `app/packages/workspace/lib/panel-interactions.ts`：面板布局交互入口，统一落点预览与交换预览、分隔线约束、取消与面板测量调度。
 
 ## 署名
 
-`app/renderer/common/agent-icons.tsx` 里的 OpenAI Blossom 图标归 OpenAI 所有，几何形状取自官方 ChatGPT 资源 <https://cdn.oaistatic.com/assets/favicon-l4nq08hd.svg>，品牌说明见 <https://openai.com/brand/>。
+`app/packages/panel-types/renderer.tsx` 里的 OpenAI Blossom 图标归 OpenAI 所有，几何形状取自官方 ChatGPT 资源 <https://cdn.oaistatic.com/assets/favicon-l4nq08hd.svg>，品牌说明见 <https://openai.com/brand/>。

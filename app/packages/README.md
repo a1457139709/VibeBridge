@@ -16,7 +16,7 @@ app/packages/<name>/
 - 包根目录上的文件都是**入口**，可以有多个（例如 persistence 的存储 worker、terminal 的终端宿主、agent-status 的各状态上报器）。任何子目录对包外不可见。
 - 不用 barrel 文件。入口可以只导出 `lib/` 里的少数几项，但不能把一整棵子目录原样重新导出。
 - 包平铺在 `app/packages/` 下，不嵌套。
-- 渲染进程组合根（`index.tsx`）按固定顺序加载的样式表放在包根上（例如 workspace 的 `*.css`）：样式的层叠取决于加载顺序，由组合根统一排定。
+- 渲染进程组合根（`index.tsx`）按固定顺序加载的样式表放在包根上（例如 workspace 的 `*.css`、agent-status 的 `processing-status.css`）：样式的层叠取决于加载顺序，由组合根统一排定。
 - 只被一个包用的工具放在那个包的 `lib/`；与领域无关、被至少两个包用到的工具放在 `kit`（纯 TypeScript）或 `ui`（React 和 DOM），每个工具一个入口文件。
 
 ## 分层
@@ -43,10 +43,10 @@ app/packages/<name>/
 
 组合根不是包，放在 `app/packages/` 之外，把各包拼起来：
 
-- **主进程**：electron 入口、`preload`、`Workbench`。
+- **主进程**（`app/main/`）：electron 入口 `electron.ts`、`preload.ts`、`workbench.ts`。
 - **`app/desktop-api.ts`**：把各包 contract 里的请求表拼成一张总表，推出 `DesktopAPI`，并声明 `window.workbench` 的全局类型。包从自己的请求表用 kit 的 `RequestTable`、`ClientOf` 推出自己的客户端类型。
 - **`app/snapshot.ts`**：只有这里定义 `Snapshot`、`ProjectView`、`PanelView`、`WorkbenchEvent` 这些汇总类型。
-- **渲染进程**：`index.tsx`、`Workbench.tsx`、`main-process`（取快照、订阅事件）、`HoverHints`。
+- **渲染进程**（`app/renderer/`）：`index.html`、`index.tsx`、`Workbench.tsx`、`main-process.ts`（取快照、订阅事件）、`HoverHints.tsx`、`style.css`。
 
 汇总类型只留在组合根。包在自己的 contract 里只声明它用到的字段，组合根拼出的值靠结构类型直接传进去，不做转换。功能包不 import settings 包，由组合根把它们需要的设置片段传进去。
 
@@ -69,19 +69,9 @@ app/packages/<name>/
 
 `app/packages/` 下的每个目录都必须在分层表里，否则检查报错。
 
-## 基线
-
-规则一开始就全部启用，现有违规记在 `scripts/dependency-known-violations.json`（dependency-cruiser 的 known-violations 格式）里，只降不升：
-
-- 基线之外的违规报错。
-- 基线里有已经不存在的违规时也报错，用 `npm run check:dependencies -- --update` 把它们删掉。
-- `--update` 只删除，从不新增。
-
-基线清零的那次改动删掉基线文件和读取它的代码。
-
 ## 新增一个包
 
 1. 在 `scripts/dependency-rules.mjs` 的 `packageLayers` 和上面的分层表里，把包放进它的层。
 2. 建 `app/packages/<name>/`，按需要写 `contract.ts`、`main.ts`、`renderer.tsx`，实现放 `lib/`。包有独立进程的启动文件时，把它登记进 `standaloneEntries`。
 3. 测试放 `tests/`：`*.test.ts` 由 `npm test` 运行，`*.test.tsx` 由 `npm run test:components` 运行，测试运行脚本自动找到它们。组件测试运行在 `tests/components/support/dom.ts` 提供的 DOM 里，测试文件不用 import 它。
-4. 把旧位置的文件一并移走，不留重新导出旧路径的兼容文件；修掉的违规用 `npm run check:dependencies -- --update` 从基线删掉。
+4. 把旧位置的文件一并移走，不留重新导出旧路径的兼容文件。

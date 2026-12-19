@@ -1,6 +1,5 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
-import { join } from 'node:path';
 import { dependencyRules, packageLayers, ruleExplanations } from './dependency-rules.mjs';
 
 registerHooks({
@@ -8,8 +7,6 @@ registerHooks({
     nextResolve(specifier.replace(/^typescript(?=$|\/)/, '@typescript/typescript6'), context),
 });
 const { cruise } = await import('dependency-cruiser');
-
-const baselineFile = join('scripts', 'dependency-known-violations.json');
 
 async function findViolations() {
   const { output } = await cruise(['app'], {
@@ -28,40 +25,6 @@ const toPath = violation => {
 };
 
 const formatViolation = violation => `${violation.rule.name}: ${toPath(violation).join(' → ')}`;
-
-const toKey = violation => JSON.stringify([violation.rule.name, violation.from, violation.to]);
-
-async function readBaseline() {
-  try {
-    return JSON.parse(await readFile(baselineFile, 'utf8'));
-  } catch (error) {
-    if (error.code === 'ENOENT') return [];
-    throw error;
-  }
-}
-
-async function compareWithBaseline(violations) {
-  const foundKeys = new Set(violations.map(toKey));
-  let baseline = await readBaseline();
-  if (process.argv.includes('--update')) {
-    const knownKeys = new Set(baseline.map(toKey));
-    baseline = violations.filter(violation => knownKeys.has(toKey(violation)));
-    await writeFile(baselineFile, `${JSON.stringify(baseline, null, 2)}\n`);
-  }
-  const knownKeys = new Set(baseline.map(toKey));
-  return {
-    added: violations.filter(violation => !knownKeys.has(toKey(violation))),
-    fixed: baseline.filter(violation => !foundKeys.has(toKey(violation))),
-  };
-}
-
-function reportFixed(fixed) {
-  console.error(
-    `Fixed dependency violations are still in the baseline; lower it with npm run check:dependencies -- --update:
-${fixed.map(formatViolation).join('\n')}`,
-  );
-  process.exitCode = 1;
-}
 
 function reportViolations(violations) {
   const rules = [...new Set(violations.map(violation => violation.rule.name))];
@@ -92,9 +55,8 @@ goes unchecked. Add the package to its layer there and in app/packages/README.md
 try {
   const unlayered = await findUnlayeredPackages();
   if (unlayered.length) reportUnlayeredPackages(unlayered);
-  const { added, fixed } = await compareWithBaseline(await findViolations());
-  if (added.length) reportViolations(added);
-  if (fixed.length) reportFixed(fixed);
+  const violations = await findViolations();
+  if (violations.length) reportViolations(violations);
 } catch (error) {
   console.error(`Dependency check failed: ${error.message}`);
   process.exitCode = 1;

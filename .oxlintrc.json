@@ -58,8 +58,8 @@
   },
   "overrides": [
     {
-      // The renderer imports no effect from React; a file that synchronizes one outside system is listed in its own override below.
-      "files": ["app/renderer/**"],
+      // The renderer and the packages import no effect from React; a file that synchronizes one outside system is listed in its own override below.
+      "files": ["app/renderer/**", "app/packages/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -77,22 +77,22 @@
     },
     {
       // Synchronizes the main process: the first snapshot, then its events.
-      "files": ["app/renderer/common/main-process.ts"],
+      "files": ["app/renderer/main-process.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
       // Synchronizes window events.
-      "files": ["app/renderer/common/window-events.ts"],
+      "files": ["app/packages/ui/window-events.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
       // Synchronizes document events.
-      "files": ["app/renderer/common/document-events.ts"],
+      "files": ["app/packages/ui/document-events.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
       // Synchronizes a timer that keeps its remaining time while paused.
-      "files": ["app/renderer/common/timer.ts"],
+      "files": ["app/packages/ui/timer.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
@@ -102,7 +102,7 @@
     },
     {
       // Synchronizes an element observer that reports the element's size.
-      "files": ["app/renderer/common/resize-observer.ts"],
+      "files": ["app/packages/ui/resize-observer.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
@@ -123,6 +123,11 @@
     {
       // Synchronizes the main process's forge sidebar data with the sidebar's presence, shown rows and repository choices.
       "files": ["app/packages/forge-sidebar/lib/sidebar-reports.ts"],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      // Synchronizes the test host with the stand-in main process's snapshot events, as the renderer's main-process connection does.
+      "files": ["app/packages/forge-sidebar/tests/support/host.tsx"],
       "rules": { "no-restricted-imports": "off" }
     },
     {

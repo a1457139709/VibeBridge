@@ -1,19 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { testDirectory } from './support/directory';
-
-type KnownViolation = { rule: string; from: string; to: string };
-type StoredViolation = { rule: { name: string }; from: string; to: string };
-
-const toKnownViolation = ({ rule, from, to }: KnownViolation) => ({
-  type: 'dependency',
-  from,
-  to,
-  rule: { severity: 'error', name: rule },
-});
 
 async function fixture(context: TestContext) {
   const directory = await testDirectory(context, 'dependencies');
@@ -22,17 +12,8 @@ async function fixture(context: TestContext) {
     await mkdir(dirname(`${directory}/${file}`), { recursive: true });
     await writeFile(`${directory}/${file}`, source);
   };
-  const baselineFile = `${directory}/scripts/dependency-known-violations.json`;
   return {
     write,
-    baseline: (violations: KnownViolation[]) =>
-      write('scripts/dependency-known-violations.json', JSON.stringify(violations.map(toKnownViolation))),
-    storedBaseline: async () =>
-      JSON.parse(await readFile(baselineFile, 'utf8')).map(({ rule, from, to }: StoredViolation) => ({
-        rule: rule.name,
-        from,
-        to,
-      })),
     run: (...args: string[]) =>
       spawnSync(
         process.env.VIBEBRIDGE_TEST_NODE ?? process.execPath,
@@ -299,84 +280,4 @@ test('a package missing from the layer table fails, naming it', async context =>
 
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /^app\/packages\/common is not in the layer table/m);
-});
-
-const menuIntoDispatch = {
-  rule: 'entry-boundary',
-  from: 'app/renderer/menu.ts',
-  to: 'app/packages/dispatch/lib/order.ts',
-};
-const recordIntoDispatch = {
-  rule: 'entry-boundary',
-  from: 'app/renderer/record.ts',
-  to: 'app/packages/dispatch/lib/order.ts',
-};
-
-async function writeMenuIntoDispatch(f: Awaited<ReturnType<typeof fixture>>) {
-  await f.write('app/packages/dispatch/lib/order.ts', 'export const order = 1;');
-  await f.write(
-    'app/renderer/menu.ts',
-    "import { order } from '../packages/dispatch/lib/order';\nexport const menu = order;",
-  );
-}
-
-test('a violation recorded in the baseline passes', async context => {
-  const f = await fixture(context);
-  await writeMenuIntoDispatch(f);
-  await f.baseline([menuIntoDispatch]);
-
-  const result = f.run();
-
-  assert.equal(result.status, 0, result.stderr);
-});
-
-test('a violation missing from the baseline fails while the recorded ones pass', async context => {
-  const f = await fixture(context);
-  await writeMenuIntoDispatch(f);
-  await f.write(
-    'app/renderer/record.ts',
-    "import { order } from '../packages/dispatch/lib/order';\nexport const record = order;",
-  );
-  await f.baseline([menuIntoDispatch]);
-
-  const result = f.run();
-
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(reported(result.stderr), [recordIntoDispatch]);
-});
-
-test('a fixed violation still in the baseline fails, naming it and the update command', async context => {
-  const f = await fixture(context);
-  await writeMenuIntoDispatch(f);
-  await f.baseline([menuIntoDispatch, recordIntoDispatch]);
-
-  const result = f.run();
-
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /npm run check:dependencies -- --update/);
-  assert.match(result.stderr, /^entry-boundary: app\/renderer\/record\.ts → app\/packages\/dispatch\/lib\/order\.ts$/m);
-  assert.doesNotMatch(result.stderr, /menu\.ts/);
-});
-
-test('--update drops fixed violations from the baseline and never adds new ones', async context => {
-  const f = await fixture(context);
-  await f.write('app/packages/dispatch/lib/order.ts', 'export const order = 1;');
-  await f.write(
-    'app/renderer/record.ts',
-    "import { order } from '../packages/dispatch/lib/order';\nexport const record = order;",
-  );
-  await f.write(
-    'app/renderer/history.ts',
-    "import { order } from '../packages/dispatch/lib/order';\nexport const history = order;",
-  );
-  await f.baseline([menuIntoDispatch, recordIntoDispatch]);
-
-  const result = f.run('--update');
-
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(await f.storedBaseline(), [recordIntoDispatch]);
-  assert.deepEqual(
-    reported(result.stderr).map(({ from }) => from),
-    ['app/renderer/history.ts'],
-  );
 });
