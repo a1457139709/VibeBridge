@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { dispatchableTypeSchema } from '../shared/panel-types';
-import type { Database, SqlStatement, StorageFormat, StoredProject } from './persistence/database';
-import { parseStoredRow } from './persistence/database';
+import type { Database, SqlStatement, StorageFormat, StoredProject } from '../packages/persistence/main';
+import { parseStoredRow } from '../packages/persistence/main';
 import { storedRepositorySchema, toRepositoryReference } from './forge/stored-repository';
 import type { DispatchRecord } from './dispatch';
 

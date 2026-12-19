@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
+import { encodeMessage, toNestedMessage } from '../localization/messages';
 import { Worker } from 'node:worker_threads';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -12,7 +12,7 @@ import {
   type StorageMessage,
   type StorageRequest,
   type StoredRow,
-} from './storage-protocol';
+} from './lib/storage-protocol';
 
 export type { SqlParameter, SqlStatement, StoredRow };
 
