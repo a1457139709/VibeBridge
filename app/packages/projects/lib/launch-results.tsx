@@ -1,5 +1,5 @@
-import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeDefinitions, type LaunchResult } from '../../packages/panel-types/contract';
+import { useLocalization } from '../../localization/renderer';
+import { panelTypeDefinitions, type LaunchResult } from '../../panel-types/contract';
 
 export type ReportedLaunch = LaunchResult<{ panelId: string }>;
 

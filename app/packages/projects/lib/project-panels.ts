@@ -1,13 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
-import {
-  listProjectPanels,
-  isPanelLimitReached,
-  type Panel,
-  type PanelCreation,
-  type Project,
-} from '../../shared/model';
-import { type Run } from '../../packages/runs/contract';
+import { encodeMessage, toNestedMessage } from '../../localization/messages';
+import { listProjectPanels, isPanelLimitReached, type Panel, type PanelCreation, type Project } from '../contract';
+import { type Run } from '../../runs/contract';
 import {
   arrangePanels,
   removePanelFromLayout,
@@ -17,19 +11,17 @@ import {
   findPanelPath,
   type DefaultLayout,
   type Layout,
-} from '../../packages/layout/contract';
-import type { PanelView } from '../../snapshot';
+} from '../../layout/contract';
 import {
   buildLaunchArguments,
   panelTypes,
   type LaunchCommand,
   type LaunchResult,
   type PanelType,
-} from '../../packages/panel-types/contract';
-import type { Database } from '../../packages/persistence/main';
+} from '../../panel-types/contract';
+import type { Database } from '../../persistence/main';
 import { buildSaveProjectStatements } from './project-storage';
-import type { RunSupervision } from '../../packages/runs/main';
-import type { ProjectPanelAccess } from '../../packages/dispatch/main';
+import type { RunSupervision } from '../../runs/main';
 
 interface ProjectPanelsDependencies {
   database: Pick<Database, 'write'>;
@@ -42,7 +34,7 @@ export class ProjectPanels {
   private startedProjects = new Set<string>();
   private ephemeralPanelsByProject = new Map<string, Panel[]>();
   constructor(private dependencies: ProjectPanelsDependencies) {}
-  toPanelViews(project: Project): { residentPanels: PanelView[]; ephemeralPanels: PanelView[] } {
+  toPanelViews(project: Project) {
     const view = (panel: Panel) => this.dependencies.supervision.toPanelView(panel);
     return {
       residentPanels: project.residentPanels.map(view),
@@ -107,13 +99,14 @@ export class ProjectPanels {
     if (launch.outcome === 'failed') this.removeEphemeralPanel(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
   }
-  createProjectPanelAccess(project: Project): ProjectPanelAccess {
+  createProjectPanelAccess(project: Project) {
     return {
-      findPanel: id => {
+      findPanel: (id: string) => {
         const panel = this.listPanels(project).find(panel => panel.id === id);
         return panel && this.dependencies.supervision.toPanelView(panel);
       },
-      addPanel: (panelType, initialInstruction) => this.addPanel(project, panelType, initialInstruction),
+      addPanel: (panelType: PanelType, initialInstruction?: string) =>
+        this.addPanel(project, panelType, initialInstruction),
     };
   }
   async closePanel(project: Project, panelId: string) {

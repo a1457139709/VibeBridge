@@ -1,16 +1,16 @@
-import { useLocalization } from '../../packages/localization/renderer';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
+import { useLocalization } from '../../localization/renderer';
+import { panelTypeIcons } from '../../panel-types/renderer';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { listAssignedPanelTypes, type ProjectDraft } from '../../shared/model';
-import { arrangePanels, type DefaultLayout, buildLayoutBoxes } from '../../packages/layout/contract';
-import { panelTypes, panelTypeDefinitions } from '../../packages/panel-types/contract';
-import { LaunchResults, type ReportedLaunch } from './LaunchResults';
-import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
+import { listAssignedPanelTypes, type ProjectDraft, type ProjectsClient } from '../contract';
+import { arrangePanels, type DefaultLayout, buildLayoutBoxes } from '../../layout/contract';
+import { panelTypes, panelTypeDefinitions } from '../../panel-types/contract';
+import { LaunchResults, type ReportedLaunch } from './launch-results';
+import { toProjectName, toProjectNameMessage, findProjectNameProblem } from './project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { toDirectoryProblemMessage } from '../../shared/directory-problem';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { requireValue } from '../../packages/kit/require-value';
+import { toDirectoryProblemMessage } from './directory-problem';
+import { toErrorMessage } from '../../kit/caught-error';
+import { requireValue } from '../../kit/require-value';
 
 function Stepper({
   label,
@@ -87,7 +87,8 @@ export function Setup({
   async function chooseDirectory() {
     setChoosing(true);
     try {
-      const path = await window.workbench.chooseDirectory();
+      const workbench: ProjectsClient = window.workbench;
+      const path = await workbench.chooseDirectory();
       if (path === null) return;
       changeDraft(current => ({
         ...current,
@@ -116,7 +117,8 @@ export function Setup({
     pending.current = true;
     setBusy(true);
     try {
-      const { project, launches } = await window.workbench.createProject(draft);
+      const workbench: ProjectsClient = window.workbench;
+      const { project, launches } = await workbench.createProject(draft);
       if (launches.every(launch => launch.outcome === 'started')) onSetupFinished(project.id);
       else setLaunchReport({ projectId: project.id, launches });
     } catch (error) {

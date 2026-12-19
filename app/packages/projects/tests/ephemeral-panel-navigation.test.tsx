@@ -1,45 +1,37 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
-import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
-import { Localization } from '../../app/packages/localization/renderer';
-import { buildDefaultSettings } from '../../app/packages/settings/contract';
-import type { PanelView, Snapshot } from '../../app/snapshot';
-import type { ProcessingState } from '../../app/packages/agent-status/contract';
+import { cleanup, screen, within } from '@testing-library/react';
+import type { ProcessingState } from '../../agent-status/contract';
+import { createLocalization, Language } from '../../localization/localization';
+import { RunState } from '../../terminal/contract';
+import { PanelType } from '../../panel-types/contract';
+import { Sidebar } from '../../sidebars/contract';
+import type { NavigationPanel } from '../renderer';
 import { provideWorkbench } from './support/workbench';
-import { testForgeView } from './support/forge';
-import { createLocalization } from '../../app/packages/localization/localization';
+import { buildNavigationSnapshot, renderNavigation, testForge } from './support/navigation';
 import { t } from './support/localization';
-import { nameIncluding } from './support/accessible-names';
+import { nameIncluding } from './support/elements';
 
 afterEach(cleanup);
 
-const zh = createLocalization('zh-CN').t;
+const zh = createLocalization(Language['zh-CN']).t;
 const title = (id: string) => `Session ${id}`;
 const titled = (id: string) => nameIncluding(title(id));
 const projectNames = ['Current', 'Other', 'Quiet'];
 
-const panel = (projectId: string, id: string, status?: ProcessingState): PanelView => ({
+const panel = (projectId: string, id: string, status?: ProcessingState): NavigationPanel => ({
   id,
-  type: 'codex',
-  run: { id: `run-${id}`, panelId: id, projectId, state: 'running', title: title(id) },
+  type: PanelType.codex,
+  run: { id: `run-${id}`, panelId: id, projectId, state: RunState.running, title: title(id) },
   status,
 });
 
-const snapshot = (): Snapshot => ({
-  navigation: { visible: true, width: 212 },
-  forgeSidebar: { visible: false, width: 380 },
-  activeProjectId: 'current',
-  settings: buildDefaultSettings(),
-  settingsConflicts: [],
-  errors: [],
-  projects: [
+const snapshot = () =>
+  buildNavigationSnapshot([
     {
       id: 'current',
       name: 'Current',
       directory: '/current',
-      layout: null,
       residentPanels: [panel('current', 'resident', 'ready')],
       ephemeralPanels: [
         panel('current', 'waiting', 'needs-input'),
@@ -47,67 +39,39 @@ const snapshot = (): Snapshot => ({
         panel('current', 'finished', 'done'),
       ],
       repository: null,
-      ...testForgeView,
+      forge: testForge,
     },
     {
       id: 'other',
       name: 'Other',
       directory: '/other',
-      layout: null,
       residentPanels: [panel('other', 'other-resident', 'ready')],
       ephemeralPanels: [panel('other', 'failed', 'error'), panel('other', 'idle', 'ready')],
       repository: null,
-      ...testForgeView,
+      forge: testForge,
     },
     {
       id: 'quiet',
       name: 'Quiet',
       directory: '/quiet',
-      layout: null,
       residentPanels: [panel('quiet', 'quiet-resident', 'ready')],
       ephemeralPanels: [],
       repository: null,
-      ...testForgeView,
+      forge: testForge,
     },
-  ],
-});
+  ]);
 
-function renderNavigation(language: 'en' | 'zh-CN', state = snapshot()) {
-  const located: string[] = [];
+function renderEphemeralNavigation(language: Language, state = snapshot()) {
   const saved: unknown[] = [];
   provideWorkbench({
-    subscribe: () => () => {},
     saveSidebar: async (sidebar, preferences) => {
-      if (sidebar === 'navigation') saved.push(preferences);
+      if (sidebar === Sidebar.navigation) saved.push(preferences);
     },
   });
-  function Navigation({ snapshot }: { snapshot: Snapshot }) {
-    const navigation = useProjectNavigation({
-      snapshot,
-      page: 'workbench',
-      view: () => ({ selected: 'resident', expanded: 'finished' }),
-      openProject: () => {},
-      openBindingPane: () => {},
-      locatePanel: (project, panelId) => located.push(`${project}/${panelId}`),
-      openSetup: () => {},
-      toggleSettings: () => {},
-      widestOnResize: () => Infinity,
-      report: () => {},
-    });
-    return navigation.sidebar;
-  }
-  const result = render(
-    <Localization language={language}>
-      <Navigation snapshot={state} />
-    </Localization>,
-  );
-  const show = (next: Snapshot) =>
-    result.rerender(
-      <Localization language={language}>
-        <Navigation snapshot={next} />
-      </Localization>,
-    );
-  return { located, saved, result, show, user: userEvent.setup() };
+  return {
+    saved,
+    ...renderNavigation(state, { language, view: () => ({ selected: 'resident', expanded: 'finished' }) }),
+  };
 }
 
 const group = (count: number, translate = t) =>
@@ -116,7 +80,7 @@ const attention = (count: number, states: string[], translate = t) =>
   translate('ephemeralGroupAttention', { group: translate('ephemeralGroup', { count }), states });
 
 test("each project's ephemeral panels sit in a collapsed group below its resident panels that shows the states needing attention", async () => {
-  const { user } = renderNavigation('en');
+  const { user } = renderEphemeralNavigation(Language.en);
   const current = group(3);
   assert.equal(current.getAttribute('aria-expanded'), 'false');
   assert.equal(current.getAttribute('aria-label'), attention(3, [t('needs-input'), t('done')]));
@@ -170,7 +134,7 @@ test("each project's ephemeral panels sit in a collapsed group below its residen
 });
 
 test('the ephemeral group has no add entry', async () => {
-  const { user } = renderNavigation('zh-CN');
+  const { user } = renderEphemeralNavigation(Language['zh-CN']);
   const current = group(3, zh);
   assert.equal(current.getAttribute('aria-label'), attention(3, [zh('needs-input'), zh('done')], zh));
   await user.click(current);
@@ -189,7 +153,7 @@ test('the ephemeral group has no add entry', async () => {
 });
 
 test('clicking an ephemeral entry locates that panel in its project', async () => {
-  const { located, user } = renderNavigation('en');
+  const { located, user } = renderEphemeralNavigation(Language.en);
   await user.click(screen.getByRole('button', { name: t('expandProject', { name: 'Other' }) }));
   await user.click(group(2));
   await user.click(screen.getByRole('button', { name: titled('failed') }));
@@ -197,19 +161,19 @@ test('clicking an ephemeral entry locates that panel in its project', async () =
 });
 
 test('expanding or collapsing the ephemeral group stays in the interface and is not saved as a navigation preference', async () => {
-  const { saved, result, user } = renderNavigation('en');
+  const { saved, result, user } = renderEphemeralNavigation(Language.en);
   await user.click(group(3));
   await user.click(group(3));
   await user.click(group(3));
   assert.equal(group(3).getAttribute('aria-expanded'), 'true');
   assert.deepEqual(saved, []);
   result.unmount();
-  renderNavigation('en');
+  renderEphemeralNavigation(Language.en);
   assert.equal(group(3).getAttribute('aria-expanded'), 'false');
 });
 
 test("a project's panel count covers its resident and ephemeral panels", () => {
-  renderNavigation('en');
+  renderEphemeralNavigation(Language.en);
   const counts = screen
     .getAllByRole('button', { name: name => projectNames.includes(name) })
     .map(link => [link.getAttribute('data-hint'), link.querySelector('small')?.textContent]);
@@ -221,7 +185,7 @@ test("a project's panel count covers its resident and ephemeral panels", () => {
 });
 
 test('a project that was active stays expanded after another project becomes active, until collapsed', async () => {
-  const { show, user } = renderNavigation('en');
+  const { show, user } = renderEphemeralNavigation(Language.en);
   assert.ok(screen.getByRole('button', { name: t('collapseProject', { name: 'Current' }) }));
   show({ ...snapshot(), activeProjectId: 'other' });
   assert.ok(screen.getByRole('button', { name: t('collapseProject', { name: 'Current' }) }));

@@ -1,34 +1,30 @@
-import { useLocalization } from '../../packages/localization/renderer';
+import { useLocalization } from '../../localization/renderer';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import type { Project, ProjectEditResult } from '../../shared/model';
-import { RunState } from '../../packages/terminal/contract';
-import type { ProjectView } from '../../snapshot';
-import {
-  findOriginElsewhereThanBinding,
-  type ForgeResult,
-  type RepositoryChoices,
-} from '../../packages/forge/contract';
-import { toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
+import type { ProjectEditResult, ProjectsClient } from '../contract';
+import type { NavigationProject } from './navigation-project';
+import { RunState } from '../../terminal/contract';
+import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../forge/contract';
+import { toProjectNameMessage, findProjectNameProblem } from './project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { toDirectoryProblemMessage } from '../../shared/directory-problem';
-import { LaunchResults } from './LaunchResults';
-import { toErrorMessage } from '../../packages/kit/caught-error';
-import { useDismissal } from '../../packages/ui/popover';
-import { focusAfterUpdate } from '../../packages/ui/focus';
-import { useRequestResult } from '../common/request-result';
-import { showModalWhileAttached } from '../../packages/ui/modal-dialog';
+import { toDirectoryProblemMessage } from './directory-problem';
+import { LaunchResults } from './launch-results';
+import { toErrorMessage } from '../../kit/caught-error';
+import { useDismissal } from '../../ui/popover';
+import { focusAfterUpdate } from '../../ui/focus';
+import { useRequestResult } from './request-result';
+import { showModalWhileAttached } from '../../ui/modal-dialog';
 import './project-management.css';
 
-export function ProjectNavigationItem({
+export function ProjectNavigationItem<P extends NavigationProject>({
   project,
   openProject,
   openBindingPane,
   children,
 }: {
-  project: ProjectView;
+  project: P;
   openProject(id: string): void;
-  openBindingPane(project: ProjectView): void;
+  openBindingPane(project: P): void;
   children: ReactNode;
 }) {
   const { t } = useLocalization();
@@ -111,13 +107,13 @@ export function ProjectNavigationItem({
   );
 }
 
-export function ProjectEditor({
+function ProjectEditor({
   project,
   close,
   openProject,
   openBindingPane,
 }: {
-  project: ProjectView;
+  project: NavigationProject;
   close(): void;
   openProject(id: string): void;
   openBindingPane(): void;
@@ -152,7 +148,10 @@ export function ProjectEditor({
   const edited = name.trim() !== original.name || directoryInput !== original.directory;
   const choices = useRequestResult<ForgeResult<RepositoryChoices> | undefined>(
     (boundRepository && directoryField.changed && directoryField.directory) || undefined,
-    directory => window.workbench.fetchRepositoryChoices(project.id, directory),
+    directory => {
+      const workbench: ProjectsClient = window.workbench;
+      return workbench.fetchRepositoryChoices(project.id, directory);
+    },
     () => undefined,
   );
   const originElsewhere = findOriginElsewhereThanBinding(boundRepository, choices);
@@ -162,7 +161,8 @@ export function ProjectEditor({
     setBusy(true);
     setError('');
     try {
-      const outcome = await window.workbench.editProject(project.id, {
+      const workbench: ProjectsClient = window.workbench;
+      const outcome = await workbench.editProject(project.id, {
         edit: { name, directory: directoryInput },
         restart,
       });
@@ -255,7 +255,8 @@ export function ProjectEditor({
               onClick={async () => {
                 setChoosing(true);
                 try {
-                  const selected = await window.workbench.chooseDirectory();
+                  const workbench: ProjectsClient = window.workbench;
+                  const selected = await workbench.chooseDirectory();
                   if (selected !== null) setDirectoryInput(selected);
                 } catch (error) {
                   setError(toErrorMessage(error));
@@ -366,7 +367,7 @@ export function ProjectEditor({
   );
 }
 
-function DeleteProjectDialog({ project, close }: { project: Project; close(): void }) {
+function DeleteProjectDialog({ project, close }: { project: NavigationProject; close(): void }) {
   const { t, localizeText } = useLocalization();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -399,7 +400,8 @@ function DeleteProjectDialog({ project, close }: { project: Project; close(): vo
             setBusy(true);
             setError('');
             try {
-              await window.workbench.deleteProject(project.id);
+              const workbench: ProjectsClient = window.workbench;
+              await workbench.deleteProject(project.id);
               close();
             } catch (error) {
               setError(toErrorMessage(error));

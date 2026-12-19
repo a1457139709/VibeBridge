@@ -1,9 +1,10 @@
 import { useState, type ClipboardEvent } from 'react';
-import { wait } from '../../packages/ui/timer';
-import { useRequestResult } from '../common/request-result';
-import { hasControlCharacters, type ProjectNameProblem } from '../../shared/project-name';
-import { toErrorMessage } from '../../packages/kit/caught-error';
+import { wait } from '../../ui/timer';
+import { useRequestResult } from './request-result';
+import { hasControlCharacters, type ProjectNameProblem } from './project-name';
+import { toErrorMessage } from '../../kit/caught-error';
 import type { DirectoryCheck } from './directory-field';
+import type { ProjectsClient } from '../contract';
 
 const inspectionDelay = 180;
 
@@ -12,7 +13,8 @@ export function useInspectedDirectory(input: string, reportFailure: (message: st
     input || undefined,
     async (directory, signal) => {
       await wait(inspectionDelay, signal);
-      return window.workbench.inspectDirectory(directory);
+      const workbench: ProjectsClient = window.workbench;
+      return workbench.inspectDirectory(directory);
     },
     error => {
       reportFailure(toErrorMessage(error));

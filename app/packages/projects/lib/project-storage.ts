@@ -1,8 +1,8 @@
-import { encodeMessage } from '../../packages/localization/messages';
+import { encodeMessage } from '../../localization/messages';
 import { z } from 'zod';
-import { type Panel, type Project } from '../../shared/model';
-import { parseLayout } from '../../packages/layout/contract';
-import { panelTypeSchema } from '../../packages/panel-types/contract';
+import { type Panel, type Project } from '../contract';
+import { parseLayout } from '../../layout/contract';
+import { panelTypeSchema } from '../../panel-types/contract';
 import {
   createProjectDataError,
   parseStoredRow,
@@ -10,7 +10,7 @@ import {
   type SqlStatement,
   type StorageFormat,
   type StoredRow,
-} from '../../packages/persistence/main';
+} from '../../persistence/main';
 
 export const projectsFormat: StorageFormat = {
   definition: `

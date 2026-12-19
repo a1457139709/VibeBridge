@@ -1,25 +1,25 @@
-import { useLocalization } from '../../packages/localization/renderer';
+import { useLocalization } from '../../localization/renderer';
 import { useState } from 'react';
-import { listProjectPanels } from '../../shared/model';
-import { Sidebar } from '../../packages/sidebars/contract';
-import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
-import { attentionStateSchema } from '../../packages/agent-status/contract';
-import { panelTypeIcons } from '../../packages/panel-types/renderer';
-import { findInputPanelId, formatSessionTitle, type PanelLocation } from '../../packages/workspace/renderer';
-import { useSidebarPreferences, type WidestOnResize } from '../../packages/sidebars/renderer';
-import { ProjectNavigationItem } from './ProjectManagement';
-import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
+import { listProjectPanels } from '../contract';
+import type { NavigationPanel, NavigationProject, NavigationSnapshot } from './navigation-project';
+import { Sidebar } from '../../sidebars/contract';
+import { attentionStateSchema } from '../../agent-status/contract';
+import { panelTypeIcons } from '../../panel-types/renderer';
+import { findInputPanelId, formatSessionTitle, type PanelLocation } from '../../workspace/renderer';
+import { useSidebarPreferences, type WidestOnResize } from '../../sidebars/renderer';
+import { ProjectNavigationItem } from './project-management';
+import { ProcessingStatusIcon } from '../../agent-status/renderer';
 
 const nameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const formatProjectInitial = (name: string) =>
   nameSegments.segment(name)[Symbol.iterator]().next().value?.segment.toUpperCase() ?? '';
 
-interface Host {
-  snapshot: Snapshot | undefined;
+interface Host<P extends NavigationProject> {
+  snapshot: NavigationSnapshot<P> | undefined;
   page: 'workbench' | 'setup' | 'settings';
   view: PanelLocation['view'];
   openProject(id: string): void;
-  openBindingPane(project: ProjectView): void;
+  openBindingPane(project: P): void;
   locatePanel(projectId: string, panelId: string): void;
   openSetup(): void;
   toggleSettings(): void;
@@ -27,7 +27,7 @@ interface Host {
   report(message: string): void;
 }
 
-export function useProjectNavigation(host: Host) {
+export function useProjectNavigation<P extends NavigationProject>(host: Host<P>) {
   const { t } = useLocalization();
   const { snapshot, page } = host;
   const { preferences, toggle, startResize } = useSidebarPreferences({
@@ -153,7 +153,7 @@ export function useProjectNavigation(host: Host) {
   };
 }
 
-function PanelLink({ panel, current, locate }: { panel: PanelView; current: boolean; locate(): void }) {
+function PanelLink({ panel, current, locate }: { panel: NavigationPanel; current: boolean; locate(): void }) {
   const { t } = useLocalization();
   const title = formatSessionTitle(t, panel);
   const { status } = panel;
@@ -185,7 +185,7 @@ function EphemeralGroup({
   toggle,
   locate,
 }: {
-  project: ProjectView;
+  project: NavigationProject;
   currentPanelId: string | undefined;
   expanded: boolean;
   toggle(): void;

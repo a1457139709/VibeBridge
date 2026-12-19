@@ -97,7 +97,7 @@
     },
     {
       // Synchronizes a request whose result belongs to the key that asked for it.
-      "files": ["app/renderer/common/request-result.ts"],
+      "files": ["app/packages/projects/lib/request-result.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {

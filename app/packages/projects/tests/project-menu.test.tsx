@@ -1,39 +1,28 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
-import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
-import { Localization } from '../../app/packages/localization/renderer';
-import type { ProjectView } from '../../app/snapshot';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import type { NavigationProject } from '../renderer';
 import { provideWorkbench } from './support/workbench';
-import { testForgeView } from './support/forge';
+import { buildNavigationSnapshot, renderNavigation, testForge } from './support/navigation';
 import { t } from './support/localization';
 
 afterEach(cleanup);
 
-const project: ProjectView = {
+const project: NavigationProject = {
   id: 'project',
   name: 'Project',
   directory: '/work/project',
   residentPanels: [],
   ephemeralPanels: [],
-  layout: null,
   repository: null,
-  ...testForgeView,
+  forge: testForge,
 };
 
 function renderItem() {
   provideWorkbench({
     inspectDirectory: async directory => ({ ok: true, directory, name: directory }),
   });
-  render(
-    <Localization language="en">
-      <ProjectNavigationItem project={project} openProject={() => {}} openBindingPane={() => {}}>
-        <span>{project.name}</span>
-      </ProjectNavigationItem>
-    </Localization>,
-  );
-  return userEvent.setup();
+  return renderNavigation(buildNavigationSnapshot([project])).user;
 }
 
 const trigger = () => screen.getByRole('button', { name: t('projectMenu', { name: project.name }) });

@@ -1,5 +1,12 @@
-import type { MessageReference } from '../packages/localization/messages';
-import type { DirectoryProblem } from './model';
+import type { MessageReference } from '../../localization/messages';
+
+export type DirectoryProblem =
+  | { kind: 'missing' }
+  | { kind: 'notDirectory' }
+  | { kind: 'duplicate'; projectId: string; projectName: string };
+export type DirectoryInspection =
+  | { ok: true; directory: string; name: string }
+  | { ok: false; problem: DirectoryProblem };
 
 export type DirectoryCheckProblem = DirectoryProblem | { kind: 'checkFailed' };
 export type DirectoryFieldProblem = DirectoryCheckProblem | { kind: 'required' };

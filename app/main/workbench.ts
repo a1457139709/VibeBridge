@@ -1,18 +1,20 @@
 import { encodeReference, encodeMessage, toNestedMessage } from '../packages/localization/messages';
-import { toDirectoryProblemMessage } from '../shared/directory-problem';
-import { validateProjectName } from '../shared/project-name';
-import type { PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
 import type { Language } from '../packages/localization/localization';
 import { randomUUID } from 'node:crypto';
 import {
   listAssignedPanelTypes,
+  toDirectoryProblemMessage,
   validateDraft,
+  validateProjectName,
   type DirectoryInspection,
+  type PanelCreation,
+  type PanelPlacement,
   type Project,
   type ProjectCreation,
   type ProjectDraft,
-  type PanelCreation,
-} from '../shared/model';
+  type ProjectEditRequest,
+  type ProjectEditResult,
+} from '../packages/projects/contract';
 import { arrangePanels, type Layout } from '../packages/layout/contract';
 import type { Snapshot, WorkbenchEvent } from '../snapshot';
 import type { PanelType } from '../packages/panel-types/contract';
@@ -20,19 +22,19 @@ import { join } from 'node:path';
 import { Database } from '../packages/persistence/main';
 import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
 import {
+  ProjectPanels,
   buildSaveActiveProjectStatement,
   buildDeleteProjectPanelsStatement,
   buildDeleteProjectStatement,
   buildSaveProjectStatements,
+  inspectDirectory,
   projectsFormat,
   readActiveProjectId,
   readProjects,
-} from './projects/project-storage';
+} from '../packages/projects/main';
 import { SettingsModule } from '../packages/settings/main';
 import { RunSupervision, type TerminalFactory } from '../packages/runs/main';
 import { TerminalClient } from '../packages/terminal/main';
-import { ProjectPanels } from './projects/project-panels';
-import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../packages/forge/contract';
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, createGhRunner, type Forges } from '../packages/forge/main';

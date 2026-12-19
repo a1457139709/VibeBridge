@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
-import { Localization } from '../../app/packages/localization/renderer';
-import type { ProjectEditRequest } from '../../app/shared/model';
-import type { ProjectView } from '../../app/snapshot';
-import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/packages/forge/contract';
+import type { ProjectEditRequest } from '../contract';
+import type { NavigationProject } from '../renderer';
+import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../forge/contract';
 import { provideWorkbench } from './support/workbench';
-import { testForge, testForgeRepository, testForgeView } from './support/forge';
+import { buildNavigationSnapshot, renderNavigation, testForge, testForgeRepository } from './support/navigation';
 import { t } from './support/localization';
 
 afterEach(cleanup);
@@ -25,15 +23,14 @@ const listed = async (directory: string): Promise<ForgeResult<RepositoryChoices>
 });
 
 function editor(repository: RepositoryReference | null, choices = listed) {
-  const project: ProjectView = {
+  const project: NavigationProject = {
     id: 'project',
     name: projectName,
     directory: '/work/project',
     residentPanels: [],
     ephemeralPanels: [],
-    layout: null,
     repository,
-    ...testForgeView,
+    forge: testForge,
   };
   const edits: ProjectEditRequest[] = [];
   provideWorkbench({
@@ -41,16 +38,10 @@ function editor(repository: RepositoryReference | null, choices = listed) {
     fetchRepositoryChoices: async (_id, directory) => choices(directory),
     editProject: async (_id, request) => {
       edits.push(request);
-      return { project: { ...project, ...request.edit }, launches: [] };
+      return { project: { ...project, layout: null, ...request.edit }, launches: [] };
     },
   });
-  render(
-    <Localization language="en">
-      <ProjectNavigationItem project={project} openProject={() => {}} openBindingPane={() => {}}>
-        <span>{project.name}</span>
-      </ProjectNavigationItem>
-    </Localization>,
-  );
+  renderNavigation(buildNavigationSnapshot([project]));
   return { edits };
 }
 
@@ -61,7 +52,6 @@ async function openEditor() {
   return user;
 }
 
-const impactRegion = () => screen.getByRole('region', { name: t('afterSave') });
 const closed = () => waitFor(() => assert.equal(screen.queryByRole('dialog'), null));
 
 async function moveDirectory(user: ReturnType<typeof userEvent.setup>) {
@@ -107,12 +97,12 @@ test('a moved directory whose origin points elsewhere than the binding says so a
   await moveDirectory(user);
   await waitFor(() =>
     assert.ok(
-      impactRegion().textContent?.includes(
-        t('originElsewhereThanBinding', { origin: 'acme/forge', repository: 'ada/tools' }),
-      ),
+      screen
+        .getByRole('region', { name: t('afterSave') })
+        .textContent?.includes(t('originElsewhereThanBinding', { origin: 'acme/forge', repository: 'ada/tools' })),
     ),
   );
-  assert.ok(impactRegion().textContent?.includes('/work/project → /work/moved'));
+  assert.ok(screen.getByRole('region', { name: t('afterSave') }).textContent?.includes('/work/project → /work/moved'));
   await user.click(screen.getByRole('button', { name: t('changeAndRestart') }));
   await closed();
   assert.deepEqual(edits, [{ edit: { name: 'Project', directory: '/work/moved' }, restart: true }]);

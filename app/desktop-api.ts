@@ -4,6 +4,7 @@ import { unsplitRequests } from './shared/api';
 import { runRequests } from './packages/runs/contract';
 import { dispatchRequests } from './packages/dispatch/contract';
 import { sidebarsRequests } from './packages/sidebars/contract';
+import { projectsRequests } from './packages/projects/contract';
 import { settingsRequests } from './packages/settings/contract';
 import type { WorkbenchEvent } from './snapshot';
 
@@ -12,6 +13,7 @@ const requestTable = {
   ...runRequests,
   ...sidebarsRequests,
   ...dispatchRequests,
+  ...projectsRequests,
   ...settingsRequests,
 };
 type DesktopRequests = typeof requestTable;

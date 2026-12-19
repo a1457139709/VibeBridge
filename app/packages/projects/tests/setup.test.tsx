@@ -3,24 +3,21 @@ import test, { afterEach, mock } from 'node:test';
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Setup } from '../../app/renderer/projects/Setup';
+import { Setup } from '../renderer';
 import {
   buildDefaultProjectDraft,
   type DirectoryInspection,
   type ProjectCreation,
   type ProjectDraft,
-} from '../../app/shared/model';
-import { type Run } from '../../app/packages/runs/contract';
-import {
-  type LaunchResult,
-  type PanelType,
-  panelTypeDefinitions,
-  panelTypes,
-} from '../../app/packages/panel-types/contract';
+} from '../contract';
+import { type Run } from '../../runs/contract';
+import { RunState } from '../../terminal/contract';
+import { DefaultLayout } from '../../layout/contract';
+import { type LaunchResult, PanelType, panelTypeDefinitions, panelTypes } from '../../panel-types/contract';
 import { deferred, provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
-import { requireValue } from '../../app/packages/kit/require-value';
-import { panelCounts } from '../support/panel-counts';
+import { requireValue } from '../../kit/require-value';
+import { panelCounts } from './support/panel-counts';
 
 afterEach(cleanup);
 
@@ -37,7 +34,7 @@ function renderSetup(initial = buildDefaultProjectDraft()) {
         draft={draft}
         changeDraft={change}
         {...{ onSetupFinished, cancel, openProject, report, openLaunchCommands }}
-        defaultLayout="auto"
+        defaultLayout={DefaultLayout.auto}
       />
     );
   }
@@ -68,7 +65,7 @@ test('choosing a directory uses the latest handwritten project name and cancella
         openProject={() => {}}
         report={() => {}}
         openLaunchCommands={() => {}}
-        defaultLayout="auto"
+        defaultLayout={DefaultLayout.auto}
       />
     );
   }
@@ -226,7 +223,12 @@ function launch(panelId: string, panelType: PanelType, outcome: 'started' | 'fai
   return {
     outcome,
     panelType,
-    run: { id: `run-${panelId}`, panelId, projectId: 'created', state: outcome === 'started' ? 'running' : 'failed' },
+    run: {
+      id: `run-${panelId}`,
+      panelId,
+      projectId: 'created',
+      state: outcome === 'started' ? RunState.running : RunState.failed,
+    },
   };
 }
 
@@ -238,12 +240,16 @@ test('creation shows each panel launch result when some Agents cannot start, and
       name: 'Project',
       directory: draft.directory,
       residentPanels: [
-        { id: 'a', type: 'codex' },
-        { id: 'b', type: 'codex' },
+        { id: 'a', type: PanelType.codex },
+        { id: 'b', type: PanelType.codex },
       ],
       layout: null,
     },
-    launches: [launch('a', 'codex', 'started'), launch('b', 'codex', 'started'), launch('c', 'pi', 'failed')],
+    launches: [
+      launch('a', PanelType.codex, 'started'),
+      launch('b', PanelType.codex, 'started'),
+      launch('c', PanelType.pi, 'failed'),
+    ],
   };
   provideWorkbench({ inspectDirectory: async () => usable, createProject: async () => result });
   const { user, onSetupFinished, openLaunchCommands } = renderSetup(draft);
@@ -272,7 +278,7 @@ test('creation where no Agent starts reports every panel and opens the empty pro
   const draft: ProjectDraft = { ...validDraft, total: 2, counts: panelCounts({ claude: 1, pi: 1 }) };
   const result: ProjectCreation = {
     project: { id: 'created', name: 'Project', directory: draft.directory, residentPanels: [], layout: null },
-    launches: [launch('a', 'claude', 'failed'), launch('b', 'pi', 'failed')],
+    launches: [launch('a', PanelType.claude, 'failed'), launch('b', PanelType.pi, 'failed')],
   };
   provideWorkbench({ inspectDirectory: async () => usable, createProject: async () => result });
   const { user, onSetupFinished, openLaunchCommands } = renderSetup(draft);
@@ -315,3 +321,14 @@ test('the panel counts list every panel type in definition order, each starting 
     );
   assert.ok(following.every(Boolean));
 });
+
+for (const [directory, name] of [
+  ['/projects/  👩🏽‍💻 Name\r\nnext\t\u0001\u007f  /', '👩🏽‍💻 Name next'],
+  ['/projects/\u0001\t ', ''],
+] as const)
+  test(`the name filled from a chosen directory is its last segment cleaned of line breaks and controls: ${JSON.stringify(directory)}`, async () => {
+    provideWorkbench({ chooseDirectory: async () => directory, inspectDirectory: async () => usable });
+    const { user } = renderSetup();
+    await user.click(screen.getByRole('button', { name: t('chooseDirectory') }));
+    assert.equal(screen.getByRole<HTMLInputElement>('textbox', { name: t('projectName') }).value, name);
+  });

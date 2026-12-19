@@ -3,13 +3,12 @@ import { Localization, useLocalization } from '../packages/localization/renderer
 import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type {} from '../desktop-api';
-import { buildDefaultProjectDraft, isPanelLimitReached } from '../shared/model';
+import { buildDefaultProjectDraft, isPanelLimitReached } from '../packages/projects/contract';
 import { Language } from '../packages/localization/localization';
 import type { Snapshot } from '../snapshot';
-import { useProjectNavigation } from './projects/ProjectNavigation';
 import { useForgeSidebar } from './forge/ForgeSidebar';
 import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from '../packages/sidebars/renderer';
-import { Setup } from './projects/Setup';
+import { Setup, useProjectNavigation } from '../packages/projects/renderer';
 import {
   Workspace,
   usePanelLocation,

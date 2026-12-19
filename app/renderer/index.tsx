@@ -9,6 +9,6 @@ import './common/processing-status.css';
 import '../packages/workspace/project-summary.css';
 import '../packages/workspace/panel-tray.css';
 import '../packages/workspace/workspace-dock.css';
-import './projects/project-navigation.css';
+import '../packages/projects/project-navigation.css';
 
 createRoot(requireValue(document.getElementById('root'), 'the #root element')).render(<App />);

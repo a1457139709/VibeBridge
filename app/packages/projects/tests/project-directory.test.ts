@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, realpath, symlink, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { inspectDirectory } from '../app/main/projects/project-directory';
+import { inspectDirectory } from '../main';
 import { testDirectory } from './support/directory';
 
 test('directory inspection names the real directory or says why it cannot hold a project', async context => {
