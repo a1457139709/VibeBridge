@@ -14,7 +14,7 @@ import {
   dispatchMethodLabels,
 } from '../../packages/panel-types/contract';
 import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
-import { formatShortcut } from '../../shared/settings/shortcuts';
+import { formatShortcut } from '../../packages/shortcuts/contract';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { toErrorMessage } from '../../packages/kit/caught-error';

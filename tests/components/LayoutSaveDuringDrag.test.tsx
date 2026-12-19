@@ -3,7 +3,7 @@ import test, { afterEach, before } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { Layout } from '../../app/shared/model';
+import type { Layout } from '../../app/packages/layout/contract';
 import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';

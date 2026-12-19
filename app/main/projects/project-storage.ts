@@ -1,6 +1,7 @@
 import { encodeMessage } from '../../packages/localization/messages';
 import { z } from 'zod';
-import { parseLayout, type Panel, type Project } from '../../shared/model';
+import { type Panel, type Project } from '../../shared/model';
+import { parseLayout } from '../../packages/layout/contract';
 import { panelTypeSchema } from '../../packages/panel-types/contract';
 import {
   createProjectDataError,

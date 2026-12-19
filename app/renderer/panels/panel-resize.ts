@@ -1,5 +1,4 @@
-import { type Layout, Axis } from '../../shared/model';
-import { buildLayoutBoxes, type Divider } from '../../shared/layout';
+import { type Layout, Axis, buildLayoutBoxes, type Divider } from '../../packages/layout/contract';
 import { measurePanelMinimumSize } from './panel-measurement';
 import { requireElement } from '../../packages/ui/required-element';
 import { requireValue } from '../../packages/kit/require-value';

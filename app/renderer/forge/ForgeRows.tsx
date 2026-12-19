@@ -18,7 +18,7 @@ import {
   RelativeTime,
 } from './ForgeDisplay';
 import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
-import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
+import { hasNoShortcutModifier } from '../../packages/shortcuts/contract';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
 import { requireClosest } from '../../packages/ui/required-element';
 import { requireValue } from '../../packages/kit/require-value';

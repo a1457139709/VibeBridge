@@ -15,7 +15,7 @@ import { usePanelLocation } from './panels/panel-location';
 import { Notices, useNotices } from '../packages/ui/notices';
 import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
 import { SettingsConflictDialog } from './settings/SettingsConflict';
-import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../shared/settings/shortcuts';
+import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../packages/shortcuts/contract';
 import type { SettingsCategory } from '../shared/settings/settings';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { toErrorMessage } from '../packages/kit/caught-error';

@@ -25,7 +25,7 @@ import {
 } from '../../shared/forge/sidebar-data';
 import type { ProjectView } from '../../snapshot';
 import { findLatestLocatableRecord } from '../../shared/dispatch';
-import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
+import type { IssueShortcutAction } from '../../packages/shortcuts/contract';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';

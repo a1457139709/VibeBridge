@@ -4,7 +4,7 @@ import { encodeMessage } from '../../packages/localization/messages';
 import { flushSync } from 'react-dom';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { Settings } from '../../shared/model';
-import type { ShortcutAction } from '../../shared/settings/shortcuts';
+import type { ShortcutAction } from '../../packages/shortcuts/contract';
 import type { ReportNotice } from '../../packages/ui/notices';
 import { showModalWhileAttached } from '../../packages/ui/modal-dialog';
 import { LaunchCommandSettings } from './LaunchCommandSettings';

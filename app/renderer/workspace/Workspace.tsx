@@ -10,10 +10,10 @@ import {
   type Ref,
   type PointerEvent,
 } from 'react';
-import { isPanelLimitReached, listProjectPanels, type Layout, type Run, Axis } from '../../shared/model';
+import { isPanelLimitReached, listProjectPanels, type Run } from '../../shared/model';
+import { type Layout, Axis, buildLayoutBoxes } from '../../packages/layout/contract';
 import { RunState } from '../../packages/terminal/contract';
 import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
-import { buildLayoutBoxes } from '../../shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';
 import { createPanelGestures, type PanelGestureContext } from '../panels/panel-interactions';
@@ -22,7 +22,7 @@ import { useResizeObserver } from '../../packages/ui/resize-observer';
 import { useWindowEvent } from '../../packages/ui/window-events';
 import { useDocumentEvent } from '../../packages/ui/document-events';
 import { requireValue } from '../../packages/kit/require-value';
-import { ShortcutAction } from '../../shared/settings/shortcuts';
+import { ShortcutAction } from '../../packages/shortcuts/contract';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
