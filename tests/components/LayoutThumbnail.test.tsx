@@ -7,7 +7,7 @@ import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import { type Layout } from '../../app/packages/layout/contract';
 import type { PanelView, ProjectView, Snapshot } from '../../app/snapshot';
 import { panelTypeDefinitions } from '../../app/packages/panel-types/contract';
-import type { ProcessingState } from '../../app/shared/processing-status';
+import type { ProcessingState } from '../../app/packages/agent-status/contract';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

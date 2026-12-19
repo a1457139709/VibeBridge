@@ -1,5 +1,5 @@
-import type { Payload, StatusAdapter } from '../../app/main/agent-status/adapter';
-import type { ProcessingState } from '../../app/shared/processing-status';
+import type { Payload, StatusAdapter } from '../../main';
+import type { ProcessingState } from '../../contract';
 
 export function observe(adapter: StatusAdapter, defaults: Payload = {}) {
   const interpreter = adapter.createInterpreter();

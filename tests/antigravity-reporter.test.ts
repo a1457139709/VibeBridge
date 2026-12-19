@@ -4,8 +4,7 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { buildReporterCommand } from '../app/main/agent-status/adapter';
-import type { ReportingContext } from '../app/main/agent-status/reporter';
+import type { ReportingContext } from '../app/packages/agent-status/contract';
 import { installAntigravityPlugin } from '../scripts/antigravity-plugin.mjs';
 import { fixture } from './support/cli-double';
 
@@ -52,6 +51,9 @@ function runHook({ command, input, context, cwd }: HookRun) {
     child.stdin.end(input);
   });
 }
+
+const reporterHook = (event: string) =>
+  `ELECTRON_RUN_AS_NODE=1 '${process.execPath}' '${join(__dirname, 'antigravity-reporter.cjs')}' '${event}'`;
 
 const hookInput = (fields: Record<string, unknown>) =>
   JSON.stringify({
@@ -101,7 +103,7 @@ test('the Antigravity reporter forwards the hook event and selected fields, neve
   ] as const;
   for (const [event, fields, forwarded] of cases) {
     const result = await runHook({
-      command: buildReporterCommand('antigravity-reporter.cjs', event),
+      command: reporterHook(event),
       input: hookInput(fields),
       context: endpoint.context,
     });
@@ -122,7 +124,7 @@ test('the Antigravity reporter forwards the hook event and selected fields, neve
 test('the Antigravity reporter reports lost observation for invalid or oversized input and still exits 0', async t => {
   const endpoint = await capturingEndpoint();
   t.after(endpoint.close);
-  const command = buildReporterCommand('antigravity-reporter.cjs', 'Stop');
+  const command = reporterHook('Stop');
   for (const input of ['{', '[]', Buffer.alloc(9 * 1024 * 1024, ' ')]) {
     const result = await runHook({ command, input, context: endpoint.context });
     assert.deepEqual(result, { code: 0, output: '' });

@@ -4,7 +4,7 @@ import { useResizeObserver } from '../../packages/ui/resize-observer';
 import { requireValue } from '../../packages/kit/require-value';
 import { type Layout, buildLayoutBoxes } from '../../packages/layout/contract';
 import type { PanelView } from '../../snapshot';
-import { attentionStateSchema } from '../../shared/processing-status';
+import { attentionStateSchema } from '../../packages/agent-status/contract';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 
 const thumbnailHeight = 30;

@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { insertBeforeOptionsEnd } from '../../../packages/panel-types/contract';
+import { insertBeforeOptionsEnd } from '../../panel-types/contract';
 import {
   buildReporterCommand,
   type Launch,
@@ -9,7 +9,7 @@ import {
   type PreparedLaunch,
   type StatusAdapter,
   type StatusInterpreter,
-} from '../adapter';
+} from './adapter';
 
 const events = [
   'sessionStart',

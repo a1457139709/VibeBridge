@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import type { LaunchCommand } from '../../packages/panel-types/contract';
-import type { ProcessingState } from '../../shared/processing-status';
+import type { LaunchCommand } from '../../panel-types/contract';
+import type { ProcessingState } from '../contract';
 
 export type Payload = Record<string, unknown>;
 export type Transition = ProcessingState | 'keep';

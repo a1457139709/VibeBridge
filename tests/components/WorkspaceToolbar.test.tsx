@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { PanelView, ProjectView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
-import type { ProcessingState } from '../../app/shared/processing-status';
+import type { ProcessingState } from '../../app/packages/agent-status/contract';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

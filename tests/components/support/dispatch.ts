@@ -13,7 +13,7 @@ import {
   dispatchMethodLabels,
   type DispatchMethod,
 } from '../../../app/packages/panel-types/contract';
-import type { ProcessingState } from '../../../app/shared/processing-status';
+import type { ProcessingState } from '../../../app/packages/agent-status/contract';
 import { t } from './localization';
 import { forgeSidebar } from './sidebar-queries';
 

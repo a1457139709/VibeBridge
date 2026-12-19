@@ -1,4 +1,4 @@
-import { createOrderedSender, readReportingContext } from '../reporter';
+import { createOrderedSender, readReportingContext } from './lib/reporting';
 
 type Payload = Record<string, unknown>;
 interface Context {

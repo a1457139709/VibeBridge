@@ -3,14 +3,14 @@ import { useState } from 'react';
 import type { DesktopAPI } from '../../desktop-api';
 import { listProjectPanels, Sidebar } from '../../shared/model';
 import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
-import { attentionStateSchema } from '../../shared/processing-status';
+import { attentionStateSchema } from '../../packages/agent-status/contract';
 import { panelTypeIcons } from '../../packages/panel-types/renderer';
 import { findInputPanelId, type PanelLocation } from '../panels/panel-location';
 import { formatSessionTitle } from '../panels/panel-title';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import type { WidestOnResize } from '../common/region-widths';
 import { ProjectNavigationItem } from './ProjectManagement';
-import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
+import { ProcessingStatusIcon } from '../../packages/agent-status/renderer';
 
 const nameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const formatProjectInitial = (name: string) =>

@@ -4,8 +4,8 @@ import { createServer, type Server } from 'node:http';
 import type { Run } from '../../shared/model';
 import { RunState } from '../../packages/terminal/contract';
 import type { LaunchCommand, PanelType } from '../../packages/panel-types/contract';
-import type { ProcessingState } from '../../shared/processing-status';
-import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
+import type { ProcessingState, ReportingContext } from '../../packages/agent-status/contract';
+import type { StatusAdapter, StatusInterpreter } from '../../packages/agent-status/main';
 import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 
@@ -85,7 +85,12 @@ export class ProcessingStatus {
         command: prepared.command,
         extraEnvironment: {
           ...prepared.extraEnvironment,
-          VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify({ url, runId, agent: panelType, token: observation.token }),
+          VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify({
+            url,
+            runId,
+            agent: panelType,
+            token: observation.token,
+          } satisfies ReportingContext),
         },
       };
     } catch {

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { runCommandHookReporter } from '../reporter';
+import { runCommandHookReporter } from './lib/reporting';
 
 function toCanonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(toCanonicalJson).join(',')}]`;

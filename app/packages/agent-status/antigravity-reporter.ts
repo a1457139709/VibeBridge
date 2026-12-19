@@ -1,4 +1,4 @@
-import { runCommandHookReporter } from '../reporter';
+import { runCommandHookReporter } from './lib/reporting';
 
 const event = process.argv[2];
 
