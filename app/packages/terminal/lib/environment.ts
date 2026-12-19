@@ -1,10 +1,10 @@
-import { encodeMessage } from '../packages/localization/messages';
+import { encodeMessage } from '../../localization/messages';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { access, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { findErrorCode } from '../packages/kit/caught-error';
+import { findErrorCode } from '../../kit/caught-error';
 
 const unusableCandidate = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOOP']);
 

@@ -23,7 +23,7 @@ try {
   await build({
     entryPoints: {
       storage: 'app/packages/persistence/worker.ts',
-      terminal: 'app/terminal/host.ts',
+      terminal: 'app/packages/terminal/host.ts',
       'codex-reporter': 'app/main/agent-status/codex/reporter.ts',
       'claude-reporter': 'app/main/agent-status/claude/reporter.ts',
       'copilot-reporter': 'app/main/agent-status/copilot/reporter.ts',

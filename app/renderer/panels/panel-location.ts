@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { RunState } from '../../shared/model';
+import { RunState } from '../../packages/terminal/contract';
 import type { ProjectView, Snapshot } from '../../snapshot';
 import { createLocalization, Language } from '../../packages/localization/localization';
 import type { ReportNotice } from '../common/Notices';

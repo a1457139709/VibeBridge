@@ -1,15 +1,22 @@
-import { encodeMessage, toNestedMessage } from '../packages/localization/messages';
-import { createTitleParser } from './titles';
+import { encodeMessage, toNestedMessage } from '../localization/messages';
+import { createTitleParser } from './lib/titles';
 import * as pty from 'node-pty';
-import { type Run, type TerminalEvent, RunState } from '../shared/model';
-import { readLoginEnvironment, resolveExecutable } from './environment';
-import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
-import { recordFailure } from './failure';
-import { toErrorMessage } from '../packages/kit/caught-error';
-import { hostRequestSchema, findRequestId, type HostOperation, type HostReport } from './protocol';
+import { readLoginEnvironment, resolveExecutable } from './lib/environment';
+import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './lib/processes';
+import { recordFailure } from './lib/failure';
+import { toErrorMessage } from '../kit/caught-error';
+import {
+  hostRequestSchema,
+  findRequestId,
+  type HostOperation,
+  type HostReport,
+  type TerminalEvent,
+  type TerminalRun,
+} from './lib/protocol';
+import { RunState } from './contract';
 
 interface ManagedRun {
-  run: Run;
+  run: TerminalRun;
   terminal: pty.IPty;
   processes: ProcessIdentity[];
   stopping: boolean;
@@ -120,7 +127,7 @@ async function performOperation(request: HostOperation) {
         cols: 80,
         rows: 24,
       });
-      const run: Run = { id, panelId, projectId, pid: terminal.pid, state: RunState.running };
+      const run: TerminalRun = { id, panelId, projectId, pid: terminal.pid, state: RunState.running };
       const entry: ManagedRun = {
         run,
         terminal,
@@ -152,7 +159,7 @@ async function performOperation(request: HostOperation) {
       return run;
     } catch (error) {
       console.error('Agent launch failed:', error);
-      const run: Run = { id, panelId, projectId, state: RunState.failed };
+      const run: TerminalRun = { id, panelId, projectId, state: RunState.failed };
       emitEvent({ kind: 'started', run });
       return run;
     }

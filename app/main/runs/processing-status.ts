@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createServer, type Server } from 'node:http';
-import { RunState, type LaunchCommand, type Run } from '../../shared/model';
+import type { LaunchCommand, Run } from '../../shared/model';
+import { RunState } from '../../packages/terminal/contract';
 import type { PanelType } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
 import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';

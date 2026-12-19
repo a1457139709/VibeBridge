@@ -5,6 +5,7 @@ import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
 import type { SettingsByWorkflow } from './settings/workflows';
 import type { AppearanceSettings } from './settings/appearance';
+import { RunState } from '../packages/terminal/contract';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
 export interface ProjectDraft {
@@ -54,9 +55,6 @@ export interface Settings extends AppearanceSettings {
   workflows: SettingsByWorkflow;
 }
 export type CommandCheck = { available: true; path: string } | { available: false; message: string };
-export const runStateSchema = z.enum(['running', 'starting', 'failed', 'stopped']);
-export type RunState = z.infer<typeof runStateSchema>;
-export const RunState = runStateSchema.enum;
 export interface Run {
   id: string;
   projectId: string;
@@ -65,7 +63,7 @@ export interface Run {
   pid?: number | undefined;
   title?: string;
 }
-export const isLiveRun = (run?: Run) => run?.state === 'running' || run?.state === 'starting';
+export const isLiveRun = (run?: Run) => run?.state === RunState.running || run?.state === RunState.starting;
 export type LaunchResult =
   | { outcome: 'started'; run: Run; panelType: PanelType }
   | { outcome: 'failed'; run: Run; panelType: PanelType }

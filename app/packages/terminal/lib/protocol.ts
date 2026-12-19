@@ -1,8 +1,26 @@
 import { z } from 'zod';
-import { runStateSchema, terminalSizeSchema, type CommandCheck, type Run, type TerminalEvent } from '../shared/model';
 import type { ProcessIdentity } from './processes';
+import { runStateSchema, type RunState } from '../contract';
 
-export const runSchema: z.ZodType<Run> = z.object({
+export interface TerminalRun {
+  id: string;
+  projectId: string;
+  panelId: string;
+  state: RunState;
+  pid?: number | undefined;
+  title?: string;
+}
+export type CommandCheck = { available: true; path: string } | { available: false; message: string };
+const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() });
+export type TerminalSize = z.infer<typeof terminalSizeSchema>;
+export type TerminalEvent =
+  | { kind: 'title'; runId: string; title: string }
+  | { kind: 'output'; runId: string; data: string }
+  | { kind: 'started'; run: TerminalRun }
+  | { kind: 'stopping'; runId: string }
+  | { kind: 'exit'; runId: string };
+
+export const runSchema: z.ZodType<TerminalRun> = z.object({
   id: z.string(),
   projectId: z.string(),
   panelId: z.string(),
