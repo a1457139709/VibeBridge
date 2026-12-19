@@ -20,7 +20,7 @@ import {
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';
 import { type CheckState, MergeMethod } from '../../forge/contract';
-import { testForgeCapabilitiesWith, testForgeCapabilities, testForge } from './support/forge';
+import { testForgeCapabilitiesWith, testForge } from './support/forge';
 
 afterEach(cleanup);
 before(stubSidebarApis);

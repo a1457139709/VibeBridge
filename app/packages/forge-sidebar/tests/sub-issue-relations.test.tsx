@@ -100,6 +100,30 @@ test('hovering a row marks it, the rows that block it, the rows it blocks and th
   await waitFor(() => assert.deepEqual(relations(), [[], [], [], [], []]));
 });
 
+test("only a row's direct relations are marked, its closed blockers included", async () => {
+  const { user } = await openSpec(spec());
+  await user.hover(subIssueRow('Wiring'));
+  await waitFor(() =>
+    assert.deepEqual(relations(), [
+      [t('subIssueUnrelated')],
+      [t('subIssuePrerequisiteOfHighlighted')],
+      [t('subIssuePrerequisiteOfHighlighted')],
+      [t('subIssueHighlighted')],
+      [t('subIssueUnrelated')],
+    ]),
+  );
+  await user.hover(subIssueRow('Model'));
+  await waitFor(() =>
+    assert.deepEqual(relations(), [
+      [t('subIssueHighlighted')],
+      [t('subIssueFollowUpOfHighlighted')],
+      [t('subIssueUnrelated')],
+      [t('subIssueUnrelated')],
+      [t('subIssueUnrelated')],
+    ]),
+  );
+});
+
 test('only an open row blocked by an open issue carries a blocked mark, listing its open blockers', async () => {
   await openSpec(
     spec({

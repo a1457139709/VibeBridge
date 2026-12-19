@@ -1,35 +1,20 @@
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
-import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../forge/contract';
-import { toNestedMessage, encodeMessage } from '../../localization/messages';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { stubLayoutApis } from './support/no-layout';
-import { testForge, testForgeRepository } from './support/forge';
 import { requireValue } from '../../kit/require-value';
-import { requireInstance, selectElement } from './support/elements';
+import { selectElement } from './support/elements';
 import { t } from './support/localization';
 import { issue, page } from './support/forge-lists';
 import {
-  bindButton,
-  boundProject,
-  editProject,
   hideSidebar,
   openedSidebar,
   renderWorkbench,
   showSidebar,
   shownSidebar,
   toggle,
-  unboundProject,
 } from './support/forge-sidebar';
-import {
-  alertMessages,
-  currentlyBoundPath,
-  queryForgeSidebar,
-  repositoryOption,
-  repositoryTitle,
-  statusMessages,
-} from './support/sidebar-queries';
+import { queryForgeSidebar, repositoryTitle, statusMessages } from './support/sidebar-queries';
 
 const sidebarHead = () => selectElement('header', openedSidebar());
 

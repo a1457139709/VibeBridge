@@ -3,21 +3,10 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type IssueDetail, type SubIssue, ListState } from '../../forge/contract';
 import { stubSidebarApis } from './support/forge-lists';
-import {
-  commandNamed,
-  issueButton,
-  issueDetail,
-  listed,
-  menu,
-  record,
-  panelsMenu,
-  trayTitle,
-} from './support/dispatch';
+import { commandNamed, issueButton, issueDetail, listed, menu, panelsMenu, trayTitle } from './support/dispatch';
 import { testForgeUrl } from './support/forge';
 import { t } from './support/localization';
-import { focusedElement } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import { requireValue } from '../../kit/require-value';
 import { detailHeading, forgeSidebar } from './support/sidebar-queries';
 import { DispatchMethod } from '../../panel-types/contract';
 
@@ -64,12 +53,6 @@ const list = (name: 'subIssues' | 'siblingIssues') =>
   within(within(forgeSidebar()).getByRole('region', { name: t('issueDetail') })).getByRole('region', { name: t(name) });
 const rowButton = (scope: HTMLElement, number: number) =>
   within(scope).getByRole('button', { name: nameIncluding(`Issue ${number}`) });
-const pressCommandKey = (code: 'KeyD' | 'KeyL') =>
-  fireEvent.keyDown(focusedElement(), {
-    key: requireValue(code.at(-1), 'the key code').toLowerCase(),
-    code,
-    metaKey: true,
-  });
 async function menuOpensOn(scope: HTMLElement, number: number, message: string) {
   await waitFor(() => assert.equal(document.activeElement, menu(number)));
   assert.ok(scope.contains(menu(number)), message);

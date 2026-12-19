@@ -11,14 +11,12 @@ import {
   issueDetail as detail,
   listed,
   menu,
-  panelOf,
   record,
   panelsMenu,
   trayTitle,
   commandNamed,
 } from './support/dispatch';
 import { panelTypeDefinitions, DispatchMethod } from '../../panel-types/contract';
-import { requireValue } from '../../kit/require-value';
 import { selectElement } from './support/elements';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';
 import { nameIncluding } from './support/accessible-names';
@@ -41,7 +39,6 @@ const pane = () => within(forgeSidebar()).getByRole('region', { name: t('issueDe
 const records = (count: number) => within(pane()).getByRole('region', { name: t('dispatchRecords', { count }) });
 const implement = 'implement',
   toSpec = 'to-spec',
-  grillMe = 'grill-me',
   tdd = 'tdd';
 const withoutSession = ({ sessionId: _, ...rest }: DispatchRecordView): DispatchRecordView => rest;
 const aged = (hours: number, location: DispatchRecordView['location'], extra: Partial<DispatchRecordView> = {}) =>

@@ -3,7 +3,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { stubLayoutApis } from './support/no-layout';
-import { testForgeCapabilities, testForge, testForgeUrl } from './support/forge';
+import { testForge, testForgeUrl } from './support/forge';
 import { selectElement } from './support/elements';
 import { repositoryUrl, hoursAgo, summary, detail, renderWorkbench, pane, row } from './support/issue-detail';
 import {

@@ -3,16 +3,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { IssueDetail, SubIssue } from '../../app/packages/forge/contract';
 import { stubSidebarApis } from './support/forge-lists';
-import {
-  commandNamed,
-  issueButton,
-  issueDetail,
-  listed,
-  menu,
-  record,
-  panelsMenu,
-  trayTitle,
-} from './support/dispatch';
+import { issueButton, issueDetail, listed, menu, record } from './support/dispatch';
 import { testForgeUrl } from './support/forge';
 import { t } from './support/localization';
 import { focusedElement } from './support/elements';
@@ -34,8 +25,6 @@ const related = (number: number, extra: Partial<SubIssue> = {}): SubIssue => ({
   unlistedOpenPrerequisites: 0,
   ...extra,
 });
-const ownSubIssues = [related(10), related(11, { state: 'closed', closedAs: 'completed' })];
-const withSubIssues = issueDetail(9, { subIssues: ownSubIssues, subIssueProgress: { closed: 1, total: 2 } });
 const withSiblings = issueDetail(9, {
   parent: {
     ...related(1),

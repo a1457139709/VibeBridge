@@ -157,6 +157,41 @@ test("on a sub-issue's page, the relations already in the sibling list are left 
   assert.equal(relationRow('followUps'), null);
 });
 
+test("on a sub-issue's page, relations past those the forge listed are counted even when the sibling list holds every listed one, and prerequisites left unlisted are not called resolved", async () => {
+  const parent = {
+    ...reference(1, { title: 'Spec' }),
+    progress: { closed: 0, total: 3 },
+    subIssues: [subIssue(4, { title: 'Model' }), subIssue(5, { title: 'View' }), subIssue(6, { title: 'Wiring' })],
+  };
+  await openIssue(
+    detail(5, {
+      title: 'View',
+      parent,
+      prerequisites: [related(4, { title: 'Model' })],
+      prerequisiteTotal: 3,
+      followUps: [related(6, { title: 'Wiring' }), related(7, { title: 'Release' })],
+      followUpTotal: 52,
+    }),
+  );
+  const prerequisites = shownRow('prerequisites');
+  assert.deepEqual(
+    within(prerequisites)
+      .getAllByRole('link')
+      .map(link => link.textContent),
+    [t('moreRelations', { count: 2, forge: testForge.name })],
+  );
+  assert.deepEqual(descriptionParts(prerequisites), []);
+  assert.deepEqual(
+    within(shownRow('followUps'))
+      .getAllByRole('button')
+      .map(chip => chip.getAttribute('aria-label')),
+    ['#7 Release'],
+  );
+  assert.ok(
+    within(shownRow('followUps')).getByRole('link', { name: t('moreRelations', { count: 50, forge: testForge.name }) }),
+  );
+});
+
 test('an issue that lists its own sub-issues keeps every relation, though it has a parent', async () => {
   const parent = {
     ...reference(1, { title: 'Spec' }),

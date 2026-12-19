@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import {
   type Check,
@@ -19,7 +19,6 @@ import {
   buildHostSettings,
   renderForgeSidebar,
   workbenchEvents,
-  type HostSettings,
   type HostSnapshot,
 } from './host';
 import { forgeSidebarData } from './forge-answers';

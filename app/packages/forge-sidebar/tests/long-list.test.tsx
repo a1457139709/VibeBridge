@@ -88,3 +88,54 @@ test("closing the detail returns focus to its issue's row, scrolling back to it 
   await waitFor(() => assert.equal(document.activeElement?.textContent, 'Issue 13'));
   assert.ok(document.activeElement?.matches('.forge-row-title'));
 });
+
+const rowWindow = () => ({
+  numbers: renderedNumbers(),
+  spaceAbove: within(forgeSidebar()).getByRole('list', { name: t('issuesTab') }).style.paddingTop,
+  spaceBelow: within(forgeSidebar()).getByRole('list', { name: t('issuesTab') }).style.paddingBottom,
+});
+
+test('the window holds the rows in view and the overscan around them, with the space of the rows outside it', async () => {
+  await scrolledLongList();
+  await waitFor(() =>
+    assert.deepEqual(rowWindow(), {
+      numbers: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+      spaceAbove: '320px',
+      spaceBelow: '0px',
+    }),
+  );
+});
+
+test('the window follows rows of different heights', async () => {
+  Object.assign(listGeometry, { rowHeightOf: (issue: number) => (issue % 2 ? 100 : 20) });
+  const workbench = renderWorkbench();
+  (await workbench.request(1)).answer(page(issues(1, 20)));
+  await waitFor(() => assert.equal(renderedNumbers().length, 20));
+  listGeometry.viewport = 30;
+  scrollTo(5 * 100 + 5 * 20 + 10);
+  await waitFor(() =>
+    assert.deepEqual(rowWindow(), {
+      numbers: [7, 8, 9, 10, 11, 12, 13, 14, 15],
+      spaceAbove: '360px',
+      spaceBelow: '260px',
+    }),
+  );
+});
+
+test('Refresh returns to the last row when the list came back shorter than the place in view', async () => {
+  const { user, request } = await scrolledLongList();
+  await user.click(refresh());
+  (await request(3)).answer(page(issues(1, 9)));
+  await waitFor(() => assert.ok(!refresh().hasAttribute('disabled') && !rows().includes('Issue 13')));
+  assert.equal(scrollArea().scrollTop, 8 * 40 + 20, 'the view is at the last row, as far into it as before');
+});
+
+test('Refresh of an empty list leaves the view at the top', async () => {
+  const { user, request } = renderWorkbench();
+  (await request(1)).answer(page([]));
+  await waitFor(() => assert.ok(!refresh().hasAttribute('disabled')));
+  await user.click(refresh());
+  (await request(2)).answer(page(issues(1, 10)));
+  await waitFor(() => assert.ok(rows().includes('Issue 1')));
+  assert.equal(scrollArea().scrollTop, 0);
+});

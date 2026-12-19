@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byNumber, detail, detailTitle, forge, issue, lastOf, shownIssues, sidebarData } from './support/sidebar-data';
+import { byNumber, detail, detailTitle, issue, lastOf, shownIssues, sidebarData } from './support/sidebar-data';
 import { DetailItemKind } from '../../forge/contract';
 
 const three = { kind: 'issue', number: 3 } as const;

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
-import { buildDefaultShortcuts, formatShortcut } from '../../shortcuts/contract';
 import { dispatchableTypes, DispatchMethod, PanelType } from '../../panel-types/contract';
 import { requireValue } from '../../kit/require-value';
 import { stubSidebarApis, summary } from './support/forge-lists';
@@ -16,7 +15,6 @@ import {
   menu,
   newPanelItemParts,
   newPanelName,
-  panelOf,
   panelItemParts,
   record,
   residentTitle,
@@ -26,7 +24,6 @@ import {
   commandNamed,
 } from './support/dispatch';
 import { descriptionParts, selectElement, shownTextParts } from './support/elements';
-import { forgeSidebar, queryIssueDetail } from './support/sidebar-queries';
 import { nameIncluding } from './support/accessible-names';
 import { RunState } from '../../terminal/contract';
 
@@ -36,7 +33,6 @@ before(stubSidebarApis);
 const implement = 'implement',
   toSpec = 'to-spec',
   grillMe = 'grill-me',
-  fresh = 'Fresh',
   shellTitle = 'red@Mac: ~/alpha';
 const preview = () => selectElement('.dispatch-preview', panelsMenu(implement));
 const anyImplement = commandNamed(implement);

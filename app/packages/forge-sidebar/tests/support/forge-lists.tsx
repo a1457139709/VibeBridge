@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import {
   type ForgeCapabilities,
@@ -18,12 +18,11 @@ import {
   provideWorkbench,
   buildHostSettings,
   renderForgeSidebar,
-  type HostSettings,
   type HostSnapshot,
   type HostEvent,
   type HostClient,
 } from './host';
-import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
+import { testForgeCapabilities, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { stubLayoutApis } from './no-layout';
 import { forgeSidebarData, type ForgeAnswers } from './forge-answers';
 import { selectElement } from './elements';
@@ -83,7 +82,11 @@ export const page = <Item = ListedIssue,>(
 });
 export const failed = (error: ForgeError): ForgeResult<never> => ({ ok: false, error });
 
-export const listGeometry = { viewport: 10_000, row: 40 };
+export const listGeometry: { viewport: number; row: number; rowHeightOf: ((issue: number) => number) | null } = {
+  viewport: 10_000,
+  row: 40,
+  rowHeightOf: null,
+};
 const scrollTops = new WeakMap<Element, number>();
 function stubListGeometry() {
   const { prototype } = window.HTMLElement;
@@ -97,7 +100,9 @@ function stubListGeometry() {
     offsetHeight: {
       configurable: true,
       get(this: HTMLElement) {
-        return this.matches('.forge-rows > li') ? listGeometry.row : 0;
+        if (!this.matches('.forge-rows > li')) return 0;
+        const issue = this.querySelector('[data-issue]')?.getAttribute('data-issue');
+        return issue && listGeometry.rowHeightOf ? listGeometry.rowHeightOf(Number(issue)) : listGeometry.row;
       },
     },
     scrollTop: {

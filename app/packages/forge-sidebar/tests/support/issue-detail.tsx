@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import {
   type ForgeCapabilities,
@@ -22,7 +22,7 @@ import {
   type HostEvent,
 } from './host';
 import { forgeSidebarData } from './forge-answers';
-import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
+import { testForgeCapabilities, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { t } from './localization';
 import { issue as listedIssue } from './forge-lists';
 import { forgeSidebar } from './sidebar-queries';

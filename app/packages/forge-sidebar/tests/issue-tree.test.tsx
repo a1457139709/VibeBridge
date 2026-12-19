@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, waitFor, within } from '@testing-library/react';
 import { bug, issue, page, renderWorkbench, rows, stateFilter, stubSidebarApis, summary } from './support/forge-lists';
-import { testForgeCapabilitiesWith, testForgeCapabilities, testForge, testForgeUrl } from './support/forge';
+import { testForgeCapabilitiesWith, testForge, testForgeUrl } from './support/forge';
 import { t } from './support/localization';
 import { forgeSidebar } from './support/sidebar-queries';
 import { ListState } from '../../forge/contract';
