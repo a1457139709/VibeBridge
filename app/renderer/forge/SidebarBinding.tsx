@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { focusAfterUpdate } from '../common/focus';
 import { useMainProcessEvents } from '../common/main-process';
 import { useRepositoryChoicesShownReport } from './sidebar-reports';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { encodeMessage } from '../messages';
+import { encodeMessage } from '../../packages/localization/messages';
 
 export const forgeIdSchema = z.enum(['github']);
 export type ForgeId = z.infer<typeof forgeIdSchema>;

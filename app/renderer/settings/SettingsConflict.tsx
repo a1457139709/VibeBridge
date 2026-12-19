@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import type { SettingsCategory } from '../../shared/settings/settings';
 import { showModalWhileAttached } from '../common/modal-dialog';
 

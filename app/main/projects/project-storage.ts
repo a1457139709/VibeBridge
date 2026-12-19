@@ -1,4 +1,4 @@
-import { encodeMessage } from '../../shared/messages';
+import { encodeMessage } from '../../packages/localization/messages';
 import { z } from 'zod';
 import { parseLayout, type Panel, type Project } from '../../shared/model';
 import { panelTypeSchema } from '../../shared/panel-types';

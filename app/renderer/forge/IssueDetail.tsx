@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { type IssueDetail, type IssueReference, type RepositoryReference, ListState } from '../../shared/forge/forge';
 import type { ProjectView } from '../../snapshot';
 import type { DispatchRecordView } from '../../shared/dispatch';

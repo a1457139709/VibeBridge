@@ -1,7 +1,7 @@
-import { type Panel, type Layout, Language } from '../../shared/model';
+import { type Panel, type Layout } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
-import { createLocalization } from '../../shared/localization/localization';
+import { createLocalization, Language } from '../../packages/localization/localization';
 import { requireElement } from '../common/required';
 import { requireValue } from '../../packages/kit/require-value';
 

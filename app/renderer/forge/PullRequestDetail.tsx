@@ -1,5 +1,5 @@
 import { useId, type MouseEvent, type ReactNode } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import type {
   Check,
   CheckOutcome,
@@ -24,7 +24,7 @@ import {
 } from './ForgeDisplay';
 import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
-import type { Translate } from '../../shared/localization/localization';
+import type { Translate } from '../../packages/localization/localization';
 import './pull-request-detail.css';
 
 interface Props {

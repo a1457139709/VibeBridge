@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { encodeMessage } from '../messages';
-import { languageSchema, type Settings, Language } from '../model';
+import { encodeMessage } from '../../packages/localization/messages';
+import { type Settings } from '../model';
+import { languageSchema, Language } from '../../packages/localization/localization';
 import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';

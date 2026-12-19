@@ -1,4 +1,4 @@
-import { encodeMessage } from '../app/shared/messages';
+import { encodeMessage } from '../app/packages/localization/messages';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../app/shared/project-name';

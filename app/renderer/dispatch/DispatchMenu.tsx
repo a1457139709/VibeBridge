@@ -1,5 +1,5 @@
 import { Fragment, useId, useRef, useState, type RefObject } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { useDocumentEvent } from '../common/document-events';

@@ -1,9 +1,10 @@
 import { HoverHints } from './common/HoverHints';
-import { Localization, useLocalization } from './common/Localization';
+import { Localization, useLocalization } from '../packages/localization/renderer';
 import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type {} from '../desktop-api';
-import { buildDefaultProjectDraft, Language } from '../shared/model';
+import { buildDefaultProjectDraft } from '../shared/model';
+import { Language } from '../packages/localization/localization';
 import type { Snapshot } from '../snapshot';
 import { useProjectNavigation } from './projects/ProjectNavigation';
 import { useForgeSidebar } from './forge/ForgeSidebar';

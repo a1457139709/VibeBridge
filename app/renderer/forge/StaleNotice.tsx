@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 
 export function StaleNotice({ detail, retry, disabled }: { detail: string; retry(): void; disabled?: boolean }) {
   const { t } = useLocalization();

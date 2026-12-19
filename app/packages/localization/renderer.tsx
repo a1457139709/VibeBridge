@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { Language } from '../../shared/model';
-import { createLocalization } from '../../shared/localization/localization';
+import { createLocalization, Language } from './localization';
 
 const LocalizationContext = createContext(createLocalization(Language.en));
 export function Localization({ language, children }: { language: Language; children: ReactNode }) {

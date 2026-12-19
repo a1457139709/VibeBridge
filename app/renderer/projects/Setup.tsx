@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {

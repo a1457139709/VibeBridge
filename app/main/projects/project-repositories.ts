@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
 import {
   forgeErrorText,
   type DirectAction,

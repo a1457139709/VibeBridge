@@ -9,7 +9,7 @@ import {
   IssueOpenedIcon,
   SkipIcon,
 } from '@primer/octicons-react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { sanitizeForgeHtml, attachForgeMarkdownRendering, type ItemOnForge } from './forge-html';
 import './forge-code.css';
 import './forge-alert.css';

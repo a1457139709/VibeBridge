@@ -1,4 +1,4 @@
-import type { MessageReference } from './messages';
+import type { MessageReference } from '../packages/localization/messages';
 import type { DirectoryProblem } from './model';
 
 export type DirectoryCheckProblem = DirectoryProblem | { kind: 'checkFailed' };

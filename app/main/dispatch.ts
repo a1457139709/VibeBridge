@@ -1,4 +1,4 @@
-import { encodeReference, encodeMessage } from '../shared/messages';
+import { encodeReference, encodeMessage } from '../packages/localization/messages';
 import { isSameRepository, type RepositoryReference } from '../shared/forge/forge';
 import {
   canReceiveDispatch,

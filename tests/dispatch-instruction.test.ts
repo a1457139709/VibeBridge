@@ -9,7 +9,7 @@ import { buildDefaultSettingsByWorkflow, workflowsById } from '../app/shared/set
 import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../app/shared/panel-types';
 import { dispatchMethodSchema, type DispatchMethod } from '../app/shared/dispatch-method';
 import { dispatchPanelSchema, type DispatchPanelKind } from '../app/shared/dispatch';
-import { encodeMessage, toNestedMessage } from '../app/shared/messages';
+import { encodeMessage, toNestedMessage } from '../app/packages/localization/messages';
 
 const url = 'https://github.com/acme/app/issues/7';
 const issue = { url };

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { encodeMessage, toNestedMessage } from '../messages';
+import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
 export const shortcutActionSchema = z.enum([
   'previousProject',
   'nextProject',

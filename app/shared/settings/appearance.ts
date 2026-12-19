@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { encodeMessage } from '../messages';
+import { encodeMessage } from '../../packages/localization/messages';
 import { coexistenceSchema, defaultLayoutSchema, themeSchema, Coexistence, DefaultLayout, Theme } from '../model';
 import { catchWhenReading } from './schema-fields';
 

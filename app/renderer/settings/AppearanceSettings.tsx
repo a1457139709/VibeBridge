@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { defaultLayoutSchema, type Settings, Coexistence, coexistenceSchema, themeSchema } from '../../shared/model';
 
 export function AppearanceSettings({

@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { PanelView } from '../../snapshot';
 import { panelTypeDefinitions } from '../../shared/panel-types';

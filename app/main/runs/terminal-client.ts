@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
 import { fork, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';

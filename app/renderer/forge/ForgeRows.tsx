@@ -1,5 +1,5 @@
 import { useState, type RefCallback } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import {
   type ForgeCapabilities,
   type IssueSummary,

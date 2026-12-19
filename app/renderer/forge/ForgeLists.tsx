@@ -1,10 +1,10 @@
 import { useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 import { flushSync } from 'react-dom';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
 import { Timeout } from '../common/timer';
-import { toNestedMessage } from '../../shared/messages';
+import { toNestedMessage } from '../../packages/localization/messages';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import {
   forgeErrorText,

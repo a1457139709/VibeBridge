@@ -4,7 +4,7 @@ import test, { afterEach } from 'node:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
-import { Localization } from '../../app/renderer/common/Localization';
+import { Localization } from '../../app/packages/localization/renderer';
 import type { ProjectView } from '../../app/snapshot';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

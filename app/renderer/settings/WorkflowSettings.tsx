@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import type { Settings } from '../../shared/model';
 import { workflows } from '../../shared/settings/workflows';
 import { WorkflowFields } from './WorkflowFields';

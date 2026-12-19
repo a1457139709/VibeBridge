@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ProjectRepositories } from '../app/main/projects/project-repositories';
 import { execFileSync } from 'node:child_process';
-import { encodeMessage, toNestedMessage } from '../app/shared/messages';
+import { encodeMessage, toNestedMessage } from '../app/packages/localization/messages';
 import { forgeErrorText, type RepositoryReference } from '../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
 import { createFakeForges, forgeErrors, type FakeForge } from './support/fake-forge';

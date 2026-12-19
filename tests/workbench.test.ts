@@ -1,4 +1,4 @@
-import { encodeMessage, encodeReference } from '../app/shared/messages';
+import { encodeMessage, encodeReference } from '../app/packages/localization/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';

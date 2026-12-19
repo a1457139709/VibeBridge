@@ -5,7 +5,7 @@ import { buildDefaultSettingsByWorkflow } from '../app/shared/settings/workflows
 import { dispatchableTypes, type PanelType } from '../app/shared/panel-types';
 import type { RunState } from '../app/shared/model';
 import type { PanelView } from '../app/snapshot';
-import { encodeMessage, toNestedMessage } from '../app/shared/messages';
+import { encodeMessage, toNestedMessage } from '../app/packages/localization/messages';
 
 const panelWithRun = (id: string, type: PanelType, state: RunState = 'running'): PanelView => ({
   id,

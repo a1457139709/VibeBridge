@@ -1,7 +1,8 @@
-import { encodeReference, encodeMessage, toNestedMessage } from '../shared/messages';
+import { encodeReference, encodeMessage, toNestedMessage } from '../packages/localization/messages';
 import { toDirectoryProblemMessage } from '../shared/directory-problem';
 import { validateProjectName } from '../shared/project-name';
-import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
+import type { PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
+import type { Language } from '../packages/localization/localization';
 import { randomUUID } from 'node:crypto';
 import {
   sidebars,

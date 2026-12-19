@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catalogs, createLocalization } from '../app/shared/localization/localization';
-import { encodeReference, type MessageId, type MessageReference, type MessageValues } from '../app/shared/messages';
-import { languageSchema } from '../app/shared/model';
+import { catalogs, createLocalization, Language, languageSchema } from '../localization';
+import { encodeReference, type MessageId, type MessageReference, type MessageValues } from '../messages';
 
 const placeholders = (text: string) => [...new Set(Array.from(text.matchAll(/\{(\w+)\}/g), match => match[1]))].sort();
 
@@ -35,12 +34,12 @@ test("every enveloped message reads back as that language's translation with its
 });
 
 test('text that is not an envelope is shown as it is', () => {
-  const { localizeText } = createLocalization('en');
+  const { localizeText } = createLocalization(Language.en);
   assert.equal(localizeText('gh: not found'), 'gh: not found');
 });
 
 test('an envelope with an unknown id or a missing value is reported as unreadable, never shown raw', () => {
-  const { t, localizeText } = createLocalization('en');
+  const { t, localizeText } = createLocalization(Language.en);
   const malformed = [
     'VibeBridge.message:{"id":"noSuchMessage"}',
     'VibeBridge.message:{"id":"settingsReadFailed"}',
@@ -54,7 +53,7 @@ test('an envelope with an unknown id or a missing value is reported as unreadabl
 });
 
 test('a reference missing one of its values fails to format instead of showing a blank', () => {
-  const { translate } = createLocalization('en');
+  const { translate } = createLocalization(Language.en);
   assert.throws(() => translate(referenceTo('settingsReadFailed', {})));
 });
 

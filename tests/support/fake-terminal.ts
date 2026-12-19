@@ -1,4 +1,4 @@
-import { encodeMessage } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/packages/localization/messages';
 import type { Terminal, TerminalFactory } from '../../app/main/runs/run-supervision';
 import type { CommandCheck, Run, TerminalEvent, TerminalSize } from '../../app/shared/model';
 import type { Snapshot } from '../../app/snapshot';

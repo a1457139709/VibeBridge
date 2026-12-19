@@ -5,7 +5,7 @@ import { RunState, type LaunchCommand, type Run } from '../../shared/model';
 import type { PanelType } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
 import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 
 const report = z.looseObject({ payload: z.unknown() });

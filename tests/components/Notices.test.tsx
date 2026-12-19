@@ -2,7 +2,7 @@ import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, type TestContext } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { Localization } from '../../app/renderer/common/Localization';
+import { Localization } from '../../app/packages/localization/renderer';
 import { Notices, useNotices, type ReportNotice } from '../../app/renderer/common/Notices';
 import { t } from './support/localization';
 

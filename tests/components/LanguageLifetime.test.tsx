@@ -5,13 +5,13 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { useState } from 'react';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import { buildDefaultProjectDraft } from '../../app/shared/model';
-import { encodeMessage } from '../../app/shared/messages';
-import { Localization } from '../../app/renderer/common/Localization';
+import { encodeMessage } from '../../app/packages/localization/messages';
+import { Localization } from '../../app/packages/localization/renderer';
 import { Notices, useNotices } from '../../app/renderer/common/Notices';
 import { SettingsPage } from '../../app/renderer/settings/SettingsPage';
 import { Setup } from '../../app/renderer/projects/Setup';
 import { provideWorkbench } from './support/workbench';
-import { createLocalization } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/packages/localization/localization';
 import { t } from './support/localization';
 
 const zh = createLocalization('zh-CN').t;

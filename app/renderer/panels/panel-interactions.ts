@@ -1,4 +1,5 @@
-import type { Language, Layout } from '../../shared/model';
+import type { Layout } from '../../shared/model';
+import type { Language } from '../../packages/localization/localization';
 import type { ProjectView } from '../../snapshot';
 import type { Divider } from '../../shared/layout';
 import { capturePointer } from '../common/pointer-capture';

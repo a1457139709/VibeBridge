@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import type { workflows, WorkflowSettings } from '../../shared/settings/workflows';
 import { dispatchMethodLabels, dispatchMethodSchema } from '../../shared/dispatch-method';
 import './workflow-settings.css';

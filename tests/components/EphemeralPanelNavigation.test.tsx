@@ -4,13 +4,13 @@ import test, { afterEach } from 'node:test';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
-import { Localization } from '../../app/renderer/common/Localization';
+import { Localization } from '../../app/packages/localization/renderer';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { PanelView, Snapshot } from '../../app/snapshot';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
-import { createLocalization } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/packages/localization/localization';
 import { t } from './support/localization';
 import { nameIncluding } from './support/accessible-names';
 

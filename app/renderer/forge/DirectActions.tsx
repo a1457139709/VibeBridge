@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { usePopover } from '../common/popover';
 import './direct-actions.css';
 import { formatMergeBlockedReasons, chooseMergeMethod } from './merge-requirements';

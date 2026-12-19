@@ -1,7 +1,7 @@
 import { useCallback, useState, type MouseEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useMainProcessEvents } from '../common/main-process';
-import { toNestedMessage } from '../../shared/messages';
+import { toNestedMessage } from '../../packages/localization/messages';
 import {
   forgeErrorText,
   type DirectAction,

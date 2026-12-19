@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import type { Translate } from '../../shared/localization/localization';
+import type { Translate } from '../../packages/localization/localization';
 import { alertIconMarkup } from './forge-alert-icons';
 
 const attributesByTag: Record<string, readonly string[]> = {

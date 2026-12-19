@@ -7,10 +7,10 @@ import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
 import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
 import { deferred, provideWorkbench } from './support/workbench';
-import { encodeMessage } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/packages/localization/messages';
 import type { Settings } from '../../app/shared/model';
 import { requireValue } from '../../app/packages/kit/require-value';
-import { createLocalization } from '../../app/shared/localization/localization';
+import { createLocalization } from '../../app/packages/localization/localization';
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';
 

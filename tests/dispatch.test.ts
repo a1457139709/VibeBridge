@@ -4,7 +4,7 @@ import { bindListed } from './support/bound-workbench';
 import { createFakeForges, listedIssue, boundRepository } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
-import { encodeMessage } from '../app/shared/messages';
+import { encodeMessage } from '../app/packages/localization/messages';
 import type { Snapshot } from '../app/snapshot';
 import { firstCapture } from './support/expected';
 import { testDirectory } from './support/directory';

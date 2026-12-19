@@ -6,7 +6,7 @@ import { bindListed } from './support/bound-workbench';
 import { createFakeForges, listedIssue } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { firstCapture } from './support/expected';
-import { encodeMessage, toNestedMessage } from '../app/shared/messages';
+import { encodeMessage, toNestedMessage } from '../app/packages/localization/messages';
 import { panelCounts } from './support/panel-counts';
 import { openFakeTerminalWorkbench } from './support/fake-terminal';
 

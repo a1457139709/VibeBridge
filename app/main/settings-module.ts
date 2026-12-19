@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Settings } from '../shared/model';
-import { encodeMessage } from '../shared/messages';
+import { encodeMessage } from '../packages/localization/messages';
 import {
   buildDefaultSettings,
   findSettingsConflicts,

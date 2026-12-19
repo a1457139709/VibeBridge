@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, waitFor, within } from '@testing-library/react';
 import { testForge, testForgeUrl } from './support/forge';
-import { encodeMessage } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/packages/localization/messages';
 import { stubSidebarApis } from './support/forge-lists';
 import { requireValue } from '../../app/packages/kit/require-value';
 import { descriptionParts } from './support/elements';

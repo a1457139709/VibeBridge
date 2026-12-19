@@ -1,4 +1,4 @@
-import { useLocalization } from './Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import type { AnimationEvent, ReactNode } from 'react';
 import type { ProcessingState } from '../../shared/processing-status';
 

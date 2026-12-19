@@ -1,4 +1,4 @@
-import { encodeReference, type MessageReference } from './messages';
+import { encodeReference, type MessageReference } from '../packages/localization/messages';
 
 export type ProjectNameProblem = { kind: 'required' } | { kind: 'controls' };
 

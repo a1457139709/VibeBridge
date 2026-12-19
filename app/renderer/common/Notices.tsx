@@ -1,4 +1,4 @@
-import { useLocalization } from './Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useCallback, useRef, useState } from 'react';
 import { Timeout } from './timer';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useResizeObserver } from '../common/resize-observer';
 import { requireValue } from '../../packages/kit/require-value';
 import type { Layout } from '../../shared/model';

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { encodeMessage, type MessageId } from './messages';
+import { encodeMessage, type MessageId } from '../packages/localization/messages';
+import type { Language } from '../packages/localization/localization';
 import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
 import type { SettingsByWorkflow } from './settings/workflows';
@@ -40,9 +41,6 @@ export type LaunchCommand = {
 export const defaultLayoutSchema = z.enum(['auto', ...axisSchema.options]);
 export type DefaultLayout = z.infer<typeof defaultLayoutSchema>;
 export const DefaultLayout = defaultLayoutSchema.enum;
-export const languageSchema = z.enum(['en', 'zh-CN']);
-export type Language = z.infer<typeof languageSchema>;
-export const Language = languageSchema.enum;
 export const themeSchema = z.enum(['system', 'dark', 'light']);
 export type Theme = z.infer<typeof themeSchema>;
 export const Theme = themeSchema.enum;

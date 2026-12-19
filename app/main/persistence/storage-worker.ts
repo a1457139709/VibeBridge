@@ -1,4 +1,4 @@
-import { encodeMessage } from '../../shared/messages';
+import { encodeMessage } from '../../packages/localization/messages';
 import { parentPort, workerData } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
 import {

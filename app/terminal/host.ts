@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '../shared/messages';
+import { encodeMessage, toNestedMessage } from '../packages/localization/messages';
 import { createTitleParser } from './titles';
 import * as pty from 'node-pty';
 import { type Run, type TerminalEvent, RunState } from '../shared/model';

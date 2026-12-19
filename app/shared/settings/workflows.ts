@@ -1,4 +1,4 @@
-import type { MessageId } from '../messages';
+import type { MessageId } from '../../packages/localization/messages';
 import { defaultDispatchMethod, type DispatchMethod } from '../dispatch-method';
 
 export interface WorkflowCommand {

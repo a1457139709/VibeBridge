@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeMessage } from '../app/shared/messages';
+import { encodeMessage } from '../app/packages/localization/messages';
 import type { TerminalEvent } from '../app/shared/model';
 import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { runSupervisionFixture as fixture } from './support/run-supervision';

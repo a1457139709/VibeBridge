@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
 import { buildDefaultSettings, type SettingsSaveResult } from '../../app/shared/settings/settings';
 import type { CommandCheck, Settings } from '../../app/shared/model';
-import { encodeMessage } from '../../app/shared/messages';
+import { encodeMessage } from '../../app/packages/localization/messages';
 import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
 import { requireValue } from '../../app/packages/kit/require-value';

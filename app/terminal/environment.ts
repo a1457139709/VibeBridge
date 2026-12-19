@@ -1,4 +1,4 @@
-import { encodeMessage } from '../shared/messages';
+import { encodeMessage } from '../packages/localization/messages';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { access, stat } from 'node:fs/promises';

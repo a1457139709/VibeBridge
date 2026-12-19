@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '../shared/messages';
+import { encodeMessage, toNestedMessage } from '../packages/localization/messages';
 import { readFile, writeFile, rename, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Settings } from '../shared/model';

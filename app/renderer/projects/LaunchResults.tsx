@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { type LaunchResult } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 

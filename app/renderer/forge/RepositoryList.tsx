@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
-import { useLocalization } from '../common/Localization';
-import { toNestedMessage } from '../../shared/messages';
+import { useLocalization } from '../../packages/localization/renderer';
+import { toNestedMessage } from '../../packages/localization/messages';
 import {
   forgeErrorText,
   isSameRepository,

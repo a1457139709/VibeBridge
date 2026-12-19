@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Language, RunState } from '../../shared/model';
+import { RunState } from '../../shared/model';
 import type { ProjectView, Snapshot } from '../../snapshot';
-import { createLocalization } from '../../shared/localization/localization';
+import { createLocalization, Language } from '../../packages/localization/localization';
 import type { ReportNotice } from '../common/Notices';
 import { focusTerminal, terminalHasFocus } from './terminals';
 import { toErrorMessage } from '../../packages/kit/caught-error';

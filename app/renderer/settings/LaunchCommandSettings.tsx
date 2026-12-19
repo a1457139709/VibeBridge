@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { type LaunchCommand, type CommandCheck, type Settings } from '../../shared/model';
 import { panelTypes, panelTypeDefinitions, type PanelType } from '../../shared/panel-types';

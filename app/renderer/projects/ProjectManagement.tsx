@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { type Project, type ProjectEditResult, RunState } from '../../shared/model';
 import type { ProjectView } from '../../snapshot';

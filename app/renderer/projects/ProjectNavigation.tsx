@@ -1,4 +1,4 @@
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import { useState } from 'react';
 import type { DesktopAPI } from '../../desktop-api';
 import { listProjectPanels, Sidebar } from '../../shared/model';

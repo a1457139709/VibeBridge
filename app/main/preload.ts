@@ -1,4 +1,4 @@
-import { encodeMessage } from '../shared/messages';
+import { encodeMessage } from '../packages/localization/messages';
 import { contextBridge, ipcRenderer } from 'electron';
 import {
   toDesktopChannel,

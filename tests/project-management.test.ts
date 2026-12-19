@@ -13,7 +13,7 @@ import {
   drainQueueBySavingNavigation,
   openFakeTerminalWorkbenchAt,
 } from './support/fake-terminal';
-import { encodeMessage, encodeReference } from '../app/shared/messages';
+import { encodeMessage, encodeReference } from '../app/packages/localization/messages';
 
 const fixture = () => interactiveWorkbench('project-management');
 async function fakeTerminalFixture() {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocalization } from '../common/Localization';
+import { useLocalization } from '../../packages/localization/renderer';
 import type { ReportNotice } from '../common/Notices';
 import { RelativeTime, formatRelativeTime } from '../forge/ForgeDisplay';
 import { panelTypeIcons } from '../common/panel-type-icons';
