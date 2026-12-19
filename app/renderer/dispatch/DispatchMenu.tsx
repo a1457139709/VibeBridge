@@ -10,7 +10,7 @@ import type { ProjectView } from '../../snapshot';
 import { dispatchableTypes, panelTypeDefinitions } from '../../shared/panel-types';
 import { DispatchMethod, dispatchMethodLabels } from '../../shared/dispatch-method';
 import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
-import { formatShortcut } from '../../shared/settings/shortcuts';
+import { formatShortcut } from '../../packages/shortcuts/contract';
 import type { IssueSummary } from '../../shared/forge/forge';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { toErrorMessage } from '../../packages/kit/caught-error';

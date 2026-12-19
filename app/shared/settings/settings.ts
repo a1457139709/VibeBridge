@@ -12,7 +12,7 @@ import {
   buildShortcutConflictMessage,
   findShortcutFormatError,
   ShortcutAction,
-} from './shortcuts';
+} from '../../packages/shortcuts/contract';
 import {
   appearancePatchShape,
   appearanceSettingsCategory,

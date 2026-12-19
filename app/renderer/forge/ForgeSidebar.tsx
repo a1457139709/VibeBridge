@@ -1,7 +1,7 @@
 import { useLocalization } from '../../packages/localization/renderer';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { SidebarCollapseIcon, SidebarExpandIcon } from '@primer/octicons-react';
-import { formatShortcut, type IssueShortcutAction } from '../../shared/settings/shortcuts';
+import { formatShortcut, type IssueShortcutAction } from '../../packages/shortcuts/contract';
 import type { DesktopAPI } from '../../desktop-api';
 import { Coexistence, Sidebar } from '../../shared/model';
 import type { ProjectView, Snapshot } from '../../snapshot';

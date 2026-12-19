@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { buildReply, noReply, type RequestTable } from '../packages/kit/request-table';
 import {
-  layoutSchema,
   sidebarPreferencesSchema,
   sidebarSchema,
   terminalSizeSchema,
@@ -11,6 +10,7 @@ import {
   type ProjectCreation,
   type ProjectEditResult,
 } from './model';
+import { layoutSchema } from '../packages/layout/contract';
 import type { Snapshot } from '../snapshot';
 import { panelTypeSchema } from './panel-types';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';

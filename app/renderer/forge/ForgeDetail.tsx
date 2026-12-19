@@ -18,7 +18,7 @@ import { idleActionState, type Actions, type ActionState } from './DirectActions
 import { IssueDocument, type IssueDispatch } from './IssueDetail';
 import { PullRequestDocument } from './PullRequestDetail';
 import { StaleNotice } from './StaleNotice';
-import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
+import { hasNoShortcutModifier } from '../../packages/shortcuts/contract';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 
 interface Props {

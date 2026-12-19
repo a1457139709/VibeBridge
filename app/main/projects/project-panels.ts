@@ -1,21 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
 import {
+  listProjectPanels,
+  isPanelLimitReached,
+  type LaunchResult,
+  type Panel,
+  type PanelCreation,
+  type Project,
+  type Settings,
+} from '../../shared/model';
+import {
   arrangePanels,
   removePanelFromLayout,
   parseLayout,
   parseLayoutStructure,
   listLayoutPanelIds,
   findPanelPath,
-  listProjectPanels,
-  isPanelLimitReached,
-  type LaunchResult,
   type Layout,
-  type Panel,
-  type PanelCreation,
-  type Project,
-  type Settings,
-} from '../../shared/model';
+} from '../../packages/layout/contract';
 import type { PanelView } from '../../snapshot';
 import { buildLaunchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
 import type { Database } from '../../packages/persistence/main';

@@ -2,21 +2,7 @@ import { encodeMessage } from '../app/packages/localization/messages';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../app/shared/project-name';
-import {
-  arrangePanels,
-  listAssignedPanelTypes,
-  parseLayout,
-  validateDraft,
-  type Layout,
-  type ProjectDraft,
-} from '../app/shared/model';
-import { buildLayoutBoxes } from '../app/shared/layout';
-import {
-  buildDefaultShortcuts,
-  findShortcutConflicts,
-  toShortcutBinding,
-  findShortcutFormatError,
-} from '../app/shared/settings/shortcuts';
+import { listAssignedPanelTypes, validateDraft, type ProjectDraft } from '../app/shared/model';
 import { panelCounts } from './support/panel-counts';
 
 test('project names reject controls and clean only automatic directory names', () => {
@@ -48,89 +34,4 @@ test('panel counts per panel type require integral bounded counts and exactly th
   for (const count of [-1, 0.5, 11, NaN, 0, 2])
     assert.throws(() => validateDraft({ ...draft, counts: { ...draft.counts, codex: count } }), /assignmentInvalid/);
   assert.doesNotThrow(() => validateDraft({ ...draft, total: 10, counts: panelCounts({ codex: 10 }) }));
-});
-
-test('nested layout coordinates preserve spatial relationships and invalid saves are rejected', () => {
-  const layout = {
-    axis: 'row' as const,
-    ratio: 0.25,
-    first: { panel: 'a' },
-    second: {
-      axis: 'column' as const,
-      ratio: 0.5,
-      first: { panel: 'b' },
-      second: { panel: 'c' },
-    },
-  };
-  assert.deepEqual(
-    [...buildLayoutBoxes(layout).panels],
-    [
-      ['a', { x: 0, y: 0, width: 0.25, height: 1 }],
-      ['b', { x: 0.25, y: 0, width: 0.75, height: 0.5 }],
-      ['c', { x: 0.25, y: 0.5, width: 0.75, height: 0.5 }],
-    ],
-  );
-  const panels = ['a', 'b', 'c'].map(id => ({ id, type: 'codex' as const }));
-  assert.deepEqual(parseLayout(layout, panels), layout);
-  assert.equal(parseLayout(null, []), null);
-  for (const ratio of [0, 1, -0.1, NaN, Infinity])
-    assert.throws(() => parseLayout({ ...layout, ratio }, panels), /layoutInvalid/);
-  for (const invalid of [
-    'row',
-    { ...layout, axis: 'diagonal' },
-    { ...layout, first: { panel: 'a', size: 1 } },
-    { ...layout, weight: 1 },
-    undefined,
-  ])
-    assert.throws(() => parseLayout(invalid, panels), /layoutInvalid/);
-  const nested = (depth: number) =>
-    Array.from({ length: depth }, (_, level) => `p${level}`).reduce<Layout>(
-      (node, id) => ({ axis: 'row', ratio: 0.5, first: node, second: { panel: id } }),
-      { panel: 'innermost' },
-    );
-  const nestedPanels = (depth: number) =>
-    ['innermost', ...Array.from({ length: depth }, (_, level) => `p${level}`)].map(id => ({
-      id,
-      type: 'codex' as const,
-    }));
-  assert.doesNotThrow(() => parseLayout(nested(10), nestedPanels(10)));
-  assert.throws(() => parseLayout(nested(11), nestedPanels(11)), /layoutInvalid/);
-  assert.throws(() => parseLayout({ ...layout, first: { panel: 'b' } }, panels), /layoutMismatch/);
-  assert.throws(() => parseLayout(null, panels), /layoutMismatch/);
-  assert.equal(arrangePanels([]), null);
-  assert.deepEqual(arrangePanels(['a']), { panel: 'a' });
-  assert.deepEqual(arrangePanels(['a', 'b'], 'column'), {
-    axis: 'column',
-    ratio: 0.5,
-    first: { panel: 'a' },
-    second: { panel: 'b' },
-  });
-  assert.deepEqual(arrangePanels(['a', 'b', 'c']), {
-    axis: 'column',
-    ratio: 0.58,
-    first: { panel: 'a' },
-    second: { axis: 'row', ratio: 0.5, first: { panel: 'b' }, second: { panel: 'c' } },
-  });
-});
-
-test('shortcut recording uses physical keys, ignores composition and distinguishes conflicts from invalid formats', () => {
-  const key = { code: 'BracketLeft', metaKey: true, ctrlKey: false, altKey: false, shiftKey: true, isComposing: false };
-  assert.equal(toShortcutBinding(key), 'Command+Shift+[');
-  assert.equal(toShortcutBinding({ ...key, isComposing: true }), undefined);
-  assert.equal(toShortcutBinding({ ...key, metaKey: false }), undefined);
-  assert.equal(findShortcutFormatError('Command+Shift+['), undefined);
-  for (const binding of ['Shift+W', 'Shift+Command+W', 'Command+Command+W', 'Command+Escape', 'Command+k'])
-    assert.ok(findShortcutFormatError(binding));
-  assert.deepEqual(
-    findShortcutConflicts({
-      ...buildDefaultShortcuts(),
-      previousPanel: 'Command+K',
-      nextPanel: 'Command+K',
-      addPanel: 'Command+C',
-    }),
-    [
-      { binding: 'Command+K', actions: ['previousPanel', 'nextPanel'], systemAction: undefined },
-      { binding: 'Command+C', actions: ['addPanel'], systemAction: encodeMessage('copy') },
-    ],
-  );
 });

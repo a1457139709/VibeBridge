@@ -4,7 +4,7 @@ import type { ReportNotice } from '../../packages/ui/notices';
 import { RelativeTime, formatRelativeTime } from '../forge/ForgeDisplay';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '../../shared/panel-types';
-import { formatShortcut } from '../../shared/settings/shortcuts';
+import { formatShortcut } from '../../packages/shortcuts/contract';
 import type { DispatchRecordView } from '../../shared/dispatch';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 import './dispatch.css';

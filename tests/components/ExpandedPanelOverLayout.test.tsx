@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import { type Layout } from '../../app/shared/model';
+import { type Layout } from '../../app/packages/layout/contract';
 import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { panelTypeDefinitions } from '../../app/shared/panel-types';
 import { provideWorkbench } from './support/workbench';
