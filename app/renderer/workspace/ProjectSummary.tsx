@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { type PanelView } from '../../shared/model';
+import type { PanelView } from '../../snapshot';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import { attentionStateSchema, type ProcessingState } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';

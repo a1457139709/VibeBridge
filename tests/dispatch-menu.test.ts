@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { presentDispatchMenu, type DispatchMenuState } from '../app/renderer/dispatch/dispatch-menu';
 import { buildDefaultSettingsByWorkflow } from '../app/shared/settings/workflows';
 import { dispatchableTypes, type PanelType } from '../app/shared/panel-types';
-import type { PanelView, RunState } from '../app/shared/model';
+import type { RunState } from '../app/shared/model';
+import type { PanelView } from '../app/snapshot';
 import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 
 const panelWithRun = (id: string, type: PanelType, state: RunState = 'running'): PanelView => ({

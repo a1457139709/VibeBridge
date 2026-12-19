@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
 import { Localization } from '../../app/renderer/common/Localization';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { Snapshot, WorkbenchEvent } from '../../app/shared/model';
+import type { Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { requireValue } from '../../app/packages/kit/require-value';

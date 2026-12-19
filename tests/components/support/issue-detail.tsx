@@ -3,7 +3,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../../app/shared/settings/settings';
-import type { ProjectView, Settings, Snapshot, WorkbenchEvent } from '../../../app/shared/model';
+import type { Settings } from '../../../app/shared/model';
+import type { ProjectView, Snapshot, WorkbenchEvent } from '../../../app/snapshot';
 import type {
   ForgeCapabilities,
   IssueDetail,

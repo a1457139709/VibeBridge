@@ -1,4 +1,4 @@
-import { type PanelView } from '../../shared/model';
+import type { PanelView } from '../../snapshot';
 import { panelTypeDefinitions } from '../../shared/panel-types';
 import type { Translate } from '../../shared/localization/localization';
 

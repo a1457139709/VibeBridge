@@ -17,9 +17,8 @@ import {
   type ProjectCreation,
   type ProjectDraft,
   type PanelCreation,
-  type Snapshot,
-  type WorkbenchEvent,
 } from '../shared/model';
+import type { Snapshot, WorkbenchEvent } from '../snapshot';
 import type { PanelType } from '../shared/panel-types';
 import { join } from 'node:path';
 import { Database } from './persistence/database';

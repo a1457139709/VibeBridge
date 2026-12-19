@@ -12,7 +12,7 @@ import {
   type RepositoryReference,
 } from '../../shared/forge/forge';
 import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
-import type { ProjectView } from '../../shared/model';
+import type { ProjectView } from '../../snapshot';
 import { findLinkedItem } from './ForgeDisplay';
 import { idleActionState, type Actions, type ActionState } from './DirectActions';
 import { IssueDocument, type IssueDispatch } from './IssueDetail';

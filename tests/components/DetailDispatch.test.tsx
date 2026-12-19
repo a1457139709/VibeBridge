@@ -4,7 +4,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import type { IssueDetail } from '../../app/shared/forge/forge';
 import type { DispatchRecordView } from '../../app/shared/dispatch';
-import type { Snapshot } from '../../app/shared/model';
+import type { Snapshot } from '../../app/snapshot';
 import { t } from './support/localization';
 import { stubSidebarApis } from './support/forge-lists';
 import {

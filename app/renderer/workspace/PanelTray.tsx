@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import type { PanelView } from '../../shared/model';
+import type { PanelView } from '../../snapshot';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useId, type PointerEvent, type Ref } from 'react';

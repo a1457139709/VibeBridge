@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import { ProjectSummary, type ProjectSummaryActions } from '../../app/renderer/workspace/ProjectSummary';
 import { Localization } from '../../app/renderer/common/Localization';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/shared/model';
+import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import type { ProcessingState } from '../../app/shared/processing-status';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

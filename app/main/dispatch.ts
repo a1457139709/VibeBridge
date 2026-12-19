@@ -11,7 +11,8 @@ import {
 } from '../shared/dispatch';
 import { buildDispatchInstruction, type InstructionDelivery } from '../shared/dispatch-instruction';
 import type { SettingsByWorkflow } from '../shared/settings/workflows';
-import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
+import { listProjectPanels, type PanelCreation } from '../shared/model';
+import type { PanelView, ProjectView } from '../snapshot';
 import type { DispatchableType } from '../shared/panel-types';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
 import type { SessionReceiver } from './runs/processing-status';

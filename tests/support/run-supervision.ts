@@ -3,7 +3,8 @@ import type { TestContext } from 'node:test';
 import { RunSupervision, type SupervisionDependencies } from '../../app/main/runs/run-supervision';
 import { FakeTerminal } from './fake-terminal';
 import { statusAdapters } from '../../app/main/agent-status/status-adapters';
-import type { Panel, Project, Run, WorkbenchEvent } from '../../app/shared/model';
+import type { Panel, Project, Run } from '../../app/shared/model';
+import type { WorkbenchEvent } from '../../app/snapshot';
 import { testDirectory } from './directory';
 import { cleanUpAfterFailure } from '../../app/packages/kit/caught-error';
 

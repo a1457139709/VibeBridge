@@ -5,7 +5,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
-import type { ProjectEditRequest, ProjectView } from '../../app/shared/model';
+import type { ProjectEditRequest } from '../../app/shared/model';
+import type { ProjectView } from '../../app/snapshot';
 import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeRepository, testForgeView } from './support/forge';

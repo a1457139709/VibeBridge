@@ -6,13 +6,12 @@ import {
   type LaunchCommand,
   type LaunchResult,
   type Panel,
-  type PanelView,
   type Project,
   type Run,
   type TerminalEvent,
   type TerminalSize,
-  type WorkbenchEvent,
 } from '../../shared/model';
+import type { PanelView, WorkbenchEvent } from '../../snapshot';
 import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
 import { statusAdapters } from '../agent-status/status-adapters';

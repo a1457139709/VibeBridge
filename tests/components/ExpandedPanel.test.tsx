@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { Layout, PanelView, Snapshot, WorkbenchEvent } from '../../app/shared/model';
+import type { Layout } from '../../app/shared/model';
+import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/snapshot';
 import { stubLayoutApis } from './support/no-layout';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';

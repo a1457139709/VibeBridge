@@ -10,17 +10,8 @@ import {
   type Ref,
   type PointerEvent,
 } from 'react';
-import {
-  isPanelLimitReached,
-  listProjectPanels,
-  type Layout,
-  type PanelView,
-  type ProjectView,
-  type Run,
-  type Snapshot,
-  Axis,
-  RunState,
-} from '../../shared/model';
+import { isPanelLimitReached, listProjectPanels, type Layout, type Run, Axis, RunState } from '../../shared/model';
+import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
 import { buildLayoutBoxes } from '../../shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';

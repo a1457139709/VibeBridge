@@ -12,7 +12,7 @@ import type {
   RepositoryReference,
 } from '../../../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../../../app/shared/forge/sidebar-data';
-import type { WorkbenchEvent } from '../../../app/shared/model';
+import type { WorkbenchEvent } from '../../../app/snapshot';
 import type { Forge } from '../../../app/main/forge/forge';
 import type { Forges } from '../../../app/main/forge/forges';
 import { ForgeSidebarData } from '../../../app/main/forge/forge-sidebar-data';

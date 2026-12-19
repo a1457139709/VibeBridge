@@ -1,4 +1,5 @@
-import type { PanelView, Project, ProjectView, Run, Snapshot } from '../../app/shared/model';
+import type { Project, Run } from '../../app/shared/model';
+import type { PanelView, ProjectView, Snapshot } from '../../app/snapshot';
 import type { ProcessingState } from '../../app/shared/processing-status';
 
 const listProjectPanels = (project: ProjectView): PanelView[] => [

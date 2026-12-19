@@ -9,9 +9,8 @@ import {
   type PanelCreation,
   type ProjectCreation,
   type ProjectEditResult,
-  type Snapshot,
-  type WorkbenchEvent,
 } from './model';
+import type { Snapshot, WorkbenchEvent } from '../snapshot';
 import { panelTypeSchema } from './panel-types';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
 import { dispatchRequestSchema } from './dispatch';

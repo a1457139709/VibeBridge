@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import { panelTypeDefinitions, panelTypes } from '../app/shared/panel-types';
-import type { WorkbenchEvent } from '../app/shared/model';
+import type { WorkbenchEvent } from '../app/snapshot';
 import { runsOf, showing, statusOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture } from './support/expected';

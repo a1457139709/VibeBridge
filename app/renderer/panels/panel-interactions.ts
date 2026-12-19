@@ -1,4 +1,5 @@
-import type { Language, Layout, ProjectView } from '../../shared/model';
+import type { Language, Layout } from '../../shared/model';
+import type { ProjectView } from '../../snapshot';
 import type { Divider } from '../../shared/layout';
 import { capturePointer } from '../common/pointer-capture';
 import { createDragPreview } from './panel-drag';

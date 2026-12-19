@@ -13,10 +13,10 @@ import {
   type Layout,
   type Panel,
   type PanelCreation,
-  type PanelView,
   type Project,
   type Settings,
 } from '../../shared/model';
+import type { PanelView } from '../../snapshot';
 import { buildLaunchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
 import type { Database } from '../persistence/database';
 import { buildSaveProjectStatements } from './project-storage';

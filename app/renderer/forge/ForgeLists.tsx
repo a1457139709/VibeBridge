@@ -23,7 +23,7 @@ import {
   type ForgeLists as ListsData,
   DetailItemKind,
 } from '../../shared/forge/sidebar-data';
-import type { ProjectView } from '../../shared/model';
+import type { ProjectView } from '../../snapshot';
 import { findLatestLocatableRecord } from '../../shared/dispatch';
 import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
 import { toErrorMessage } from '../../packages/kit/caught-error';

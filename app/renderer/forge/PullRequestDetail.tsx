@@ -9,7 +9,7 @@ import type {
   RepositoryReference,
   ReviewVerdict,
 } from '../../shared/forge/forge';
-import type { ProjectView } from '../../shared/model';
+import type { ProjectView } from '../../snapshot';
 import { ActionFailure, PullRequestActions, ReopenPullRequestButton, type Actions } from './DirectActions';
 import {
   IssueIcon,

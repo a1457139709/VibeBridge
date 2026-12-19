@@ -5,7 +5,7 @@ import { createFakeForges, listedIssue, boundRepository } from './support/fake-f
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
 import { encodeMessage } from '../app/shared/messages';
-import type { Snapshot } from '../app/shared/model';
+import type { Snapshot } from '../app/snapshot';
 import { firstCapture } from './support/expected';
 import { testDirectory } from './support/directory';
 import { panelCounts } from './support/panel-counts';

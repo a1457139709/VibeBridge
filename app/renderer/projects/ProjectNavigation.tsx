@@ -1,7 +1,8 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
 import type { DesktopAPI } from '../../shared/api';
-import { listProjectPanels, type PanelView, type ProjectView, type Snapshot, Sidebar } from '../../shared/model';
+import { listProjectPanels, Sidebar } from '../../shared/model';
+import type { PanelView, ProjectView, Snapshot } from '../../snapshot';
 import { attentionStateSchema } from '../../shared/processing-status';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { findInputPanelId, type PanelLocation } from '../panels/panel-location';

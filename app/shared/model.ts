@@ -2,13 +2,8 @@ import { z } from 'zod';
 import { encodeMessage, type MessageId } from './messages';
 import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
-import type { ProcessingState } from './processing-status';
-import type { SettingsIssue } from './settings/settings';
 import type { SettingsByWorkflow } from './settings/workflows';
 import type { AppearanceSettings } from './settings/appearance';
-import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
-import type { DispatchRecordView } from './dispatch';
-import type { ForgeSidebarEvent } from './forge/sidebar-data';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
 export interface ProjectDraft {
@@ -116,33 +111,12 @@ export const sidebars = {
 export const sidebarSchema = z.enum(['navigation', 'forgeSidebar']);
 export type Sidebar = z.infer<typeof sidebarSchema>;
 export const Sidebar = sidebarSchema.enum;
-export type PanelView = Panel & { run?: Run; status?: ProcessingState | undefined };
-export type ProjectView = Omit<Project, 'residentPanels'> & {
-  residentPanels: PanelView[];
-  ephemeralPanels: PanelView[];
-  repository: RepositoryReference | null;
-  forge: ForgePresentation;
-  capabilities: ForgeCapabilities;
-  dispatches: DispatchRecordView[];
-};
-export interface Snapshot extends Record<Sidebar, SidebarPreferences> {
-  projects: ProjectView[];
-  activeProjectId: string | null;
-  settings: Settings;
-  settingsConflicts: SettingsIssue[];
-  errors: string[];
-}
 export type TerminalEvent =
   | { kind: 'title'; runId: string; title: string }
   | { kind: 'output'; runId: string; data: string }
   | { kind: 'started'; run: Run }
   | { kind: 'stopping'; runId: string }
   | { kind: 'exit'; runId: string };
-export type WorkbenchEvent =
-  | Extract<TerminalEvent, { kind: 'started' | 'output' | 'exit' }>
-  | { kind: 'snapshot'; snapshot: Snapshot }
-  | { kind: 'error'; message: string }
-  | ForgeSidebarEvent;
 export type DirectoryProblem =
   | { kind: 'missing' }
   | { kind: 'notDirectory' }
