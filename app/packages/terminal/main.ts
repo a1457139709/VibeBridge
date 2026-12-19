@@ -1,11 +1,10 @@
-import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
+import { encodeMessage, toNestedMessage } from '../localization/messages';
 import { fork, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { TerminalEvent, TerminalSize } from '../../shared/model';
-import { stopProcesses, type ProcessIdentity } from '../../terminal/processes';
-import { recordFailure } from '../../terminal/failure';
-import { toErrorMessage } from '../../packages/kit/caught-error';
+import { stopProcesses, type ProcessIdentity } from './lib/processes';
+import { recordFailure } from './lib/failure';
+import { toErrorMessage } from '../kit/caught-error';
 import {
   commandCheckSchema,
   completionSchema,
@@ -14,8 +13,13 @@ import {
   type HostOperation,
   type HostRequest,
   type RunStart,
-} from '../../terminal/protocol';
+  type TerminalEvent,
+  type TerminalSize,
+} from './lib/protocol';
 import type { z } from 'zod';
+
+export { ExecutableNotFound, readLoginEnvironment, resolveExecutable } from './lib/environment';
+export type { CommandCheck, RunStart, TerminalEvent, TerminalRun, TerminalSize } from './lib/protocol';
 
 type Operation = WithoutId<HostOperation>;
 type WithoutId<O> = O extends unknown ? Omit<O, 'id'> : never;

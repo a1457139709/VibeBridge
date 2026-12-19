@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { encodeMessage, toNestedMessage } from '../../packages/localization/messages';
 import {
   isLiveRun,
-  RunState,
   type Panel,
   type Project,
   type Run,
@@ -19,7 +18,8 @@ import {
 import { ProcessingStatus, type SessionReceiver } from './processing-status';
 import { statusAdapters } from '../agent-status/status-adapters';
 import type { StatusAdapter } from '../agent-status/adapter';
-import type { TerminalClient } from './terminal-client';
+import type { TerminalClient } from '../../packages/terminal/main';
+import { RunState } from '../../packages/terminal/contract';
 import { toErrorMessage } from '../../packages/kit/caught-error';
 
 export type Terminal = Pick<

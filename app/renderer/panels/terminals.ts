@@ -1,6 +1,7 @@
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import { listProjectPanels, RunState } from '../../shared/model';
+import { listProjectPanels } from '../../shared/model';
+import { RunState } from '../../packages/terminal/contract';
 import type { ProjectView, WorkbenchEvent } from '../../snapshot';
 import { createLocalization, type Language } from '../../packages/localization/localization';
 import { toErrorMessage } from '../../packages/kit/caught-error';

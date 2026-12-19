@@ -35,7 +35,7 @@ import {
 } from './projects/project-storage';
 import { SettingsModule } from './settings-module';
 import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
-import { TerminalClient } from './runs/terminal-client';
+import { TerminalClient } from '../packages/terminal/main';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';

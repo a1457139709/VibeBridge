@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { ExecutableNotFound, resolveExecutable } from '../../../terminal/environment';
+import { ExecutableNotFound, resolveExecutable } from '../../../packages/terminal/main';
 
 export interface GhEnvironment {
   GH_HOST: string;

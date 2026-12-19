@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { Workbench, WorkbenchOpenError } from './workbench';
 import { createLocalization, Language } from '../packages/localization/localization';
 import { encodeMessage } from '../packages/localization/messages';
-import { readLoginEnvironment } from '../terminal/environment';
+import { readLoginEnvironment } from '../packages/terminal/main';
 import { toErrorMessage } from '../packages/kit/caught-error';
 import {
   toDesktopChannel,
