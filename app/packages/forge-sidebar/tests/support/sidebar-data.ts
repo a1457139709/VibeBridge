@@ -4,7 +4,6 @@ import type { Forge } from '../../../forge/main';
 import {
   type ForgeResult,
   type ListFilter,
-  type PullRequestSummary,
   type IssueDetail,
   type ListPage,
   type ListQuery,
@@ -20,16 +19,6 @@ import { requireValue } from '../../../kit/require-value';
 
 export const openNoFilter: ListFilter = { search: '', state: ListState.open, labels: [] };
 export const lastOf = <T>(items: readonly T[]): T => requireValue(items.at(-1), 'a last item');
-export const pullRequest = (number: number, extra: Partial<PullRequestSummary> = {}): PullRequestSummary => ({
-  number,
-  title: `Change ${number}`,
-  state: 'open',
-  createdAt: new Date(Date.now() - 2 * 86400e3).toISOString(),
-  author: 'lin',
-  checks: 'none',
-  labels: [],
-  ...extra,
-});
 export const forge = { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' };
 export const issue = (number: number): ListedIssue => ({
   number,

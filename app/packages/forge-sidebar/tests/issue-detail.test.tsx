@@ -29,6 +29,7 @@ import {
   richBlocksIn,
 } from './support/forge-html';
 import { alertMessages, detailHeading, forgeSidebar, staleRetry, statusMessages } from './support/sidebar-queries';
+import { ListState } from '../../forge/contract';
 
 afterEach(cleanup);
 before(() => {
@@ -47,7 +48,7 @@ test('clicking a row opens its detail beside the list, with the author, comment 
     ok: true,
     value: detail(7, {
       title: 'Issue detail',
-      state: 'closed',
+      state: ListState.closed,
       closedAs: 'completed',
       assignees: ['ada', 'kai'],
       commentCount: 2,
@@ -382,45 +383,6 @@ test('an image or video that fails to load becomes a link to its original addres
   );
 });
 
-test('an overlaying detail leaves the layout area as it was, and a squeezing one narrows it until it closes', async () => {
-  for (const detailCoexistence of ['overlay', 'squeeze'] as const) {
-    const { user, request } = renderWorkbench([summary(7)], testForgeCapabilities, { detailCoexistence });
-    const layoutArea = () => {
-      const body = selectElement('.app-body');
-      return [
-        body.className,
-        ...['--navigation-width', '--forge-sidebar-width'].map(name => body.style.getPropertyValue(name)),
-      ];
-    };
-    const issue = await row('Issue 7');
-    const before = layoutArea();
-    await user.click(issue);
-    (await request(1)).answer({ ok: true, value: detail(7) });
-    await detailHeading(pane(), 'Issue 7', 7);
-    if (detailCoexistence === 'overlay')
-      assert.deepEqual(layoutArea(), before, 'overlay changes nothing the layout area lays out by');
-    else assert.ok(layoutArea()[0].includes('forge-detail-squeeze'), 'squeeze narrows the layout area');
-    await user.click(within(pane()).getByRole('button', { name: t('closeDetail') }));
-    await waitFor(() => assert.deepEqual(layoutArea(), before, 'closing the detail restores the layout area'));
-    cleanup();
-  }
-});
-
-test('leaving the lists closes a squeezing detail, and the lists come back without it', async () => {
-  const { user, request } = renderWorkbench([summary(7)], testForgeCapabilities, { detailCoexistence: 'squeeze' });
-  const squeezed = () => selectElement('.app-body').className.includes('forge-detail-squeeze');
-  await user.click(await row('Issue 7'));
-  (await request(1)).answer({ ok: true, value: detail(7) });
-  await detailHeading(pane(), 'Issue 7', 7);
-  assert.ok(squeezed(), 'the open detail narrows the layout area');
-  await user.click(within(forgeSidebar()).getByRole('button', { name: t('changeBinding') }));
-  await waitFor(() => assert.ok(!squeezed(), 'the change-binding page shows no detail'));
-  await user.click(within(forgeSidebar()).getByRole('button', { name: t('bindingBack') }));
-  await row('Issue 7');
-  assert.equal(within(forgeSidebar()).queryByRole('region', { name: t('issueDetail') }), null);
-  assert.ok(!squeezed(), 'the lists come back without the detail');
-});
-
 test('a detail that fails to load says why and Retry asks again', async () => {
   const { user, request } = renderWorkbench([summary(5)]);
   await user.click(await row('Issue 5'));
@@ -428,9 +390,8 @@ test('a detail that fails to load says why and Retry asks again', async () => {
     ok: false,
     error: { kind: 'transient', detail: 'HTTP 502: Bad Gateway' },
   });
-  const loadFailure = () => alertMessages(pane());
   await waitFor(() =>
-    assert.deepEqual(loadFailure(), [t('detailLoadFailed', { number: 5, reason: 'HTTP 502: Bad Gateway' })]),
+    assert.deepEqual(alertMessages(pane()), [t('detailLoadFailed', { number: 5, reason: 'HTTP 502: Bad Gateway' })]),
   );
   await user.click(within(pane()).getByRole('button', { name: t('retry') }));
   const again = await request(2);

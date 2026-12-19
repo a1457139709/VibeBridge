@@ -4,7 +4,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { testForge, testForgeRepository } from './support/forge';
-import type { ForgeResult, RepositoryChoices } from '../../app/packages/forge/contract';
+import { type ForgeResult, type RepositoryChoices, ListState } from '../../forge/contract';
 import {
   bug,
   failed,
@@ -17,7 +17,7 @@ import {
   stateFilter,
   stubSidebarApis,
 } from './support/forge-lists';
-import { requireValue } from '../../app/packages/kit/require-value';
+import { requireValue } from '../../kit/require-value';
 import { descriptionParts, requireInstance, selectElement } from './support/elements';
 import {
   alertMessages,
@@ -44,12 +44,12 @@ test('the issue list shows one page of rows with their state, number, age and la
   assert.ok(within(row).getByRole('button', { name: bug.name }));
   assert.ok(within(row).getByRole('img', { name: t('issueOpen') }), 'the state icon names the state');
   assert.ok(row.querySelector('.forge-row-action'), 'the row keeps room for dispatch');
-  assert.ok(stateFilter('open', 7));
-  assert.ok(stateFilter('closed', 2));
+  assert.ok(stateFilter(ListState.open, 7));
+  assert.ok(stateFilter(ListState.closed, 2));
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('loadMore') }));
   const more = await request(2);
   assert.deepEqual(more.query, { filter: openNoFilter, cursor: 'next' });
-  more.answer(page([issue(7, { state: 'closed', closedAs: 'notPlanned' })]));
+  more.answer(page([issue(7, { state: ListState.closed, closedAs: 'notPlanned' })]));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 9', 'Issue 8', 'Issue 7']));
   assert.ok(within(forgeSidebar()).getByRole('img', { name: t('issueNotPlanned') }));
   assert.equal(
@@ -301,7 +301,7 @@ test('Load more pages the filter of the rows shown, even while a new search is s
 
 test('the current issue row is the one highlight: strong while the list has focus, faint once it does not, and its title has no focus ring', async () => {
   const style = document.createElement('style');
-  style.textContent = ['app/renderer/style.css', 'app/renderer/forge/forge-sidebar.css']
+  style.textContent = ['app/renderer/style.css', 'app/packages/forge-sidebar/lib/forge-sidebar.css']
     .map(file => readFileSync(file, 'utf8'))
     .join('\n');
   document.head.append(style);

@@ -47,33 +47,6 @@ const withoutSession = ({ sessionId: _, ...rest }: DispatchRecordView): Dispatch
 const aged = (hours: number, location: DispatchRecordView['location'], extra: Partial<DispatchRecordView> = {}) =>
   record(9, location, { dispatchedAt: new Date(Date.now() - hours * 3600e3).toISOString(), ...extra });
 
-test("an open issue's detail has a Dispatch beside its state and labels that opens the same menu as its row", async () => {
-  const f = await opened(detail(9));
-  const head = selectElement('.forge-doc-head', pane());
-  await f.user.click(within(head).getByRole('button', { name: t('dispatch') }));
-  const shown = await waitFor(() => menu());
-  await waitFor(() => assert.equal(document.activeElement, shown));
-  assert.equal(within(shown).getAllByRole('menuitem').length, 12);
-  await f.user.hover(within(shown).getByRole('menuitem', commandNamed(implement, ['submit'])));
-  await f.user.click(
-    within(await waitFor(() => panelsMenu(implement))).getByRole('menuitem', { name: nameIncluding(trayTitle) }),
-  );
-  await waitFor(() =>
-    assert.deepEqual(f.dispatches, [
-      [
-        'alpha',
-        {
-          issue: { number: 9, title: detail(9).title },
-          workflowId: 'matt',
-          commandId: implement,
-          dispatchPanel: { kind: 'existing', panelId: 'tray' },
-          invertMethod: false,
-        },
-      ],
-    ]),
-  );
-});
-
 test("filling a panel from the detail's Dispatch locates the panel and closes the detail", async () => {
   const f = await opened(detail(9), undefined, async (_, request) => ({
     method: 'fill',
@@ -88,11 +61,6 @@ test("filling a panel from the detail's Dispatch locates the panel and closes th
   await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
   await waitFor(() => assert.deepEqual(activated, ['alpha'], "the filled panel's project is shown"));
   assert.equal(within(forgeSidebar()).queryByRole('region', { name: t('issueDetail') }), null);
-});
-
-test("a closed issue's detail has no Dispatch", async () => {
-  await opened(detail(8, { state: 'closed', closedAs: 'completed' }));
-  assert.equal(within(pane()).queryByRole('button', { name: t('dispatch') }), null);
 });
 
 const line = (item: HTMLElement) =>
@@ -136,53 +104,4 @@ test("unfolded Dispatch records list all the issue's dispatches newest first, on
   };
   await f.user.click(within(shown[1]).getByRole('button', { name: located.skill }));
   await waitFor(() => assert.deepEqual(activated, ['beta']));
-});
-
-test("clicking a record's session ID copies the full ID and says so briefly, whether or not a panel is on it", async () => {
-  const sessionId = 'aaaabbbb-1111-2222-3333-444455556666';
-  const f = await opened(detail(9), snapshot => {
-    snapshot.projects[0].dispatches = [aged(50, null, { sessionId })];
-  });
-  const copied: string[] = [];
-  Object.defineProperty(navigator, 'clipboard', {
-    configurable: true,
-    value: { writeText: async (text: string) => void copied.push(text) },
-  });
-  const id = within(records(1)).getByRole('button', { name: t('copySessionId', { id: sessionId }) });
-  assert.equal(id.getAttribute('data-hint'), sessionId, 'the hint gives the full ID');
-  await f.user.click(id);
-  await waitFor(() => assert.deepEqual(copied, [sessionId]));
-  await waitFor(() =>
-    assert.ok(screen.getAllByRole('status').some(notice => notice.textContent?.includes(t('sessionIdCopied')))),
-  );
-});
-
-test('an issue with no dispatches has no Dispatch records', async () => {
-  await opened(detail(9));
-  assert.equal(pane().querySelector('.dispatch-records'), null);
-});
-
-for (const issue of [detail(9), detail(9, { state: 'closed', closedAs: 'completed' })])
-  test(`${issue.state} issue's Dispatch records start folded to the latest dispatch and unfold to all of them`, async () => {
-    const f = await opened(issue, snapshot => {
-      snapshot.projects[0].dispatches = [
-        aged(5, null, { skill: toSpec }),
-        withoutSession(aged(1, null, { skill: tdd })),
-      ];
-    });
-    const toggle = within(records(2)).getByRole('button', { name: t('dispatchRecords', { count: 2 }) });
-    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-    assert.deepEqual(within(records(2)).getAllByRole('listitem').map(line), [
-      [t('hoursAgo', { count: 1 }), panelTypeDefinitions.codex.name, tdd],
-    ]);
-    await f.user.click(toggle);
-    await waitFor(() => assert.equal(within(records(2)).getAllByRole('listitem').length, 2));
-  });
-
-test('turning a workflow off leaves the records of its dispatches showing', async () => {
-  await opened(detail(9), snapshot => {
-    snapshot.settings.workflows.matt.enabled = false;
-    snapshot.projects[0].dispatches = [record(9, null)];
-  });
-  assert.equal(within(records(1)).getAllByRole('listitem').length, 1);
 });

@@ -14,10 +14,10 @@ import {
   numbers,
   openNoFilter,
   page,
-  pullRequest,
   shownIssues,
   sidebarData,
 } from './support/sidebar-data';
+import { pullRequest } from './support/pull-requests';
 
 test('nothing updates while the sidebar is hidden or its window is behind; showing it, returning to the project or bringing the window to the front updates the shown tab', async () => {
   const sidebar = sidebarData();

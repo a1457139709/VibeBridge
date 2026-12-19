@@ -6,7 +6,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilitiesWith } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/packages/forge/contract';
+import { type ForgeCapabilities, type IssueDetail, type RelatedPrerequisite, ListState } from '../../forge/contract';
 import { detail, pane, renderWorkbench, row, subIssue, summary } from './support/issue-detail';
 import { detailHeading } from './support/sidebar-queries';
 
@@ -21,7 +21,7 @@ const prerequisite = (number: number, extra: Partial<RelatedPrerequisite> = {}):
   path: null,
   number,
   title: `Issue ${number}`,
-  state: 'open',
+  state: ListState.open,
   ...extra,
 });
 
@@ -32,10 +32,13 @@ const spec = (extra: Partial<IssueDetail> = {}) =>
     subIssues: [
       subIssue(8, { title: 'Model' }),
       subIssue(6, { title: 'View', prerequisites: [prerequisite(8, { title: 'Model' })] }),
-      subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed' }),
+      subIssue(7, { title: 'Docs', state: ListState.closed, closedAs: 'completed' }),
       subIssue(9, {
         title: 'Wiring',
-        prerequisites: [prerequisite(6, { title: 'View' }), prerequisite(7, { title: 'Docs', state: 'closed' })],
+        prerequisites: [
+          prerequisite(6, { title: 'View' }),
+          prerequisite(7, { title: 'Docs', state: ListState.closed }),
+        ],
       }),
       subIssue(10, { title: 'Release', prerequisites: [prerequisite(6, { path: 'ada/other', title: 'Elsewhere' })] }),
     ],
@@ -54,10 +57,6 @@ const subIssues = () => within(pane()).getByRole('region', { name: t('subIssues'
 const subIssueRow = (title: string) => within(subIssues()).getByRole('button', { name: nameIncluding(title) });
 const rowTitles = ['Model', 'View', 'Docs', 'Wiring', 'Release'];
 const relations = () => rowTitles.map(title => descriptionParts(subIssueRow(title)));
-const listImages = () =>
-  within(subIssues())
-    .getAllByRole('img')
-    .map(image => image.getAttribute('aria-label'));
 
 test("a spec's sub-issues sit above its body in the forge's order, under the sub-issue progress, and none sit below it", async () => {
   await openSpec(spec());
@@ -110,17 +109,27 @@ test('only an open row blocked by an open issue carries a blocked mark, listing 
           prerequisites: [prerequisite(8, { title: 'Model' })],
           unlistedOpenPrerequisites: 2,
         }),
-        subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed', prerequisites: [prerequisite(8)] }),
-        subIssue(9, { title: 'Wiring', prerequisites: [prerequisite(7, { state: 'closed' })] }),
+        subIssue(7, {
+          title: 'Docs',
+          state: ListState.closed,
+          closedAs: 'completed',
+          prerequisites: [prerequisite(8)],
+        }),
+        subIssue(9, { title: 'Wiring', prerequisites: [prerequisite(7, { state: ListState.closed })] }),
         subIssue(10, { title: 'Release', prerequisites: [prerequisite(3, { path: 'ada/other' })] }),
       ],
     }),
   );
-  assert.deepEqual(listImages(), [
-    t('subIssueProgress', { closed: 1, total: 5 }),
-    t('blockedBy', { issues: `#8, ${t('morePrerequisites', { count: 2 })}` }),
-    t('blockedBy', { issues: 'ada/other#3' }),
-  ]);
+  assert.deepEqual(
+    within(subIssues())
+      .getAllByRole('img')
+      .map(image => image.getAttribute('aria-label')),
+    [
+      t('subIssueProgress', { closed: 1, total: 5 }),
+      t('blockedBy', { issues: `#8, ${t('morePrerequisites', { count: 2 })}` }),
+      t('blockedBy', { issues: 'ada/other#3' }),
+    ],
+  );
 });
 
 test("the sub-issue list folds, and a closed spec's list starts folded", async () => {
@@ -131,7 +140,7 @@ test("the sub-issue list folds, and a closed spec's list starts folded", async (
   await waitFor(() => assert.equal(toggle.getAttribute('aria-expanded'), 'false'));
   assert.equal(within(subIssues()).queryByRole('button', { name: nameIncluding('Model') }), null);
   cleanup();
-  await openSpec(spec({ state: 'closed', closedAs: 'completed' }));
+  await openSpec(spec({ state: ListState.closed, closedAs: 'completed' }));
   assert.equal(
     within(subIssues())
       .getByRole('button', { name: t('subIssues') })
@@ -154,5 +163,10 @@ test('a forge without sub-issues shows no list, and one without blocking marks n
   const { user } = await openSpec(spec(), { prerequisites: false });
   await user.hover(subIssueRow('View'));
   assert.deepEqual(relations(), [[], [], [], [], []]);
-  assert.deepEqual(listImages(), [t('subIssueProgress', { closed: 1, total: 5 })]);
+  assert.deepEqual(
+    within(subIssues())
+      .getAllByRole('img')
+      .map(image => image.getAttribute('aria-label')),
+    [t('subIssueProgress', { closed: 1, total: 5 })],
+  );
 });

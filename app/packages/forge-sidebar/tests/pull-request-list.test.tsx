@@ -14,11 +14,12 @@ import {
   stateFilter,
   stubSidebarApis,
 } from './support/forge-lists';
-import { pullRequest } from '../support/pull-requests';
+import { pullRequest } from './support/pull-requests';
 import { testForge } from './support/forge';
 import { t } from './support/localization';
 import { selectElement } from './support/elements';
 import { alertMessages, forgeSidebar, staleRetry, statusMessages } from './support/sidebar-queries';
+import { ListState } from '../../forge/contract';
 
 afterEach(cleanup);
 before(stubSidebarApis);
@@ -63,8 +64,8 @@ test('the Pull requests tab lists one page of rows with state, number, age, auth
   assert.equal(selectElement('.forge-author', pending).textContent, 'ada');
   assert.ok(within(pending).getByRole('img', { name: t('checksPending') }));
   assert.ok(within(failing).getByRole('img', { name: t('checksFailed') }));
-  assert.ok(stateFilter('open', 7));
-  assert.ok(stateFilter('closed', 2));
+  assert.ok(stateFilter(ListState.open, 7));
+  assert.ok(stateFilter(ListState.closed, 2));
 
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('loadMore') }));
   const more = await request(3);
@@ -100,7 +101,7 @@ test('the Pull requests tab sends its own search, state and labels, and Refresh 
     query: { filter: { search: 'tray', state: 'open', labels: [] }, cursor: null },
   });
   searched.answer(page([pullRequest(2)]));
-  await user.click(stateFilter('closed', 2));
+  await user.click(stateFilter(ListState.closed, 2));
   const closed = await request(4);
   assert.deepEqual(closed.query.filter, { search: 'tray', state: 'closed', labels: [] });
   closed.answer(page([pullRequest(3, { state: 'merged' })]));

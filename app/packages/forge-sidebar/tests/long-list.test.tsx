@@ -23,7 +23,6 @@ afterEach(() => {
 before(stubSidebarApis);
 
 const issues = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => issue(from + index));
-const titles = (numbers: number[]) => numbers.map(number => `Issue ${number}`);
 const scrollArea = () => selectElement('.forge-scroll', forgeSidebar());
 const scrollTo = (scrollTop: number) => {
   scrollArea().scrollTop = scrollTop;
@@ -47,7 +46,8 @@ async function scrolledLongList() {
 
 test('a long list renders only the rows in view and around them, and declares those rows to the main process', async () => {
   const { shownRows } = await scrolledLongList();
-  for (const shown of titles([13, 14, 15, 16, 17])) assert.ok(rows().includes(shown), `${shown} is in view`);
+  for (const shown of [13, 14, 15, 16, 17].map(number => `Issue ${number}`))
+    assert.ok(rows().includes(shown), `${shown} is in view`);
   assert.ok(!rows().includes('Issue 1'), 'a row far above the view does not render');
   assert.equal(scrollArea().scrollTop, 500, 'the rows not rendered keep their space');
   await waitFor(() => assert.deepEqual(shownRows.at(-1), renderedNumbers()));

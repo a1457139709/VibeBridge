@@ -2,7 +2,7 @@
   "app/packages/agent-status/tests/pi-status.test.ts": 2,
   "app/packages/forge-sidebar/tests/forge-sidebar-data-age.test.ts": 1,
   "tests/claude-reporter.test.ts": 1,
-  "tests/components/IssueDetail.test.tsx": 1,
+  "tests/components/DetailCoexistence.test.tsx": 1,
   "tests/components/ProcessingStatus.test.tsx": 1,
   "app/packages/workspace/tests/project-summary.test.tsx": 2,
   "app/packages/settings/tests/settings-page.test.tsx": 1,

@@ -1,25 +1,35 @@
 import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { App } from '../../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../../app/packages/settings/contract';
-import type { ProjectView, Snapshot } from '../../../app/snapshot';
-import type {
-  Check,
-  CheckState,
-  ForgeCapabilities,
-  ForgeResult,
-  IssueDetail,
-  PullRequestDetail,
-  PullRequestReference,
-} from '../../../app/packages/forge/contract';
-import { deferred, provideWorkbench } from './workbench';
-import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
+import {
+  type Check,
+  type CheckState,
+  type ForgeCapabilities,
+  type ForgeResult,
+  type IssueDetail,
+  type PullRequestDetail,
+  type PullRequestReference,
+  DetailItemKind,
+  MergeMethod,
+} from '../../../forge/contract';
+import type { SidebarProject } from '../../contract';
+import {
+  deferred,
+  provideWorkbench,
+  buildHostSettings,
+  renderForgeSidebar,
+  workbenchEvents,
+  type HostSettings,
+  type HostSnapshot,
+} from './host';
+import { forgeSidebarData } from './forge-answers';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { t } from './localization';
 import { issue as listedIssue } from './forge-lists';
-import { pullRequest as listedPullRequest } from '../../support/pull-requests';
+import { pullRequest as listedPullRequest } from './pull-requests';
 import { forgeSidebar, detailHeading } from './sidebar-queries';
+import { PanelType } from '../../../panel-types/contract';
+import { RunState } from '../../../terminal/contract';
 
 export const repositoryUrl = `${testForgeUrl}/ada/alpha`;
 export const listed = { title: 'Read-only detail' };
@@ -42,7 +52,11 @@ export const detail = (number: number, extra: Partial<PullRequestDetail> = {}): 
     reviewDecision: null,
     checks: { state: null, counts: [], total: 0, url: `${repositoryUrl}/pull/${number}/checks`, listed: [] },
     mergeState: 'clean',
-    mergeOptions: { methods: ['merge', 'squash', 'rebase'], defaultMethod: 'merge', queue: false },
+    mergeOptions: {
+      methods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
+      defaultMethod: MergeMethod.merge,
+      queue: false,
+    },
     canWrite: true,
     ...extra,
   };
@@ -89,11 +103,10 @@ export function renderWorkbench({
   capabilities = testForgeCapabilities,
   closingPullRequests = [],
 }: { capabilities?: ForgeCapabilities; closingPullRequests?: PullRequestReference[] } = {}) {
-  const project: ProjectView = {
+  const project: SidebarProject & { name: string } = {
     id: 'alpha',
     name: 'Alpha',
     directory: '/work/alpha',
-    layout: { panel: 'panel' },
     ephemeralPanels: [],
     repository: testForgeRepository('ada/alpha'),
     ...testForgeView,
@@ -101,18 +114,16 @@ export function renderWorkbench({
     residentPanels: [
       {
         id: 'panel',
-        type: 'codex',
-        run: { id: 'run', panelId: 'panel', projectId: 'alpha', state: 'running', title: 'Alpha session' },
+        type: PanelType.codex,
+        run: { id: 'run', panelId: 'panel', projectId: 'alpha', state: RunState.running, title: 'Alpha session' },
       },
     ],
   };
-  const snapshot: Snapshot = {
+  const snapshot: HostSnapshot = {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: true, width: 380 },
     activeProjectId: 'alpha',
-    settings: buildDefaultSettings(),
-    settingsConflicts: [],
-    errors: [],
+    settings: buildHostSettings(),
     projects: [project],
   };
   const requests: Request[] = [];
@@ -126,12 +137,8 @@ export function renderWorkbench({
   };
   const events = workbenchEvents();
   provideWorkbench({
-    fetchSnapshot: async () => structuredClone(snapshot),
-    reportRendererReady: async () => {},
     subscribe: events.subscribe,
     saveSidebar: async () => {},
-    activateProject: async () => {},
-    saveLayout: async () => {},
     ...forgeSidebarData(
       {
         issuePage: async () => ({
@@ -153,15 +160,15 @@ export function renderWorkbench({
           },
         }),
         issueDetail: async (_, number) => {
-          const result = await ask<ForgeResult<IssueDetail>>('issue', number);
+          const result = await ask<ForgeResult<IssueDetail>>(DetailItemKind.issue, number);
           return result.ok ? { ...result, value: { ...result.value, closingPullRequests } } : result;
         },
-        pullRequestDetail: (_, number) => ask<ForgeResult<PullRequestDetail>>('pullRequest', number),
+        pullRequestDetail: (_, number) => ask<ForgeResult<PullRequestDetail>>(DetailItemKind.pullRequest, number),
       },
       events.emit,
     ),
   });
-  render(<App />);
+  renderForgeSidebar(snapshot);
   const request = (count: number) =>
     waitFor(() => {
       assert.equal(requests.length, count, 'detail requests made');

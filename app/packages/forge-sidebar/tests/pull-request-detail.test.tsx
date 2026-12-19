@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { PullRequestReference } from '../../app/packages/forge/contract';
+import { type PullRequestReference, ListState } from '../../forge/contract';
 import { issue as listedIssue, stubSidebarApis } from './support/forge-lists';
 import { selectElement } from './support/elements';
 import {
@@ -44,11 +44,11 @@ test('a pull request row opens its detail: title, state, head into base, the cha
       head: 'feat/detail',
       labels: [{ name: 'bug', color: 'd73a4a' }],
       closingIssues: [
-        { number: 3, title: 'Spec', state: 'open', closedAs: null, url: `${repositoryUrl}/issues/3` },
+        { number: 3, title: 'Spec', state: ListState.open, closedAs: null, url: `${repositoryUrl}/issues/3` },
         {
           number: 8,
           title: 'Elsewhere',
-          state: 'closed',
+          state: ListState.closed,
           closedAs: 'completed',
           url: `${testForgeUrl}/ada/other/issues/8`,
         },

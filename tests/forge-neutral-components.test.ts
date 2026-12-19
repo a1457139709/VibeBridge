@@ -109,3 +109,19 @@ test('the forge-neutral components check rejects GitHub in JSX text', async cont
   assert.match(result.stderr, /^tests\/components\/Heading\.test\.tsx:2:/m);
   assert.doesNotMatch(result.stderr, /Heading\.test\.tsx:1:/);
 });
+
+test("the forge-neutral components check scans a package's component tests and the helpers they import, not its unit tests", async context => {
+  const f = await fixture(context);
+  await f.write(
+    'app/packages/sidebar/tests/view.test.tsx',
+    ["import { renderView } from './support/view';", 'renderView();'].join('\n'),
+  );
+  await f.write('app/packages/sidebar/tests/support/view.tsx', "export const renderView = () => 'GitHub';");
+  await f.write('app/packages/sidebar/tests/data.test.ts', "const forge = 'github';");
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^app\/packages\/sidebar\/tests\/support\/view\.tsx:1:/m);
+  assert.doesNotMatch(result.stderr, /data\.test\.ts/);
+});

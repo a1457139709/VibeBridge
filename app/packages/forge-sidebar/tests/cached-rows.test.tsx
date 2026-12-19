@@ -19,14 +19,13 @@ import {
 import { testForge } from './support/forge';
 import { requireInstance } from './support/elements';
 import { forgeSidebar, statusMessages } from './support/sidebar-queries';
-
-const loadMore = () => within(forgeSidebar()).getByRole('button', { name: t('loadMore') });
+import { ListState } from '../../forge/contract';
 
 afterEach(cleanup);
 before(stubSidebarApis);
 
 test('search, state and labels are sent to the forge, the cache holds a filter for each tab, and switching back to a project shows its filter and cached rows while they update', async () => {
-  const { user, request, snapshot } = renderWorkbench();
+  const { user, request, snapshot, publish } = renderWorkbench();
   const [alpha, beta] = snapshot.projects;
   (await request(1)).answer(page([issue(1)]));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 1']));
@@ -38,7 +37,7 @@ test('search, state and labels are sent to the forge, the cache holds a filter f
     'one request after typing settles',
   );
   searched.answer(page([issue(4)]));
-  await user.click(stateFilter('closed', 2));
+  await user.click(stateFilter(ListState.closed, 2));
   const closed = await request(3);
   assert.deepEqual(closed.query.filter, { search: '#4', state: 'closed', labels: [] });
   closed.answer(page([]));
@@ -73,12 +72,14 @@ test('search, state and labels are sent to the forge, the cache holds a filter f
   );
   back.answer(page([]));
 
-  await user.click(screen.getByRole('button', { name: beta.name }));
+  snapshot.activeProjectId = beta.id;
+  act(publish);
   const betaRequest = await request(8);
   assert.deepEqual(betaRequest, { ...betaRequest, projectId: 'beta', query: { filter: openNoFilter, cursor: null } });
   betaRequest.answer(page([issue(3)]));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 3']));
-  await user.click(screen.getByRole('button', { name: alpha.name }));
+  snapshot.activeProjectId = alpha.id;
+  act(publish);
   const alphaRequest = await request(9);
   assert.deepEqual(
     alphaRequest,
@@ -117,9 +118,19 @@ test('reopening the sidebar or bringing the window to the front shows the cached
   const inFront = await request(3);
   assert.deepEqual(inFront.query, { filter: openNoFilter, cursor: null });
   assert.equal(refresh().getAttribute('aria-busy'), 'true', 'the refresh icon spins while the update runs');
-  assert.ok(loadMore().hasAttribute('disabled'), 'Load more waits for the update');
+  assert.ok(
+    within(forgeSidebar())
+      .getByRole('button', { name: t('loadMore') })
+      .hasAttribute('disabled'),
+    'Load more waits for the update',
+  );
   inFront.answer(failed({ kind: 'transient', detail: 'HTTP 502' }));
   await waitFor(() => assert.ok(statusMessages().includes(t('dataMayBeStale'))));
   assert.deepEqual(rows(), ['Issue 2', 'Issue 1'], 'the rows stay beside the notice');
-  assert.ok(!loadMore().hasAttribute('disabled'), 'Load more is available again');
+  assert.ok(
+    !within(forgeSidebar())
+      .getByRole('button', { name: t('loadMore') })
+      .hasAttribute('disabled'),
+    'Load more is available again',
+  );
 });

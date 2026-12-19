@@ -40,25 +40,6 @@ before(() => {
   window.HTMLElement.prototype.checkVisibility = () => true;
 });
 
-test('the button at the right end of the system bar opens the sidebar for the current project, with focus inside, and closes it', async () => {
-  const { user, saved } = renderWorkbench();
-  await screen.findByRole('button', { name: showSidebar });
-  assert.equal(toggle().getAttribute('aria-label'), showSidebar, 'the toggle is the last item of the system bar');
-  assert.equal(toggle().textContent, '', 'the toggle shows no count');
-  assert.equal(queryForgeSidebar(), null);
-  await user.click(toggle());
-  const opened = openedSidebar();
-  assert.equal(repositoryTitle(), 'ada/bound');
-  assert.ok(opened.contains(document.activeElement), 'focus moves into the sidebar');
-  assert.equal(toggle().getAttribute('aria-label'), hideSidebar);
-  await user.click(toggle());
-  assert.equal(queryForgeSidebar(), null);
-  assert.deepEqual(saved, [
-    { visible: true, width: 380 },
-    { visible: false, width: 380 },
-  ]);
-});
-
 test('Command+Alt+B opens the sidebar with focus inside wherever focus is, and closes it when open', async () => {
   const { user, saved } = renderWorkbench();
   await screen.findByRole('button', { name: showSidebar });
@@ -374,24 +355,4 @@ test('the bound head offers Change binding as a hinted icon button before Refres
   await waitFor(() => assert.equal(repositoryTitle(), t('noRepositoryBound')));
   const unboundHead = within(sidebarHead());
   assert.deepEqual(unboundHead.getAllByRole('button'), [unboundHead.getByRole('button', { name: t('refresh') })]);
-});
-
-test('the bound head shows when the list shown was fetched', async context => {
-  const fetchedAt = '2026-12-02T08:00:00.000Z';
-  context.mock.timers.enable({ apis: ['Date'], now: Date.parse(fetchedAt) });
-  renderWorkbench({ visible: true, width: 380 }, { issuePage: async () => page([issue(1)]) });
-  await shownSidebar();
-  await waitFor(() => assert.equal(selectElement('time', sidebarHead()).getAttribute('datetime'), fetchedAt));
-});
-
-test('the bound head shows the list is updating while a refresh loads it again', async () => {
-  const pages = [async () => page([issue(1)]), () => new Promise<never>(() => {})];
-  const { user } = renderWorkbench(
-    { visible: true, width: 380 },
-    { issuePage: () => requireValue(pages.shift(), 'an issue page')() },
-  );
-  await shownSidebar();
-  await waitFor(() => selectElement('time', sidebarHead()));
-  await user.click(within(sidebarHead()).getByRole('button', { name: t('refresh') }));
-  await waitFor(() => assert.deepEqual(statusMessages(sidebarHead()), [t('updatingData')]));
 });

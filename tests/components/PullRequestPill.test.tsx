@@ -18,7 +18,7 @@ const stateColors: [PullRequestState, string][] = [
 for (const [state, color] of stateColors) {
   test(`a ${state} pull request's state pill is filled with its state color`, () => {
     const style = document.createElement('style');
-    style.textContent = readFileSync('app/renderer/forge/forge-sidebar.css', 'utf8');
+    style.textContent = readFileSync('app/packages/forge-sidebar/lib/forge-sidebar.css', 'utf8');
     document.head.append(style);
     try {
       const { container } = render(<PullRequestPill state={state} />);

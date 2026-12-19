@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, waitFor, within } from '@testing-library/react';
 import { testForge, testForgeUrl } from './support/forge';
-import { encodeMessage } from '../../app/packages/localization/messages';
+import { encodeMessage } from '../../localization/messages';
 import { stubSidebarApis } from './support/forge-lists';
-import { requireValue } from '../../app/packages/kit/require-value';
+import { requireValue } from '../../kit/require-value';
 import { descriptionParts } from './support/elements';
 import { t } from './support/localization';
 import { alertMessages, detailHeading, forgeSidebar } from './support/sidebar-queries';
@@ -22,6 +22,7 @@ import {
   titles,
   type Forge,
 } from './support/direct-actions';
+import { ListState, MergeMethod } from '../../forge/contract';
 
 afterEach(cleanup);
 before(stubSidebarApis);
@@ -42,7 +43,7 @@ test('Close issue closes it as completed, shows it working meanwhile, and on suc
       .hasAttribute('disabled'),
     'the other actions wait',
   );
-  forge.issue = issueDetail(3, { state: 'closed', closedAs: 'completed' });
+  forge.issue = issueDetail(3, { state: ListState.closed, closedAs: 'completed' });
   asked.answer({ ok: true, value: '✓ Closed issue ada/alpha#3 (Spec)' });
   await within(issuePane()).findByRole('button', { name: t('reopenIssue') });
   await waitFor(() =>
@@ -71,7 +72,7 @@ test('the close menu closes an issue as not planned, and a closed issue reopens'
   await user.click(within(menu).getByRole('menuitem', { name: t('closeAsNotPlanned') }));
   const close = await action(1);
   assert.deepEqual(close.action, { kind: 'closeIssue', number: 3, reason: 'notPlanned' });
-  forge.issue = issueDetail(3, { state: 'closed', closedAs: 'notPlanned' });
+  forge.issue = issueDetail(3, { state: ListState.closed, closedAs: 'notPlanned' });
   close.answer({ ok: true, value: '' });
   await user.click(await within(issuePane()).findByRole('button', { name: t('reopenIssue') }));
   assert.deepEqual((await action(2)).action, { kind: 'reopenIssue', number: 3 });
@@ -217,7 +218,11 @@ test('when a refresh grants or revokes write access, the open pull request detai
 test('the method menu lists only the methods the repository allows and starts from the forge default method', async () => {
   const forge: Forge = {
     pullRequest: pullDetail(12, {
-      mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'rebase', queue: false },
+      mergeOptions: {
+        methods: [MergeMethod.squash, MergeMethod.rebase],
+        defaultMethod: MergeMethod.rebase,
+        queue: false,
+      },
     }),
   };
   const { user, action } = await openPullRequest(forge);
@@ -241,7 +246,11 @@ test('the method menu lists only the methods the repository allows and starts fr
 test('when the forge default method is not one the repository allows, merging starts from the first allowed method', async () => {
   const forge: Forge = {
     pullRequest: pullDetail(12, {
-      mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'merge', queue: false },
+      mergeOptions: {
+        methods: [MergeMethod.squash, MergeMethod.rebase],
+        defaultMethod: MergeMethod.merge,
+        queue: false,
+      },
     }),
   };
   await openPullRequest(forge);
@@ -281,7 +290,6 @@ test('a pull request closes, and a closed one reopens', async () => {
   assert.deepEqual((await action(2)).action, { kind: 'reopenPullRequest', number: 12 });
 });
 
-const mergeReasons = () => descriptionParts(within(pullPane()).getByRole('button', { name: t('chooseMergeMethod') }));
 const mergeDisabled = () =>
   [t('mergeMethodMerge'), t('chooseMergeMethod')].map(name =>
     within(pullPane()).getByRole('button', { name }).hasAttribute('disabled'),
@@ -303,7 +311,7 @@ for (const [state, mergeState, reasons] of [
     await openPullRequest({ pullRequest: pullDetail(12, { state, mergeState }) });
     const blocked = !!reasons.length;
     assert.deepEqual(
-      [mergeDisabled(), mergeReasons()],
+      [mergeDisabled(), descriptionParts(within(pullPane()).getByRole('button', { name: t('chooseMergeMethod') }))],
       [[blocked, blocked], blocked ? [t('cannotMerge', { reasons: [...reasons] })] : []],
     );
     assert.ok(
@@ -317,7 +325,9 @@ for (const [state, mergeState, reasons] of [
 
 test('a repository that merges through a merge queue greys out merging and links the pull request on the forge', async () => {
   const forge: Forge = {
-    pullRequest: pullDetail(12, { mergeOptions: { methods: ['squash'], defaultMethod: 'squash', queue: true } }),
+    pullRequest: pullDetail(12, {
+      mergeOptions: { methods: [MergeMethod.squash], defaultMethod: MergeMethod.squash, queue: true },
+    }),
   };
   await openPullRequest(forge);
   const merge = within(pullPane()).getByRole('button', { name: t('mergeButton') });

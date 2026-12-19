@@ -5,6 +5,7 @@ import { bug, issue, page, renderWorkbench, rows, stateFilter, stubSidebarApis, 
 import { testForgeCapabilitiesWith, testForgeCapabilities, testForge, testForgeUrl } from './support/forge';
 import { t } from './support/localization';
 import { forgeSidebar } from './support/sidebar-queries';
+import { ListState } from '../../forge/contract';
 
 afterEach(cleanup);
 before(stubSidebarApis);
@@ -18,7 +19,11 @@ const tree = () =>
         closed: 1,
         total: 3,
         unlisted: 0,
-        issues: [summary(12), summary(11, { state: 'closed', closedAs: 'completed' }), summary(13, { labels: [bug] })],
+        issues: [
+          summary(12),
+          summary(11, { state: ListState.closed, closedAs: 'completed' }),
+          summary(13, { labels: [bug] }),
+        ],
       },
     }),
   ]);
@@ -187,17 +192,17 @@ for (const capabilities of [
 test('listing closed issues, an expanded parent shows its closed sub-issues and folds nothing', async () => {
   const { user, request } = renderWorkbench();
   (await request(1)).answer(tree());
-  await user.click(await waitFor(() => stateFilter('closed', 2)));
+  await user.click(await waitFor(() => stateFilter(ListState.closed, 2)));
   (await request(2)).answer(
     page([
       issue(10, {
-        state: 'closed',
+        state: ListState.closed,
         closedAs: 'completed',
         subIssues: {
           closed: 1,
           total: 3,
           unlisted: 0,
-          issues: [summary(12), summary(13, { state: 'closed', closedAs: 'completed' }), summary(11)],
+          issues: [summary(12), summary(13, { state: ListState.closed, closedAs: 'completed' }), summary(11)],
         },
       }),
     ]),

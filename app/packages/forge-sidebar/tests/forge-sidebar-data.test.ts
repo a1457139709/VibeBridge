@@ -3,17 +3,7 @@ import assert from 'node:assert/strict';
 import type { ForgeSidebarData } from '../main';
 import { type ForgeResult, type RepositoryChoices, DetailItemKind } from '../../forge/contract';
 import { type ShownRepositoryChoices, ForgeListTab } from '../contract';
-import {
-  boundTo,
-  detail,
-  forge,
-  lastOf,
-  numbers,
-  openNoFilter,
-  page,
-  pullRequest,
-  sidebarData,
-} from './support/sidebar-data';
+import { boundTo, detail, forge, lastOf, numbers, openNoFilter, page, sidebarData } from './support/sidebar-data';
 
 test('only the latest request settles the lists: an answer for a filter no longer shown is dropped', async () => {
   const { data, reads, lists } = sidebarData();

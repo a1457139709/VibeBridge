@@ -6,8 +6,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeCapabilitiesWith, testForgeUrl } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../app/packages/forge/contract';
-import type { RelationRowName } from '../../app/packages/forge-sidebar/lib/other-relations';
+import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../forge/contract';
 import {
   detail,
   pane,
@@ -35,8 +34,9 @@ async function openIssue(issue: IssueDetail, capabilities: Partial<ForgeCapabili
   await detailHeading(pane(), issue.title, issue.number);
   return shown;
 }
-const otherRelations = () => within(pane()).getByRole('region', { name: t('otherRelations') });
-const relationRow = (id: RelationRowName) => within(otherRelations()).queryByRole('group', { name: t(id) });
+type RelationRowName = 'prerequisites' | 'followUps' | 'pullRequestAbbreviation';
+const relationRow = (id: RelationRowName) =>
+  within(within(pane()).getByRole('region', { name: t('otherRelations') })).queryByRole('group', { name: t(id) });
 const shownRow = (id: RelationRowName) => {
   const found = relationRow(id);
   assert.ok(found, `the ${id} row is shown`);

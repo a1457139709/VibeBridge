@@ -1,18 +1,32 @@
 import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { App } from '../../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../../app/packages/settings/contract';
-import type { ProjectView, Snapshot } from '../../../app/snapshot';
-import type { DirectAction, ForgeResult, IssueDetail, PullRequestDetail } from '../../../app/packages/forge/contract';
-import { deferred, provideWorkbench } from './workbench';
-import { forgeSidebarData, workbenchEvents } from './forge-sidebar-data';
+import {
+  type DirectAction,
+  type ForgeResult,
+  type IssueDetail,
+  type PullRequestDetail,
+  MergeMethod,
+} from '../../../forge/contract';
+import type { SidebarProject } from '../../contract';
+import {
+  deferred,
+  provideWorkbench,
+  buildHostSettings,
+  renderForgeSidebar,
+  workbenchEvents,
+  type HostSettings,
+  type HostSnapshot,
+} from './host';
+import { forgeSidebarData } from './forge-answers';
 import { testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { issue as listedIssue } from './forge-lists';
-import { pullRequest as listedPullRequest } from '../../support/pull-requests';
-import { requireValue } from '../../../app/packages/kit/require-value';
+import { pullRequest as listedPullRequest } from './pull-requests';
+import { requireValue } from '../../../kit/require-value';
 import { t } from './localization';
 import { detailHeading, forgeSidebar } from './sidebar-queries';
+import { PanelType } from '../../../panel-types/contract';
+import { RunState } from '../../../terminal/contract';
 
 export const repositoryUrl = `${testForgeUrl}/ada/alpha`;
 export const titles = { issue: 'Spec', pullRequest: 'Read-only detail' };
@@ -62,7 +76,11 @@ export const pullDetail = (number: number, extra: Partial<PullRequestDetail> = {
     reviewDecision: null,
     checks: { state: null, counts: [], total: 0, url: `${repositoryUrl}/pull/${number}/checks`, listed: [] },
     mergeState: 'clean',
-    mergeOptions: { methods: ['merge', 'squash', 'rebase'], defaultMethod: 'merge', queue: false },
+    mergeOptions: {
+      methods: [MergeMethod.merge, MergeMethod.squash, MergeMethod.rebase],
+      defaultMethod: MergeMethod.merge,
+      queue: false,
+    },
     canWrite: true,
     ...extra,
   };
@@ -79,41 +97,34 @@ interface ActionRequest {
 }
 
 function renderWorkbench(forge: Forge) {
-  const project: ProjectView = {
+  const project: SidebarProject & { name: string } = {
     id: 'alpha',
     name: 'Alpha',
     directory: '/work/alpha',
-    layout: { panel: 'panel' },
     ephemeralPanels: [],
     repository: testForgeRepository('ada/alpha'),
     ...testForgeView,
     residentPanels: [
       {
         id: 'panel',
-        type: 'codex',
-        run: { id: 'run', panelId: 'panel', projectId: 'alpha', state: 'running', title: 'Alpha session' },
+        type: PanelType.codex,
+        run: { id: 'run', panelId: 'panel', projectId: 'alpha', state: RunState.running, title: 'Alpha session' },
       },
     ],
   };
-  const snapshot: Snapshot = {
+  const snapshot: HostSnapshot = {
     navigation: { visible: true, width: 212 },
     forgeSidebar: { visible: true, width: 380 },
     activeProjectId: 'alpha',
-    settings: buildDefaultSettings(),
-    settingsConflicts: [],
-    errors: [],
+    settings: buildHostSettings(),
     projects: [project],
   };
   const actions: ActionRequest[] = [];
   const reads = { issue: 0, pullRequest: 0, pages: 0, rows: 0 };
   const events = workbenchEvents();
   provideWorkbench({
-    fetchSnapshot: async () => structuredClone(snapshot),
-    reportRendererReady: async () => {},
     subscribe: events.subscribe,
     saveSidebar: async () => {},
-    activateProject: async () => {},
-    saveLayout: async () => {},
     ...forgeSidebarData(
       {
         issuePage: async () => {
@@ -162,7 +173,7 @@ function renderWorkbench(forge: Forge) {
       return answer.promise;
     },
   });
-  render(<App />);
+  renderForgeSidebar(snapshot);
   const action = (count: number) =>
     waitFor(() => {
       assert.equal(actions.length, count, 'direct actions asked for');

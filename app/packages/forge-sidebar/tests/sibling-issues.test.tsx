@@ -6,7 +6,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForgeCapabilitiesWith } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, RelatedPrerequisite } from '../../app/packages/forge/contract';
+import { type ForgeCapabilities, type IssueDetail, type RelatedPrerequisite, ListState } from '../../forge/contract';
 import { detail, pane, reference, renderWorkbench, row, subIssue, summary } from './support/issue-detail';
 import { detailHeading } from './support/sidebar-queries';
 
@@ -21,7 +21,7 @@ const prerequisite = (number: number, title: string): RelatedPrerequisite => ({
   path: null,
   number,
   title,
-  state: 'open',
+  state: ListState.open,
 });
 
 const parent = {
@@ -31,7 +31,7 @@ const parent = {
     subIssue(4, { title: 'Model' }),
     subIssue(5, { title: 'View', prerequisites: [prerequisite(4, 'Model')] }),
     subIssue(6, { title: 'Wiring', prerequisites: [prerequisite(5, 'View')] }),
-    subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed' }),
+    subIssue(7, { title: 'Docs', state: ListState.closed, closedAs: 'completed' }),
   ],
 };
 const child = (extra: Partial<IssueDetail> = {}) => detail(5, { title: 'View', parent, ...extra });
@@ -44,9 +44,9 @@ async function openChild(issue: IssueDetail, capabilities: Partial<ForgeCapabili
   return shown;
 }
 const siblings = () => within(pane()).getByRole('region', { name: t('siblingIssues') });
-const siblingRow = (title: string) => within(siblings()).getByRole('button', { name: nameIncluding(title) });
 const rowTitles = ['Model', 'View', 'Wiring', 'Docs'];
-const relations = () => rowTitles.map(title => descriptionParts(siblingRow(title)));
+const relations = () =>
+  rowTitles.map(title => descriptionParts(within(siblings()).getByRole('button', { name: nameIncluding(title) })));
 
 test("a sub-issue's page lists its siblings under its parent, whose heading opens the parent, and links the parent nowhere else", async () => {
   const { user, request } = await openChild(child());
@@ -77,7 +77,7 @@ test('the sibling list marks this issue and its direct blocking relations until 
     [t('subIssueUnrelated')],
   ];
   assert.deepEqual(relations(), ownRelations);
-  await user.hover(siblingRow('Wiring'));
+  await user.hover(within(siblings()).getByRole('button', { name: nameIncluding('Wiring') }));
   await waitFor(() =>
     assert.deepEqual(relations(), [
       [t('subIssueUnrelated')],

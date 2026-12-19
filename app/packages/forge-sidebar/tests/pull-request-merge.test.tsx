@@ -19,7 +19,7 @@ import {
 } from './support/pull-request-detail';
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';
-import type { CheckState } from '../../app/packages/forge/contract';
+import { type CheckState, MergeMethod } from '../../forge/contract';
 import { testForgeCapabilitiesWith, testForgeCapabilities, testForge } from './support/forge';
 
 afterEach(cleanup);
@@ -150,17 +150,21 @@ test('a pull request without checks says so', async () => {
   assert.deepEqual([shownRow(t('checksRow'), t('checksNone')), checkItems()], [rowOf(t('checksRow')), []]);
 });
 
-const mergeRows = () => within(mergeArea()).getAllByRole('group');
-
 test('the merge requirements read, in order, the review decision, the checks, the merge state, and the draft', async () => {
   await openPullRequest(detail(12, { state: 'draft', reviewDecision: 'changesRequested', mergeState: 'blocked' }));
-  assert.deepEqual(mergeRows(), [t('reviewRow'), t('checksRow'), t('mergeStateRow'), t('draftRow')].map(rowOf));
+  assert.deepEqual(
+    within(mergeArea()).getAllByRole('group'),
+    [t('reviewRow'), t('checksRow'), t('mergeStateRow'), t('draftRow')].map(rowOf),
+  );
   shownRow(t('draftRow'), t('draftNote', { forge: testForge.name }));
 });
 
 test('a draft for which the forge gives no merge state of its own is explained by the draft row alone', async () => {
   await openPullRequest(detail(12, { state: 'draft', mergeState: null }));
-  assert.deepEqual(mergeRows(), [t('reviewRow'), t('checksRow'), t('draftRow')].map(rowOf));
+  assert.deepEqual(
+    within(mergeArea()).getAllByRole('group'),
+    [t('reviewRow'), t('checksRow'), t('draftRow')].map(rowOf),
+  );
 });
 
 for (const [reviewDecision, text] of [
@@ -219,7 +223,7 @@ const mergeControl = (name: string) => within(mergeArea()).getByRole('button', {
 
 test('the merge control offers only the merge methods the forge declares', async () => {
   const { user } = await openPullRequest(detail(12), {
-    capabilities: testForgeCapabilitiesWith({ mergeMethods: ['squash', 'rebase'] }),
+    capabilities: testForgeCapabilitiesWith({ mergeMethods: [MergeMethod.squash, MergeMethod.rebase] }),
   });
   mergeControl(t('mergeMethodSquash'));
   await user.click(mergeControl(t('chooseMergeMethod')));
@@ -231,21 +235,28 @@ test('the merge control offers only the merge methods the forge declares', async
 });
 
 test('with one merge method declared, the merge control uses it without offering a choice', async () => {
-  await openPullRequest(detail(12), { capabilities: testForgeCapabilitiesWith({ mergeMethods: ['rebase'] }) });
+  await openPullRequest(detail(12), {
+    capabilities: testForgeCapabilitiesWith({ mergeMethods: [MergeMethod.rebase] }),
+  });
   mergeControl(t('mergeMethodRebase'));
   assert.equal(within(mergeArea()).queryByRole('button', { name: t('chooseMergeMethod') }), null);
 });
 
-const queuedPullRequest = detail(12, { mergeOptions: { methods: ['squash'], defaultMethod: 'squash', queue: true } });
-const openOnForge = () =>
-  within(mergeArea()).queryByRole('link', { name: t('openOnForge', { forge: testForge.name }) });
+const queuedPullRequest = detail(12, {
+  mergeOptions: { methods: [MergeMethod.squash], defaultMethod: MergeMethod.squash, queue: true },
+});
 
 test('a forge with a merge queue greys out merging a pull request that reports one and links it on the forge', async () => {
   await openPullRequest(queuedPullRequest, { capabilities: testForgeCapabilitiesWith({ mergeQueue: true }) });
   const merge = mergeControl(t('mergeButton'));
   assert.equal(merge.hasAttribute('disabled'), true);
   assert.deepEqual(descriptionParts(merge), [t('mergeQueueNote')]);
-  assert.equal(openOnForge()?.getAttribute('href'), `${repositoryUrl}/pull/12`);
+  assert.equal(
+    within(mergeArea())
+      .queryByRole('link', { name: t('openOnForge', { forge: testForge.name }) })
+      ?.getAttribute('href'),
+    `${repositoryUrl}/pull/12`,
+  );
   assert.equal(within(mergeArea()).queryByRole('button', { name: t('mergeMethodSquash') }), null);
 });
 
@@ -253,5 +264,5 @@ test('a forge without a merge queue merges in place even when the pull request r
   await openPullRequest(queuedPullRequest, { capabilities: testForgeCapabilitiesWith({ mergeQueue: false }) });
   assert.equal(mergeControl(t('mergeMethodSquash')).hasAttribute('disabled'), false);
   assert.equal(within(mergeArea()).queryByRole('button', { name: t('mergeButton') }), null);
-  assert.equal(openOnForge(), null);
+  assert.equal(within(mergeArea()).queryByRole('link', { name: t('openOnForge', { forge: testForge.name }) }), null);
 });
