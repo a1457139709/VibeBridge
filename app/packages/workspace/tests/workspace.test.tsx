@@ -3,6 +3,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { AttentionState } from '../../agent-status/contract';
 import { requireValue } from '../../kit/require-value';
+import { Axis } from '../../layout/contract';
 import { panelTypeDefinitions, PanelType } from '../../panel-types/contract';
 import { ShortcutAction } from '../../shortcuts/contract';
 import { RunState } from '../../terminal/contract';
@@ -56,8 +57,8 @@ const revealedSegment = (id: string) =>
   within(requireValue(document.querySelector<HTMLElement>('.canvas'), 'the layout area')).getByRole('button', {
     name: t('panelTitle', { panelType: panelTypeDefinitions.codex.name, title: title(id) }),
   });
-async function locateFromSummary(user: ReturnType<typeof renderWorkspace>['user'], id: string) {
-  await user.click(screen.getByRole('button', { name: summaryEntryName(3, AttentionState.done) }));
+async function locateFromSummary(user: ReturnType<typeof renderWorkspace>['user'], id: string, panelCount = 3) {
+  await user.click(screen.getByRole('button', { name: summaryEntryName(panelCount, AttentionState.done) }));
   await user.click(
     within(screen.getByRole('dialog', { name: t(AttentionState.done) })).getByRole('button', {
       name: nameIncluding(title(id)),
@@ -103,6 +104,35 @@ test('locating a panel while no panel fills the layout area starts no animation'
   await locateFromSummary(user, 'resident');
   assert.deepEqual(located, ['resident']);
   assert.deepEqual(started, []);
+});
+
+test('leaving a maximized resident panel for another resident panel fades it out of the layout area', async () => {
+  const started = recordAnimations(unfinished);
+  const { user, located } = renderWorkspace({
+    project: {
+      id: 'project',
+      layout: { axis: Axis.row, ratio: 0.5, first: { panel: 'resident' }, second: { panel: 'second' } },
+      residentPanels: [panel('resident'), panel('second')],
+      ephemeralPanels: [],
+    },
+  });
+  const [enlarge] = screen.getAllByRole('button', { name: t('enlargePanel') });
+  await user.click(enlarge);
+  await locateFromSummary(user, 'second', 2);
+  assert.deepEqual(located, ['second']);
+  const fade = started.at(-1);
+  assert.ok(fade?.target.classList.contains('canvas'));
+  assert.deepEqual(fade?.keyframes, fadeFrames);
+});
+
+test('locating the expanded tray panel itself starts no animation', async () => {
+  const started = recordAnimations(unfinished);
+  const { user, located } = renderWorkspace({ project });
+  await user.click(card('first-ephemeral'));
+  const before = started.length;
+  await locateFromSummary(user, 'first-ephemeral');
+  assert.deepEqual(located, ['first-ephemeral']);
+  assert.equal(started.length, before);
 });
 
 test('a tray panel whose flight into its card fails for another reason than cancelling reports the failure', async () => {
