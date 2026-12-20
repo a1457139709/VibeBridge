@@ -5,11 +5,12 @@ import { fromPartial } from '@total-typescript/shoehorn';
 import { Localization } from '../../../localization/renderer';
 import { createLocalization, Language } from '../../../localization/localization';
 import { createAppearanceApplier } from '../../../appearance/renderer';
+import type { RunsClient } from '../../../runs/contract';
 import {
   configureTerminals,
   usePanelLocation,
   Workspace,
-  type PanelLocation,
+  type PanelLocator,
   type WorkspaceActions,
 } from '../../renderer';
 
@@ -18,8 +19,18 @@ export const { t } = createLocalization(Language.en);
 export type ShownProject = ComponentProps<typeof Workspace>['project'];
 export type ShownPanel = ShownProject['residentPanels'][number];
 
-export function provideWorkbench(methods: Partial<Window['workbench']>) {
-  window.workbench = fromPartial(methods);
+type WorkspaceClient = RunsClient &
+  Pick<Window['workbench'], 'addPanel' | 'closePanel' | 'placeInLayout' | 'moveToTray' | 'saveLayout'>;
+
+export function provideWorkbench(methods: Partial<WorkspaceClient>) {
+  window.workbench = fromPartial(
+    new Proxy(methods, {
+      get(target, key) {
+        if (key in target) return Reflect.get(target, key);
+        throw new Error(`Unexpected workbench call: ${String(key)}`);
+      },
+    }),
+  );
 }
 
 export function stubLayoutApis() {
@@ -78,7 +89,7 @@ export function renderWorkspace({
     activeProjectId: state.project?.id ?? null,
     settings: { language: state.language },
   });
-  let location: PanelLocation | undefined;
+  let location: PanelLocator | undefined;
   let changeState: (state: WorkspaceState) => void = () => {};
   function Harness() {
     const [state, setState] = useState<WorkspaceState>({ project, language });
@@ -90,7 +101,7 @@ export function renderWorkspace({
       report,
     });
     location = panelLocation;
-    const locating: PanelLocation = {
+    const locating: PanelLocator = {
       ...panelLocation,
       locatePanel(projectId, panelId, runId) {
         located.push(panelId);
