@@ -443,9 +443,9 @@ export function usePanelLocation(host: Host) {
     [workspaceConnection]: { locator, views: viewsOf },
   };
 }
-export type PanelLocation = ReturnType<typeof usePanelLocation>;
+export type PanelLocator = ReturnType<typeof usePanelLocation>;
 
-export function useWorkspacePanelLocation(location: PanelLocation, project: Project, order: string[]) {
+export function useWorkspacePanelLocation(location: PanelLocator, project: Project, order: string[]) {
   const view = location.view(project.id);
   const { locator, views } = location[workspaceConnection];
   return {

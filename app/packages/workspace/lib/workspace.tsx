@@ -24,7 +24,7 @@ import { useDocumentEvent } from '../../ui/document-events';
 import { requireValue } from '../../kit/require-value';
 import { ShortcutAction } from '../../shortcuts/contract';
 import { toErrorMessage } from '../../kit/caught-error';
-import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from './panel-location';
+import { findInputPanelId, useWorkspacePanelLocation, type PanelLocator } from './panel-location';
 import { formatPanelTitle, formatSessionTitle } from './panel-title';
 import { ProcessingStatusIcon } from '../../agent-status/renderer';
 import { PanelTray } from './panel-tray';
@@ -172,7 +172,7 @@ export function Workspace({
   atPanelLimit: boolean;
   report(message: string): void;
   openLaunchCommands(): void;
-  location: PanelLocation;
+  location: PanelLocator;
   visible: boolean;
   ref: Ref<WorkspaceActions>;
 }) {

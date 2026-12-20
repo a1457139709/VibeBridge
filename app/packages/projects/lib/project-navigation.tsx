@@ -5,7 +5,7 @@ import type { NavigationPanel, NavigationProject, NavigationSnapshot } from './n
 import { Sidebar } from '../../sidebars/contract';
 import { attentionStateSchema } from '../../agent-status/contract';
 import { panelTypeIcons } from '../../panel-types/renderer';
-import { findInputPanelId, formatSessionTitle, type PanelLocation } from '../../workspace/renderer';
+import { findInputPanelId, formatSessionTitle, type PanelLocator } from '../../workspace/renderer';
 import { useSidebarPreferences, type WidestOnResize } from '../../sidebars/renderer';
 import { ProjectNavigationItem } from './project-management';
 import { ProcessingStatusIcon } from '../../agent-status/renderer';
@@ -17,7 +17,7 @@ const formatProjectInitial = (name: string) =>
 interface Host<P extends NavigationProject> {
   snapshot: NavigationSnapshot<P> | undefined;
   page: 'workbench' | 'setup' | 'settings';
-  view: PanelLocation['view'];
+  view: PanelLocator['view'];
   openProject(id: string): void;
   openBindingPane(project: P): void;
   locatePanel(projectId: string, panelId: string): void;

@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Localization } from '../../../localization/renderer';
 import { Language } from '../../../localization/localization';
-import type { PanelLocation } from '../../../workspace/renderer';
+import type { PanelLocator } from '../../../workspace/renderer';
 import type { RepositoryReference } from '../../../forge/contract';
 import { useProjectNavigation, type NavigationProject, type NavigationSnapshot } from '../../renderer';
 
@@ -27,7 +27,7 @@ export const buildNavigationSnapshot = (
 
 interface NavigationOptions {
   language?: Language;
-  view?: PanelLocation['view'];
+  view?: PanelLocator['view'];
 }
 
 export function renderNavigation(
