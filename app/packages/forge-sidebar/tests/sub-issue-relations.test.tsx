@@ -124,6 +124,22 @@ test("only a row's direct relations are marked, its closed blockers included", a
   );
 });
 
+test('a blocker in another repository with the same number highlights nothing', async () => {
+  const { user } = await openSpec(spec());
+  await user.hover(subIssueRow('Release'));
+  await waitFor(() =>
+    assert.deepEqual(relations(), [
+      [t('subIssueUnrelated')],
+      [t('subIssueUnrelated')],
+      [t('subIssueUnrelated')],
+      [t('subIssueUnrelated')],
+      [t('subIssueHighlighted')],
+    ]),
+  );
+  await user.hover(subIssueRow('View'));
+  await waitFor(() => assert.deepEqual(relations()[4], [t('subIssueUnrelated')]));
+});
+
 test('only an open row blocked by an open issue carries a blocked mark, listing its open blockers', async () => {
   await openSpec(
     spec({

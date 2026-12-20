@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test, { afterEach } from 'node:test';
+import test, { afterEach, mock } from 'node:test';
 import { useState } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -94,11 +94,17 @@ test('a failed check blocks saving and is shown', async () => {
   assert.equal(create().disabled, true);
 });
 
-test('a usable directory for a new project can be saved', async () => {
-  provideWorkbench({ inspectDirectory: async () => resolved });
-  renderSetup('/link');
+test('a usable directory for a new project can be saved, sending the directory as typed', async () => {
+  const createProject = mock.fn(() => new Promise<never>(() => {}));
+  provideWorkbench({ inspectDirectory: async () => resolved, createProject });
+  const user = renderSetup('/link');
   await waitFor(() => assert.equal(create().disabled, false));
   assert.equal(describedDirectory(t('checkingDirectory')), null);
+  await user.click(create());
+  await waitFor(() => assert.equal(createProject.mock.callCount(), 1));
+  assert.deepEqual(createProject.mock.calls[0].arguments, [
+    { name: 'Project', directory: '/link', total: 1, counts: panelCounts({ codex: 1 }) },
+  ]);
 });
 
 const edited: NavigationProject = {

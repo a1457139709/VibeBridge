@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { WorkbenchEvent } from '../app/snapshot';
@@ -17,6 +17,21 @@ async function until(check: () => boolean) {
     await new Promise(resolve => setTimeout(resolve, 20));
   }
 }
+
+test('a project created through a link to its directory saves the real directory', async context => {
+  const { directory, workbench } = await openFakeTerminalWorkbench(context, 'projects');
+  const real = resolve(directory, 'real');
+  await mkdir(real);
+  await symlink(real, resolve(directory, 'link'));
+  const { project } = await workbench.createProject({
+    name: 'Linked',
+    directory: resolve(directory, 'link'),
+    total: 1,
+    counts: panelCounts({ codex: 1 }),
+  });
+  assert.equal(project.directory, await realpath(real));
+  assert.equal(workbench.buildSnapshot().projects[0].directory, await realpath(real));
+});
 
 test('projects keep independent runs in their own directories and input reaches only its target run', async context => {
   const f = await openFakeTerminalWorkbench(context, 'projects');
