@@ -216,6 +216,17 @@ test('a contract reaches zod, other contracts, kit entries and the localization 
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('a contract reaches zod installed in the project, as a fresh install lays it out', async context => {
+  const f = await fixture(context);
+  await f.write('node_modules/zod/package.json', '{ "name": "zod", "main": "index.cjs" }');
+  await f.write('node_modules/zod/index.cjs', 'exports.z = {};');
+  await f.write('app/packages/settings/contract.ts', "import { z } from 'zod';\nexport const schema = z;");
+
+  const result = f.run();
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('a main-process entry that reaches React fails', async context => {
   const f = await fixture(context);
   await f.write('app/packages/settings/main.ts', "import { label } from './lib/label';\nexport { label };");

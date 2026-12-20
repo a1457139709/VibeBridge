@@ -32,7 +32,7 @@ const layerRules = packageLayers.flatMap((layer, index) =>
 );
 
 const anyOf = paths => `^(?:${paths.join('|')})$`;
-const npmPackages = names => `(?:^|/node_modules/)(?:${names.join('|')})(?:/|$)`;
+const npmPackages = names => `(?:^|(?:^|/)node_modules/)(?:${names.join('|')})(?:/|$)`;
 const nodeBuiltins = `^(?:node:.+|${builtinModules.join('|')})$`;
 const mainEntries = ['app/packages/[^/]+/main\\.ts', 'app/main/electron\\.ts', 'app/main/preload\\.ts'];
 const rendererEntries = ['app/packages/[^/]+/renderer\\.tsx', 'app/renderer/index\\.tsx'];
