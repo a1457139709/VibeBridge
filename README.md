@@ -79,14 +79,14 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过�
 
 ## 代码结构
 
-代码按功能分成包，进程只是包的入口文件；包的形状、分层和依赖规则见 [app/packages/README.md](app/packages/README.md)。包之外只有把各包拼起来的组合根：
+代码按功能分成包，进程只是包的入口文件；包的形状和依赖规则见 [app/packages/README.md](app/packages/README.md)。包之外只有把各包拼起来的组合根：
 
 ```text
 app/main/          主进程组合根：electron.ts（IPC）· preload.ts · workbench.ts
 app/renderer/      渲染进程组合根：index.tsx · Workbench.tsx · main-process.ts · HoverHints.tsx
 app/desktop-api.ts 各包请求表拼成的总表与 window.workbench 的类型
 app/snapshot.ts    汇总类型：Snapshot · ProjectView · PanelView · WorkbenchEvent
-app/packages/      按功能分的包（全部 18 个包和分层见 app/packages/README.md）
+app/packages/      按功能分的包（全部 18 个包，规则见 app/packages/README.md）
   persistence/     projects.sqlite（工作线程）
   terminal/        共用终端进程 · 终端进程客户端 · 会话标题 · 登录环境
   agent-status/    各 Agent 类型的状态上报 · 处理状态图标

@@ -5,20 +5,6 @@ const PACKAGES_ROOT = 'app/packages';
 const R = PACKAGES_ROOT;
 const PACKAGE_INTERNALS = `^${R}/[^/]+/[^/]+/`;
 
-const packageLayers = [
-  ['kit'],
-  ['localization'],
-  ['ui', 'persistence', 'terminal'],
-  ['panel-types', 'layout', 'shortcuts', 'appearance', 'sidebars'],
-  ['agent-status', 'forge'],
-  ['runs'],
-  ['dispatch'],
-  ['workspace'],
-  ['projects'],
-  ['forge-sidebar'],
-  ['settings'],
-];
-
 const anyOf = paths => `^(?:${paths.join('|')})$`;
 const npmPackages = names => `(?:^|(?:^|/)node_modules/)(?:${names.join('|')})(?:/|$)`;
 const nodeBuiltins = `^(?:node:.+|${builtinModules.join('|')})$`;
@@ -36,34 +22,6 @@ const contractReach = [
   `${R}/localization/lib/locales/[^/]+\\.ts`,
 ];
 const rendererLibraries = ['react', 'react-dom', '@primer/octicons-react', '@xterm/[^/]+', 'dompurify', 'mermaid'];
-const unlayeredPackage = `^${R}/(?!(?:${packageLayers.flat().join('|')})/)[^/]+/`;
-
-const packageLayerRules = packageLayers.flatMap((layer, index) =>
-  layer.flatMap(name => {
-    const sameOrHigher = packageLayers
-      .slice(index)
-      .flat()
-      .filter(other => other !== name);
-    if (!sameOrHigher.length) return [];
-    return [
-      {
-        name: 'package-layers',
-        comment:
-          'Packages depend downwards only, in the order of the layer table in app/packages/README.md, so a change reaches only the packages above it. Move what both need into a lower package, or let the higher package pass it in.',
-        severity: 'error',
-        from: { path: `^${R}/${name}/` },
-        to: { path: `^${R}/(?:${sameOrHigher.join('|')})/` },
-      },
-    ];
-  }),
-);
-
-const missingFromLayerTable = {
-  name: 'package-in-layer-table',
-  comment:
-    'Every package has a layer in packageLayers here and in app/packages/README.md: a package outside the table goes unchecked by package-layers.',
-  severity: 'error',
-};
 
 module.exports = {
   forbidden: [
@@ -114,10 +72,6 @@ module.exports = {
       to: { circular: true },
     },
 
-    ...packageLayerRules,
-    { ...missingFromLayerTable, from: { path: unlayeredPackage }, to: {} },
-    { ...missingFromLayerTable, from: {}, to: { path: unlayeredPackage } },
-    { ...missingFromLayerTable, from: { orphan: true, path: unlayeredPackage }, to: {} },
     {
       name: 'composition-root',
       comment:

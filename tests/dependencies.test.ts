@@ -362,7 +362,7 @@ test('a registered standalone-process entry that reaches React fails like a main
   );
 });
 
-test('a package that imports a package in a higher layer or in its own layer fails', async context => {
+test("a package imports another package's entries whichever package it is", async context => {
   const f = await fixture(context);
   await f.write(
     'app/packages/runs/contract.ts',
@@ -377,11 +377,27 @@ test('a package that imports a package in a higher layer or in its own layer fai
 
   const result = f.run();
 
+  assert.equal(result.status, 0, result.stdout);
+});
+
+test("two packages that import each other's entries fail as one cycle", async context => {
+  const f = await fixture(context);
+  await f.write(
+    'app/packages/runs/contract.ts',
+    "import { order } from '../dispatch/contract';\nexport const run = () => order;",
+  );
+  await f.write(
+    'app/packages/dispatch/contract.ts',
+    "import { run } from '../runs/contract';\nexport const order = () => run;",
+  );
+
+  const result = f.run();
+
   assert.notEqual(result.status, 0, result.stdout);
-  assert.deepEqual(reported(result.stdout), [
-    { rule: 'package-layers', from: 'app/packages/forge/contract.ts', to: 'app/packages/agent-status/contract.ts' },
-    { rule: 'package-layers', from: 'app/packages/runs/contract.ts', to: 'app/packages/dispatch/contract.ts' },
-  ]);
+  assert.match(
+    violations(result.stdout).join('\n'),
+    /^no-circular: app\/packages\/dispatch\/contract\.ts → app\/packages\/runs\/contract\.ts → app\/packages\/dispatch\/contract\.ts$/m,
+  );
 });
 
 test('a package that imports a composition root fails', async context => {
@@ -398,32 +414,4 @@ test('a package that imports a composition root fails', async context => {
   assert.deepEqual(reported(result.stdout), [
     { rule: 'composition-root', from: 'app/packages/dispatch/main.ts', to: 'app/snapshot.ts' },
   ]);
-});
-
-test('every file of a package missing from the layer table fails, whether it imports, is imported or stands alone', async context => {
-  const f = await fixture(context);
-  await f.write('app/packages/common/main.ts', "import { size } from '../kit/size';\nexport const shared = size;");
-  await f.write('app/packages/kit/size.ts', 'export const size = 1;');
-  await f.write('app/packages/common/alone.ts', 'export const alone = 1;');
-  await f.write('app/packages/common/entry.ts', 'export const entry = 1;');
-  await f.write('app/main/boot.ts', "import { entry } from '../packages/common/entry';\nexport const boot = entry;");
-
-  const result = f.run();
-
-  assert.notEqual(result.status, 0, result.stdout);
-  assert.deepEqual(violations(result.stdout).sort(), [
-    'package-in-layer-table: app/main/boot.ts → app/packages/common/entry.ts',
-    'package-in-layer-table: app/packages/common/alone.ts',
-    'package-in-layer-table: app/packages/common/main.ts → app/packages/kit/size.ts',
-  ]);
-});
-
-test('a package missing from the layer table fails, naming it', async context => {
-  const f = await fixture(context);
-  await f.write('app/packages/common/contract.ts', 'export const shared = 1;');
-
-  const result = f.run();
-
-  assert.notEqual(result.status, 0, result.stdout);
-  assert.deepEqual(violations(result.stdout), ['package-in-layer-table: app/packages/common/contract.ts']);
 });
