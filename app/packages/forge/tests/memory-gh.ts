@@ -1,6 +1,6 @@
 import { ForgeId, ListState, type ListFilter, type ListQuery, type RepositoryReference } from '../contract';
 import { createForges, type Forge, type GhEnvironment, type GhRunner } from '../main';
-import { answerGh, type GhState } from './fixtures/fake-github.cjs';
+import { answerGh, type GhState } from '../../../../tests/fixtures/fake-github.cjs';
 
 const boundRepository = { id: '7001', path: 'octo/tools' };
 const toRepositoryReference = ({ id, path }: { id: string; path: string }): RepositoryReference => ({

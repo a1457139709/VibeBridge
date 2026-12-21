@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { GhState } from './fixtures/fake-github.cjs';
+import type { GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import {
   accountWithBoundRepository,
   binding,

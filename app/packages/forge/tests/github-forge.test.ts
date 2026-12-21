@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CloseReason, ListState, MergeMethod, type DirectAction, type ForgeError } from '../contract';
 import type { Forge, GhRunner } from '../main';
-import type { GhIssue, GhPullRequest, GhState } from './fixtures/fake-github.cjs';
+import type { GhIssue, GhPullRequest, GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import {
   binding,
   createGithubForge,

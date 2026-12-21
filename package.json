@@ -23,7 +23,7 @@
     "check:conditional-spreads": "node scripts/check-conditional-spreads.mjs",
     "check:value-literals": "node scripts/check-value-literals.mjs",
     "check:lint": "node scripts/check-lint.mjs",
-    "check:dependencies": "node scripts/check-dependencies.mjs",
+    "lint:boundaries": "node --import ./scripts/typescript6-for-dependency-cruiser.mjs node_modules/dependency-cruiser/bin/dependency-cruiser.mjs app tests --output-type err-long",
     "prepare:runtime": "node scripts/prepare.mjs",
     "check:static": "node scripts/check-static.mjs",
     "check": "npm run check:static && npm test && npm run test:components",

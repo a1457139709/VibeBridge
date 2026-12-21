@@ -1,5 +1,5 @@
 const { readFileSync, writeFileSync } = require('node:fs');
-const { answerGh } = require('../../app/packages/forge/tests/fixtures/fake-github.cjs');
+const { answerGh } = require('./fake-github.cjs');
 
 const file = process.env.VIBEBRIDGE_GH_DOUBLE;
 const state = JSON.parse(readFileSync(file, 'utf8'));

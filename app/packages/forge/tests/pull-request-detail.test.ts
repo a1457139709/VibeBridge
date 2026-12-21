@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { type GhPullRequest } from './fixtures/fake-github.cjs';
+import { type GhPullRequest } from '../../../../tests/fixtures/fake-github.cjs';
 import { accountWithBoundRepository, binding, createMemoryGithubForge, onDay } from './memory-gh';
 
 const repositoryUrl = 'https://github.com/octo/tools';

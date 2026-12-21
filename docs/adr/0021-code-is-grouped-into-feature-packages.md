@@ -1,6 +1,6 @@
 # 代码按功能分包，汇总类型只在组合根，保留 `window.workbench` 全局
 
-代码原来按进程分目录（主进程、渲染进程、shared），一个功能散在三棵树里，目录之间到处成环，`shared/model.ts` 一个文件装着所有功能，也没有检查守着任何边界。现在代码按功能分成[包](../../app/packages/README.md)，由 `npm run check:dependencies` 检查包的边界，做了三个决定：
+代码原来按进程分目录（主进程、渲染进程、shared），一个功能散在三棵树里，目录之间到处成环，`shared/model.ts` 一个文件装着所有功能，也没有检查守着任何边界。现在代码按功能分成[包](../../app/packages/README.md)，由 `npm run lint:boundaries` 检查包的边界，做了三个决定：
 
 - **按功能分包，进程只是入口文件**：每个包是 `app/packages/<name>/`，包根上的文件是入口（`contract.ts`、`main.ts`、`renderer.tsx` 和独立进程的启动文件），实现放 `lib/`，测试放 `tests/` 并只经入口。包分层，只能依赖层号更小的包。一个功能的主进程、渲染进程和跨进程代码都在一个目录里，包的边界就是功能的边界。
 - **汇总类型只在组合根**：`Snapshot`、`ProjectView`、`PanelView`、`WorkbenchEvent` 只在包之外的组合根（`snapshot.ts`）里定义。每个包在自己的 contract 里只声明它用到的字段和它认识的事件，组合根拼出的值靠 TypeScript 的结构类型直接传进去，不做转换。功能包也不 import settings 包，由组合根把设置片段传进去。一个功能 import 了汇总类型，就等于依赖了所有功能；这样每个包只依赖它真正用到的东西。

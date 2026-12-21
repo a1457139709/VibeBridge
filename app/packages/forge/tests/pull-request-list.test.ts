@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { type GhPullRequest, type GhState } from './fixtures/fake-github.cjs';
+import { type GhPullRequest, type GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import { ListState, type ListFilter } from '../contract';
 import { accountWithBoundRepository, binding, createMemoryGithubForge, firstPageQuery, onDay } from './memory-gh';
 

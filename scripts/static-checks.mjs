@@ -16,7 +16,7 @@ export const staticChecks = [
   'check:value-literals',
   'check:comments',
   'check:lint',
-  'check:dependencies',
+  'lint:boundaries',
   'typecheck',
 ];
 

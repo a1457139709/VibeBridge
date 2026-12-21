@@ -78,7 +78,7 @@ A function earns its name by hiding more than it shows.
 
 ## Modules
 
-Code is grouped by feature into **packages**; a process is an entry file of a package, not a directory. `app/packages/README.md` holds the layer table, the dependency rules `npm run check:dependencies` enforces, and the steps to add a package.
+Code is grouped by feature into **packages**; a process is an entry file of a package, not a directory. `app/packages/README.md` holds the layer table, the dependency rules `npm run lint:boundaries` enforces, and the steps to add a package.
 
 ### Package shape
 

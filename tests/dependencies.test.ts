@@ -2,33 +2,56 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test, { type TestContext } from 'node:test';
 import { testDirectory } from './support/directory';
 
 async function fixture(context: TestContext) {
   const directory = await testDirectory(context, 'dependencies');
-  await mkdir(`${directory}/app`, { recursive: true });
   const write = async (file: string, source: string) => {
     await mkdir(dirname(`${directory}/${file}`), { recursive: true });
     await writeFile(`${directory}/${file}`, source);
   };
+  await write('tsconfig.json', '{ "compilerOptions": { "allowJs": true } }');
+  await mkdir(`${directory}/app`, { recursive: true });
+  await mkdir(`${directory}/tests`, { recursive: true });
   return {
     write,
-    run: (...args: string[]) =>
+    run: () =>
       spawnSync(
         process.env.VIBEBRIDGE_TEST_NODE ?? process.execPath,
-        [resolve('scripts/check-dependencies.mjs'), ...args],
-        {
-          cwd: directory,
-          encoding: 'utf8',
-          timeout: 30000,
-        },
+        [
+          '--import',
+          pathToFileURL(resolve('scripts/typescript6-for-dependency-cruiser.mjs')).href,
+          resolve('node_modules/dependency-cruiser/bin/dependency-cruiser.mjs'),
+          'app',
+          'tests',
+          '--config',
+          resolve('.dependency-cruiser.cjs'),
+          '--output-type',
+          'err-long',
+        ],
+        { cwd: directory, encoding: 'utf8', timeout: 30000 },
       ),
   };
 }
 
-const reported = (stderr: string) =>
-  [...stderr.matchAll(/^([a-z-]+): (\S+) → (?:.* → )?(\S+)$/gm)].map(([, rule, from, to]) => ({ rule, from, to }));
+const violations = (output: string) =>
+  [...output.matchAll(/^ {2}error ([a-z-]+): (\S+)(?: →(?: (\S+))?)? *\n((?: {6}.*\n)*)/gm)].map(
+    ([, rule, from, to, via]) => {
+      const steps = via ? via.trim().split(/ →\s+/) : [to];
+      return `${rule}: ${[from, ...steps].filter(Boolean).join(' → ')}`;
+    },
+  );
+
+const reported = (output: string) =>
+  violations(output)
+    .sort()
+    .map(line => {
+      const [rule, path] = line.split(': ');
+      const steps = path.split(' → ');
+      return { rule, from: steps[0], to: steps.at(-1) };
+    });
 
 test('a file outside a package that imports a file inside the package fails, naming the rule and both files', async context => {
   const f = await fixture(context);
@@ -40,9 +63,9 @@ test('a file outside a package that imports a file inside the package fails, nam
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(reported(result.stderr), [
-    { rule: 'entry-boundary', from: 'app/renderer/menu.ts', to: 'app/packages/dispatch/lib/order.ts' },
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
+    { rule: 'entrypoint-boundary-from-app', from: 'app/renderer/menu.ts', to: 'app/packages/dispatch/lib/order.ts' },
   ]);
 });
 
@@ -61,7 +84,7 @@ test('files import a package through its root files, and files inside one packag
 
   const result = f.run();
 
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 0, result.stdout);
 });
 
 test("a package's test that imports the package's own implementation fails", async context => {
@@ -74,10 +97,10 @@ test("a package's test that imports the package's own implementation fails", asy
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(reported(result.stderr), [
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
     {
-      rule: 'tests-through-entries',
+      rule: 'tests-through-entrypoints',
       from: 'app/packages/dispatch/tests/order.test.ts',
       to: 'app/packages/dispatch/lib/order.ts',
     },
@@ -96,7 +119,63 @@ test("a package's test imports package entries and its own test helpers", async 
 
   const result = f.run();
 
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 0, result.stdout);
+});
+
+test("a package's own non-test file that imports the package's tests/ fails", async context => {
+  const f = await fixture(context);
+  await f.write('app/packages/dispatch/tests/support/orders.ts', 'export const order = 1;');
+  await f.write('app/packages/dispatch/main.ts', "import { order } from './tests/support/orders';\nexport { order };");
+
+  const result = f.run();
+
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
+    {
+      rule: 'tests-folder-is-private',
+      from: 'app/packages/dispatch/main.ts',
+      to: 'app/packages/dispatch/tests/support/orders.ts',
+    },
+  ]);
+});
+
+test("a root test fixture that reaches into a package's tests/ fails", async context => {
+  const f = await fixture(context);
+  await f.write('app/packages/forge/tests/fixtures/fake-github.cjs', 'exports.answerGh = () => 0;');
+  await f.write(
+    'tests/fixtures/gh-cli.cjs',
+    "const { answerGh } = require('../../app/packages/forge/tests/fixtures/fake-github.cjs');\nanswerGh();",
+  );
+
+  const result = f.run();
+
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
+    {
+      rule: 'entrypoint-boundary-from-app',
+      from: 'tests/fixtures/gh-cli.cjs',
+      to: 'app/packages/forge/tests/fixtures/fake-github.cjs',
+    },
+    {
+      rule: 'tests-folder-is-private',
+      from: 'tests/fixtures/gh-cli.cjs',
+      to: 'app/packages/forge/tests/fixtures/fake-github.cjs',
+    },
+  ]);
+});
+
+test("root tests and a package's tests share fixtures in tests/fixtures/", async context => {
+  const f = await fixture(context);
+  await f.write('tests/fixtures/fake-github.cjs', 'exports.answerGh = () => 0;');
+  await f.write('tests/fixtures/gh-cli.cjs', "const { answerGh } = require('./fake-github.cjs');\nanswerGh();");
+  await f.write(
+    'app/packages/forge/tests/memory-gh.ts',
+    "import { answerGh } from '../../../../tests/fixtures/fake-github.cjs';\nexport const gh = answerGh;",
+  );
+
+  const result = f.run();
+
+  assert.equal(result.status, 0, result.stdout);
 });
 
 test('two files that import each other fail as one cycle, naming the files around it', async context => {
@@ -109,10 +188,10 @@ test('two files that import each other fail as one cycle, naming the files aroun
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
+  assert.notEqual(result.status, 0, result.stdout);
   assert.match(
-    result.stderr,
-    /^no-cycle: app\/main\/dispatch-storage\.ts → app\/main\/dispatch\.ts → app\/main\/dispatch-storage\.ts$/m,
+    violations(result.stdout).join('\n'),
+    /^no-circular: app\/main\/dispatch-storage\.ts → app\/main\/dispatch\.ts → app\/main\/dispatch-storage\.ts$/m,
   );
 });
 
@@ -130,9 +209,9 @@ test('a renderer entry that reaches node:fs two imports away fails, naming the p
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
+  assert.notEqual(result.status, 0, result.stdout);
   assert.match(
-    result.stderr,
+    violations(result.stdout).join('\n'),
     /^renderer-process: app\/packages\/settings\/renderer\.tsx → app\/packages\/settings\/lib\/page\.tsx → app\/packages\/settings\/lib\/file\.ts → (node:)?fs\/promises$/m,
   );
 });
@@ -147,8 +226,8 @@ test("a renderer entry that reaches a package's main-process entry fails", async
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(reported(result.stderr), [
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
     { rule: 'renderer-process', from: 'app/packages/settings/renderer.tsx', to: 'app/packages/projects/main.ts' },
   ]);
 });
@@ -163,12 +242,15 @@ test('a contract that reaches a third-party library other than zod fails', async
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
+  assert.notEqual(result.status, 0, result.stdout);
   assert.deepEqual(
-    reported(result.stderr).map(({ rule, from }) => ({ rule, from })),
+    reported(result.stdout).map(({ rule, from }) => ({ rule, from })),
     [{ rule: 'contract-any-process', from: 'app/packages/settings/contract.ts' }],
   );
-  assert.match(result.stderr, /^contract-any-process: .* → app\/packages\/kit\/toml\.ts → \S*smol-toml\S*$/m);
+  assert.match(
+    violations(result.stdout).join('\n'),
+    /^contract-any-process: .* → app\/packages\/kit\/toml\.ts → \S*smol-toml\S*$/m,
+  );
 });
 
 test("a contract that reaches its own package's implementation fails", async context => {
@@ -181,8 +263,8 @@ test("a contract that reaches its own package's implementation fails", async con
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(reported(result.stderr), [
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
     {
       rule: 'contract-any-process',
       from: 'app/packages/settings/contract.ts',
@@ -213,7 +295,7 @@ test('a contract reaches zod, other contracts, kit entries and the localization 
 
   const result = f.run();
 
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 0, result.stdout);
 });
 
 test('a contract reaches zod installed in the project, as a fresh install lays it out', async context => {
@@ -224,7 +306,7 @@ test('a contract reaches zod installed in the project, as a fresh install lays i
 
   const result = f.run();
 
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 0, result.stdout);
 });
 
 test('a main-process entry that reaches React fails', async context => {
@@ -237,9 +319,9 @@ test('a main-process entry that reaches React fails', async context => {
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
+  assert.notEqual(result.status, 0, result.stdout);
   assert.match(
-    result.stderr,
+    violations(result.stdout).join('\n'),
     /^main-process: app\/packages\/settings\/main\.ts → app\/packages\/settings\/lib\/label\.tsx → \S*react\S*$/m,
   );
 });
@@ -261,7 +343,7 @@ test('a registered standalone-process entry uses Node without being taken for a 
 
   const result = f.run();
 
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 0, result.stdout);
 });
 
 test('a registered standalone-process entry that reaches React fails like a main-process entry', async context => {
@@ -273,8 +355,11 @@ test('a registered standalone-process entry that reaches React fails like a main
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /^main-process: app\/packages\/agent-status\/claude-reporter\.ts → \S*react\S*$/m);
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(
+    violations(result.stdout).join('\n'),
+    /^main-process: app\/packages\/agent-status\/claude-reporter\.ts → \S*react\S*$/m,
+  );
 });
 
 test('a package that imports a package in a higher layer or in its own layer fails', async context => {
@@ -292,8 +377,8 @@ test('a package that imports a package in a higher layer or in its own layer fai
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(reported(result.stderr), [
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
     { rule: 'package-layers', from: 'app/packages/forge/contract.ts', to: 'app/packages/agent-status/contract.ts' },
     { rule: 'package-layers', from: 'app/packages/runs/contract.ts', to: 'app/packages/dispatch/contract.ts' },
   ]);
@@ -309,9 +394,27 @@ test('a package that imports a composition root fails', async context => {
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.deepEqual(reported(result.stderr), [
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(reported(result.stdout), [
     { rule: 'composition-root', from: 'app/packages/dispatch/main.ts', to: 'app/snapshot.ts' },
+  ]);
+});
+
+test('every file of a package missing from the layer table fails, whether it imports, is imported or stands alone', async context => {
+  const f = await fixture(context);
+  await f.write('app/packages/common/main.ts', "import { size } from '../kit/size';\nexport const shared = size;");
+  await f.write('app/packages/kit/size.ts', 'export const size = 1;');
+  await f.write('app/packages/common/alone.ts', 'export const alone = 1;');
+  await f.write('app/packages/common/entry.ts', 'export const entry = 1;');
+  await f.write('app/main/boot.ts', "import { entry } from '../packages/common/entry';\nexport const boot = entry;");
+
+  const result = f.run();
+
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(violations(result.stdout).sort(), [
+    'package-in-layer-table: app/main/boot.ts → app/packages/common/entry.ts',
+    'package-in-layer-table: app/packages/common/alone.ts',
+    'package-in-layer-table: app/packages/common/main.ts → app/packages/kit/size.ts',
   ]);
 });
 
@@ -321,6 +424,6 @@ test('a package missing from the layer table fails, naming it', async context =>
 
   const result = f.run();
 
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /^app\/packages\/common is not in the layer table/m);
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.deepEqual(violations(result.stdout), ['package-in-layer-table: app/packages/common/contract.ts']);
 });
