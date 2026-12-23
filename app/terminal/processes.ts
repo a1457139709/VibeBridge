@@ -10,6 +10,7 @@ export interface ProcessIdentity {
   owner?: string | undefined;
 }
 const runFile = promisify(execFile);
+const showEnvironment = process.platform === 'linux' ? 'e' : '-E';
 function readUserId(): number {
   if (!process.getuid) throw new Error(encodeMessage('processInspectionFailed'));
   return process.getuid();
@@ -18,7 +19,7 @@ export async function readProcessTable(includeOwners = false): Promise<ProcessId
   let stdout: string;
   try {
     const args = includeOwners
-      ? ['-Eww', '-U', String(readUserId()), '-o', 'pid=,ppid=,lstart=,state=,command=']
+      ? [showEnvironment, '-ww', '-U', String(readUserId()), '-o', 'pid=,ppid=,lstart=,state=,command=']
       : ['-axo', 'pid=,ppid=,lstart=,state='];
     ({ stdout } = await runFile('/bin/ps', args, {
       timeout: 1000,
