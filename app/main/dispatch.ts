@@ -9,7 +9,8 @@ import {
   type DispatchRecordView,
   type DispatchRequest,
 } from '../shared/dispatch';
-import { buildDispatchInstruction, type InstructionDelivery } from '../shared/dispatch-instruction';
+import { buildDispatchInstruction } from '../shared/dispatch-instruction';
+import { DispatchMethod } from '../shared/dispatch-method';
 import type { SettingsByWorkflow } from '../shared/settings/workflows';
 import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
 import type { DispatchableType } from '../shared/panel-types';
@@ -139,24 +140,24 @@ export class Dispatches {
       { url: issueUrl(issue.number) },
     );
     if (availability.kind === 'unavailable') throw new Error(encodeReference(availability.reason));
-    const { skill, text, method, delivery } = availability.instruction;
+    const { skill, text, method } = availability.instruction;
     const content: DispatchContent = { projectId, repository, issue: issue.number, panelType, skill, text };
     const panelId =
       resolved.kind === 'existing'
-        ? await this.dispatchToExistingPanel(resolved.panel, content, delivery)
-        : await this.dispatchToNewPanel(content, delivery, projectPanelAccess);
+        ? await this.dispatchToExistingPanel(resolved.panel, content, method)
+        : await this.dispatchToNewPanel(content, method, projectPanelAccess);
     return { method, panelId };
   }
 
   private async dispatchToNewPanel(
     content: DispatchContent,
-    delivery: InstructionDelivery,
+    method: DispatchMethod,
     projectPanelAccess: ProjectPanelAccess,
   ) {
     const dispatch = stampDispatchTime(content);
     const { panel, launch } = await projectPanelAccess.addPanel(
       dispatch.panelType,
-      delivery === 'launchArgument' ? dispatch.text : undefined,
+      method === DispatchMethod.submit ? dispatch.text : undefined,
     );
     if (launch.outcome === 'failed') throw new Error(encodeMessage('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.report(launch.reason);
@@ -174,7 +175,7 @@ export class Dispatches {
       )
     )
       dropPending();
-    if (delivery === 'pasteOnFirstReady')
+    if (method === DispatchMethod.fill)
       this.dependencies.supervision.registerFirstReadyCallback(
         runId,
         () =>
@@ -186,11 +187,7 @@ export class Dispatches {
     return panel.id;
   }
 
-  private async dispatchToExistingPanel(
-    panel: DispatchablePanel,
-    content: DispatchContent,
-    delivery: InstructionDelivery,
-  ) {
+  private async dispatchToExistingPanel(panel: DispatchablePanel, content: DispatchContent, method: DispatchMethod) {
     const run = panel.run;
     let session: string | undefined;
     let onSessionKnown: SessionReceiver = sessionId => {
@@ -199,7 +196,7 @@ export class Dispatches {
     if (!this.dependencies.supervision.registerFirstSessionCallback(run.id, sessionId => onSessionKnown(sessionId)))
       throw new Error(encodeMessage('dispatchPanelUnavailable'));
     await this.dependencies.supervision.sendInput(run.id, toBracketedPaste(content.text));
-    if (delivery === 'pasteThenEnter') await this.dependencies.supervision.sendInput(run.id, '\r');
+    if (method === DispatchMethod.submit) await this.dependencies.supervision.sendInput(run.id, '\r');
     const written = stampDispatchTime(content);
     if (session) await this.recordDispatch({ ...written, sessionId: session });
     else onSessionKnown = sessionId => void this.recordDispatch({ ...written, sessionId });
