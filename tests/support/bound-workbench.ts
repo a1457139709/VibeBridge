@@ -6,7 +6,7 @@ import {
   type DetailResult,
   type ForgeLists,
   type ForgeListView,
-} from '../../app/shared/forge/sidebar-data';
+} from '../../app/shared/forge-sidebar/sidebar-data';
 import type { Workbench } from '../../app/main/workbench';
 import { interactiveWorkbench } from './interactive-workbench';
 import { createFakeForges, type FakeForgeContent } from './fake-forge';

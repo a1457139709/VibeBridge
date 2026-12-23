@@ -9,7 +9,7 @@ import {
   type RelatedIssue,
   type SubIssue,
 } from '../../../shared/forge/forge';
-import { DetailItemKind } from '../../../shared/forge/sidebar-data';
+import { DetailItemKind } from '../../../shared/forge-sidebar/sidebar-data';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,

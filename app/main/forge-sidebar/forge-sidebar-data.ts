@@ -30,7 +30,7 @@ import {
   type ShownDetail,
   type ShownRepositoryChoices,
   type TabList,
-} from '../../shared/forge/sidebar-data';
+} from '../../shared/forge-sidebar/sidebar-data';
 import { DetailCache } from './detail-cache';
 import {
   createEmptyLists,
@@ -43,7 +43,7 @@ import {
 } from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
-import type { Forges } from './forges';
+import type { Forges } from '../forge/forges';
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
 
 export interface SidebarProjects {

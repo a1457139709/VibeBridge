@@ -7,7 +7,7 @@ import {
   type ForgePresentation,
   type RepositoryReference,
 } from '../../shared/forge/forge';
-import type { ShownRepositoryChoices } from '../../shared/forge/sidebar-data';
+import type { ShownRepositoryChoices } from '../../shared/forge-sidebar/sidebar-data';
 import './repository-list.css';
 
 interface Props {

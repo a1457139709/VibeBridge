@@ -10,7 +10,7 @@ import { SubIssueList, type RelatedDispatch } from './SubIssueList';
 import { OtherRelations } from './OtherRelations';
 import { IssueIcon, toIssueDisplayState, issueStates, Label, findLinkedItem, Post } from './ForgeDisplay';
 import { RelativeTime } from '../common/RelativeTime';
-import type { DetailItem } from '../../shared/forge/sidebar-data';
+import type { DetailItem } from '../../shared/forge-sidebar/sidebar-data';
 
 interface DocumentProps {
   project: ProjectView & { repository: RepositoryReference };

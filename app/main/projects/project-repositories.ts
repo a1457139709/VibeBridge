@@ -7,8 +7,8 @@ import {
   type RepositoryChoices,
   type RepositoryReference,
 } from '../../shared/forge/forge';
-import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
-import { ForgeSidebarData } from '../forge/forge-sidebar-data';
+import type { ForgeSidebarEvent } from '../../shared/forge-sidebar/sidebar-data';
+import { ForgeSidebarData } from '../forge-sidebar/forge-sidebar-data';
 import { defaultForge, type Forges } from '../forge/forges';
 import { readOriginUrl } from '../forge/origin';
 import type { Database, StoredProject } from '../persistence/database';

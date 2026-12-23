@@ -8,7 +8,7 @@ import type { SettingsByWorkflow } from './settings/workflows';
 import type { AppearanceSettings } from './settings/appearance';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
 import type { DispatchRecordView } from './dispatch';
-import type { ForgeSidebarEvent } from './forge/sidebar-data';
+import type { ForgeSidebarEvent } from './forge-sidebar/sidebar-data';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
 export interface ProjectDraft {

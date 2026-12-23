@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presentSubIssueRows, toSubIssueKey } from '../app/renderer/forge/sub-issue-rows';
+import { presentSubIssueRows, toSubIssueKey } from '../app/renderer/forge-sidebar/sub-issue-rows';
 import type { RelatedPrerequisite, SubIssue } from '../app/shared/forge/forge';
 
 const prerequisite = (number: number, extra: Partial<RelatedPrerequisite> = {}): RelatedPrerequisite => ({

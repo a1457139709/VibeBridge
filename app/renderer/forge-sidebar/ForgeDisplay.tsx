@@ -26,7 +26,7 @@ import {
   CloseReason,
   ListState,
 } from '../../shared/forge/forge';
-import { type DetailItem, DetailItemKind, detailItemKindSchema } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind, detailItemKindSchema } from '../../shared/forge-sidebar/sidebar-data';
 
 export function findLinkedItem(url: string, links: ForgeLinks): DetailItem | null {
   for (const kind of detailItemKindSchema.options) {

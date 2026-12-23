@@ -11,7 +11,7 @@ import {
   type IssueDetail,
   type RepositoryReference,
 } from '../../shared/forge/forge';
-import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge/sidebar-data';
+import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge-sidebar/sidebar-data';
 import type { ProjectView } from '../../shared/model';
 import { findLinkedItem } from './ForgeDisplay';
 import { idleActionState, type Actions, type ActionState } from './DirectActions';

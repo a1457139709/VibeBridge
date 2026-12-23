@@ -17,7 +17,7 @@ import {
   PullRequestIcon,
 } from './ForgeDisplay';
 import { RelativeTime } from '../common/RelativeTime';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../shared/forge-sidebar/sidebar-data';
 import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
 import { requireClosest, requireValue } from '../common/required';

@@ -1,4 +1,4 @@
-import type { DetailItem, DetailResult } from '../../shared/forge/sidebar-data';
+import type { DetailItem, DetailResult } from '../../shared/forge-sidebar/sidebar-data';
 
 const detailsCached = 50;
 

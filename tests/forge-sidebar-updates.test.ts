@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boundToFakeForge, showList, shownDetail, shownLists } from './support/bound-workbench';
-import type { ForgeLists } from '../app/shared/forge/sidebar-data';
+import type { ForgeLists } from '../app/shared/forge-sidebar/sidebar-data';
 import { listedIssue, pullRequestSummary, type FakeForge } from './support/fake-forge';
 
 const thirtyIssues = () => Array.from({ length: 30 }, (_, index) => listedIssue(index + 1));
