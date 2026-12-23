@@ -37,11 +37,6 @@ const implementTextByType = {
   antigravity: `/implement ${url}`,
 } as const satisfies Record<DispatchableType, string>;
 
-const deliveryByKindAndMethod = {
-  new: { submit: 'launchArgument', fill: 'pasteOnFirstReady' },
-  existing: { submit: 'pasteThenEnter', fill: 'paste' },
-} as const;
-
 const panelKinds: DispatchPanelKind[] = dispatchPanelSchema.options.map(option => option.shape.kind.value);
 const declaredMethods = (panelType: DispatchableType, panelKind: DispatchPanelKind): readonly DispatchMethod[] =>
   panelTypeDefinitions[panelType].dispatch.methods[panelKind];
@@ -57,7 +52,7 @@ const undeclaredCases = dispatchCases.filter(
 const panelKindMessages = { new: 'dispatchToNewPanel', existing: 'dispatchToExistingPanel' } as const;
 const methodMessages = { submit: 'methodSubmit', fill: 'methodFill' } as const;
 
-test('every dispatch method a dispatchable type declares for a dispatch panel gives the skill call of that Agent type, delivered as that panel and method need', () => {
+test('every dispatch method a dispatchable type declares for a dispatch panel gives the skill call of that Agent type with that method', () => {
   assert.ok(declaredCases.length > 0);
   for (const { panelType, panelKind, method } of declaredCases)
     assert.deepEqual(
@@ -68,7 +63,6 @@ test('every dispatch method a dispatchable type declares for a dispatch panel gi
           skill: 'implement',
           text: implementTextByType[panelType],
           method,
-          delivery: deliveryByKindAndMethod[panelKind][method],
         },
       },
       `${panelType} ${panelKind} ${method}`,
@@ -101,18 +95,18 @@ test("inverting a dispatch uses the other method than the command's configured o
     buildDispatchInstruction(settings, choice({ commandId, invertMethod: true }), issue);
   assert.deepEqual(inverted('implement'), {
     kind: 'available',
-    instruction: { skill: 'implement', text: `/implement ${url}`, method: 'fill', delivery: 'paste' },
+    instruction: { skill: 'implement', text: `/implement ${url}`, method: 'fill' },
   });
   assert.deepEqual(inverted('to-spec'), {
     kind: 'available',
-    instruction: { skill: 'to-spec', text: `/to-spec ${url}`, method: 'submit', delivery: 'pasteThenEnter' },
+    instruction: { skill: 'to-spec', text: `/to-spec ${url}`, method: 'submit' },
   });
 });
 
 test("a command's argument template is filled with the issue URL", () => {
   assert.deepEqual(buildDispatchInstruction(buildDefaultSettingsByWorkflow(), choice({ commandId: 'triage' }), issue), {
     kind: 'available',
-    instruction: { skill: 'triage', text: `/triage look at ${url}`, method: 'submit', delivery: 'pasteThenEnter' },
+    instruction: { skill: 'triage', text: `/triage look at ${url}`, method: 'submit' },
   });
 });
 

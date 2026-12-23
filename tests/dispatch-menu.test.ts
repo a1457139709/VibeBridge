@@ -100,7 +100,7 @@ test('the preview shows the instruction text and dispatch method for the dispatc
   const triaging = { expandedCommandKey: 'matt/triage', panelCursor: dispatchableTypes.indexOf('codex') };
   assert.deepEqual(presentDispatchMenu(stateWith(triaging)).preview, {
     kind: 'available',
-    instruction: { skill: 'triage', text: '$triage look at …#7', method: 'submit', delivery: 'launchArgument' },
+    instruction: { skill: 'triage', text: '$triage look at …#7', method: 'submit' },
   });
 });
 

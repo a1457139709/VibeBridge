@@ -22,13 +22,10 @@ export interface DispatchedIssue {
   url: string;
 }
 
-export type InstructionDelivery = 'launchArgument' | 'pasteOnFirstReady' | 'paste' | 'pasteThenEnter';
-
 export interface DispatchInstruction {
   skill: string;
   text: string;
   method: DispatchMethod;
-  delivery: InstructionDelivery;
 }
 
 export type DispatchAvailability =
@@ -40,11 +37,6 @@ export interface DispatchCommand {
   command: WorkflowCommand;
   method: DispatchMethod;
 }
-
-const deliveries = {
-  new: { submit: 'launchArgument', fill: 'pasteOnFirstReady' },
-  existing: { submit: 'pasteThenEnter', fill: 'paste' },
-} as const satisfies Record<DispatchPanelKind, Record<DispatchMethod, InstructionDelivery>>;
 
 const panelKindLabels = {
   new: 'dispatchToNewPanel',
@@ -108,7 +100,6 @@ export function buildDispatchInstruction(
       skill: command.skill,
       text: buildInstructionText(panelType, command, issue),
       method,
-      delivery: deliveries[panelKind][method],
     },
   };
 }
