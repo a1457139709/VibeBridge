@@ -19,9 +19,9 @@ import {
   Post,
   PullRequestIcon,
   PullRequestPill,
-  RelativeTime,
   formatWithElements,
 } from './ForgeDisplay';
+import { RelativeTime } from '../common/RelativeTime';
 import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
 import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
 import type { Translate } from '../../shared/localization/localization';

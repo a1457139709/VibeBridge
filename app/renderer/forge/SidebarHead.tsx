@@ -1,7 +1,7 @@
 import { LinkIcon, SyncIcon } from '@primer/octicons-react';
 import { useLocalization } from '../common/Localization';
 import { useRedrawEvery } from '../common/timer';
-import { RelativeTime } from './ForgeDisplay';
+import { RelativeTime } from '../common/RelativeTime';
 import type { DataAge } from './data-age';
 
 const ageRedrawInterval = 60_000;

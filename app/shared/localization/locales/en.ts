@@ -311,5 +311,9 @@ export const english = {
   showWorkflowCommands: 'Show the commands of {workflow}',
   methodSubmit: 'Submit',
   methodFill: 'Fill',
+  justNow: 'just now',
+  minutesAgo: '{count}m ago',
+  hoursAgo: '{count}h ago',
+  daysAgo: '{count}d ago',
   ...englishForgeSidebar,
 } as const;
