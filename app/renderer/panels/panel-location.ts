@@ -514,7 +514,7 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
         {
           residentPanelIds: order,
           ephemeralPanelIds: project.ephemeralPanels.map(panel => panel.id),
-          current: view.expanded ?? view.selected,
+          currentPanelId: view.expanded ?? view.selected,
         },
         offset,
       );
