@@ -22,7 +22,7 @@ import {
   ForgeListTab,
   type ForgeLists as ListsData,
   DetailItemKind,
-} from '../../shared/forge/sidebar-data';
+} from '../../shared/forge-sidebar/sidebar-data';
 import type { ProjectView } from '../../shared/model';
 import { findLatestLocatableRecord } from '../../shared/dispatch';
 import type { IssueShortcutAction } from '../../shared/settings/shortcuts';

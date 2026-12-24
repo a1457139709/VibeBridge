@@ -302,5 +302,9 @@ export const chinese: Record<keyof typeof english, string> = {
   showWorkflowCommands: '展开 {workflow} 的指令',
   methodSubmit: '提交',
   methodFill: '填入',
+  justNow: '刚刚',
+  minutesAgo: '{count} 分钟前',
+  hoursAgo: '{count} 小时前',
+  daysAgo: '{count} 天前',
   ...chineseForgeSidebar,
 };

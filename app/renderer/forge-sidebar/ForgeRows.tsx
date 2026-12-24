@@ -15,9 +15,9 @@ import {
   PrerequisiteMark,
   SubIssueProgressBar,
   PullRequestIcon,
-  RelativeTime,
 } from './ForgeDisplay';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
+import { RelativeTime } from '../common/RelativeTime';
+import { type DetailItem, DetailItemKind } from '../../shared/forge-sidebar/sidebar-data';
 import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
 import { requireClosest, requireValue } from '../common/required';

@@ -17,7 +17,7 @@ import { settingsPatchSchema, type SettingsSaveResult } from './settings/setting
 import { dispatchRequestSchema } from './dispatch';
 import type { DispatchMethod } from './dispatch-method';
 import { directActionSchema, repositoryReferenceSchema, type ForgeResult, type RepositoryChoices } from './forge/forge';
-import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge/sidebar-data';
+import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge-sidebar/sidebar-data';
 
 interface Reply<Result> {
   readonly expected: true;

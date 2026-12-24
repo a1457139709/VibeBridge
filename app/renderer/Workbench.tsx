@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import type {} from '../shared/api';
 import { buildDefaultProjectDraft, Language, type Snapshot } from '../shared/model';
 import { useProjectNavigation } from './projects/ProjectNavigation';
-import { useForgeSidebar } from './forge/ForgeSidebar';
+import { useForgeSidebar } from './forge-sidebar/ForgeSidebar';
 import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from './common/region-widths';
 import { Setup } from './projects/Setup';
 import { Workspace, type WorkspaceActions } from './workspace/Workspace';

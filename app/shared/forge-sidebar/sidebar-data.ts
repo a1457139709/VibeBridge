@@ -11,7 +11,7 @@ import {
   type PullRequestDetail,
   type PullRequestSummary,
   type RepositoryChoices,
-} from './forge';
+} from '../forge/forge';
 
 export interface ForgeListItems {
   issues: ListedIssue;

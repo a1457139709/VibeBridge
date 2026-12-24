@@ -4,7 +4,7 @@ import type { ProjectRepositories } from '../app/main/projects/project-repositor
 import { execFileSync } from 'node:child_process';
 import { encodeMessage, toNestedMessage } from '../app/shared/messages';
 import { forgeErrorText, type RepositoryReference } from '../app/shared/forge/forge';
-import type { ForgeSidebarEvent } from '../app/shared/forge/sidebar-data';
+import type { ForgeSidebarEvent } from '../app/shared/forge-sidebar/sidebar-data';
 import { createFakeForges, forgeErrors, type FakeForge } from './support/fake-forge';
 import { testDirectory } from './support/directory';
 import { openNoFilter } from './support/bound-workbench';

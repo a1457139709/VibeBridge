@@ -19,10 +19,10 @@ import {
   Post,
   PullRequestIcon,
   PullRequestPill,
-  RelativeTime,
   formatWithElements,
 } from './ForgeDisplay';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
+import { RelativeTime } from '../common/RelativeTime';
+import { type DetailItem, DetailItemKind } from '../../shared/forge-sidebar/sidebar-data';
 import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
 import type { Translate } from '../../shared/localization/localization';
 import './pull-request-detail.css';

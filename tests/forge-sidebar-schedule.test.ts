@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateInterval } from '../app/main/forge/background-updates';
-import type { ForgeSidebarPresence } from '../app/shared/forge/sidebar-data';
+import { updateInterval } from '../app/main/forge-sidebar/background-updates';
+import type { ForgeSidebarPresence } from '../app/shared/forge-sidebar/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { lastOf } from './support/expected';
 import {

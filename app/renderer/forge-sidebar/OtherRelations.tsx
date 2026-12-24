@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { IssueDetail, RelatedIssue, SubIssue } from '../../shared/forge/forge';
-import { type DetailItem, DetailItemKind } from '../../shared/forge/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../shared/forge-sidebar/sidebar-data';
 import { IssueIcon, ItemReference, MoreOnForge, PullRequestChecksMark, PullRequestIcon } from './ForgeDisplay';
 import { presentOtherRelationRows } from './other-relations';
 import './other-relations.css';

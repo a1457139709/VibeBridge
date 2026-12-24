@@ -112,12 +112,12 @@
     },
     {
       // Synchronizes the pointer and focus events of a list element, to report the row they rest on.
-      "files": ["app/renderer/forge/row-resting.ts"],
+      "files": ["app/renderer/forge-sidebar/row-resting.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
       // Synchronizes the main process's forge sidebar data with the sidebar's presence, shown rows and repository choices.
-      "files": ["app/renderer/forge/sidebar-reports.ts"],
+      "files": ["app/renderer/forge-sidebar/sidebar-reports.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {

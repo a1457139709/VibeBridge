@@ -302,7 +302,7 @@ test('Load more pages the filter of the rows shown, even while a new search is s
 
 test('the current issue row is the one highlight: strong while the list has focus, faint once it does not, and its title has no focus ring', async () => {
   const style = document.createElement('style');
-  style.textContent = ['app/renderer/style.css', 'app/renderer/forge/forge-sidebar.css']
+  style.textContent = ['app/renderer/style.css', 'app/renderer/forge-sidebar/forge-sidebar.css']
     .map(file => readFileSync(file, 'utf8'))
     .join('\n');
   document.head.append(style);

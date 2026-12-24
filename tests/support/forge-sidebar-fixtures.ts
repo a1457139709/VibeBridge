@@ -1,5 +1,5 @@
 import { fromPartial } from '@total-typescript/shoehorn';
-import { ForgeSidebarData } from '../../app/main/forge/forge-sidebar-data';
+import { ForgeSidebarData } from '../../app/main/forge-sidebar/forge-sidebar-data';
 import type { Forge } from '../../app/main/forge/forge';
 import type {
   ForgeResult,
@@ -9,7 +9,12 @@ import type {
   ListedIssue,
   RepositoryReference,
 } from '../../app/shared/forge/forge';
-import type { DetailItem, ForgeLists, ForgeSidebarEvent, ShownDetail } from '../../app/shared/forge/sidebar-data';
+import type {
+  DetailItem,
+  ForgeLists,
+  ForgeSidebarEvent,
+  ShownDetail,
+} from '../../app/shared/forge-sidebar/sidebar-data';
 import { openNoFilter } from './bound-workbench';
 import { lastOf } from './expected';
 

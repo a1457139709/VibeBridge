@@ -8,7 +8,7 @@ import { testForge, testForgeCapabilitiesWith, testForgeUrl } from './support/fo
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
 import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../app/shared/forge/forge';
-import type { RelationRowName } from '../../app/renderer/forge/OtherRelations';
+import type { RelationRowName } from '../../app/renderer/forge-sidebar/OtherRelations';
 import {
   detail,
   pane,

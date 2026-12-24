@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPartial } from '@total-typescript/shoehorn';
 import type { PullRequestDetail } from '../app/shared/forge/forge';
-import type { ForgeSidebarPresence } from '../app/shared/forge/sidebar-data';
+import type { ForgeSidebarPresence } from '../app/shared/forge-sidebar/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { lastOf } from './support/expected';
 import { pullRequest } from './support/pull-requests';

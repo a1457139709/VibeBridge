@@ -8,8 +8,9 @@ import { DispatchRecords, type DispatchRecordsHost } from '../dispatch/DispatchR
 import { IssueComments } from './IssueComments';
 import { SubIssueList, type RelatedDispatch } from './SubIssueList';
 import { OtherRelations } from './OtherRelations';
-import { IssueIcon, toIssueDisplayState, issueStates, Label, findLinkedItem, Post, RelativeTime } from './ForgeDisplay';
-import type { DetailItem } from '../../shared/forge/sidebar-data';
+import { IssueIcon, toIssueDisplayState, issueStates, Label, findLinkedItem, Post } from './ForgeDisplay';
+import { RelativeTime } from '../common/RelativeTime';
+import type { DetailItem } from '../../shared/forge-sidebar/sidebar-data';
 
 interface DocumentProps {
   project: ProjectView & { repository: RepositoryReference };
