@@ -128,10 +128,10 @@ function WorkbenchView({
   const locatePanel = (projectId: string, panelId: string, runId?: string) =>
     navigate(() => location.locatePanel(projectId, panelId, runId));
   const windowWidth = useWindowWidth();
-  const [lastResized, setLastResized] = useState<Region>('navigation');
+  const [lastResizedRegion, setLastResizedRegion] = useState<Region>('navigation');
   const widestOnResize: WidestOnResize = region => {
-    setLastResized(region);
-    return fits[region].widest;
+    setLastResizedRegion(region);
+    return regionFits[region].widest;
   };
   const navigation = useProjectNavigation({
     snapshot: snapshot,
@@ -149,22 +149,22 @@ function WorkbenchView({
     widestOnResize,
     report,
   });
-  const active = snapshot?.projects.find(project => project.id === snapshot.activeProjectId);
+  const activeProject = snapshot?.projects.find(project => project.id === snapshot.activeProjectId);
   const forgeSidebar = useForgeSidebar({
     snapshot: snapshot,
-    project: setupOpen ? undefined : active,
+    project: setupOpen ? undefined : activeProject,
     locatePanel,
     widestOnResize,
     report,
   });
-  const fits = fitRegions(
+  const regionFits = fitRegions(
     windowWidth,
     {
       navigation: navigation.width,
       forgeSidebar: forgeSidebar.shown ? forgeSidebar.width : 0,
       detail: forgeSidebar.detail.shown ? forgeSidebar.detail.width : 0,
     },
-    lastResized,
+    lastResizedRegion,
   );
   const conflictCategory = snapshot?.settingsConflicts[0]?.category;
   useWindowEvent(
@@ -224,13 +224,13 @@ function WorkbenchView({
         openLaunchCommands={openLaunchCommands}
       />
     );
-  else if (active)
+  else if (activeProject)
     workbenchPage = (
       <Workspace
         ref={workspace}
         visible={!settingsOpen}
-        key={active.id}
-        project={active}
+        key={activeProject.id}
+        project={activeProject}
         report={report}
         openLaunchCommands={openLaunchCommands}
         location={location}
@@ -257,9 +257,9 @@ function WorkbenchView({
       <div
         className={`app-body ${forgeSidebar.shown && forgeSidebar.overlay ? 'forge-sidebar-yield' : ''} ${forgeSidebar.detail.squeeze ? 'forge-detail-squeeze' : ''}`}
         style={{
-          '--navigation-width': `${fits.navigation.width}px`,
-          '--forge-sidebar-width': `${fits.forgeSidebar.width}px`,
-          '--forge-detail-width': `${fits.detail.width}px`,
+          '--navigation-width': `${regionFits.navigation.width}px`,
+          '--forge-sidebar-width': `${regionFits.forgeSidebar.width}px`,
+          '--forge-detail-width': `${regionFits.detail.width}px`,
         }}
       >
         {navigation.sidebar}

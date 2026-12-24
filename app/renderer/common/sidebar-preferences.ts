@@ -24,27 +24,27 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
   if (snapshot && snapshot !== stored.snapshot) setStored({ preferences: snapshot[sidebar], snapshot });
   const [unsaved, setUnsaved] = useState<SidebarPreferences>();
   const preferences = unsaved ?? stored.preferences;
-  const [pending] = useState(() => new LatestRequest());
+  const [latestOperation] = useState(() => new LatestRequest());
   const cancelResize = useRef<(() => void) | undefined>(undefined);
 
   function replaceOperation() {
-    const operation = pending.start();
+    const operation = latestOperation.start();
     cancelResize.current?.();
     return operation;
   }
-  function settle(operation: RequestTicket) {
-    if (!pending.finish(operation)) return false;
+  function finishOperation(operation: RequestTicket) {
+    if (!latestOperation.finish(operation)) return false;
     setUnsaved(undefined);
     return true;
   }
-  function save(operation: RequestTicket, next: SidebarPreferences) {
+  function savePreferences(operation: RequestTicket, next: SidebarPreferences) {
     void api
       .saveSidebar(sidebar, next)
       .then(() => {
-        if (settle(operation)) setStored(previous => ({ ...previous, preferences: next }));
+        if (finishOperation(operation)) setStored(previous => ({ ...previous, preferences: next }));
       })
       .catch(error => {
-        if (settle(operation)) report(toErrorMessage(error));
+        if (finishOperation(operation)) report(toErrorMessage(error));
       });
   }
   function toggle() {
@@ -52,30 +52,30 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
     const next = { ...stored.preferences, visible: !preferences.visible };
     const operation = replaceOperation();
     setUnsaved(next);
-    save(operation, next);
+    savePreferences(operation, next);
     return next.visible;
   }
   function startResize(event: PointerEvent<HTMLElement>) {
     if (!snapshot || event.button !== 0) return;
     event.preventDefault();
     const widest = widestOnResize(sidebar);
-    const bounded = (width: number) => clampRegionWidth(width, minWidth, widest);
+    const clampWidth = (width: number) => clampRegionWidth(width, minWidth, widest);
     const operation = replaceOperation();
     const base = stored.preferences;
     const element = event.currentTarget,
       start = event.clientX;
     const width = requireValue(element.parentElement, 'the sidebar').getBoundingClientRect().width;
-    let next = bounded(width);
+    let next = clampWidth(width);
     const move = (pointer: globalThis.PointerEvent) => {
-      next = bounded(width + edge * (pointer.clientX - start));
+      next = clampWidth(width + edge * (pointer.clientX - start));
       setUnsaved({ ...base, width: next });
     };
     const finish = (commit: boolean) => {
       window.removeEventListener('blur', cancel);
       cancelResize.current = undefined;
-      if (!pending.isLatest(operation)) return;
-      if (commit) save(operation, { ...base, width: next });
-      else settle(operation);
+      if (!latestOperation.isLatest(operation)) return;
+      if (commit) savePreferences(operation, { ...base, width: next });
+      else finishOperation(operation);
     };
     const cancel = capturePointer(element, event.pointerId, { move, finish });
     cancelResize.current = cancel;
