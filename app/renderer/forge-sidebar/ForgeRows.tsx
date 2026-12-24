@@ -74,7 +74,7 @@ export function IssueTree({
   listState,
   capabilities,
   forge,
-  selected,
+  selectedNumber,
   open: openIssue,
   addLabel,
   renderAction,
@@ -85,58 +85,61 @@ export function IssueTree({
   capabilities: ForgeCapabilities;
   forge: string;
   renderAction(issue: IssueSummary): React.ReactNode;
-  selected: number | undefined;
+  selectedNumber: number | undefined;
   open(number: number): void;
   addLabel(name: string): void;
 }) {
   const { t } = useLocalization();
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
-  const [showingClosed, setShowingClosed] = useState<ReadonlySet<number>>(new Set());
+  const [expandedNumbers, setExpandedNumbers] = useState<ReadonlySet<number>>(new Set());
+  const [numbersShowingClosed, setNumbersShowingClosed] = useState<ReadonlySet<number>>(new Set());
   const toggleNumber = (set: ReadonlySet<number>, number: number) => {
     const next = new Set(set);
     if (!next.delete(number)) next.add(number);
     return next;
   };
-  const loaded = new Map(issues.map(issue => [issue.number, issue]));
-  const loadedChildren = new Map<number, ListedIssue[]>();
+  const loadedIssuesByNumber = new Map(issues.map(issue => [issue.number, issue]));
+  const loadedChildrenByParent = new Map<number, ListedIssue[]>();
   for (const issue of issues)
-    if (issue.parent !== null) loadedChildren.set(issue.parent, [...(loadedChildren.get(issue.parent) ?? []), issue]);
-  const top = capabilities.subIssues
-    ? issues.filter(issue => issue.parent === null || !loaded.has(issue.parent))
+    if (issue.parent !== null)
+      loadedChildrenByParent.set(issue.parent, [...(loadedChildrenByParent.get(issue.parent) ?? []), issue]);
+  const topIssues = capabilities.subIssues
+    ? issues.filter(issue => issue.parent === null || !loadedIssuesByNumber.has(issue.parent))
     : issues;
   const collectChildrenOf = (parent: ListedIssue) => {
     const children = new Map<number, IssueSummary>(
-      parent.subIssues.issues.map(child => [child.number, loaded.get(child.number) ?? child]),
+      parent.subIssues.issues.map(child => [child.number, loadedIssuesByNumber.get(child.number) ?? child]),
     );
-    for (const issue of loadedChildren.get(parent.number) ?? []) children.set(issue.number, issue);
+    for (const issue of loadedChildrenByParent.get(parent.number) ?? []) children.set(issue.number, issue);
     return [...children.values()].sort((a, b) => a.number - b.number);
   };
 
   const summarizeSubIssuesOf = (issue: IssueSummary) => {
-    const loadedIssue = capabilities.subIssues ? loaded.get(issue.number) : undefined;
+    const loadedIssue = capabilities.subIssues ? loadedIssuesByNumber.get(issue.number) : undefined;
     const children = loadedIssue ? collectChildrenOf(loadedIssue) : [];
-    const listed = children.filter(child => child.state === listState);
-    const folded = listState === ListState.open ? children.filter(child => child.state === ListState.closed) : [];
-    const withSubIssues = loadedIssue && (listed.length || folded.length) ? loadedIssue : null;
-    const isExpanded = !!withSubIssues && expanded.has(issue.number);
-    const showClosed = showingClosed.has(issue.number);
-    const shown = showClosed ? [...listed, ...folded] : listed;
-    const unlisted = withSubIssues
+    const listedChildren = children.filter(child => child.state === listState);
+    const foldedChildren =
+      listState === ListState.open ? children.filter(child => child.state === ListState.closed) : [];
+    const withSubIssues = loadedIssue && (listedChildren.length || foldedChildren.length) ? loadedIssue : null;
+    const isExpanded = !!withSubIssues && expandedNumbers.has(issue.number);
+    const showClosed = numbersShowingClosed.has(issue.number);
+    const shownChildren = showClosed ? [...listedChildren, ...foldedChildren] : listedChildren;
+    const unlistedCount = withSubIssues
       ? Math.max(0, withSubIssues.subIssues.unlisted - (children.length - withSubIssues.subIssues.issues.length))
       : 0;
-    return { withSubIssues, isExpanded, showClosed, shown, folded, unlisted };
+    return { withSubIssues, isExpanded, showClosed, shownChildren, foldedChildren, unlistedCount };
   };
   const listShownNumbers = (issue: IssueSummary): number[] => {
-    const { isExpanded, shown } = summarizeSubIssuesOf(issue);
-    return [issue.number, ...(isExpanded ? shown.flatMap(listShownNumbers) : [])];
+    const { isExpanded, shownChildren } = summarizeSubIssuesOf(issue);
+    return [issue.number, ...(isExpanded ? shownChildren.flatMap(listShownNumbers) : [])];
   };
   const renderRow = (issue: IssueSummary, measure?: RefCallback<HTMLLIElement>): React.ReactNode => {
-    const { withSubIssues, isExpanded, showClosed, shown, folded, unlisted } = summarizeSubIssuesOf(issue);
+    const { withSubIssues, isExpanded, showClosed, shownChildren, foldedChildren, unlistedCount } =
+      summarizeSubIssuesOf(issue);
     return (
       <li key={issue.number} ref={measure}>
         <IssueRow
           issue={issue}
-          selected={issue.number === selected}
+          selected={issue.number === selectedNumber}
           open={() => openIssue(issue.number)}
           addLabel={addLabel}
           withPrerequisites={capabilities.prerequisites}
@@ -150,7 +153,7 @@ export function IssueTree({
                 data-hint={t(isExpanded ? 'hideSubIssues' : 'showSubIssues')}
                 onClick={event => {
                   event.stopPropagation();
-                  setExpanded(set => toggleNumber(set, issue.number));
+                  setExpandedNumbers(set => toggleNumber(set, issue.number));
                 }}
               >
                 <span className="forge-progress-caret">{isExpanded ? '▾' : '▸'}</span>
@@ -161,16 +164,19 @@ export function IssueTree({
         />
         {isExpanded && (
           <div className="forge-sub-issues" role="group" aria-label={t('subIssuesOf', { number: issue.number })}>
-            <ul className="forge-rows">{shown.map(child => renderRow(child))}</ul>
-            {!!folded.length && (
-              <button className="forge-fold" onClick={() => setShowingClosed(set => toggleNumber(set, issue.number))}>
-                {showClosed ? t('hideClosedSubIssues') : t('closedSubIssues', { count: folded.length })}
+            <ul className="forge-rows">{shownChildren.map(child => renderRow(child))}</ul>
+            {!!foldedChildren.length && (
+              <button
+                className="forge-fold"
+                onClick={() => setNumbersShowingClosed(set => toggleNumber(set, issue.number))}
+              >
+                {showClosed ? t('hideClosedSubIssues') : t('closedSubIssues', { count: foldedChildren.length })}
               </button>
             )}
-            {withSubIssues && !!unlisted && (
+            {withSubIssues && !!unlistedCount && (
               <MoreOnForge
                 message="moreSubIssues"
-                count={unlisted}
+                count={unlistedCount}
                 forge={forge}
                 url={withSubIssues.url}
                 className="forge-fold"
@@ -187,12 +193,12 @@ export function IssueTree({
     event.preventDefault();
     const item = requireClosest(title, 'li');
     const { number } = requireValue(findIssueRowOf(title), 'the issue row');
-    const parent = !!item.querySelector(':scope > .forge-row .forge-progress-toggle');
-    const isExpanded = parent && expanded.has(number);
+    const isParent = !!item.querySelector(':scope > .forge-row .forge-progress-toggle');
+    const isExpanded = isParent && expandedNumbers.has(number);
     if (event.key === 'ArrowLeft') {
       if (isExpanded) findRowTitleIn(item.querySelector(':scope > .forge-sub-issues .forge-row'))?.focus();
-      else if (parent) setExpanded(set => toggleNumber(set, number));
-    } else if (isExpanded) setExpanded(set => toggleNumber(set, number));
+      else if (isParent) setExpandedNumbers(set => toggleNumber(set, number));
+    } else if (isExpanded) setExpandedNumbers(set => toggleNumber(set, number));
     else
       findRowTitleIn(
         requireValue(item.parentElement, 'the issue list').closest('li')?.querySelector(':scope > .forge-row'),
@@ -201,9 +207,9 @@ export function IssueTree({
   return (
     <VirtualRows
       host={rowsHost}
-      keys={top.map(issue => issue.number)}
-      renderRow={(index, measure) => renderRow(top[index], measure)}
-      listShownNumbers={index => listShownNumbers(top[index])}
+      keys={topIssues.map(issue => issue.number)}
+      renderRow={(index, measure) => renderRow(topIssues[index], measure)}
+      listShownNumbers={index => listShownNumbers(topIssues[index])}
       className="forge-rows"
       aria-label={t('issuesTab')}
       onKeyDown={expandOrMoveRow}

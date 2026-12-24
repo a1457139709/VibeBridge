@@ -24,12 +24,12 @@ export function FilterBar({
 }) {
   const { t } = useLocalization();
   const { open: choosing, setOpen: setChoosing, root } = usePopover<HTMLDivElement>();
-  const toggle = (name: string) =>
+  const toggleLabel = (name: string) =>
     setFilter(f => ({
       ...f,
       labels: f.labels.includes(name) ? f.labels.filter(label => label !== name) : [...f.labels, name],
     }));
-  const colors = new Map(labels.map(label => [label.name, label.color]));
+  const colorsByName = new Map(labels.map(label => [label.name, label.color]));
   return (
     <div className="forge-filters">
       <input
@@ -79,7 +79,7 @@ export function FilterBar({
                   key={label.name}
                   role="menuitemcheckbox"
                   aria-checked={filter.labels.includes(label.name)}
-                  onClick={() => toggle(label.name)}
+                  onClick={() => toggleLabel(label.name)}
                 >
                   <span className="forge-swatch" style={{ background: `#${label.color}` }} />
                   <span className="forge-ellipsis">{label.name}</span>
@@ -102,7 +102,11 @@ export function FilterBar({
       {!!filter.labels.length && (
         <div className="forge-active-labels">
           {filter.labels.map(name => (
-            <Label key={name} label={{ name, color: colors.get(name) ?? '888888' }} onClick={() => toggle(name)} />
+            <Label
+              key={name}
+              label={{ name, color: colorsByName.get(name) ?? '888888' }}
+              onClick={() => toggleLabel(name)}
+            />
           ))}
           <span>{t('removeLabelHint')}</span>
         </div>
