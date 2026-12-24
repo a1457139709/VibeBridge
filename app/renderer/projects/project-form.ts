@@ -5,13 +5,13 @@ import { hasControlCharacters, type ProjectNameProblem } from '../../shared/proj
 import { toErrorMessage } from '../../shared/caught-error';
 import type { DirectoryCheck } from './directory-field';
 
-const inspectionDelay = 180;
+const inspectionDelayMs = 180;
 
 export function useInspectedDirectory(input: string, reportFailure: (message: string) => void) {
   const check = useRequestResult<DirectoryCheck>(
     input || undefined,
     async (directory, signal) => {
-      await wait(inspectionDelay, signal);
+      await wait(inspectionDelayMs, signal);
       return window.workbench.inspectDirectory(directory);
     },
     error => {
