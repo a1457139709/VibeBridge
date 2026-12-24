@@ -38,10 +38,10 @@ export class SettingsFile {
   }
   async savePatch(current: Settings, patch: Partial<Settings>): Promise<SettingsSaveResult> {
     const settings = { ...current, ...patch };
-    const saving = settingsCategories
+    const patchedCategoryIds = settingsCategories
       .filter(category => category.keys.some(key => key in patch))
       .map(category => category.id);
-    const issues = findSettingsIssues(settings).filter(issue => saving.includes(issue.category));
+    const issues = findSettingsIssues(settings).filter(issue => patchedCategoryIds.includes(issue.category));
     if (issues.length) return { ok: false, kind: 'validation', issues };
     try {
       await this.write(settings);
@@ -54,13 +54,13 @@ export class SettingsFile {
     if (!this.readable) return Promise.reject(new Error(encodeMessage('settingsUnreadable')));
     const contents = JSON.stringify(settings, null, 2) + '\n';
     return this.writes.enqueue(async () => {
-      const temporary = join(this.directory, 'settings.json.tmp');
+      const temporaryPath = join(this.directory, 'settings.json.tmp');
       try {
         await mkdir(this.directory, { recursive: true });
-        await writeFile(temporary, contents, { mode: 0o600, flush: true });
-        await rename(temporary, join(this.directory, 'settings.json'));
+        await writeFile(temporaryPath, contents, { mode: 0o600, flush: true });
+        await rename(temporaryPath, join(this.directory, 'settings.json'));
       } catch (error) {
-        await cleanUpAfterFailure(rm(temporary, { force: true }));
+        await cleanUpAfterFailure(rm(temporaryPath, { force: true }));
         throw new Error(encodeMessage('settingsWriteFailed'), { cause: error });
       }
     });
