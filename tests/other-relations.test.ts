@@ -33,14 +33,24 @@ test('prerequisites list every prerequisite issue, closed ones included, and cou
     withPrerequisites: true,
   });
   assert.deepEqual(shown, {
-    prerequisites: { issues: [issue(2), closed(3), elsewhere(4)], unresolved: 2, allResolved: false, unlisted: 0 },
-    followUps: { issues: [closed(8), issue(9)], unlisted: 0 },
+    prerequisites: {
+      issues: [issue(2), closed(3), elsewhere(4)],
+      unresolvedCount: 2,
+      allResolved: false,
+      unlistedCount: 0,
+    },
+    followUps: { issues: [closed(8), issue(9)], unlistedCount: 0 },
   });
 });
 
 test('every prerequisite closed leaves no unresolved ones', () => {
   const shown = presentOtherRelationRows(relations([closed(3)], []), { siblings: null, withPrerequisites: true });
-  assert.deepEqual(shown.prerequisites, { issues: [closed(3)], unresolved: 0, allResolved: true, unlisted: 0 });
+  assert.deepEqual(shown.prerequisites, {
+    issues: [closed(3)],
+    unresolvedCount: 0,
+    allResolved: true,
+    unlistedCount: 0,
+  });
 });
 
 test('with no prerequisites or nothing it unlocks, that row is absent', () => {
@@ -56,7 +66,7 @@ test('issues already in the shown sibling list are left out, and a row left empt
     withPrerequisites: true,
   });
   assert.deepEqual(shown, {
-    prerequisites: { issues: [elsewhere(6)], unresolved: 1, allResolved: false, unlisted: 0 },
+    prerequisites: { issues: [elsewhere(6)], unresolvedCount: 1, allResolved: false, unlistedCount: 0 },
     followUps: null,
   });
 });
@@ -67,8 +77,8 @@ test('relations past those the forge listed are counted from its totals, even wh
     { siblings: [issue(4), issue(6)], withPrerequisites: true },
   );
   assert.deepEqual(shown, {
-    prerequisites: { issues: [], unresolved: 0, allResolved: false, unlisted: 2 },
-    followUps: { issues: [issue(7)], unlisted: 50 },
+    prerequisites: { issues: [], unresolvedCount: 0, allResolved: false, unlistedCount: 2 },
+    followUps: { issues: [issue(7)], unlistedCount: 50 },
   });
 });
 

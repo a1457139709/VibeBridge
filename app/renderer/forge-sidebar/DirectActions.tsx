@@ -44,14 +44,14 @@ const toActionNameMessage = (action: DirectAction) =>
 
 export function ActionFailure({ actions }: { actions: Actions }) {
   const { t } = useLocalization();
-  const failure = useId();
+  const failureId = useId();
   const { failed } = actions;
   if (!failed) return null;
   const { action } = failed;
   return (
     <div className="forge-action-error" role="alert">
-      <span id={failure}>{t('actionFailed', { action: t(toActionNameMessage(action)), reason: failed.detail })}</span>
-      <button className="forge-text-button" onClick={() => actions.perform(action)} aria-describedby={failure}>
+      <span id={failureId}>{t('actionFailed', { action: t(toActionNameMessage(action)), reason: failed.detail })}</span>
+      <button className="forge-text-button" onClick={() => actions.perform(action)} aria-describedby={failureId}>
         {t('retry')}
       </button>
       <button
@@ -71,7 +71,7 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
   const { open: menuOpen, setOpen: setMenuOpen, root: menuRoot } = usePopover<HTMLSpanElement>();
   if (!issue.canWrite) return null;
   const busy = actions.performing !== null;
-  const close = (reason: CloseReason) => {
+  const closeIssue = (reason: CloseReason) => {
     setMenuOpen(false);
     actions.perform({ kind: 'closeIssue', number: issue.number, reason });
   };
@@ -87,7 +87,7 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
         </button>
       ) : (
         <span className="forge-split" ref={menuRoot}>
-          <button className="forge-split-main" disabled={busy} onClick={() => close(CloseReason.completed)}>
+          <button className="forge-split-main" disabled={busy} onClick={() => closeIssue(CloseReason.completed)}>
             {busy ? t('actionWorking') : t('closeIssue')}
           </button>
           <button
@@ -102,10 +102,10 @@ export function IssueActions({ issue, actions }: { issue: IssueDetail; actions: 
           </button>
           {menuOpen && (
             <div className="forge-popover forge-close-menu" role="menu" aria-label={t('moreCloseOptions')}>
-              <button role="menuitem" onClick={() => close(CloseReason.completed)}>
+              <button role="menuitem" onClick={() => closeIssue(CloseReason.completed)}>
                 {t('closeAsCompleted')}
               </button>
-              <button role="menuitem" onClick={() => close(CloseReason.notPlanned)}>
+              <button role="menuitem" onClick={() => closeIssue(CloseReason.notPlanned)}>
                 {t('closeAsNotPlanned')}
               </button>
             </div>
@@ -151,15 +151,15 @@ export function PullRequestActions({
   const { t } = useLocalization();
   const { open: menuOpen, setOpen: setMenuOpen, root: menuRoot } = usePopover<HTMLSpanElement>();
   const [confirming, setConfirming] = useState(false);
-  const [chosen, setChosen] = useState(pullRequest.mergeOptions.defaultMethod);
-  const why = useId();
+  const [chosenMethod, setChosenMethod] = useState(pullRequest.mergeOptions.defaultMethod);
+  const mergeNoteId = useId();
   if (!pullRequest.canWrite) return null;
   const busy = actions.performing !== null;
-  const { methods, method, hasChoice } = chooseMergeMethod(pullRequest, capabilities, chosen);
+  const { methods, method, hasChoice } = chooseMergeMethod(pullRequest, capabilities, chosenMethod);
   const reasons = formatMergeBlockedReasons(pullRequest, forge, t);
   const blocked = !!reasons.length || !method;
-  const choose = (next: MergeMethod) => {
-    setChosen(next);
+  const chooseMethod = (next: MergeMethod) => {
+    setChosenMethod(next);
     setConfirming(false);
     setMenuOpen(false);
   };
@@ -178,10 +178,10 @@ export function PullRequestActions({
       <div className="forge-merge-buttons">
         {capabilities.mergeQueue && pullRequest.mergeOptions.queue ? (
           <span className="forge-merge-why">
-            <button className="forge-btn" disabled aria-describedby={why}>
+            <button className="forge-btn" disabled aria-describedby={mergeNoteId}>
               {t('mergeButton')}
             </button>
-            <span id={why}>{t('mergeQueueNote')}</span>
+            <span id={mergeNoteId}>{t('mergeQueueNote')}</span>
             <a href={pullRequest.url} target="_blank" rel="noreferrer">
               {t('openOnForge', { forge })}
             </a>
@@ -193,7 +193,7 @@ export function PullRequestActions({
                 className="forge-split-main"
                 disabled={blocked || busy}
                 onClick={confirmOrMerge}
-                aria-describedby={reasons.length ? why : undefined}
+                aria-describedby={reasons.length ? mergeNoteId : undefined}
               >
                 {mainLabel}
               </button>
@@ -202,7 +202,7 @@ export function PullRequestActions({
                   className="forge-split-more"
                   disabled={blocked || busy}
                   aria-label={t('chooseMergeMethod')}
-                  aria-describedby={reasons.length ? why : undefined}
+                  aria-describedby={reasons.length ? mergeNoteId : undefined}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   onClick={() => setMenuOpen(open => !open)}
@@ -213,7 +213,12 @@ export function PullRequestActions({
               {menuOpen && (
                 <div className="forge-popover forge-method-menu" role="menu" aria-label={t('chooseMergeMethod')}>
                   {methods.map(item => (
-                    <button key={item} role="menuitemradio" aria-checked={item === method} onClick={() => choose(item)}>
+                    <button
+                      key={item}
+                      role="menuitemradio"
+                      aria-checked={item === method}
+                      onClick={() => chooseMethod(item)}
+                    >
                       {t(methodNames[item].name)}
                     </button>
                   ))}
@@ -221,7 +226,7 @@ export function PullRequestActions({
               )}
             </span>
             {!!reasons.length && (
-              <span className="forge-muted" id={why}>
+              <span className="forge-muted" id={mergeNoteId}>
                 {t('cannotMerge', { reasons })}
               </span>
             )}

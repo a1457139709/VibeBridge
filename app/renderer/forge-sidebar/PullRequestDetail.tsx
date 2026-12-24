@@ -262,14 +262,14 @@ function MergeArea({
   actions: Actions;
 }) {
   const { t } = useLocalization();
-  const endedState = useId();
+  const endedStateId = useId();
   const label = t('mergeRequirements');
   if (pullRequest.state === 'merged' || pullRequest.state === 'closed')
     return (
       <section className="forge-merge" aria-label={label}>
-        <div className="forge-merge-row" role="group" aria-labelledby={endedState}>
+        <div className="forge-merge-row" role="group" aria-labelledby={endedStateId}>
           <PullRequestIcon state={pullRequest.state} hint={false} />
-          <span id={endedState}>{t(pullRequest.state === 'merged' ? 'stateMerged' : 'closedWithoutMerging')}</span>
+          <span id={endedStateId}>{t(pullRequest.state === 'merged' ? 'stateMerged' : 'closedWithoutMerging')}</span>
           <span className="forge-spacer" />
           <ReopenPullRequestButton pullRequest={pullRequest} actions={actions} />
         </div>
@@ -299,8 +299,8 @@ function MergeArea({
         }),
       }
     : { mark: '–', tone: 'skipped', text: t('checksNone') };
-  const unlisted = countUnlistedChecks(pullRequest);
-  const merge = mergeState && mergeStates[mergeState];
+  const unlistedCheckCount = countUnlistedChecks(pullRequest);
+  const mergeStateView = mergeState && mergeStates[mergeState];
   return (
     <section className="forge-merge" aria-label={label}>
       <MergeRow {...review} name={t('reviewRow')} />
@@ -312,22 +312,22 @@ function MergeArea({
             ))}
           </ul>
         )}
-        {!!unlisted && (
+        {!!unlistedCheckCount && (
           <MoreOnForge
             message="moreChecks"
-            count={unlisted}
+            count={unlistedCheckCount}
             forge={forge}
             url={checks.url}
             className="forge-more-checks"
           />
         )}
       </MergeRow>
-      {merge && (
+      {mergeStateView && (
         <MergeRow
-          mark={merge.mark}
-          tone={merge.tone}
+          mark={mergeStateView.mark}
+          tone={mergeStateView.tone}
           name={t('mergeStateRow')}
-          text={merge.text({ t, base: pullRequest.base, forge })}
+          text={mergeStateView.text({ t, base: pullRequest.base, forge })}
         />
       )}
       {pullRequest.state === 'draft' && (

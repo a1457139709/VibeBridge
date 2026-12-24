@@ -35,7 +35,7 @@ interface Props {
   buildIssueDispatch(issue: IssueDetail): IssueDispatch;
 }
 
-const kindText = {
+const messageIdsByKind = {
   issue: { region: 'issueDetail', crumb: 'issueCrumb' },
   pullRequest: { region: 'pullRequestDetail', crumb: 'pullRequestCrumb' },
 } as const;
@@ -54,11 +54,11 @@ export function ForgeDetailPane({
   buildIssueDispatch,
 }: Props) {
   const { t, localizeText } = useLocalization();
-  const [loaded, setLoaded] = useState<ShownDetail | null>(null);
+  const [shownDetail, setShownDetail] = useState<ShownDetail | null>(null);
   const [actionState, setActionState] = useState<ActionState>(idleActionState);
   useMainProcessEvents(event => {
     if (event.kind !== 'forgeDetail' || event.projectId !== project.id) return;
-    setLoaded(event.detail);
+    setShownDetail(event.detail);
     setActionState(idleActionState);
   });
   const { kind, number } = item;
@@ -80,65 +80,66 @@ export function ForgeDetailPane({
       close();
     }
   };
-  const forItem = loaded?.item.kind === kind && loaded.item.number === number ? loaded : null;
-  const result = forItem?.result ?? null;
-  const stale = forItem?.failed ?? null;
-  const loadedItem = result?.ok ? result.value : null;
-  const perform = async (action: DirectAction) => {
-    const performedIn = shownDocument;
+  const itemDetail = shownDetail?.item.kind === kind && shownDetail.item.number === number ? shownDetail : null;
+  const detailResult = itemDetail?.result ?? null;
+  const staleError = itemDetail?.failed ?? null;
+  const loadedItem = detailResult?.ok ? detailResult.value : null;
+  const performAction = async (action: DirectAction) => {
+    const performedInDocument = shownDocument;
     setActionState({ performing: action, failed: null });
-    let result: ForgeResult<string>;
+    let actionResult: ForgeResult<string>;
     try {
-      result = await window.workbench.performDirectAction(project.id, action);
+      actionResult = await window.workbench.performDirectAction(project.id, action);
     } catch (error) {
-      if (performedIn?.isConnected)
+      if (performedInDocument?.isConnected)
         setActionState({
           performing: null,
           failed: { action, detail: localizeText(toErrorMessage(error)) },
         });
       return;
     }
-    if (!performedIn?.isConnected) return;
-    if (result.ok) reportChanged(item);
-    else if (result.error.kind === 'notInstalled' || result.error.kind === 'loggedOut') showForgeError(result.error);
+    if (!performedInDocument?.isConnected) return;
+    if (actionResult.ok) reportChanged(item);
+    else if (actionResult.error.kind === 'notInstalled' || actionResult.error.kind === 'loggedOut')
+      showForgeError(actionResult.error);
     else
       setActionState({
         performing: null,
-        failed: { action, detail: result.error.detail },
+        failed: { action, detail: actionResult.error.detail },
       });
   };
   const actions: Actions = {
     ...actionState,
-    perform: action => void perform(action),
+    perform: action => void performAction(action),
     dismiss: () => setActionState(state => ({ ...state, failed: null })),
   };
   const openLinkInSidebar = (links: ForgeLinks) => (event: MouseEvent) => {
     const href = event.target instanceof Element ? event.target.closest('a')?.getAttribute('href') : undefined;
-    const linked = href ? findLinkedItem(href, links) : null;
-    if (!linked || (linked.kind === kind && linked.number === number)) return;
+    const linkedItem = href ? findLinkedItem(href, links) : null;
+    if (!linkedItem || (linkedItem.kind === kind && linkedItem.number === number)) return;
     event.preventDefault();
-    open(linked);
+    open(linkedItem);
   };
 
   let detailDocument: ReactNode;
-  if (!result)
+  if (!detailResult)
     detailDocument = (
       <p className="forge-empty" role="status">
         {t('loadingDetail', { number })}
       </p>
     );
-  else if (!result.ok)
+  else if (!detailResult.ok)
     detailDocument = (
       <div className="forge-sidebar-state">
         <p role="alert">
           {t('detailLoadFailed', {
             number,
-            reason: toNestedMessage(forgeErrorText(result.error, project.forge.cli)),
+            reason: toNestedMessage(forgeErrorText(detailResult.error, project.forge.cli)),
           })}
         </p>
         <button
           onClick={() => {
-            setLoaded(null);
+            setShownDetail(null);
             retry();
           }}
         >
@@ -146,29 +147,29 @@ export function ForgeDetailPane({
         </button>
       </div>
     );
-  else if (isIssueDetail(result.value))
+  else if (isIssueDetail(detailResult.value))
     detailDocument = (
       <IssueDocument
         project={project}
-        issue={result.value}
+        issue={detailResult.value}
         open={open}
-        openLinkInSidebar={openLinkInSidebar(result.value.links)}
+        openLinkInSidebar={openLinkInSidebar(detailResult.value.links)}
         actions={actions}
-        dispatch={buildIssueDispatch(result.value)}
+        dispatch={buildIssueDispatch(detailResult.value)}
       />
     );
   else
     detailDocument = (
       <PullRequestDocument
         project={project}
-        pullRequest={result.value}
+        pullRequest={detailResult.value}
         open={open}
-        openLinkInSidebar={openLinkInSidebar(result.value.links)}
+        openLinkInSidebar={openLinkInSidebar(detailResult.value.links)}
         actions={actions}
       />
     );
   return (
-    <section className="forge-detail" aria-label={t(kindText[kind].region)} onKeyDown={closeDetailByKey}>
+    <section className="forge-detail" aria-label={t(messageIdsByKind[kind].region)} onKeyDown={closeDetailByKey}>
       <div
         className="forge-detail-resize"
         role="separator"
@@ -180,7 +181,7 @@ export function ForgeDetailPane({
         <button aria-label={t('detailBack')} data-hint={t('detailBack')} disabled={!canBack} onClick={back}>
           ‹
         </button>
-        <span className="forge-detail-crumb">{t(kindText[kind].crumb, { number })}</span>
+        <span className="forge-detail-crumb">{t(messageIdsByKind[kind].crumb, { number })}</span>
         <span className="forge-spacer" />
         {loadedItem && (
           <a href={loadedItem.url} target="_blank" rel="noreferrer">
@@ -191,7 +192,7 @@ export function ForgeDetailPane({
           ×
         </button>
       </header>
-      {stale && <StaleNotice detail={localizeText(forgeErrorText(stale, project.forge.cli))} retry={retry} />}
+      {staleError && <StaleNotice detail={localizeText(forgeErrorText(staleError, project.forge.cli))} retry={retry} />}
       <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={focusAndRecordDocument} tabIndex={-1}>
         {detailDocument}
       </div>
