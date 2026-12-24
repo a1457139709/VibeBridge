@@ -57,7 +57,7 @@ const attributesByTag: Record<string, readonly string[]> = {
   video: ['src'],
 };
 const attributesOnEveryTag = ['title', 'class', 'style'];
-const keptClass =
+const allowedClassPattern =
   /^(?:pl-[\w-]+|js-(?:inline|display)-math|highlight-source-[\w-]+|markdown-alert(?:-(?:title|note|tip|important|warning|caution))?)$/;
 const tagsDroppedWithContent = [
   'script',
@@ -87,7 +87,7 @@ const tagsDroppedWithContent = [
   'track',
   'portal',
 ];
-const linkSchemes = /^(?:https?|mailto):/i;
+const linkSchemePattern = /^(?:https?|mailto):/i;
 const addressAttributes = ['href', 'src'];
 const allowedAttributes = [...new Set([...Object.values(attributesByTag).flat(), ...attributesOnEveryTag])];
 
@@ -98,15 +98,15 @@ purify.addHook('uponSanitizeAttribute', (node, data) => {
   if (data.attrName !== 'class') return;
   data.attrValue = data.attrValue
     .split(/\s+/)
-    .filter(name => keptClass.test(name))
+    .filter(name => allowedClassPattern.test(name))
     .join(' ');
   if (!data.attrValue) data.keepAttr = false;
 });
 
 export type ItemOnForge = { url: string; forge: string };
 
-let drawnDiagrams = 0;
-let mermaidLoad: Promise<typeof import('mermaid').default> | undefined;
+let drawnDiagramCount = 0;
+let mermaidPromise: Promise<typeof import('mermaid').default> | undefined;
 let mermaidLook: string | undefined;
 
 export function sanitizeForgeHtml(html: string, item: ItemOnForge, t: Translate): string {
@@ -115,7 +115,7 @@ export function sanitizeForgeHtml(html: string, item: ItemOnForge, t: Translate)
     ALLOWED_TAGS: Object.keys(attributesByTag),
     ALLOWED_ATTR: allowedAttributes,
     ADD_URI_SAFE_ATTR: allowedAttributes.filter(attribute => !addressAttributes.includes(attribute)),
-    ALLOWED_URI_REGEXP: linkSchemes,
+    ALLOWED_URI_REGEXP: linkSchemePattern,
     ADD_FORBID_CONTENTS: tagsDroppedWithContent,
     ALLOW_ARIA_ATTR: false,
     ALLOW_DATA_ATTR: false,
@@ -183,7 +183,7 @@ async function drawDiagrams(markdown: Element, signal: AbortSignal) {
   for (const diagram of diagrams) {
     let svg: string | null;
     try {
-      svg = (await mermaid.render(`forge-diagram-${++drawnDiagrams}`, diagram.textContent)).svg;
+      svg = (await mermaid.render(`forge-diagram-${++drawnDiagramCount}`, diagram.textContent)).svg;
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       svg = null;
@@ -199,12 +199,12 @@ async function loadAndConfigureMermaid(markdown: Element) {
   const { fontFamily, fontSize: cssFontSize } = getComputedStyle(markdown);
   const fontSize = parseFloat(cssFontSize);
   const look = `${theme} ${cssFontSize} ${fontFamily}`;
-  mermaidLoad ??= import('mermaid').then(module => module.default);
+  mermaidPromise ??= import('mermaid').then(module => module.default);
   let mermaid;
   try {
-    mermaid = await mermaidLoad;
+    mermaid = await mermaidPromise;
   } catch (error) {
-    mermaidLoad = undefined;
+    mermaidPromise = undefined;
     throw error;
   }
   if (mermaidLook !== look) {
@@ -262,16 +262,16 @@ function toPendingMath(math: Element): Element {
 
 function toRichBlockSource(block: Element, type: string, linkToItem: Element): Node {
   const source = [...block.querySelectorAll('pre')].map(pre => pre.textContent).join('');
-  const shown = document.createElement('div');
-  shown.append(buildSourceBlock(type, source));
+  const replacement = document.createElement('div');
+  replacement.append(buildSourceBlock(type, source));
   if (type === 'mermaid') {
-    shown.className = 'forge-diagram';
-    shown.setAttribute('aria-busy', 'true');
-    return shown;
+    replacement.className = 'forge-diagram';
+    replacement.setAttribute('aria-busy', 'true');
+    return replacement;
   }
-  shown.className = 'forge-rich-block';
-  shown.append(linkToItem.cloneNode(true));
-  return shown;
+  replacement.className = 'forge-rich-block';
+  replacement.append(linkToItem.cloneNode(true));
+  return replacement;
 }
 
 function buildSourceBlock(language: string, source: string) {
@@ -298,7 +298,7 @@ function readMediaAddress(media: Element) {
 
 function replaceWithMediaLink(media: Element, t: Translate) {
   const address = readMediaAddress(media);
-  if (!address || !linkSchemes.test(address)) return media.replaceWith(media.getAttribute('alt') ?? '');
+  if (!address || !linkSchemePattern.test(address)) return media.replaceWith(media.getAttribute('alt') ?? '');
   const label = t('openMedia', { name: media.getAttribute('alt')?.trim() || address.split('/').pop() || address });
   const holder = media.parentElement?.closest('a');
   if (holder && (holder.textContent.trim() || holder.querySelectorAll('img, video').length > 1))
