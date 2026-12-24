@@ -28,27 +28,57 @@ A format stores what the current design needs. A later change drops and starts o
 
 ## Names
 
-A name says what its code does or holds, read at a call site without opening the definition. A reviewer reads each module-level function and each method a change adds or renames at one of its call sites, against each rule below. A name that fails is a finding, with the better name beside it. Types, fields, parameters, and locals are reported only when the name would mislead.
+A name says what its code does or holds, read where it is used without opening the definition. The author applies these rules to every name.
+
+A reviewer reads each module-level function and each method a change adds or renames at one of its call sites, against each rule below. A name that fails is a finding, with the better name beside it. Other names are reported only when they mislead, together in one finding per change, after every other finding.
 
 ### Verb and object
 
-A function leads with a verb for what it does and names what it acts on: `fetchIssuePage`, `runGh`, `fetchIssuesByNumber`. A noun names a value, not a function (`issuePage`, `byNumber`, `forgeError`); a bare verb leaves out its object (`run`). A pure function takes a verb too: the verb says how its value is derived (`toIssueSummary`, `formatRelativeTime`). A predicate reads as a question: `isOnlyMissingItems`, `hasNextPage`.
+A function, local or callback included, leads with a verb for what it does and names what it acts on: `resolveExecutable`, `stopPanel`, `fetchIssuesByNumber`. A bare verb leaves out its object (`run`). A pure function takes a verb too: the verb says how its value is derived (`toShortcutBinding`, `formatRelativeTime`). A predicate reads as a question: `isLiveRun`, `hasWritePermission`. A React component is a noun: `PanelTray`.
 
 These verbs carry one meaning each, and that meaning takes this verb:
 
-| Verb         | Means                                                                  | Example              |
-| ------------ | ---------------------------------------------------------------------- | -------------------- |
-| `fetch`      | a network request                                                      | `fetchIssuePage`     |
-| `run`        | runs a process or command                                              | `runGh`              |
-| `read`       | takes from a local source: a file, the environment, a process, the DOM | `readOriginUrl`      |
-| `find`       | looks up an item that may be absent                                    | `findPanelPath`      |
-| `to`         | converts one shape to another                                          | `toIssueSummary`     |
-| `format`     | turns a value into display text                                        | `formatRelativeTime` |
-| `build`      | assembles a plain value: a query, arguments, a schema                  | `buildSearchQuery`   |
-| `create`     | makes an object with behaviour or a lifecycle                          | `createGithubForge`  |
-| `is` / `has` | answers a yes-or-no question                                           | `isSameView`         |
+| Verb         | Means                                                                  | Example                |
+| ------------ | ---------------------------------------------------------------------- | ---------------------- |
+| `fetch`      | a network request                                                      | `fetchIssuePage`       |
+| `run`        | runs a process or command                                              | `runGh`                |
+| `read`       | takes from a local source: a file, the environment, a process, the DOM | `readLoginEnvironment` |
+| `find`       | looks up an item that may be absent                                    | `findPanelLocation`    |
+| `to`         | converts one shape to another                                          | `toShortcutBinding`    |
+| `format`     | turns a value into display text                                        | `formatRelativeTime`   |
+| `build`      | assembles a plain value: a query, arguments, a schema                  | `buildLaunchArguments` |
+| `create`     | makes an object with behaviour or a lifecycle                          | `createTitleParser`    |
+| `is` / `has` | answers a yes-or-no question                                           | `isLiveRun`            |
 
 An action outside the table takes the verb that names it exactly (`count`, `choose`, `summarize`, `prune`, `measure`).
+
+### Values
+
+A variable, parameter, or field is a noun for what it holds: `layout`, `terminalFailure`. An adjective or participle alone is a yes or no; for any other value it qualifies a noun (`droppedColumns`).
+
+These kinds of value each take one form:
+
+| Form            | Holds                  | Example                    |
+| --------------- | ---------------------- | -------------------------- |
+| a plural        | several items          | `mergeMethods`             |
+| `…Id`           | an identifier          | `expandedPanelId`          |
+| `…Count`        | a count                | `commentCount`             |
+| `…Ms`, `…Px`    | an amount, by its unit | `pollIntervalMs`           |
+| `…By<Key>`      | a lookup               | `ephemeralPanelsByProject` |
+| `…Promise`      | a promise              | `quitPromise`              |
+| `on` + an event | an event callback      | `onRunsChanged`            |
+
+### Types
+
+A type is a singular noun for its role: `ProcessIdentity`, `ShortcutConflict`.
+
+### Consistency
+
+Within a module, one thing keeps one name. Two of a kind are named by their difference: `residentPanels` and `ephemeralPanels`.
+
+### Length
+
+A callback of one expression may use a short name (`run => run.id`). A field or an exported name is clear without its surroundings.
 
 ### Smells
 
