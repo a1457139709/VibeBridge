@@ -7,4 +7,4 @@ export type Forges = Record<ForgeId, Forge>;
 export const createForges = (environment: NodeJS.ProcessEnv): Forges => ({
   github: createGithubForge(createGhRunner(environment)),
 });
-export const defaultForge: ForgeId = ForgeId.github;
+export const defaultForgeId: ForgeId = ForgeId.github;

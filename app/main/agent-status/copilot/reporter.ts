@@ -2,13 +2,16 @@ import { runCommandHookReporter } from '../reporter';
 
 const event = process.argv[2];
 
-runCommandHookReporter('copilot', raw => {
+runCommandHookReporter('copilot', hookInput => {
   const payload = Object.fromEntries(
-    ['sessionId', 'source', 'notification_type', 'errorContext'].filter(key => key in raw).map(key => [key, raw[key]]),
+    ['sessionId', 'source', 'notification_type', 'errorContext']
+      .filter(key => key in hookInput)
+      .map(key => [key, hookInput[key]]),
   );
   payload.event = event;
-  payload.fromSubAgent = 'parentAgentId' in raw;
-  if ('prompt' in raw)
-    payload.systemNotification = typeof raw.prompt === 'string' && raw.prompt.startsWith('<system_notification>');
+  payload.fromSubAgent = 'parentAgentId' in hookInput;
+  if ('prompt' in hookInput)
+    payload.systemNotification =
+      typeof hookInput.prompt === 'string' && hookInput.prompt.startsWith('<system_notification>');
   return payload;
 });
