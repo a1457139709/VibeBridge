@@ -11,7 +11,7 @@ function toCanonicalJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
-runCommandHookReporter('claude', raw => {
+runCommandHookReporter('claude', hookInput => {
   const payload = Object.fromEntries(
     [
       'hook_event_name',
@@ -24,16 +24,16 @@ runCommandHookReporter('claude', raw => {
       'mcp_server_name',
       'elicitation_id',
     ]
-      .filter(key => key in raw)
-      .map(key => [key, raw[key]]),
+      .filter(key => key in hookInput)
+      .map(key => [key, hookInput[key]]),
   );
-  if (typeof raw.tool_name === 'string' && raw.tool_input && typeof raw.tool_input === 'object') {
+  if (typeof hookInput.tool_name === 'string' && hookInput.tool_input && typeof hookInput.tool_input === 'object') {
     payload.tool_input_hash = createHash('sha256')
-      .update(toCanonicalJson([raw.tool_name, raw.tool_input]))
+      .update(toCanonicalJson([hookInput.tool_name, hookInput.tool_input]))
       .digest('hex');
   }
-  if (Array.isArray(raw.background_tasks)) {
-    payload.background_tasks = raw.background_tasks.map(task =>
+  if (Array.isArray(hookInput.background_tasks)) {
+    payload.background_tasks = hookInput.background_tasks.map(task =>
       task && typeof task === 'object'
         ? {
             type: typeof task.type === 'string' ? task.type : undefined,
