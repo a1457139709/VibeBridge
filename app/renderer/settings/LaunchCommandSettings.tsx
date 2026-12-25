@@ -8,31 +8,31 @@ import { toErrorMessage } from '../../shared/caught-error';
 function LaunchCommandFields({
   type,
   value,
-  change,
-  error,
+  changeLaunchCommand,
+  commandError,
   argsError,
 }: {
-  error?: string;
+  commandError?: string;
   argsError?: string;
   type: PanelType;
   value: LaunchCommand;
-  change(value: LaunchCommand): void;
+  changeLaunchCommand(value: LaunchCommand): void;
 }) {
   const { t, localizeText } = useLocalization();
   const [check, setCheck] = useState<CommandCheck>();
   const [checking, setChecking] = useState(false);
   const revision = useRef(0);
   async function checkCommand() {
-    const request = ++revision.current;
+    const checkRevision = ++revision.current;
     setChecking(true);
     setCheck(undefined);
     try {
       const result = await window.workbench.checkCommand(value.command);
-      if (request === revision.current) setCheck(result);
+      if (checkRevision === revision.current) setCheck(result);
     } catch (error) {
-      if (request === revision.current) setCheck({ available: false, message: toErrorMessage(error) });
+      if (checkRevision === revision.current) setCheck({ available: false, message: toErrorMessage(error) });
     } finally {
-      if (request === revision.current) setChecking(false);
+      if (checkRevision === revision.current) setChecking(false);
     }
   }
   return (
@@ -51,9 +51,10 @@ function LaunchCommandFields({
         id={`command-${type}`}
         data-settings-field={`launchCommands.${type}.command`}
         className="command-input"
-        aria-invalid={!!error || undefined}
+        aria-invalid={!!commandError || undefined}
         aria-describedby={
-          [error && `command-error-${type}`, check && `command-result-${type}`].filter(Boolean).join(' ') || undefined
+          [commandError && `command-error-${type}`, check && `command-result-${type}`].filter(Boolean).join(' ') ||
+          undefined
         }
         value={value.command}
         spellCheck={false}
@@ -61,11 +62,11 @@ function LaunchCommandFields({
           revision.current++;
           setCheck(undefined);
           setChecking(false);
-          change({ ...value, command: event.target.value });
+          changeLaunchCommand({ ...value, command: event.target.value });
         }}
       />
-      <div id={`command-error-${type}`} className="error-text" role={error ? 'alert' : undefined}>
-        {error}
+      <div id={`command-error-${type}`} className="error-text" role={commandError ? 'alert' : undefined}>
+        {commandError}
       </div>
       <div
         id={`command-result-${type}`}
@@ -86,7 +87,9 @@ function LaunchCommandFields({
         rows={2}
         value={value.args.join('\n')}
         spellCheck={false}
-        onChange={event => change({ ...value, args: event.target.value ? event.target.value.split('\n') : [] })}
+        onChange={event =>
+          changeLaunchCommand({ ...value, args: event.target.value ? event.target.value.split('\n') : [] })
+        }
       />
       {argsError && (
         <p id={`arguments-error-${type}`} className="error-text" role="alert">
@@ -124,9 +127,9 @@ export function LaunchCommandSettings({
           key={`${type}-${launchCommandsRevision}`}
           type={type}
           value={launchCommands[type]}
-          error={formatFieldError(`launchCommands.${type}.command`)}
+          commandError={formatFieldError(`launchCommands.${type}.command`)}
           argsError={formatFieldError(`launchCommands.${type}.args`)}
-          change={value => changeDraft({ launchCommands: { ...launchCommands, [type]: value } })}
+          changeLaunchCommand={value => changeDraft({ launchCommands: { ...launchCommands, [type]: value } })}
         />
       ))}
     </form>
