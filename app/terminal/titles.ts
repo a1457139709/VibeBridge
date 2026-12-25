@@ -3,7 +3,7 @@ export function createTitleParser(onTitle: (title: string) => void) {
   let command = '',
     title = '',
     ending = false;
-  const finish = () => {
+  const endSequence = () => {
     if (state === 'title') onTitle(title);
     state = 'text';
     title = '';
@@ -13,7 +13,7 @@ export function createTitleParser(onTitle: (title: string) => void) {
       if (ending) {
         ending = false;
         if (character === '\\') {
-          finish();
+          endSequence();
           continue;
         }
         state = 'escape';
@@ -39,7 +39,7 @@ export function createTitleParser(onTitle: (title: string) => void) {
           title = '';
         } else if (/\d/.test(character) && command.length < 3) command += character;
         else state = 'text';
-      } else if (character === '\x07' || character === '\x9c') finish();
+      } else if (character === '\x07' || character === '\x9c') endSequence();
       else if (state === 'title') title += character;
     }
   };
