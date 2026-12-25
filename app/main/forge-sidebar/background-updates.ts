@@ -1,28 +1,28 @@
-export const updateInterval = 5 * 60_000;
+export const updateIntervalMs = 5 * 60_000;
 
 export class BackgroundUpdates {
-  private running = new Map<string, Promise<void>>();
+  private runningUpdatesByProject = new Map<string, Promise<void>>();
   private schedule: ReturnType<typeof setInterval> | null = null;
-  constructor(private updateNow: (projectId: string) => Promise<void>) {}
+  constructor(private updateProject: (projectId: string) => Promise<void>) {}
 
   updateNowAndSchedule(projectId: string | null) {
     if (this.schedule) clearInterval(this.schedule);
     this.schedule = null;
     if (projectId === null) return Promise.resolve();
-    this.schedule = setInterval(() => void this.ensureUpdateRunning(projectId), updateInterval);
+    this.schedule = setInterval(() => void this.ensureUpdateRunning(projectId), updateIntervalMs);
     this.schedule.unref();
     return this.ensureUpdateRunning(projectId);
   }
   private ensureUpdateRunning(projectId: string) {
-    const running = this.running.get(projectId);
-    if (running) return running;
-    const updating = this.updateNow(projectId).finally(() => {
-      if (this.running.get(projectId) === updating) this.running.delete(projectId);
+    const runningUpdate = this.runningUpdatesByProject.get(projectId);
+    if (runningUpdate) return runningUpdate;
+    const updatePromise = this.updateProject(projectId).finally(() => {
+      if (this.runningUpdatesByProject.get(projectId) === updatePromise) this.runningUpdatesByProject.delete(projectId);
     });
-    this.running.set(projectId, updating);
-    return updating;
+    this.runningUpdatesByProject.set(projectId, updatePromise);
+    return updatePromise;
   }
   discardProject(projectId: string) {
-    this.running.delete(projectId);
+    this.runningUpdatesByProject.delete(projectId);
   }
 }

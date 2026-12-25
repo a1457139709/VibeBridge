@@ -5,8 +5,8 @@ import { promisify } from 'node:util';
 
 export interface ProcessIdentity {
   pid: number;
-  parent: number;
-  started: string;
+  parentPid: number;
+  startedAt: string;
   owner?: string | undefined;
 }
 const runFile = promisify(execFile);
@@ -32,57 +32,58 @@ export async function readProcessTable(includeOwners = false): Promise<ProcessId
     const match = line.trim().match(/^(\d+)\s+(\d+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]+\s+\d{4})\s+(\S+)(.*)$/);
     if (!match || match[4].includes('Z')) return [];
     const owner = match[5].match(/(?:^|\s)VIBEBRIDGE_RUN_OWNER=([a-f0-9-]+:[a-f0-9-]+)(?:\s|$)/)?.[1];
-    return [{ pid: Number(match[1]), parent: Number(match[2]), started: match[3], owner }];
+    return [{ pid: Number(match[1]), parentPid: Number(match[2]), startedAt: match[3], owner }];
   });
 }
 
 export function collectOwnedProcessTree(
   table: ProcessIdentity[],
-  known: ProcessIdentity[],
+  knownProcesses: ProcessIdentity[],
   owner?: string,
 ): ProcessIdentity[] {
-  const result = table.filter(
+  const ownedProcesses = table.filter(
     row =>
-      known.some(p => p.pid === row.pid && p.started === row.started) ||
+      knownProcesses.some(p => p.pid === row.pid && p.startedAt === row.startedAt) ||
       (owner && (row.owner === owner || row.owner?.startsWith(`${owner}:`))),
   );
-  for (let size = -1; size !== result.length;) {
-    size = result.length;
+  for (let previousCount = -1; previousCount !== ownedProcesses.length;) {
+    previousCount = ownedProcesses.length;
     for (const row of table)
-      if (!result.some(p => p.pid === row.pid) && result.some(p => p.pid === row.parent)) result.push(row);
+      if (!ownedProcesses.some(p => p.pid === row.pid) && ownedProcesses.some(p => p.pid === row.parentPid))
+        ownedProcesses.push(row);
   }
-  return result;
+  return ownedProcesses;
 }
 
 export async function stopProcesses(
-  known: ProcessIdentity[],
+  knownProcesses: ProcessIdentity[],
   owner?: string,
   onForceKilled?: () => void,
 ): Promise<void> {
   const deadline = Date.now() + 2000;
-  let remaining = collectOwnedProcessTree(await readProcessTable(!!owner), known, owner);
-  const signal = (processes: ProcessIdentity[], name: NodeJS.Signals) => {
+  let remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!owner), knownProcesses, owner);
+  const signalProcesses = (processes: ProcessIdentity[], signal: NodeJS.Signals) => {
     for (const processInfo of [...processes].reverse()) {
       try {
-        process.kill(processInfo.pid, name);
+        process.kill(processInfo.pid, signal);
       } catch (error) {
         if (findErrorCode(error) !== 'ESRCH') throw error;
       }
     }
   };
-  signal(remaining, 'SIGTERM');
-  while (remaining.length && Date.now() < deadline) {
+  signalProcesses(remainingProcesses, 'SIGTERM');
+  while (remainingProcesses.length && Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, 40));
-    remaining = collectOwnedProcessTree(await readProcessTable(!!owner), remaining, owner);
+    remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!owner), remainingProcesses, owner);
   }
-  if (remaining.length) {
-    signal(remaining, 'SIGKILL');
+  if (remainingProcesses.length) {
+    signalProcesses(remainingProcesses, 'SIGKILL');
     onForceKilled?.();
     const forcedDeadline = Date.now() + 1000;
-    while (remaining.length && Date.now() < forcedDeadline) {
+    while (remainingProcesses.length && Date.now() < forcedDeadline) {
       await new Promise(resolve => setTimeout(resolve, 40));
-      remaining = collectOwnedProcessTree(await readProcessTable(!!owner), remaining, owner);
+      remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!owner), remainingProcesses, owner);
     }
   }
-  if (remaining.length) throw new Error(encodeMessage('processStopFailed'));
+  if (remainingProcesses.length) throw new Error(encodeMessage('processStopFailed'));
 }

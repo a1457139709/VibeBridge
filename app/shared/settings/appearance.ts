@@ -19,18 +19,19 @@ export const buildDefaultAppearanceSettings = (): AppearanceSettings => ({
 
 export function buildAppearanceSchemaShape(reading: boolean) {
   const defaults = buildDefaultAppearanceSettings();
-  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => catchWhenReading(reading, schema, fallback);
+  const buildFieldSchema = <T extends z.ZodType>(schema: T, fallback: z.output<T>) =>
+    catchWhenReading(reading, schema, fallback);
   return {
-    theme: field(z.enum(themeSchema.options, { error: encodeMessage('themeInvalid') }), defaults.theme),
-    defaultLayout: field(
+    theme: buildFieldSchema(z.enum(themeSchema.options, { error: encodeMessage('themeInvalid') }), defaults.theme),
+    defaultLayout: buildFieldSchema(
       z.enum(defaultLayoutSchema.options, { error: encodeMessage('layoutPreferenceInvalid') }),
       defaults.defaultLayout,
     ),
-    sidebarCoexistence: field(
+    sidebarCoexistence: buildFieldSchema(
       z.enum(coexistenceSchema.options, { error: encodeMessage('sidebarCoexistenceInvalid') }),
       defaults.sidebarCoexistence,
     ),
-    detailCoexistence: field(
+    detailCoexistence: buildFieldSchema(
       z.enum(coexistenceSchema.options, { error: encodeMessage('detailCoexistenceInvalid') }),
       defaults.detailCoexistence,
     ),
