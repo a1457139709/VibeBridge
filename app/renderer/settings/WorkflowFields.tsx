@@ -7,11 +7,11 @@ import './workflow-settings.css';
 export function WorkflowFields({
   workflow,
   value,
-  change,
+  changeWorkflowSettings,
 }: {
   workflow: (typeof workflows)[number];
   value: WorkflowSettings;
-  change(value: WorkflowSettings): void;
+  changeWorkflowSettings(value: WorkflowSettings): void;
 }) {
   const { t } = useLocalization();
   const [expanded, setExpanded] = useState(true);
@@ -45,7 +45,7 @@ export function WorkflowFields({
             data-settings-field={`workflows.${workflow.id}.enabled`}
             aria-labelledby={`workflow-${workflow.id}`}
             aria-checked={value.enabled}
-            onClick={() => change({ ...value, enabled: !value.enabled })}
+            onClick={() => changeWorkflowSettings({ ...value, enabled: !value.enabled })}
           >
             <span className="switch-knob" />
           </button>
@@ -74,7 +74,7 @@ export function WorkflowFields({
                           value={method}
                           checked={value.commands[command.id]?.method === method}
                           onChange={() =>
-                            change({
+                            changeWorkflowSettings({
                               ...value,
                               commands: {
                                 ...value.commands,
