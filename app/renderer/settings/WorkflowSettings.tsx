@@ -4,10 +4,10 @@ import { workflows } from '../../shared/settings/workflows';
 import { WorkflowFields } from './WorkflowFields';
 
 export function WorkflowSettings({
-  workflowValues,
+  settingsByWorkflow,
   changeDraft,
 }: {
-  workflowValues: Settings['workflows'];
+  settingsByWorkflow: Settings['workflows'];
   changeDraft(patch: Partial<Settings>): void;
 }) {
   const { t } = useLocalization();
@@ -18,8 +18,8 @@ export function WorkflowSettings({
         <WorkflowFields
           key={workflow.id}
           workflow={workflow}
-          value={workflowValues[workflow.id]}
-          change={value => changeDraft({ workflows: { ...workflowValues, [workflow.id]: value } })}
+          value={settingsByWorkflow[workflow.id]}
+          changeWorkflowSettings={value => changeDraft({ workflows: { ...settingsByWorkflow, [workflow.id]: value } })}
         />
       ))}
     </>

@@ -48,10 +48,10 @@ export interface WorkspaceActions {
 
 function TerminalView({ run }: { run: Run | undefined }) {
   const { t } = useLocalization();
-  const runningId = run?.state === RunState.running ? run.id : undefined;
+  const runningRunId = run?.state === RunState.running ? run.id : undefined;
   const showTerminal = useCallback(
-    (container: HTMLDivElement) => (runningId ? mountTerminal(runningId, container) : undefined),
-    [runningId],
+    (container: HTMLDivElement) => (runningRunId ? mountTerminal(runningRunId, container) : undefined),
+    [runningRunId],
   );
   let runMessage: ReactNode = null;
   if (!run) runMessage = <div className="terminal-message muted">{t('starting')}</div>;
@@ -182,25 +182,29 @@ export function Workspace({
   ref: Ref<WorkspaceActions>;
 }) {
   const { t, language } = useLocalization();
-  const savedLayout = JSON.stringify(project.layout);
-  const [shown, setShown] = useState<{ saved: string; layout: Layout | null; base: string | undefined }>({
-    saved: savedLayout,
+  const savedLayoutKey = JSON.stringify(project.layout);
+  const [shown, setShown] = useState<{
+    savedLayoutKey: string;
+    layout: Layout | null;
+    baseLayoutKey: string | undefined;
+  }>({
+    savedLayoutKey,
     layout: project.layout,
-    base: undefined,
+    baseLayoutKey: undefined,
   });
   let layout = shown.layout;
-  if (shown.saved !== savedLayout) {
-    layout = shown.base === savedLayout ? shown.layout : project.layout;
-    setShown({ saved: savedLayout, layout, base: shown.base });
+  if (shown.savedLayoutKey !== savedLayoutKey) {
+    layout = shown.baseLayoutKey === savedLayoutKey ? shown.layout : project.layout;
+    setShown({ savedLayoutKey, layout, baseLayoutKey: shown.baseLayoutKey });
   }
   const [adding, setAdding] = useState(false);
   const summary = useRef<ProjectSummaryActions>(null);
   const [gestures] = useState(createPanelGestures);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [trayElement, setTrayElement] = useState<HTMLElement | null>(null);
-  const positions = buildLayoutBoxes(layout);
-  const panelLocation = useWorkspacePanelLocation(location, project, [...positions.panels.keys()]);
-  const { selected, maximized } = panelLocation;
+  const layoutBoxes = buildLayoutBoxes(layout);
+  const panelLocation = useWorkspacePanelLocation(location, project, [...layoutBoxes.panels.keys()]);
+  const { selected: selectedPanelId, maximized: maximizedPanelId } = panelLocation;
   const expandedPanel = project.ephemeralPanels.find(panel => panel.id === panelLocation.expanded);
   const atPanelLimit = isPanelLimitReached(project);
   const docked = project.residentPanels.length > 0 || project.ephemeralPanels.length > 0;
@@ -223,28 +227,28 @@ export function Workspace({
     void window.workbench.saveLayout(project.id, next).catch(error => report(toErrorMessage(error)));
   };
   const placeInLayout = (panelId: string, next: Layout) => {
-    const expanded = expandedPanel?.id;
+    const expandedPanelId = expandedPanel?.id;
     panelLocation.collapse();
     void window.workbench.placeInLayout(project.id, { panelId, layout: next }).catch(error => {
-      if (expanded) panelLocation.restoreExpanded(expanded);
+      if (expandedPanelId) panelLocation.restoreExpanded(expandedPanelId);
       report(toErrorMessage(error));
     });
   };
   const moveToTray = (panelId: string) => {
-    if (maximized === panelId) panelLocation.toggleMaximize(panelId);
+    if (maximizedPanelId === panelId) panelLocation.toggleMaximize(panelId);
     void window.workbench.moveToTray(project.id, panelId).catch(error => report(toErrorMessage(error)));
   };
-  const gestureContext = (): PanelGestureContext => ({
+  const buildGestureContext = (): PanelGestureContext => ({
     canvas: requireValue(canvas, 'the layout area'),
     project,
     shownLayout: layout,
     trayElement,
     language,
     visible,
-    maximizedPanelId: maximized,
+    maximizedPanelId,
     expandedPanelId: expandedPanel?.id,
     showLayout: next => setShown(previous => ({ ...previous, layout: next })),
-    holdShownLayout: base => setShown(previous => ({ ...previous, base })),
+    holdShownLayout: baseLayoutKey => setShown(previous => ({ ...previous, baseLayoutKey })),
     commitLayout: saveLayout,
     placeInLayout,
     moveToTray,
@@ -256,7 +260,7 @@ export function Workspace({
     if (document.hidden) gestures.cancel();
   });
   useDocumentEvent('click', gestures.suppressClickAfterDrag, { capture: true });
-  const close = (panelId: string) => {
+  const closePanel = (panelId: string) => {
     void window.workbench.closePanel(project.id, panelId).catch(error => report(toErrorMessage(error)));
   };
   const inputPanelId = findInputPanelId(panelLocation);
@@ -284,12 +288,12 @@ export function Workspace({
       selectFocusedPanel={() => panelLocation.selectFocusedPanel(panel.id)}
       focusPanel={() => panelLocation.focusPanel(panel.id)}
       startDrag={event =>
-        gestures.startDrag(gestureContext(), { event: event.nativeEvent, handle: event.currentTarget }, panel.id)
+        gestures.startDrag(buildGestureContext(), { event: event.nativeEvent, handle: event.currentTarget }, panel.id)
       }
       actions={
         <>
           {action}
-          <PanelAction label={t('closePanel')} perform={() => close(panel.id)}>
+          <PanelAction label={t('closePanel')} perform={() => closePanel(panel.id)}>
             ×
           </PanelAction>
         </>
@@ -303,23 +307,23 @@ export function Workspace({
         setAdding(true);
         return true;
       }
-      const closing = inputPanelId;
-      if (action === ShortcutAction.closePanel && closing) {
-        close(closing);
+      const closingPanelId = inputPanelId;
+      if (action === ShortcutAction.closePanel && closingPanelId) {
+        closePanel(closingPanelId);
         return true;
       }
       if (action === ShortcutAction.maximizePanel) {
         if (expandedPanel) return true;
-        if (selected) panelLocation.toggleMaximize(selected);
-        return !!selected;
+        if (selectedPanelId) panelLocation.toggleMaximize(selectedPanelId);
+        return !!selectedPanelId;
       }
       if (action === ShortcutAction.expandPanel) {
         if (expandedPanel) {
           flight.collapseIntoCard();
           return true;
         }
-        const expanding = panelLocation.lastExpanded ?? project.ephemeralPanels.at(-1)?.id;
-        if (expanding) panelLocation.expand(expanding);
+        const expandingPanelId = panelLocation.lastExpanded ?? project.ephemeralPanels.at(-1)?.id;
+        if (expandingPanelId) panelLocation.expand(expandingPanelId);
         return true;
       }
       if (action === ShortcutAction.nextPanel || action === ShortcutAction.previousPanel) {
@@ -350,7 +354,7 @@ export function Workspace({
         className="canvas"
         ref={attachCanvas}
         data-project-id={project.id}
-        data-maximized-panel-id={maximized}
+        data-maximized-panel-id={maximizedPanelId}
         data-expanded-panel-id={expandedPanel?.id}
       >
         {!project.residentPanels.length && !expandedPanel && (
@@ -362,10 +366,10 @@ export function Workspace({
           </div>
         )}
         {project.residentPanels.map(panel => {
-          const box = positions.panels.get(panel.id);
+          const box = layoutBoxes.panels.get(panel.id);
           if (!box) return null;
           const position: CSSProperties = {
-            ...(maximized === panel.id
+            ...(maximizedPanelId === panel.id
               ? fullAreaPosition
               : {
                   left: `${box.x * 100}%`,
@@ -373,20 +377,20 @@ export function Workspace({
                   width: `${box.width * 100}%`,
                   height: `${box.height * 100}%`,
                 }),
-            visibility: maximized && maximized !== panel.id ? 'hidden' : 'visible',
+            visibility: maximizedPanelId && maximizedPanelId !== panel.id ? 'hidden' : 'visible',
           };
-          const slot = chooseResidentSlot(panel.id, box, { maximized, ephemeralPanelExpanded: !!expandedPanel });
+          const slot = chooseResidentSlot(panel.id, box, { maximizedPanelId, ephemeralPanelExpanded: !!expandedPanel });
           return renderPanelSlot({
             panel,
             position,
-            isFocused: !expandedPanel && selected === panel.id,
+            isFocused: !expandedPanel && selectedPanelId === panel.id,
             action: (
               <>
                 <PanelAction label={t('moveToTray')} perform={() => moveToTray(panel.id)}>
                   ⇣
                 </PanelAction>
                 <PanelAction
-                  label={maximized === panel.id ? t('restorePanel') : t('enlargePanel')}
+                  label={maximizedPanelId === panel.id ? t('restorePanel') : t('enlargePanel')}
                   perform={() => panelLocation.toggleMaximize(panel.id)}
                 >
                   ⤢
@@ -411,9 +415,9 @@ export function Workspace({
             ),
             slotRole: { kind: 'expanded' },
           })}
-        {!maximized &&
+        {!maximizedPanelId &&
           !expandedPanel &&
-          positions.dividers.map(divider => {
+          layoutBoxes.dividers.map(divider => {
             const { box, axis, ratio } = divider;
             const style: CSSProperties =
               axis === Axis.row
@@ -440,7 +444,7 @@ export function Workspace({
                 style={style}
                 onPointerDown={event =>
                   gestures.startResize(
-                    gestureContext(),
+                    buildGestureContext(),
                     { event: event.nativeEvent, handle: event.currentTarget },
                     divider,
                   )
@@ -457,8 +461,8 @@ export function Workspace({
                 layout={project.layout}
                 residentPanels={project.residentPanels}
                 canvas={canvas}
-                selectedPanelId={expandedPanel ? undefined : selected}
-                maximizedPanelId={maximized}
+                selectedPanelId={expandedPanel ? undefined : selectedPanelId}
+                maximizedPanelId={maximizedPanelId}
                 locate={panelId => location.locatePanel(project.id, panelId)}
               />
               <span className="dock-divider" aria-hidden="true" />
@@ -473,7 +477,11 @@ export function Workspace({
             collapse={flight.collapseIntoCard}
             clearLandedPanel={flight.clearLandedPanel}
             startDrag={(event, panelId) =>
-              gestures.startDrag(gestureContext(), { event: event.nativeEvent, handle: event.currentTarget }, panelId)
+              gestures.startDrag(
+                buildGestureContext(),
+                { event: event.nativeEvent, handle: event.currentTarget },
+                panelId,
+              )
             }
           />
         </div>

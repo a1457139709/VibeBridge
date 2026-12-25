@@ -3,20 +3,20 @@ export class RequestTicket {
 }
 
 export class LatestRequest {
-  private latest: RequestTicket | null = null;
+  private latestTicket: RequestTicket | null = null;
   start(): RequestTicket {
-    this.latest = new RequestTicket();
-    return this.latest;
+    this.latestTicket = new RequestTicket();
+    return this.latestTicket;
   }
   isLatest(ticket: RequestTicket): boolean {
-    return this.latest === ticket;
+    return this.latestTicket === ticket;
   }
   finish(ticket: RequestTicket): boolean {
     if (!this.isLatest(ticket)) return false;
-    this.latest = null;
+    this.latestTicket = null;
     return true;
   }
   get pending(): boolean {
-    return this.latest !== null;
+    return this.latestTicket !== null;
   }
 }

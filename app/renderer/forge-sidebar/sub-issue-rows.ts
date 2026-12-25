@@ -21,17 +21,17 @@ export const toSubIssueKey = (issue: Pick<PrerequisiteReference, 'path' | 'numbe
 
 export function presentSubIssueRows(
   subIssues: SubIssue[],
-  { highlighted, withPrerequisites }: { highlighted: string | null; withPrerequisites: boolean },
+  { highlightedKey, withPrerequisites }: { highlightedKey: string | null; withPrerequisites: boolean },
 ): SubIssueRow[] {
   const highlightedIssue = withPrerequisites
-    ? subIssues.find(issue => toSubIssueKey(issue) === highlighted)
+    ? subIssues.find(issue => toSubIssueKey(issue) === highlightedKey)
     : undefined;
   const highlightedPrerequisites = new Set(highlightedIssue?.prerequisites.map(toSubIssueKey));
-  const relationOf = (issue: SubIssue, key: string): SubIssueRelation | null => {
+  const classifyRelation = (issue: SubIssue, key: string): SubIssueRelation | null => {
     if (!highlightedIssue) return null;
-    if (key === highlighted) return 'highlighted';
+    if (key === highlightedKey) return 'highlighted';
     if (highlightedPrerequisites.has(key)) return 'prerequisiteOfHighlighted';
-    if (issue.prerequisites.some(prerequisite => toSubIssueKey(prerequisite) === highlighted))
+    if (issue.prerequisites.some(prerequisite => toSubIssueKey(prerequisite) === highlightedKey))
       return 'followUpOfHighlighted';
     return 'unrelated';
   };
@@ -44,7 +44,7 @@ export function presentSubIssueRows(
     return {
       key,
       issue,
-      relation: relationOf(issue, key),
+      relation: classifyRelation(issue, key),
       openPrerequisites,
       unlistedOpenPrerequisites: openPrerequisites.length ? issue.unlistedOpenPrerequisites : 0,
       dispatchable: issue.state === ListState.open && issue.path === null,
