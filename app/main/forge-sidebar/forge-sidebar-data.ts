@@ -51,7 +51,7 @@ export interface SidebarProjects {
   repositoryChoices(projectId: string): Promise<ForgeResult<RepositoryChoices>>;
 }
 
-const projectsCached = 5;
+const cachedProjectCount = 5;
 type ListedItemsFetcher = () => Promise<ForgeResult<ForgeListItems[ForgeListTab][]> | null>;
 const noListedItemNumbersRefetching: readonly number[] = [];
 
@@ -64,13 +64,13 @@ interface CachedTab<T extends ForgeListTab = ForgeListTab> {
 interface ListLoad {
   filter: ListFilter;
   combine: CombineMode;
-  pages?: number | undefined;
+  pageCount?: number | undefined;
   fetchListedItemsByNumber?: ListedItemsFetcher | undefined;
 }
 
 interface OpenDetail {
   item: DetailItem;
-  reading: Promise<DetailResult | null> | null;
+  fetchPromise: Promise<DetailResult | null> | null;
 }
 
 const pickListedItemNumbersToRead = (loaded: LoadedList<{ number: number }> | null, numbers: number[]) => {
@@ -110,31 +110,31 @@ function narrowToTabList<T extends ForgeListTab>(lists: ForgeLists, tab: T): Tab
 }
 
 export class ForgeSidebarData {
-  private lists = new Map<string, CachedLists>();
-  private openDetails = new Map<string, OpenDetail>();
+  private listsByProject = new Map<string, CachedLists>();
+  private openDetailsByProject = new Map<string, OpenDetail>();
   private details = new DetailCache();
-  private choices = new Map<string, { request: LatestRequest; choices: ShownRepositoryChoices }>();
-  private bindingGenerations = new Map<string, number>();
+  private choicesByProject = new Map<string, { request: LatestRequest; choices: ShownRepositoryChoices }>();
+  private bindingGenerationsByProject = new Map<string, number>();
   private presence: ForgeSidebarPresence | null = null;
   private updates = new BackgroundUpdates(projectId => this.updateListAndOpenDetail(projectId));
   private rowRest = new RowRest();
-  private fetches: FetchesByTab;
+  private fetchesByTab: FetchesByTab;
   constructor(
     forges: Forges,
     private projects: SidebarProjects,
     private emit: (event: ForgeSidebarEvent) => void,
   ) {
-    this.fetches = createFetchesByTab(forges);
+    this.fetchesByTab = createFetchesByTab(forges);
   }
 
   async reportPresence(presence: ForgeSidebarPresence) {
     const reported = forgeSidebarPresenceSchema.parse(presence);
-    if (!reported.visible) this.openDetails.delete(reported.projectId);
+    if (!reported.visible) this.openDetailsByProject.delete(reported.projectId);
     if (!reported.visible && this.presence && this.presence.projectId !== reported.projectId) return;
-    const before = this.findWatchedProjectId();
+    const previousWatchedProjectId = this.findWatchedProjectId();
     this.presence = reported;
-    const watched = this.findWatchedProjectId();
-    if (watched !== before) await this.updates.updateNowAndSchedule(watched);
+    const watchedProjectId = this.findWatchedProjectId();
+    if (watchedProjectId !== previousWatchedProjectId) await this.updates.updateNowAndSchedule(watchedProjectId);
   }
   async showList(projectId: string, view: ForgeListView) {
     const requested = forgeListViewSchema.parse(view);
@@ -156,7 +156,7 @@ export class ForgeSidebarData {
     });
   }
   async recordItemsInView(projectId: string, numbers: number[]) {
-    const cached = this.lists.get(projectId);
+    const cached = this.listsByProject.get(projectId);
     if (cached) cached.inView = z.array(itemNumberSchema).parse(numbers);
   }
   async fetchNextPage(projectId: string) {
@@ -171,14 +171,14 @@ export class ForgeSidebarData {
       cached &&
         this.fetchList(
           { projectId, cached, tab: cached.view.tab },
-          { filter: cached.view.filter, combine: 'replace', pages: countPagesThroughView(cached) },
+          { filter: cached.view.filter, combine: 'replace', pageCount: countPagesThroughView(cached) },
         ),
       this.refetchOpenDetail(projectId),
     ]);
   }
   async showDetail(projectId: string, item: DetailItem | null) {
     if (item === null) {
-      this.openDetails.delete(projectId);
+      this.openDetailsByProject.delete(projectId);
       return;
     }
     const requested = detailItemSchema.parse(item);
@@ -187,7 +187,7 @@ export class ForgeSidebarData {
       if (cachedDetail)
         this.emit({ kind: 'forgeDetail', projectId, detail: { item: requested, result: cachedDetail, failed: null } });
       if (cachedDetail && this.details.markOpenedIfUnopened(projectId, requested)) {
-        this.openDetails.set(projectId, { item: requested, reading: null });
+        this.openDetailsByProject.set(projectId, { item: requested, fetchPromise: null });
         return;
       }
       await this.fetchOpenDetailAndSyncRow(projectId, requested, noListedItemNumbersRefetching);
@@ -195,10 +195,10 @@ export class ForgeSidebarData {
   }
   async refetchChangedItem(projectId: string, item: DetailItem) {
     const changed = detailItemSchema.parse(item);
-    const open = this.openDetails.get(projectId);
+    const open = this.openDetailsByProject.get(projectId);
     const opened = !!open && isSameItem(open.item, changed);
     if (!opened) this.details.discardItem(projectId, changed);
-    const cached = this.lists.get(projectId);
+    const cached = this.listsByProject.get(projectId);
     const tab = toListTab(changed);
     await Promise.all([
       opened && this.openAndFetchDetail(projectId, changed),
@@ -206,26 +206,26 @@ export class ForgeSidebarData {
     ]);
   }
   scheduleDetailPrefetch(projectId: string, item: DetailItem | null) {
-    const rested = item && detailItemSchema.parse(item);
-    return this.rowRest.restOn(rested && (() => this.prefetchDetail(projectId, rested)));
+    const restedItem = item && detailItemSchema.parse(item);
+    return this.rowRest.restOn(restedItem && (() => this.prefetchDetail(projectId, restedItem)));
   }
   async showRepositoryChoices(projectId: string) {
-    const reading = this.projects.repositoryChoices(projectId);
-    const request = this.choices.get(projectId)?.request ?? new LatestRequest();
+    const choicesPromise = this.projects.repositoryChoices(projectId);
+    const request = this.choicesByProject.get(projectId)?.request ?? new LatestRequest();
     const ticket = request.start();
-    this.choices.set(projectId, { request, choices: null });
+    this.choicesByProject.set(projectId, { request, choices: null });
     this.emit({ kind: 'repositoryChoices', projectId, choices: null });
-    const choices = await reading;
-    if (!this.choices.get(projectId)?.request.finish(ticket)) return;
-    this.choices.set(projectId, { request, choices });
+    const choices = await choicesPromise;
+    if (!this.choicesByProject.get(projectId)?.request.finish(ticket)) return;
+    this.choicesByProject.set(projectId, { request, choices });
     this.emit({ kind: 'repositoryChoices', projectId, choices });
   }
   discardProject(projectId: string) {
-    this.bindingGenerations.set(projectId, (this.bindingGenerations.get(projectId) ?? 0) + 1);
-    this.lists.delete(projectId);
+    this.bindingGenerationsByProject.set(projectId, (this.bindingGenerationsByProject.get(projectId) ?? 0) + 1);
+    this.listsByProject.delete(projectId);
     this.updates.discardProject(projectId);
-    this.openDetails.delete(projectId);
-    this.choices.delete(projectId);
+    this.openDetailsByProject.delete(projectId);
+    this.choicesByProject.delete(projectId);
     this.details.discardProject(projectId);
   }
 
@@ -245,12 +245,14 @@ export class ForgeSidebarData {
     ]);
   }
   private refetchOpenDetail(projectId: string) {
-    const open = this.openDetails.get(projectId);
-    return open && (open.reading ?? this.openAndFetchDetail(projectId, open.item));
+    const open = this.openDetailsByProject.get(projectId);
+    return open && (open.fetchPromise ?? this.openAndFetchDetail(projectId, open.item));
   }
   private refetchOpenDetailAndSyncRow(projectId: string, listedItemNumbersRefetching: readonly number[]) {
-    const open = this.openDetails.get(projectId);
-    return open && (open.reading ?? this.fetchOpenDetailAndSyncRow(projectId, open.item, listedItemNumbersRefetching));
+    const open = this.openDetailsByProject.get(projectId);
+    return (
+      open && (open.fetchPromise ?? this.fetchOpenDetailAndSyncRow(projectId, open.item, listedItemNumbersRefetching))
+    );
   }
   private async updateList(projectId: string, cached: CachedLists) {
     const cachedTab = { projectId, cached, tab: cached.view.tab };
@@ -262,11 +264,11 @@ export class ForgeSidebarData {
   }
   private async refetchListedItems(cachedTab: CachedTab, numbers: number[]) {
     const { projectId, cached, tab } = cachedTab;
-    const listedItemsRead = await this.fetchListedItemsByNumber(cachedTab, numbers);
+    const refetchedListedItems = await this.fetchListedItemsByNumber(cachedTab, numbers);
     const { loaded } = cached.lists[tab];
-    if (!listedItemsRead || !loaded) return;
-    if (!listedItemsRead.ok) return this.storeFailure(cachedTab, listedItemsRead);
-    const items = substituteFreshItems<ForgeListItems[ForgeListTab]>(loaded.items, listedItemsRead.value);
+    if (!refetchedListedItems || !loaded) return;
+    if (!refetchedListedItems.ok) return this.storeFailure(cachedTab, refetchedListedItems);
+    const items = substituteFreshItems<ForgeListItems[ForgeListTab]>(loaded.items, refetchedListedItems.value);
     this.storeAndEmitLists(projectId, cached, {
       ...cached.lists,
       [tab]: { ...cached.lists[tab], loaded: { ...loaded, items } },
@@ -275,38 +277,42 @@ export class ForgeSidebarData {
   private fetchListedItemsByNumber({ projectId, cached, tab }: CachedTab, numbers: number[]) {
     return this.callWithBoundRepository(projectId, async repository => {
       const before = cached.lists[tab].loaded;
-      const asked = pickListedItemNumbersToRead(before, numbers);
-      if (!before || !asked.length) return null;
-      const generation = this.bindingGenerations.get(projectId);
-      const read: ForgeResult<ForgeListItems[ForgeListTab][]> = await this.fetches[tab].fetchByNumber(
+      const requestedNumbers = pickListedItemNumbersToRead(before, numbers);
+      if (!before || !requestedNumbers.length) return null;
+      const generation = this.bindingGenerationsByProject.get(projectId);
+      const read: ForgeResult<ForgeListItems[ForgeListTab][]> = await this.fetchesByTab[tab].fetchByNumber(
         repository,
-        asked,
+        requestedNumbers,
       );
       const loaded = cached.lists[tab].loaded;
-      if (this.lists.get(projectId) !== cached || this.bindingGenerations.get(projectId) !== generation) return null;
+      if (
+        this.listsByProject.get(projectId) !== cached ||
+        this.bindingGenerationsByProject.get(projectId) !== generation
+      )
+        return null;
       if (!loaded || !isSameFilter(loaded.filter, before.filter)) return null;
       return read;
     });
   }
   private storeFailure({ projectId, cached, tab }: CachedTab, failed: FailedPage) {
-    if (this.lists.get(projectId) !== cached || cached.lists[tab].failed) return;
+    if (this.listsByProject.get(projectId) !== cached || cached.lists[tab].failed) return;
     this.storeAndEmitLists(projectId, cached, { ...cached.lists, [tab]: { ...cached.lists[tab], failed } });
   }
   private findListsAndMarkRecent(projectId: string) {
-    const cached = this.lists.get(projectId);
+    const cached = this.listsByProject.get(projectId);
     if (cached) {
-      this.lists.delete(projectId);
-      this.lists.set(projectId, cached);
+      this.listsByProject.delete(projectId);
+      this.listsByProject.set(projectId, cached);
     }
     return cached;
   }
   private addListsEvictingOldest(projectId: string, view: ForgeListView) {
     const cached = createEmptyLists(view);
-    this.lists.set(projectId, cached);
-    for (const oldest of this.lists.keys()) {
-      if (this.lists.size <= projectsCached) break;
-      this.lists.delete(oldest);
-      this.openDetails.delete(oldest);
+    this.listsByProject.set(projectId, cached);
+    for (const oldest of this.listsByProject.keys()) {
+      if (this.listsByProject.size <= cachedProjectCount) break;
+      this.listsByProject.delete(oldest);
+      this.openDetailsByProject.delete(oldest);
       this.updates.discardProject(oldest);
     }
     return cached;
@@ -328,47 +334,51 @@ export class ForgeSidebarData {
   private async fetchListPages<T extends ForgeListTab>(
     { repository, projectId, cached, tab }: CachedTab<T> & { repository: RepositoryReference },
     ticket: RequestTicket,
-    { filter, combine, pages = 1, fetchListedItemsByNumber }: ListLoad,
+    { filter, combine, pageCount = 1, fetchListedItemsByNumber }: ListLoad,
   ) {
-    let pagesLeft = pages;
+    let pagesLeft = pageCount;
     const before = narrowToTabList(cached.lists, tab);
     this.storeAndEmitLists(projectId, cached, { ...cached.lists, loading: true });
     const items: ForgeListItems[T][] = [];
     const fetchedPageEnds: number[] = [];
     let cursor = combine === 'append' ? (before.loaded?.nextCursor ?? null) : null;
     let labels = cursor === null ? null : (before.loaded?.labels ?? null);
-    const firstPage = narrowToTabFetches(this.fetches, tab).fetchPage(repository, { filter, cursor });
-    const listedItemsReading = fetchListedItemsByNumber ? fetchListedItemsByNumber() : null;
-    let page = await firstPage;
+    const firstPagePromise = narrowToTabFetches(this.fetchesByTab, tab).fetchPage(repository, { filter, cursor });
+    const listedItemsPromise = fetchListedItemsByNumber ? fetchListedItemsByNumber() : null;
+    let page = await firstPagePromise;
     for (;;) {
-      if (!cached.request.isLatest(ticket) || this.lists.get(projectId) !== cached) return;
+      if (!cached.request.isLatest(ticket) || this.listsByProject.get(projectId) !== cached) return;
       if (!page.ok) break;
       labels ??= page.value.labels;
       items.push(...page.value.items);
       fetchedPageEnds.push(items.length);
       if (!(cursor = page.value.nextCursor) || --pagesLeft < 1) break;
-      page = await narrowToTabFetches(this.fetches, tab).fetchPage(repository, { filter, cursor });
+      page = await narrowToTabFetches(this.fetchesByTab, tab).fetchPage(repository, { filter, cursor });
     }
-    const listedItemsRead = listedItemsReading && (await listedItemsReading);
-    if (!cached.request.isLatest(ticket) || this.lists.get(projectId) !== cached) return;
+    const refetchedListedItems = listedItemsPromise && (await listedItemsPromise);
+    if (!cached.request.isLatest(ticket) || this.listsByProject.get(projectId) !== cached) return;
     cached.request.finish(ticket);
-    const last = page.ok && labels ? { ...page, value: { ...page.value, labels } } : page;
+    const lastPage = page.ok && labels ? { ...page, value: { ...page.value, labels } } : page;
     const combined = combineFetchedPages(
       { tabList: narrowToTabList(cached.lists, tab), pageEnds: cached.pageEnds[tab] },
-      { filter, combine, last, items, fetchedPageEnds },
+      { filter, combine, lastPage, items, fetchedPageEnds },
     );
     cached.pageEnds[tab] = combined.pageEnds;
-    const combinedTabList = listedItemsReading
-      ? applyRefetchedListedItems(combined.tabList, listedItemsRead)
+    const combinedTabList = listedItemsPromise
+      ? applyRefetchedListedItems(combined.tabList, refetchedListedItems)
       : combined.tabList;
     this.storeAndEmitLists(projectId, cached, { ...cached.lists, [tab]: combinedTabList, loading: false });
   }
   private async prefetchDetail(projectId: string, item: DetailItem) {
     if (this.findWatchedProjectId() !== projectId || this.details.hasResultOrPrefetch(projectId, item)) return;
-    const open = this.openDetails.get(projectId);
+    const open = this.openDetailsByProject.get(projectId);
     if (open && isSameItem(open.item, item)) return;
     await this.callWithBoundRepository(projectId, repository =>
-      this.details.storePrefetch(projectId, item, this.fetches[toListTab(item)].fetchDetail(repository, item.number)),
+      this.details.storePrefetch(
+        projectId,
+        item,
+        this.fetchesByTab[toListTab(item)].fetchDetail(repository, item.number),
+      ),
     );
   }
   private async fetchOpenDetailAndSyncRow(
@@ -381,21 +391,21 @@ export class ForgeSidebarData {
       await this.refetchDifferingListItem(projectId, item, result);
   }
   private openAndFetchDetail(projectId: string, item: DetailItem) {
-    const open: OpenDetail = { item, reading: null };
-    this.openDetails.set(projectId, open);
-    open.reading = this.callWithBoundRepository(projectId, repository =>
+    const open: OpenDetail = { item, fetchPromise: null };
+    this.openDetailsByProject.set(projectId, open);
+    open.fetchPromise = this.callWithBoundRepository(projectId, repository =>
       this.fetchOpenDetail(repository, projectId, open),
-    ).finally(() => (open.reading = null));
-    return open.reading;
+    ).finally(() => (open.fetchPromise = null));
+    return open.fetchPromise;
   }
   private async fetchOpenDetail(repository: RepositoryReference, projectId: string, open: OpenDetail) {
     const { item } = open;
-    const generation = this.bindingGenerations.get(projectId);
+    const generation = this.bindingGenerationsByProject.get(projectId);
     const result = await (this.details.takePrefetch(projectId, item) ??
-      this.fetches[toListTab(item)].fetchDetail(repository, item.number));
-    if (result.ok && this.bindingGenerations.get(projectId) === generation)
+      this.fetchesByTab[toListTab(item)].fetchDetail(repository, item.number));
+    if (result.ok && this.bindingGenerationsByProject.get(projectId) === generation)
       this.details.storeEvictingOldest(projectId, item, result);
-    if (this.openDetails.get(projectId) !== open) return null;
+    if (this.openDetailsByProject.get(projectId) !== open) return null;
     const cachedDetail = result.ok ? undefined : this.details.findAndMarkRecent(projectId, item);
     const detail: ShownDetail =
       cachedDetail && !result.ok
@@ -409,7 +419,7 @@ export class ForgeSidebarData {
     item: DetailItem,
     result: Extract<DetailResult, { ok: true }>,
   ) {
-    const cached = this.lists.get(projectId);
+    const cached = this.listsByProject.get(projectId);
     const tab = toListTab(item);
     if (!cached || cached.view.tab !== tab) return;
     const row = narrowToTabList(cached.lists, tab).loaded?.items.find(listed => listed.number === item.number);
