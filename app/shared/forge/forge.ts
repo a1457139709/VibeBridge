@@ -21,10 +21,10 @@ export const isSameRepository = (a: RepositoryReference | null, b: RepositoryRef
   a === b || (!!a && !!b && a.forge === b.forge && a.host === b.host && a.id === b.id);
 
 export const findOriginElsewhereThanBinding = (
-  bound: RepositoryReference | null,
+  boundRepository: RepositoryReference | null,
   choices: ForgeResult<RepositoryChoices> | null | undefined,
 ) =>
-  bound && choices?.ok && choices.value.origin && !isSameRepository(choices.value.origin, bound)
+  boundRepository && choices?.ok && choices.value.origin && !isSameRepository(choices.value.origin, boundRepository)
     ? choices.value.origin
     : null;
 
