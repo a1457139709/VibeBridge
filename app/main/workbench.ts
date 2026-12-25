@@ -101,14 +101,14 @@ export class Workbench {
     this.repositories = new ProjectRepositories({
       forges,
       database,
-      directory: projectId => this.requireProject(projectId).directory,
+      requireProjectDirectory: projectId => this.requireProject(projectId).directory,
       enqueueProjectOperation: (projectId, work) =>
         this.enqueueOperation(() => {
           this.requireProject(projectId);
           return work();
         }),
       changed: () => this.publishSnapshot(),
-      emit: event => this.emit(event),
+      emitSidebarEvent: event => this.emit(event),
     });
     this.runs = new RunSupervision(
       dataDirectory,
@@ -129,7 +129,7 @@ export class Workbench {
     this.panels = new ProjectPanels({
       database,
       supervision: this.runs,
-      launchCommands: () => this.settings.current.launchCommands,
+      readLaunchCommands: () => this.settings.current.launchCommands,
       changed: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches({
@@ -257,11 +257,11 @@ export class Workbench {
   }
   async bindRepository(projectId: string, repository: RepositoryReference) {
     this.requireProject(projectId);
-    await this.repositories.bind(projectId, repository);
+    await this.repositories.bindRepository(projectId, repository);
   }
   async unbindRepository(projectId: string) {
     this.requireProject(projectId);
-    await this.repositories.unbind(projectId);
+    await this.repositories.unbindRepository(projectId);
   }
   deleteProject(id: string) {
     return this.enqueueOperation(async () => {
