@@ -15,13 +15,13 @@ export function useNotices() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const sequence = useRef(0);
   const report: ReportNotice = useCallback((message, kind = 'error') => {
-    const text = message.replace(/^Error invoking remote method '[^']+': Error: /, '');
-    if (!text) return;
+    const strippedMessage = message.replace(/^Error invoking remote method '[^']+': Error: /, '');
+    if (!strippedMessage) return;
     const revision = ++sequence.current;
     setNotices(previous =>
-      previous.some(notice => notice.message === text)
-        ? previous.map(notice => (notice.message === text ? { ...notice, kind, revision } : notice))
-        : [...previous, { id: revision, revision, message: text, kind }],
+      previous.some(notice => notice.message === strippedMessage)
+        ? previous.map(notice => (notice.message === strippedMessage ? { ...notice, kind, revision } : notice))
+        : [...previous, { id: revision, revision, message: strippedMessage, kind }],
     );
   }, []);
   const dismiss = useCallback((id: number) => setNotices(previous => previous.filter(notice => notice.id !== id)), []);
@@ -40,7 +40,7 @@ function NoticeItem({ notice, dismiss }: { notice: Notice; dismiss(id: number): 
     >
       <Timeout
         key={notice.revision}
-        delay={notice.kind === 'success' ? 2000 : 5000}
+        delayMs={notice.kind === 'success' ? 2000 : 5000}
         paused={hovered}
         onTimeout={() => dismiss(notice.id)}
       />

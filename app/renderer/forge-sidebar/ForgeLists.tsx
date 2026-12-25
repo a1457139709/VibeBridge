@@ -286,7 +286,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const head = (
     <>
       {sentListRequest.request !== listRequest && (
-        <Timeout key={listRequest} delay={typing ? typingDelayMs : 0} onTimeout={showList} />
+        <Timeout key={listRequest} delayMs={typing ? typingDelayMs : 0} onTimeout={showList} />
       )}
       <SidebarHead
         title={project.repository.path}

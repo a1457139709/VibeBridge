@@ -13,22 +13,23 @@ export const clampRegionWidth = (width: number, narrowest: number, widest: numbe
 export function fitRegions(
   windowWidth: number,
   remembered: RegionWidths,
-  lastResized: Region,
+  lastResizedRegion: Region,
 ): Record<Region, RegionFit> {
-  const within = (width: number, room: number) => Math.max(0, Math.min(width, room));
-  const drawn = { ...remembered };
-  if (lastResized === 'forgeSidebar') {
-    drawn.forgeSidebar = within(remembered.forgeSidebar, windowWidth);
+  const clampToRoom = (width: number, room: number) => Math.max(0, Math.min(width, room));
+  const drawnWidths = { ...remembered };
+  if (lastResizedRegion === 'forgeSidebar') {
+    drawnWidths.forgeSidebar = clampToRoom(remembered.forgeSidebar, windowWidth);
   } else {
-    drawn[lastResized] = within(remembered[lastResized], windowWidth);
-    drawn.forgeSidebar = within(remembered.forgeSidebar, windowWidth - drawn[lastResized]);
+    drawnWidths[lastResizedRegion] = clampToRoom(remembered[lastResizedRegion], windowWidth);
+    drawnWidths.forgeSidebar = clampToRoom(remembered.forgeSidebar, windowWidth - drawnWidths[lastResizedRegion]);
   }
   for (const region of ['navigation', 'detail'] as const)
-    if (region !== lastResized) drawn[region] = within(remembered[region], windowWidth - drawn.forgeSidebar);
+    if (region !== lastResizedRegion)
+      drawnWidths[region] = clampToRoom(remembered[region], windowWidth - drawnWidths.forgeSidebar);
   return {
-    navigation: { width: drawn.navigation, widest: windowWidth - drawn.forgeSidebar },
-    forgeSidebar: { width: drawn.forgeSidebar, widest: windowWidth - drawn.navigation },
-    detail: { width: drawn.detail, widest: windowWidth - drawn.forgeSidebar },
+    navigation: { width: drawnWidths.navigation, widest: windowWidth - drawnWidths.forgeSidebar },
+    forgeSidebar: { width: drawnWidths.forgeSidebar, widest: windowWidth - drawnWidths.navigation },
+    detail: { width: drawnWidths.detail, widest: windowWidth - drawnWidths.forgeSidebar },
   };
 }
 
