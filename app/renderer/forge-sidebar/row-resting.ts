@@ -9,10 +9,10 @@ interface RestingRow {
 }
 
 export function useRestingRowReport(scrollArea: HTMLElement | null, report: (item: DetailItem | null) => void) {
-  const resting = useRef<RestingRow | null>(null);
+  const restingRow = useRef<RestingRow | null>(null);
   const restOn = useEffectEvent((found: RestingRow | null) => {
-    const changed = !isSameItem(resting.current?.item ?? null, found?.item ?? null);
-    resting.current = found;
+    const changed = !isSameItem(restingRow.current?.item ?? null, found?.item ?? null);
+    restingRow.current = found;
     if (changed) report(found?.item ?? null);
   });
   useEffect(() => {
@@ -36,8 +36,8 @@ export function useRestingRowReport(scrollArea: HTMLElement | null, report: (ite
     };
   }, [scrollArea]);
   useChildListObserver(scrollArea, () => {
-    if (resting.current && !resting.current.row.isConnected) {
-      resting.current = null;
+    if (restingRow.current && !restingRow.current.row.isConnected) {
+      restingRow.current = null;
       report(null);
     }
   });

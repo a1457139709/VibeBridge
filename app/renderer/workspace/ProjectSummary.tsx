@@ -27,17 +27,17 @@ export function ProjectSummary({
   ref?: Ref<ProjectSummaryActions>;
 }) {
   const { t } = useLocalization();
-  const [open, setOpen] = useState<SummaryState>();
+  const [openListState, setOpenListState] = useState<SummaryState>();
   const id = useId();
   const container = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLElement>(null);
-  const triggers = useRef(new Map<SummaryState, HTMLButtonElement>());
-  const focusedRun = useRef<string>(undefined);
-  const members = (state: SummaryState) => panels.filter(panel => panel.status === state);
-  function close(restoreFocus = false) {
-    setOpen(undefined);
-    if (restoreFocus && open) {
-      const trigger = triggers.current.get(open);
+  const triggersByState = useRef(new Map<SummaryState, HTMLButtonElement>());
+  const focusedRunId = useRef<string>(undefined);
+  const listPanelsInState = (state: SummaryState) => panels.filter(panel => panel.status === state);
+  function closeList(restoreFocus = false) {
+    setOpenListState(undefined);
+    if (restoreFocus && openListState) {
+      const trigger = triggersByState.current.get(openListState);
       if (trigger && !trigger.disabled) trigger.focus();
       else container.current?.focus();
     }
@@ -54,7 +54,7 @@ export function ProjectSummary({
   }
   function openList(state: SummaryState, fromEnd = false) {
     focusAfterUpdate(
-      () => setOpen(state),
+      () => setOpenListState(state),
       () => {
         const members = list.current?.querySelectorAll<HTMLButtonElement>('li button');
         return members?.[fromEnd ? members.length - 1 : 0];
@@ -63,12 +63,13 @@ export function ProjectSummary({
   }
   useImperativeHandle(ref, () => ({
     restoreListFocus() {
-      const run = focusedRun.current;
-      const shown = list.current;
-      if (!run || !shown || document.activeElement !== document.body) return;
-      if (shown.querySelector(`[data-run-id="${CSS.escape(run)}"]`)) return;
+      const runId = focusedRunId.current;
+      const shownList = list.current;
+      if (!runId || !shownList || document.activeElement !== document.body) return;
+      if (shownList.querySelector(`[data-run-id="${CSS.escape(runId)}"]`)) return;
       (
-        shown.querySelector<HTMLButtonElement>('li button') ?? shown.querySelector<HTMLButtonElement>('header button')
+        shownList.querySelector<HTMLButtonElement>('li button') ??
+        shownList.querySelector<HTMLButtonElement>('header button')
       )?.focus();
     },
   }));
@@ -76,15 +77,15 @@ export function ProjectSummary({
     if (list.current) placeList(list.current);
   });
   useDismissal({
-    open: !!open,
+    open: !!openListState,
     inside: target =>
-      !!list.current?.contains(target) || [...triggers.current.values()].some(button => button.contains(target)),
-    dismiss: by => close(by === 'escape'),
+      !!list.current?.contains(target) || [...triggersByState.current.values()].some(button => button.contains(target)),
+    dismiss: by => closeList(by === 'escape'),
   });
   return (
     <div ref={container} className="project-summary" role="region" aria-label={t('projectSummary')} tabIndex={-1}>
       {summaryStates.map(state => {
-        const count = members(state).length;
+        const count = listPanelsInState(state).length;
         const label = t('summaryEntry', { count, state: t(state) });
         return (
           <button
@@ -93,20 +94,20 @@ export function ProjectSummary({
             aria-label={label}
             data-hint={label}
             ref={button => {
-              if (button) triggers.current.set(state, button);
-              else triggers.current.delete(state);
+              if (button) triggersByState.current.set(state, button);
+              else triggersByState.current.delete(state);
             }}
             disabled={!count}
-            aria-expanded={open === state}
-            aria-controls={open === state ? id : undefined}
+            aria-expanded={openListState === state}
+            aria-controls={openListState === state ? id : undefined}
             aria-haspopup="dialog"
             onKeyDown={event => {
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
-                if (open !== state) openList(state, event.key === 'ArrowUp');
+                if (openListState !== state) openList(state, event.key === 'ArrowUp');
               }
             }}
-            onClick={() => (open === state ? setOpen(undefined) : openList(state))}
+            onClick={() => (openListState === state ? setOpenListState(undefined) : openList(state))}
           >
             <ProcessingStatusIcon state={state} />
             <span>
@@ -116,7 +117,7 @@ export function ProjectSummary({
           </button>
         );
       })}
-      {open && (
+      {openListState && (
         <section
           ref={popup => {
             list.current = popup;
@@ -125,12 +126,12 @@ export function ProjectSummary({
           id={id}
           className="summary-list"
           role="dialog"
-          aria-label={t(open)}
+          aria-label={t(openListState)}
           onFocus={event => {
-            focusedRun.current = event.target.closest<HTMLElement>('[data-run-id]')?.dataset.runId;
+            focusedRunId.current = event.target.closest<HTMLElement>('[data-run-id]')?.dataset.runId;
           }}
           onBlur={event => {
-            if (event.relatedTarget) focusedRun.current = undefined;
+            if (event.relatedTarget) focusedRunId.current = undefined;
           }}
           onKeyDown={event => {
             if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
@@ -146,13 +147,13 @@ export function ProjectSummary({
           }}
         >
           <header>
-            <strong>{t(open)}</strong>
-            <button aria-label={t('closePanelList')} onClick={() => close(true)}>
+            <strong>{t(openListState)}</strong>
+            <button aria-label={t('closePanelList')} onClick={() => closeList(true)}>
               ×
             </button>
           </header>
           <ul>
-            {members(open).map(panel => {
+            {listPanelsInState(openListState).map(panel => {
               const title = formatSessionTitle(t, panel);
               return (
                 <li key={panel.run?.id} data-run-id={panel.run?.id}>
@@ -160,7 +161,7 @@ export function ProjectSummary({
                     className={`summary-panel ${panel.type}`}
                     data-hint={formatPanelTitle(t, panel)}
                     onClick={() => {
-                      setOpen(undefined);
+                      setOpenListState(undefined);
                       locate(panel);
                     }}
                   >
@@ -174,7 +175,7 @@ export function ProjectSummary({
               );
             })}
           </ul>
-          {!members(open).length && <p className="muted">{t('noMatchingPanels')}</p>}
+          {!listPanelsInState(openListState).length && <p className="muted">{t('noMatchingPanels')}</p>}
         </section>
       )}
     </div>

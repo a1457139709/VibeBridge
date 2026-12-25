@@ -4,7 +4,7 @@ import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../sh
 import { createLocalization } from '../../shared/localization/localization';
 import { requireElement, requireValue } from '../common/required';
 
-const edgeBand = 24;
+const edgeBandPx = 24;
 const sideNames = { top: 'sideTop', bottom: 'sideBottom', left: 'sideLeft', right: 'sideRight' } as const;
 
 function cloneFrozenElement(element: HTMLElement) {
@@ -48,7 +48,7 @@ interface DropScene {
 export function findDropAt({ canvas, residentBoxes, source }: DropScene, x: number, y: number): Drop | undefined {
   if (!isInside(canvas, x, y)) return;
   const edge = chooseNearestEdge(canvas, x, y);
-  if (edge.distance < edgeBand) return { kind: 'fill', side: edge.side };
+  if (edge.distance < edgeBandPx) return { kind: 'fill', side: edge.side };
   const target = residentBoxes.find(({ box }) => isInside(box, x, y));
   if (!target || target.id === source) return;
   const { box } = target;
@@ -83,7 +83,7 @@ export function createDragPreview({
   onDragStart(): void;
 }) {
   const { t } = createLocalization(language);
-  const original = structuredClone(layout);
+  const originalLayout = structuredClone(layout);
   const area = canvas.getBoundingClientRect();
   const images = residentPanels.map(panel => {
     const slot = requireElement(canvas, `[data-panel-id="${panel.id}"]`);
@@ -97,20 +97,20 @@ export function createDragPreview({
     };
   });
   const resident = images.find(image => image.panel.id === source.id);
-  const trayImage = (element: HTMLElement) => ({
+  const captureTrayImage = (element: HTMLElement) => ({
     panel: source,
     element,
     box: element.getBoundingClientRect(),
     image: cloneFrozenElement(element),
   });
-  const dragged = resident ?? trayImage(requireValue(element, 'the dragged tray panel element'));
+  const dragged = resident ?? captureTrayImage(requireValue(element, 'the dragged tray panel element'));
   const typeName = panelTypeDefinitions[source.type].name;
   const trayArea = resident && tray ? tray.getBoundingClientRect() : undefined;
   const dropArea =
     trayArea?.height && trayArea.top > area.top && trayArea.top < area.bottom
       ? new DOMRect(area.x, area.y, area.width, trayArea.top - area.y)
       : area;
-  const covering = resident
+  const coveringSlots = resident
     ? []
     : [...canvas.querySelectorAll<HTMLElement>('.panel-slot')].filter(
         slot => !residentPanels.some(panel => panel.id === slot.dataset.panelId),
@@ -119,8 +119,12 @@ export function createDragPreview({
   let moving = false,
     drop: Target | undefined,
     next: DragResult | undefined;
-  let ghost: HTMLDivElement | undefined, preview: HTMLDivElement | undefined, hidden: HTMLElement | undefined;
-  const figure = (className: string, label: string, box: { x: number; y: number; width: number; height: number }) => {
+  let ghost: HTMLDivElement | undefined, preview: HTMLDivElement | undefined, hiddenElement: HTMLElement | undefined;
+  const createFigure = (
+    className: string,
+    label: string,
+    box: { x: number; y: number; width: number; height: number },
+  ) => {
     const element = document.createElement('div');
     element.className = className;
     element.setAttribute('role', 'img');
@@ -133,17 +137,17 @@ export function createDragPreview({
     });
     return element;
   };
-  const framed = (
+  const createFramedFigure = (
     image: HTMLElement,
     { box, label, className }: { box: DOMRect; label: string; className: string },
   ) => {
-    const wrapper = figure(className, label, box);
+    const wrapper = createFigure(className, label, box);
     wrapper.append(image);
     return wrapper;
   };
-  const outline = (label: string, box: { x: number; y: number; width: number; height: number }) =>
-    figure(`panel-drop-preview ${source.type}`, label, box);
-  const placed = (result: Layout) => {
+  const createOutline = (label: string, box: { x: number; y: number; width: number; height: number }) =>
+    createFigure(`panel-drop-preview ${source.type}`, label, box);
+  const toPlacedBox = (result: Layout) => {
     const box = requireValue(buildLayoutBoxes(result).panels.get(source.id), 'the dragged panel in the layout');
     return {
       x: area.x + box.x * area.width,
@@ -152,7 +156,7 @@ export function createDragPreview({
       height: box.height * area.height,
     };
   };
-  const swapPreview = (target: string, result: Layout) => {
+  const createSwapPreview = (target: string, result: Layout) => {
     const other = requireValue(
       images.find(image => image.panel.id === target),
       'the swap target panel',
@@ -164,22 +168,22 @@ export function createDragPreview({
       'aria-label',
       t('swapPreview', { first: typeName, second: panelTypeDefinitions[other.panel.type].name }),
     );
-    hidden = other.element;
-    hidden.classList.add('panel-drag-hidden');
+    hiddenElement = other.element;
+    hiddenElement.classList.add('panel-drag-hidden');
     element.append(
       resident
-        ? framed(cloneFrozenElement(other.image), {
+        ? createFramedFigure(cloneFrozenElement(other.image), {
             box: dragged.box,
             label: panelTypeDefinitions[other.panel.type].name,
             className: `panel-preview-image ${other.panel.type}`,
           })
-        : outline(typeName, placed(result)),
+        : createOutline(typeName, toPlacedBox(result)),
     );
     return element;
   };
-  const dropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) => {
+  const createDropPreview = (drop: Exclude<Drop, { kind: 'swap' }>, result: Layout) => {
     let label: string;
-    if (!original) label = t('wholePreview', { panelType: typeName });
+    if (!originalLayout) label = t('wholePreview', { panelType: typeName });
     else if (drop.kind === 'fill') label = t('fillPreview', { panelType: typeName, side: t(sideNames[drop.side]) });
     else
       label = t('splitPreview', {
@@ -193,12 +197,12 @@ export function createDragPreview({
             ).panel.type
           ].name,
       });
-    return outline(label, placed(result));
+    return createOutline(label, toPlacedBox(result));
   };
-  const show = (candidate?: Target) => {
+  const showTarget = (candidate?: Target) => {
     if (JSON.stringify(candidate) === JSON.stringify(drop)) return;
-    hidden?.classList.remove('panel-drag-hidden');
-    hidden = undefined;
+    hiddenElement?.classList.remove('panel-drag-hidden');
+    hiddenElement = undefined;
     preview?.remove();
     preview = undefined;
     drop = candidate;
@@ -206,18 +210,19 @@ export function createDragPreview({
     if (!drop) return;
     if (drop.kind === 'tray') {
       next = { kind: 'tray' };
-      preview = outline(t('trayPreview', { panelType: typeName }), requireValue(trayArea, 'the tray area'));
+      preview = createOutline(t('trayPreview', { panelType: typeName }), requireValue(trayArea, 'the tray area'));
     } else {
-      const result = dropIntoLayout(original, source.id, drop);
-      if (JSON.stringify(result) === JSON.stringify(original)) return;
+      const result = dropIntoLayout(originalLayout, source.id, drop);
+      if (JSON.stringify(result) === JSON.stringify(originalLayout)) return;
       next = { kind: 'layout', layout: result };
-      preview = drop.kind === 'swap' ? swapPreview(drop.panel, result) : dropPreview(drop, result);
+      preview = drop.kind === 'swap' ? createSwapPreview(drop.panel, result) : createDropPreview(drop, result);
     }
     document.body.append(preview);
   };
-  const target = (x: number, y: number): Target | undefined => {
+  const findTarget = (x: number, y: number): Target | undefined => {
     if (trayArea && isInside(trayArea, x, y)) return { kind: 'tray' };
-    if (!original) return isInside(area, x, y) ? { kind: 'fill', side: chooseNearestEdge(area, x, y).side } : undefined;
+    if (!originalLayout)
+      return isInside(area, x, y) ? { kind: 'fill', side: chooseNearestEdge(area, x, y).side } : undefined;
     return findDropAt(
       {
         canvas: dropArea,
@@ -235,9 +240,9 @@ export function createDragPreview({
       onDragStart();
       canvas.classList.add('dragging');
       if (!resident) canvas.classList.add('placing');
-      for (const slot of covering) slot.classList.add('panel-drag-hidden');
+      for (const slot of coveringSlots) slot.classList.add('panel-drag-hidden');
       dragged.element.classList.add('panel-drag-hidden');
-      ghost = framed(cloneFrozenElement(dragged.image), {
+      ghost = createFramedFigure(cloneFrozenElement(dragged.image), {
         box: dragged.box,
         label: t('draggingPanel', { panelType: typeName }),
         className: `panel-drag-image ${source.type}`,
@@ -247,7 +252,7 @@ export function createDragPreview({
     const image = requireValue(ghost, 'the drag image');
     image.style.left = `${pointer.clientX - offset.x}px`;
     image.style.top = `${pointer.clientY - offset.y}px`;
-    show(target(pointer.clientX, pointer.clientY));
+    showTarget(findTarget(pointer.clientX, pointer.clientY));
   };
   return {
     move,
@@ -259,7 +264,7 @@ export function createDragPreview({
       ghost?.remove();
       preview?.remove();
       canvas.classList.remove('dragging', 'placing');
-      for (const element of [dragged.element, ...covering, ...images.map(image => image.element)])
+      for (const element of [dragged.element, ...coveringSlots, ...images.map(image => image.element)])
         element.classList.remove('panel-drag-hidden');
     },
   };

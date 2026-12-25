@@ -99,7 +99,7 @@ test('a run exiting on its own leaves the run list and is reported as exited, no
     [run.id],
   );
   assert.equal(
-    f.supervision.isExpected(f.exited[0]),
+    f.supervision.isExpectedRun(f.exited[0]),
     true,
     'its panel still expects it until the workbench removes the panel',
   );

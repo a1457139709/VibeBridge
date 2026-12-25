@@ -13,18 +13,18 @@ import './sidebar-binding.css';
 function useRepositoryChoices({ id: projectId }: ProjectView) {
   const [choices, setChoices] = useState<ShownRepositoryChoices>(null);
   const [callFailure, setCallFailure] = useState<string | null>(null);
-  const failed = (error: unknown) => setCallFailure(toErrorMessage(error));
+  const recordFailure = (error: unknown) => setCallFailure(toErrorMessage(error));
   useMainProcessEvents(event => {
     if (event.kind !== 'repositoryChoices' || event.projectId !== projectId) return;
     setChoices(event.choices);
     setCallFailure(null);
   });
-  useRepositoryChoicesShownReport(projectId, failed);
+  useRepositoryChoicesShownReport(projectId, recordFailure);
   return {
     choices,
     callFailure,
-    listed: choices?.ok ? choices.value : undefined,
-    retry: () => void window.workbench.showRepositoryChoices(projectId).catch(failed),
+    listedChoices: choices?.ok ? choices.value : undefined,
+    retry: () => void window.workbench.showRepositoryChoices(projectId).catch(recordFailure),
   };
 }
 
@@ -57,16 +57,16 @@ function useBindingCall() {
 
 export function UnboundProjectPane({ project }: { project: ProjectView }) {
   const { t } = useLocalization();
-  const { choices, callFailure, listed, retry } = useRepositoryChoices(project);
+  const { choices, callFailure, listedChoices, retry } = useRepositoryChoices(project);
   const [choosingOther, setChoosingOther] = useState(false);
-  const [picked, setPicked] = useState<RepositoryReference>();
-  const call = useBindingCall();
-  const chooseOther = useRef<HTMLButtonElement>(null);
-  const cardLabel = useId();
-  const selection = listed ? (picked ?? listed.origin ?? null) : null;
-  const bind = (repository: RepositoryReference) =>
-    void call.run(() => window.workbench.bindRepository(project.id, repository));
-  const origin = listed?.origin;
+  const [pickedRepository, setPickedRepository] = useState<RepositoryReference>();
+  const bindingCall = useBindingCall();
+  const chooseOtherButton = useRef<HTMLButtonElement>(null);
+  const cardLabelId = useId();
+  const selection = listedChoices ? (pickedRepository ?? listedChoices.origin ?? null) : null;
+  const bindRepository = (repository: RepositoryReference) =>
+    void bindingCall.run(() => window.workbench.bindRepository(project.id, repository));
+  const origin = listedChoices?.origin;
   if (!choices && !callFailure)
     return (
       <div className="binding-pane">
@@ -75,29 +75,29 @@ export function UnboundProjectPane({ project }: { project: ProjectView }) {
     );
   if (origin && !choosingOther)
     return (
-      <div className="binding-pane binding-card" role="group" aria-labelledby={cardLabel}>
-        <p id={cardLabel}>{t('projectUnbound', { forge: project.forge.name })}</p>
+      <div className="binding-pane binding-card" role="group" aria-labelledby={cardLabelId}>
+        <p id={cardLabelId}>{t('projectUnbound', { forge: project.forge.name })}</p>
         <div className="binding-origin">
           <span className="muted">{t('originPointsAt')}</span>
           <b className="repository-path">{origin.path}</b>
         </div>
-        {call.errorAlert}
-        <button className="primary" disabled={call.busy} onClick={() => bind(origin)}>
-          {call.busy ? t('binding') : t('bindTo', { repository: origin.path })}
+        {bindingCall.errorAlert}
+        <button className="primary" disabled={bindingCall.busy} onClick={() => bindRepository(origin)}>
+          {bindingCall.busy ? t('binding') : t('bindTo', { repository: origin.path })}
         </button>
-        <button className="binding-link" ref={chooseOther} onClick={() => setChoosingOther(true)}>
+        <button className="binding-link" ref={chooseOtherButton} onClick={() => setChoosingOther(true)}>
           {t('chooseOtherRepository')}
         </button>
       </div>
     );
   let bindLabel = t('bind');
-  if (call.busy) bindLabel = t('binding');
+  if (bindingCall.busy) bindLabel = t('binding');
   else if (selection) bindLabel = t('bindTo', { repository: selection.path });
   return (
     <div className="binding-pane">
       <b>{t('bindForgeRepository', { forge: project.forge.name })}</b>
       <p className="muted binding-hint">
-        {listed && !origin ? t('originNotListed', { forge: project.forge.name }) : t('bindHint')}
+        {listedChoices && !origin ? t('originNotListed', { forge: project.forge.name }) : t('bindHint')}
       </p>
       {choosingOther && (
         <button
@@ -106,9 +106,9 @@ export function UnboundProjectPane({ project }: { project: ProjectView }) {
             focusAfterUpdate(
               () => {
                 setChoosingOther(false);
-                setPicked(undefined);
+                setPickedRepository(undefined);
               },
-              () => chooseOther.current,
+              () => chooseOtherButton.current,
             )
           }
         >
@@ -122,13 +122,17 @@ export function UnboundProjectPane({ project }: { project: ProjectView }) {
         retry={retry}
         boundRepository={null}
         selection={selection}
-        pick={setPicked}
-        disabled={call.busy}
+        pick={setPickedRepository}
+        disabled={bindingCall.busy}
         autoFocus={choosingOther}
       />
-      {call.errorAlert}
+      {bindingCall.errorAlert}
       <div className="binding-actions">
-        <button className="primary" disabled={!selection || call.busy} onClick={() => selection && bind(selection)}>
+        <button
+          className="primary"
+          disabled={!selection || bindingCall.busy}
+          onClick={() => selection && bindRepository(selection)}
+        >
           {bindLabel}
         </button>
       </div>
@@ -145,26 +149,29 @@ export function BindingChangePane({
 }) {
   const { t } = useLocalization();
   const boundRepository = project.repository;
-  const { choices, callFailure, listed, retry } = useRepositoryChoices(project);
-  const [picked, setPicked] = useState<RepositoryReference>();
+  const { choices, callFailure, listedChoices, retry } = useRepositoryChoices(project);
+  const [pickedRepository, setPickedRepository] = useState<RepositoryReference>();
   const [unbinding, setUnbinding] = useState(false);
-  const call = useBindingCall();
+  const bindingCall = useBindingCall();
   const unbindChoice = useRef<HTMLButtonElement>(null);
-  const rebindTarget = listed && picked && !isSameRepository(picked, boundRepository) ? picked : undefined;
+  const rebindTarget =
+    listedChoices && pickedRepository && !isSameRepository(pickedRepository, boundRepository)
+      ? pickedRepository
+      : undefined;
   let consequence: ReactNode = null;
   const consequenceId = useId();
   const describedByConsequence = `${consequenceId}-what ${consequenceId}-impact`;
-  const consequenceOf = (what: string, impact: string) => (
+  const renderConsequence = (what: string, impact: string) => (
     <p className="binding-consequence">
       <span id={`${consequenceId}-what`}>{what}</span>
       <span id={`${consequenceId}-impact`}>{impact}</span>
     </p>
   );
-  if (unbinding) consequence = consequenceOf(t('unbindConsequence'), t('unbindImpact'));
+  if (unbinding) consequence = renderConsequence(t('unbindConsequence'), t('unbindImpact'));
   else if (rebindTarget)
-    consequence = consequenceOf(t('rebindConsequence', { repository: rebindTarget.path }), t('rebindImpact'));
+    consequence = renderConsequence(t('rebindConsequence', { repository: rebindTarget.path }), t('rebindImpact'));
   let rebindLabel = t('rebind');
-  if (call.busy) rebindLabel = t('changingBinding');
+  if (bindingCall.busy) rebindLabel = t('changingBinding');
   else if (rebindTarget) rebindLabel = t('rebindTo', { repository: rebindTarget.path });
   return (
     <div className="binding-pane">
@@ -181,23 +188,23 @@ export function BindingChangePane({
         callFailure={callFailure}
         retry={retry}
         boundRepository={boundRepository}
-        selection={picked ?? null}
+        selection={pickedRepository ?? null}
         pick={repository => {
-          setPicked(repository);
+          setPickedRepository(repository);
           setUnbinding(false);
         }}
-        disabled={call.busy}
+        disabled={bindingCall.busy}
         autoFocus
       />
       {consequence}
-      {call.errorAlert}
+      {bindingCall.errorAlert}
       <div className="binding-actions">
         {unbinding ? (
           <>
             <span className="binding-spacer" />
             <button
               ref={unbindChoice}
-              disabled={call.busy}
+              disabled={bindingCall.busy}
               onClick={() =>
                 focusAfterUpdate(
                   () => setUnbinding(false),
@@ -209,11 +216,11 @@ export function BindingChangePane({
             </button>
             <button
               className="danger"
-              disabled={call.busy}
+              disabled={bindingCall.busy}
               aria-describedby={describedByConsequence}
-              onClick={() => void call.run(() => window.workbench.unbindRepository(project.id), back)}
+              onClick={() => void bindingCall.run(() => window.workbench.unbindRepository(project.id), back)}
             >
-              {call.busy ? t('changingBinding') : t('unbind')}
+              {bindingCall.busy ? t('changingBinding') : t('unbind')}
             </button>
           </>
         ) : (
@@ -221,11 +228,11 @@ export function BindingChangePane({
             <button
               className="binding-link danger"
               ref={unbindChoice}
-              disabled={call.busy}
+              disabled={bindingCall.busy}
               onClick={() =>
                 focusAfterUpdate(
                   () => {
-                    setPicked(undefined);
+                    setPickedRepository(undefined);
                     setUnbinding(true);
                   },
                   () => unbindChoice.current,
@@ -237,10 +244,11 @@ export function BindingChangePane({
             <span className="binding-spacer" />
             <button
               className="primary"
-              disabled={!rebindTarget || call.busy}
+              disabled={!rebindTarget || bindingCall.busy}
               aria-describedby={rebindTarget ? describedByConsequence : undefined}
               onClick={() =>
-                rebindTarget && void call.run(() => window.workbench.bindRepository(project.id, rebindTarget), back)
+                rebindTarget &&
+                void bindingCall.run(() => window.workbench.bindRepository(project.id, rebindTarget), back)
               }
             >
               {rebindLabel}

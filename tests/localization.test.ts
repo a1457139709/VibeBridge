@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catalogs, createLocalization } from '../app/shared/localization/localization';
+import { catalogsByLanguage, createLocalization } from '../app/shared/localization/localization';
 import { encodeReference, type MessageId, type MessageReference, type MessageValues } from '../app/shared/messages';
 import { languageSchema } from '../app/shared/model';
 
@@ -8,16 +8,18 @@ const placeholders = (text: string) => [...new Set(Array.from(text.matchAll(/\{(
 
 test('every translation uses exactly the placeholders of its English message', () => {
   const mismatches = languageSchema.options.flatMap(language =>
-    Object.entries(catalogs.en).flatMap(([id, english]) => {
+    Object.entries(catalogsByLanguage.en).flatMap(([id, english]) => {
       const expected = placeholders(english);
-      const actual = placeholders(new Map(Object.entries(catalogs[language])).get(id) ?? '');
+      const actual = placeholders(new Map(Object.entries(catalogsByLanguage[language])).get(id) ?? '');
       return actual.join() === expected.join() ? [] : [{ language, id, expected, actual }];
     }),
   );
   assert.deepEqual(mismatches, []);
 });
 
-const messageIds = Object.keys(catalogs.en).filter((id): id is MessageId => Object.hasOwn(catalogs.en, id));
+const messageIds = Object.keys(catalogsByLanguage.en).filter((id): id is MessageId =>
+  Object.hasOwn(catalogsByLanguage.en, id),
+);
 const referenceTo = (id: MessageId, values: MessageValues): MessageReference =>
   JSON.parse(JSON.stringify({ id, values }));
 
@@ -25,9 +27,9 @@ test("every enveloped message reads back as that language's translation with its
   const mismatches = languageSchema.options.flatMap(language => {
     const { localizeText } = createLocalization(language);
     return messageIds.flatMap(id => {
-      const values = Object.fromEntries(placeholders(catalogs.en[id]).map(key => [key, `«${key}»`]));
+      const values = Object.fromEntries(placeholders(catalogsByLanguage.en[id]).map(key => [key, `«${key}»`]));
       const shown = localizeText(encodeReference(referenceTo(id, values)));
-      const expected = catalogs[language][id].replace(/\{(\w+)\}/g, (_, key: string) => `«${key}»`);
+      const expected = catalogsByLanguage[language][id].replace(/\{(\w+)\}/g, (_, key: string) => `«${key}»`);
       return shown === expected ? [] : [{ language, id, shown, expected }];
     });
   });

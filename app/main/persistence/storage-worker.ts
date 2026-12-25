@@ -13,16 +13,16 @@ import {
 import { toErrorMessage } from '../../shared/caught-error';
 
 const { file } = storageWorkerDataSchema.parse(workerData);
-const db = new DatabaseSync(file);
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
+const database = new DatabaseSync(file);
+database.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
 
 function writeInTransaction(statements: SqlStatement[]) {
-  db.exec('BEGIN IMMEDIATE');
+  database.exec('BEGIN IMMEDIATE');
   try {
-    for (const { sql, parameters } of statements) db.prepare(sql).run(...parameters);
-    db.exec('COMMIT');
+    for (const { sql, parameters } of statements) database.prepare(sql).run(...parameters);
+    database.exec('COMMIT');
   } catch (error) {
-    db.exec('ROLLBACK');
+    database.exec('ROLLBACK');
     throw error;
   }
 }
@@ -30,30 +30,31 @@ function writeInTransaction(statements: SqlStatement[]) {
 function performStorageRequest(request: StorageRequest): StoredRow[] | void {
   switch (request.operation) {
     case 'define':
-      return db.exec(request.definition);
+      return database.exec(request.definition);
     case 'read':
-      return db.prepare(request.statement.sql).all(...request.statement.parameters);
+      return database.prepare(request.statement.sql).all(...request.statement.parameters);
     case 'write':
       return writeInTransaction(request.statements);
     case 'close':
-      return db.close();
+      return database.close();
   }
 }
 
 const port = parentPort;
 if (!port) throw new Error("The storage worker runs only as the Database's worker thread");
-const reply = (message: StorageReply) => port.postMessage(message);
+const postReply = (message: StorageReply) => port.postMessage(message);
 port.on('message', (received: unknown) => {
-  const sent = storageMessageSchema.safeParse(received);
-  if (!sent.success) {
-    const unread = storageMessageIdSchema.safeParse(received);
-    if (unread.success) reply({ kind: 'error', id: unread.data.id, message: encodeMessage('storageRequestInvalid') });
+  const parsedMessage = storageMessageSchema.safeParse(received);
+  if (!parsedMessage.success) {
+    const parsedMessageId = storageMessageIdSchema.safeParse(received);
+    if (parsedMessageId.success)
+      postReply({ kind: 'error', id: parsedMessageId.data.id, message: encodeMessage('storageRequestInvalid') });
     return;
   }
-  const { id, request } = sent.data;
+  const { id, request } = parsedMessage.data;
   try {
-    reply({ kind: 'result', id, result: performStorageRequest(request) });
+    postReply({ kind: 'result', id, result: performStorageRequest(request) });
   } catch (error) {
-    reply({ kind: 'error', id, message: toErrorMessage(error) });
+    postReply({ kind: 'error', id, message: toErrorMessage(error) });
   }
 });
