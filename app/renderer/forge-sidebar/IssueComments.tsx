@@ -15,22 +15,22 @@ export function IssueComments({
 }) {
   const { t } = useLocalization();
   const [expanded, setExpanded] = useState(false);
-  const { shown, hidden, earlierOnForge } = presentCommentTimeline(issue, expanded);
-  if (!issue.comments.length && !earlierOnForge) return null;
+  const { shownComments, hiddenCount, earlierOnForgeCount } = presentCommentTimeline(issue, expanded);
+  if (!issue.comments.length && !earlierOnForgeCount) return null;
   return (
     <section className="forge-comments" aria-label={t('issueComments')}>
-      {!!earlierOnForge && (
+      {!!earlierOnForgeCount && (
         <a className="forge-earlier" href={issue.url} target="_blank" rel="noreferrer">
-          {t('earlierEntries', { count: earlierOnForge, forge })}
+          {t('earlierEntries', { count: earlierOnForgeCount, forge })}
         </a>
       )}
-      {!!hidden && (
+      {!!hiddenCount && (
         <button className="forge-comments-earlier" onClick={() => setExpanded(true)}>
-          {t('showEarlierComments', { count: hidden })}
+          {t('showEarlierComments', { count: hiddenCount })}
         </button>
       )}
-      {shown.map((comment, index) => (
-        <Comment key={hidden + index} comment={comment} item={{ url: issue.url, forge }} />
+      {shownComments.map((comment, index) => (
+        <Comment key={hiddenCount + index} comment={comment} item={{ url: issue.url, forge }} />
       ))}
     </section>
   );
@@ -38,13 +38,13 @@ export function IssueComments({
 
 function Comment({ comment, item }: { comment: ForgeComment; item: ItemOnForge }) {
   const { t } = useLocalization();
-  const sanitized = useSanitizedForgeHtml(comment.html, item);
+  const sanitizedHtml = useSanitizedForgeHtml(comment.html, item);
   return (
     <article className="forge-comment">
       <header>
         <b>{comment.author ?? t('deletedAccount')}</b> <RelativeTime iso={comment.createdAt} />
       </header>
-      <ForgeMarkdown sanitizedHtml={sanitized} />
+      <ForgeMarkdown sanitizedHtml={sanitizedHtml} />
     </article>
   );
 }

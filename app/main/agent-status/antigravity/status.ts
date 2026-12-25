@@ -6,7 +6,7 @@ const isFromSubAgent = (fact: Payload) =>
   fact.rootConversationId !== undefined && fact.rootConversationId !== fact.conversationId;
 
 class AntigravityInterpreter implements StatusInterpreter {
-  private currentSession: string | undefined;
+  private currentSessionId: string | undefined;
   private openQuestionCalls = new Set<string>();
 
   interpretFact(fact: Payload): Outcome {
@@ -15,8 +15,8 @@ class AntigravityInterpreter implements StatusInterpreter {
     switch (fact.event) {
       case 'SessionStart':
         if (typeof fact.conversationId !== 'string' || !fact.conversationId) return 'error';
-        if (fact.conversationId !== this.currentSession) this.openQuestionCalls.clear();
-        this.currentSession = fact.conversationId;
+        if (fact.conversationId !== this.currentSessionId) this.openQuestionCalls.clear();
+        this.currentSessionId = fact.conversationId;
         return 'keep';
       case 'PreInvocation':
         this.openQuestionCalls.clear();
@@ -38,8 +38,8 @@ class AntigravityInterpreter implements StatusInterpreter {
   }
 
   private isOutsideCurrentSession(fact: Payload) {
-    if (fact.event === 'SessionStart' || this.currentSession === undefined) return false;
-    return fact.conversationId !== this.currentSession;
+    if (fact.event === 'SessionStart' || this.currentSessionId === undefined) return false;
+    return fact.conversationId !== this.currentSessionId;
   }
 
   clearOutcomeState() {
@@ -47,7 +47,7 @@ class AntigravityInterpreter implements StatusInterpreter {
   }
 
   findSessionId() {
-    return this.currentSession;
+    return this.currentSessionId;
   }
 }
 

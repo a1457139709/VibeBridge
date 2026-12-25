@@ -26,10 +26,10 @@ export function createGithubForge(runner: GhRunner): Forge {
   const locations = new RepositoryLocations(runner);
   const fetchLocatingAsForgeResult = <T>(
     repository: RepositoryReference,
-    read: (at: RepositoryAt) => Promise<RepositoryResponse<T>>,
+    fetchResponse: (at: RepositoryAt) => Promise<RepositoryResponse<T>>,
   ) =>
     catchAsForgeResult(createHostGh(runner, repository.host), () =>
-      locations.fetchLocatingRepository(repository, read),
+      locations.fetchLocatingRepository(repository, fetchResponse),
     );
   return {
     id: ForgeId.github,
