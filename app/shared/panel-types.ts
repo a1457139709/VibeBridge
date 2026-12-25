@@ -153,18 +153,22 @@ export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
 export const DispatchableType = dispatchableTypeSchema.enum;
 
-export const insertBeforeOptionsEnd = (args: string[], inserted: string[]) => {
-  const end = args.includes('--') ? args.indexOf('--') : args.length;
-  return [...args.slice(0, end), ...inserted, ...args.slice(end)];
+export const insertBeforeOptionsEnd = (args: string[], insertedArgs: string[]) => {
+  const endIndex = args.includes('--') ? args.indexOf('--') : args.length;
+  return [...args.slice(0, endIndex), ...insertedArgs, ...args.slice(endIndex)];
 };
 
-export const buildLaunchArguments = (type: PanelType, configured: string[], initialInstruction: string | undefined) => {
-  if (initialInstruction === undefined) return configured;
+export const buildLaunchArguments = (
+  type: PanelType,
+  configuredArgs: string[],
+  initialInstruction: string | undefined,
+) => {
+  if (initialInstruction === undefined) return configuredArgs;
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
   const option = definition.dispatch?.initialInstructionOption;
-  if (option === undefined) return [...configured, initialInstruction];
-  return insertBeforeOptionsEnd(configured, [option, initialInstruction]);
+  if (option === undefined) return [...configuredArgs, initialInstruction];
+  return insertBeforeOptionsEnd(configuredArgs, [option, initialInstruction]);
 };
 
-export const buildPanelTypeRecord = <T>(value: (type: PanelType) => T) =>
-  z.record(panelTypeSchema, z.custom<T>()).parse(Object.fromEntries(panelTypes.map(type => [type, value(type)])));
+export const buildPanelTypeRecord = <T>(buildValue: (type: PanelType) => T) =>
+  z.record(panelTypeSchema, z.custom<T>()).parse(Object.fromEntries(panelTypes.map(type => [type, buildValue(type)])));

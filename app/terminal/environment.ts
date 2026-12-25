@@ -6,7 +6,7 @@ import { constants } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { findErrorCode } from '../shared/caught-error';
 
-const unusableCandidate = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOOP']);
+const unusableCandidateErrorCodes = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOOP']);
 
 export class ExecutableNotFound extends Error {
   constructor() {
@@ -25,8 +25,8 @@ export async function readLoginEnvironment(): Promise<Record<string, string>> {
   if (!stdout.includes(marker)) throw new Error(encodeMessage('environmentFailed'));
   const environment: Record<string, string> = {};
   for (const entry of stdout.slice(stdout.indexOf(marker) + marker.length).split('\0')) {
-    const separator = entry.indexOf('=');
-    if (separator > 0) environment[entry.slice(0, separator)] = entry.slice(separator + 1);
+    const separatorIndex = entry.indexOf('=');
+    if (separatorIndex > 0) environment[entry.slice(0, separatorIndex)] = entry.slice(separatorIndex + 1);
   }
   delete environment.ELECTRON_RUN_AS_NODE;
   delete environment.NODE_CHANNEL_FD;
@@ -50,7 +50,7 @@ export async function resolveExecutable(command: string, environment: { PATH?: s
       await access(path, constants.X_OK);
       if ((await stat(path)).isFile()) return path;
     } catch (error) {
-      if (!unusableCandidate.has(findErrorCode(error))) throw error;
+      if (!unusableCandidateErrorCodes.has(findErrorCode(error))) throw error;
     }
   }
   throw new ExecutableNotFound();

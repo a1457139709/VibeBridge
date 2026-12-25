@@ -22,11 +22,11 @@ import type { z } from 'zod';
 app.setName('VibeBridge');
 if (process.env.VIBEBRIDGE_DATA_DIR) app.setPath('userData', process.env.VIBEBRIDGE_DATA_DIR);
 let window: BrowserWindow | undefined;
-let opening: Promise<Workbench>;
+let workbenchPromise: Promise<Workbench>;
 let exiting = false;
 let confirming = false;
 let language: Language = Language.en;
-const loginPathMerged = readLoginEnvironment()
+const loginPathMergePromise = readLoginEnvironment()
   .then(environment => {
     const entries = [...(process.env.PATH ?? '').split(':'), ...(environment.PATH ?? '').split(':')].filter(Boolean);
     process.env.PATH = [...new Set(entries)].join(':');
@@ -94,7 +94,7 @@ async function requestQuit() {
     return;
   }
   try {
-    await (await opening).quit();
+    await (await workbenchPromise).quit();
   } catch (error) {
     await showMessageBox({
       type: 'error',
@@ -117,7 +117,7 @@ app.on('window-all-closed', () => {
 });
 
 void app.whenReady().then(async () => {
-  const page = pathToFileURL(join(__dirname, 'renderer/index.html')).href;
+  const pageUrl = pathToFileURL(join(__dirname, 'renderer/index.html')).href;
   const mainWindow = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -147,8 +147,8 @@ void app.whenReady().then(async () => {
   });
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   applyLanguage(language);
-  opening = Workbench.open(app.getPath('userData'));
-  void opening.then(
+  workbenchPromise = Workbench.open(app.getPath('userData'));
+  void workbenchPromise.then(
     workbench => {
       applyLanguage(workbench.settings.current.language);
       nativeTheme.themeSource = workbench.settings.current.theme;
@@ -166,8 +166,8 @@ void app.whenReady().then(async () => {
       });
     },
   );
-  const fromPage = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
-    event.sender === mainWindow.webContents && event.senderFrame?.url === page;
+  const isFromPage = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
+    event.sender === mainWindow.webContents && event.senderFrame?.url === pageUrl;
   const readArguments = <R extends DesktopRequest>(request: R, args: unknown[]): DesktopArguments<R> => {
     const schema: z.ZodType<DesktopArguments<R>> = desktopRequests[request].arguments;
     const parsed = schema.safeParse(args);
@@ -181,7 +181,7 @@ void app.whenReady().then(async () => {
       ...args: DesktopArguments<R>
     ) => DesktopReply<R> | Promise<DesktopReply<R>>;
   };
-  const handlers: DesktopHandlers = {
+  const handlersByRequest: DesktopHandlers = {
     fetchSnapshot: workbench => workbench.buildSnapshot(),
     createProject: (workbench, draft) => workbench.createProject(draft),
     editProject: (workbench, id, request) => workbench.editProject(id, request),
@@ -233,18 +233,18 @@ void app.whenReady().then(async () => {
       workbench.subscribe(event => {
         if (!mainWindow.isDestroyed()) mainWindow.webContents.send(workbenchEventChannel, event);
       });
-      const active = workbench.buildSnapshot().activeProjectId;
-      if (active) await workbench.activateProject(active);
+      const activeProjectId = workbench.buildSnapshot().activeProjectId;
+      if (activeProjectId) await workbench.activateProject(activeProjectId);
     },
   };
-  const handle = <R extends RepliedRequest>(request: R) => {
-    const action: DesktopHandlers[R] = handlers[request];
+  const registerHandler = <R extends RepliedRequest>(request: R) => {
+    const handler: DesktopHandlers[R] = handlersByRequest[request];
     ipcMain.handle(toDesktopChannel(request), async (event, ...args: unknown[]) => {
-      if (!fromPage(event)) throw new Error(encodeMessage('requestInvalid'));
+      if (!isFromPage(event)) throw new Error(encodeMessage('requestInvalid'));
       const parsed = readArguments(request, args);
-      await loginPathMerged;
+      await loginPathMergePromise;
       try {
-        return await action(await opening, ...parsed);
+        return await handler(await workbenchPromise, ...parsed);
       } catch (error) {
         if (error instanceof WorkbenchOpenError)
           throw new Error(createLocalization(error.language).localizeText(error.message));
@@ -252,13 +252,13 @@ void app.whenReady().then(async () => {
       }
     });
   };
-  for (const request of repliedRequestNames) handle(request);
+  for (const request of repliedRequestNames) registerHandler(request);
   ipcMain.on(toDesktopChannel('acknowledgeOutput'), (event, ...args: unknown[]) => {
-    if (!fromPage(event)) return;
+    if (!isFromPage(event)) return;
     const acknowledged = desktopRequests.acknowledgeOutput.arguments.safeParse(args);
     if (!acknowledged.success) return;
     const [run, characters] = acknowledged.data;
-    void opening.then(workbench => workbench.runs.acknowledgeOutput(run, characters));
+    void workbenchPromise.then(workbench => workbench.runs.acknowledgeOutput(run, characters));
   });
-  await mainWindow.loadURL(page);
+  await mainWindow.loadURL(pageUrl);
 });
