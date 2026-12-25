@@ -59,8 +59,8 @@ export function AppearanceSettings({
         aria-describedby={formatFieldError('defaultLayout') ? 'layout-error' : undefined}
         value={defaultLayout}
         onChange={event => {
-          const chosen = defaultLayoutSchema.options.find(layout => layout === event.target.value);
-          if (chosen) changeDraft({ defaultLayout: chosen });
+          const chosenLayout = defaultLayoutSchema.options.find(layout => layout === event.target.value);
+          if (chosenLayout) changeDraft({ defaultLayout: chosenLayout });
         }}
       >
         <option value="auto">{t('layoutAuto')}</option>
