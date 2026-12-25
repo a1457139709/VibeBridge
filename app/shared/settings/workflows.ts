@@ -45,10 +45,10 @@ export type WorkflowSettings = {
 };
 export type SettingsByWorkflow = Record<WorkflowId, WorkflowSettings>;
 
-const buildWorkflowDefaults = (workflow: Workflow): WorkflowSettings => ({
+const buildDefaultWorkflowSettings = (workflow: Workflow): WorkflowSettings => ({
   enabled: workflow.enabledByDefault,
   commands: Object.fromEntries(workflow.commands.map(command => [command.id, { method: defaultDispatchMethod }])),
 });
 export const buildDefaultSettingsByWorkflow = (): SettingsByWorkflow => ({
-  matt: buildWorkflowDefaults(workflowsById.matt),
+  matt: buildDefaultWorkflowSettings(workflowsById.matt),
 });
