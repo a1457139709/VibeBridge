@@ -141,7 +141,7 @@ export function ProjectEditor({
     inspectedDirectory,
     editedProject: { projectId: project.id, directory: originalProject.directory },
   });
-  const duplicateProblem = directoryField.problem?.kind === 'duplicate' ? directoryField.problem : undefined;
+  const existingProjectId = directoryField.problem?.kind === 'duplicate' ? directoryField.problem.projectId : undefined;
   const nameProblem = pastedNameProblem ?? findProjectNameProblem(name);
   const nameError = nameProblem ? translate(toProjectNameMessage(nameProblem)) : '';
   const directoryError = directoryField.problem
@@ -269,12 +269,8 @@ export function ProjectEditor({
           {(directoryField.checking || directoryError) && (
             <div id="edit-project-directory-status" className="field-status" aria-live="polite">
               {directoryField.checking ? t('checkingDirectory') : <span className="error-text">{directoryError}</span>}
-              {duplicateProblem && (
-                <button
-                  type="button"
-                  className="open-existing-project"
-                  onClick={() => openProject(duplicateProblem.projectId)}
-                >
+              {existingProjectId && (
+                <button type="button" className="open-existing-project" onClick={() => openProject(existingProjectId)}>
                   {t('openExisting')}
                 </button>
               )}

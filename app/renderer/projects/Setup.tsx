@@ -80,7 +80,7 @@ export function Setup({
     touched: directoryTouched,
     inspectedDirectory,
   });
-  const duplicateProblem = directoryField.problem?.kind === 'duplicate' ? directoryField.problem : undefined;
+  const existingProjectId = directoryField.problem?.kind === 'duplicate' ? directoryField.problem.projectId : undefined;
   const nameProblem = findProjectNameProblem(draft.name);
   const shownNameProblem = pastedNameProblem ?? (nameTouched || draft.name.trim() ? nameProblem : null);
   const nameMessage = shownNameProblem ? translate(toProjectNameMessage(shownNameProblem)) : '';
@@ -221,12 +221,8 @@ export function Setup({
           {directoryField.checking
             ? t('checkingDirectory')
             : directoryMessage && <span className="error-text">{directoryMessage}</span>}
-          {duplicateProblem && (
-            <button
-              type="button"
-              className="open-existing-project"
-              onClick={() => openProject(duplicateProblem.projectId)}
-            >
+          {existingProjectId && (
+            <button type="button" className="open-existing-project" onClick={() => openProject(existingProjectId)}>
               {t('openExisting')}
             </button>
           )}
