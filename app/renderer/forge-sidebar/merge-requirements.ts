@@ -25,10 +25,10 @@ export function measureCheckDuration({
   completedAt,
 }: Pick<Check, 'startedAt' | 'completedAt'>): CheckDuration | null {
   if (startedAt === null || completedAt === null) return null;
-  const elapsed = Math.max(0, Math.round((Date.parse(completedAt) - Date.parse(startedAt)) / 1000));
-  const hours = Math.floor(elapsed / 3600),
-    minutes = Math.floor((elapsed % 3600) / 60),
-    seconds = elapsed % 60;
+  const elapsedSeconds = Math.max(0, Math.round((Date.parse(completedAt) - Date.parse(startedAt)) / 1000));
+  const hours = Math.floor(elapsedSeconds / 3600),
+    minutes = Math.floor((elapsedSeconds % 3600) / 60),
+    seconds = elapsedSeconds % 60;
   if (hours) return { unit: 'hours', hours, minutes };
   if (minutes) return { unit: 'minutes', minutes, seconds };
   return { unit: 'seconds', seconds };
@@ -100,12 +100,12 @@ export interface MergeMethodChoice {
 export function chooseMergeMethod(
   { mergeOptions }: Pick<PullRequestDetail, 'mergeOptions'>,
   { mergeMethods }: Pick<ForgeCapabilities, 'mergeMethods'>,
-  chosen: MergeMethod,
+  chosenMethod: MergeMethod,
 ): MergeMethodChoice {
   const methods = mergeOptions.methods.filter(method => mergeMethods.includes(method));
   return {
     methods,
-    method: methods.includes(chosen) ? chosen : (methods[0] ?? null),
+    method: methods.includes(chosenMethod) ? chosenMethod : (methods[0] ?? null),
     hasChoice: methods.length > 1,
   };
 }
