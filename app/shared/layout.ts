@@ -14,30 +14,31 @@ export interface Divider {
 export function buildLayoutBoxes(layout: Layout | null) {
   const panels = new Map<string, Box>(),
     dividers: Divider[] = [];
-  const visit = (node: Layout, box: Box, path: Divider['path']) => {
+  const visitNode = (node: Layout, box: Box, path: Divider['path']) => {
     if ('panel' in node) {
       panels.set(node.panel, box);
       return;
     }
     dividers.push({ path, axis: node.axis, ratio: node.ratio, box });
     const { x, y, width, height } = box;
-    const row = node.axis === Axis.row;
-    visit(node.first, { x, y, width: row ? width * node.ratio : width, height: row ? height : height * node.ratio }, [
-      ...path,
-      'first',
-    ]);
-    visit(
+    const isRow = node.axis === Axis.row;
+    visitNode(
+      node.first,
+      { x, y, width: isRow ? width * node.ratio : width, height: isRow ? height : height * node.ratio },
+      [...path, 'first'],
+    );
+    visitNode(
       node.second,
       {
-        x: row ? x + width * node.ratio : x,
-        y: row ? y : y + height * node.ratio,
-        width: row ? width * (1 - node.ratio) : width,
-        height: row ? height : height * (1 - node.ratio),
+        x: isRow ? x + width * node.ratio : x,
+        y: isRow ? y : y + height * node.ratio,
+        width: isRow ? width * (1 - node.ratio) : width,
+        height: isRow ? height : height * (1 - node.ratio),
       },
       [...path, 'second'],
     );
   };
-  if (layout) visit(layout, { x: 0, y: 0, width: 1, height: 1 }, []);
+  if (layout) visitNode(layout, { x: 0, y: 0, width: 1, height: 1 }, []);
   return { panels, dividers };
 }
 
@@ -49,33 +50,39 @@ export type Drop =
 
 const fillRatio = 0.5;
 const splitRatio = 0.5;
-const buildSplitNode = ({ side, ratio }: { side: Side; ratio: number }, dropped: Layout, other: Layout): Layout => {
+const buildSplitNode = (
+  { side, ratio }: { side: Side; ratio: number },
+  droppedNode: Layout,
+  otherNode: Layout,
+): Layout => {
   const axis = side === 'left' || side === 'right' ? Axis.row : Axis.column;
   return side === 'left' || side === 'top'
-    ? { axis, ratio, first: dropped, second: other }
-    : { axis, ratio: 1 - ratio, first: other, second: dropped };
+    ? { axis, ratio, first: droppedNode, second: otherNode }
+    : { axis, ratio: 1 - ratio, first: otherNode, second: droppedNode };
 };
 
-export function dropIntoLayout(layout: Layout | null, panel: string, drop: Drop): Layout {
+export function dropIntoLayout(layout: Layout | null, panelId: string, drop: Drop): Layout {
   if (drop.kind === 'swap' && layout) {
     const swapPartners = new Map([
-      [panel, drop.panel],
-      [drop.panel, panel],
+      [panelId, drop.panel],
+      [drop.panel, panelId],
     ]);
-    const swap = (node: Layout): Layout =>
+    const swapPanels = (node: Layout): Layout =>
       'panel' in node
         ? { panel: swapPartners.get(node.panel) ?? node.panel }
-        : { ...node, first: swap(node.first), second: swap(node.second) };
-    return swap(layout);
+        : { ...node, first: swapPanels(node.first), second: swapPanels(node.second) };
+    return swapPanels(layout);
   }
-  const rest = removePanelFromLayout(layout, panel);
-  if (!rest) return { panel };
-  if (drop.kind === 'fill') return buildSplitNode({ side: drop.side, ratio: fillRatio }, { panel }, rest);
-  const split = (node: Layout): Layout => {
-    if (!('panel' in node)) return { ...node, first: split(node.first), second: split(node.second) };
+  const remainingLayout = removePanelFromLayout(layout, panelId);
+  if (!remainingLayout) return { panel: panelId };
+  if (drop.kind === 'fill')
+    return buildSplitNode({ side: drop.side, ratio: fillRatio }, { panel: panelId }, remainingLayout);
+  const splitDropTarget = (node: Layout): Layout => {
+    if (!('panel' in node))
+      return { ...node, first: splitDropTarget(node.first), second: splitDropTarget(node.second) };
     return drop.kind === 'split' && node.panel === drop.panel
-      ? buildSplitNode({ side: drop.side, ratio: splitRatio }, { panel }, node)
+      ? buildSplitNode({ side: drop.side, ratio: splitRatio }, { panel: panelId }, node)
       : node;
   };
-  return split(rest);
+  return splitDropTarget(remainingLayout);
 }

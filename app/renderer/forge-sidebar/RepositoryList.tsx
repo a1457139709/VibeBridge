@@ -37,7 +37,7 @@ export function RepositoryList({
   const [query, setQuery] = useState('');
   const [highlightedPath, setHighlightedPath] = useState<string>();
   const listId = useId();
-  const optionId = (path: string) => `${listId}-${path}`;
+  const toOptionId = (path: string) => `${listId}-${path}`;
   const retryButton = (
     <button type="button" autoFocus={autoFocus} onClick={retry}>
       {t('retry')}
@@ -53,9 +53,9 @@ export function RepositoryList({
   if (!choices) return <span className="muted">{t('loadingRepositories')}</span>;
   if (!choices.ok) {
     const { error } = choices;
-    let failure: ReactNode;
+    let failureMessage: ReactNode;
     if (error.kind === 'notInstalled')
-      failure = (
+      failureMessage = (
         <>
           <span role="alert">{t('forgeNotInstalled', { cli: forge.cli })}</span>
           <a href={forge.installUrl} target="_blank" rel="noreferrer">
@@ -64,16 +64,16 @@ export function RepositoryList({
         </>
       );
     else if (error.kind === 'loggedOut')
-      failure = <span role="alert">{t('forgeLoggedOut', { cli: forge.cli, command: forge.loginCommand })}</span>;
+      failureMessage = <span role="alert">{t('forgeLoggedOut', { cli: forge.cli, command: forge.loginCommand })}</span>;
     else
-      failure = (
+      failureMessage = (
         <span role="alert">
           {t('repositoryListFailed', { reason: toNestedMessage(forgeErrorText(error, forge.cli)) })}
         </span>
       );
     return (
       <div className="repository-error">
-        {failure}
+        {failureMessage}
         {retryButton}
       </div>
     );
@@ -90,19 +90,20 @@ export function RepositoryList({
       ]
     : listed;
   const term = query.trim().toLowerCase();
-  const shown = repositories.filter(item => item.path.toLowerCase().includes(term));
-  const reachedIndex = shown.findIndex(item => item.path === highlightedPath);
-  function keydown(event: React.KeyboardEvent) {
+  const shownRepositories = repositories.filter(item => item.path.toLowerCase().includes(term));
+  const reachedIndex = shownRepositories.findIndex(item => item.path === highlightedPath);
+  function moveOrPickRepository(event: React.KeyboardEvent) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (!shown.length) return;
+      if (!shownRepositories.length) return;
       const index =
         reachedIndex < 0
           ? 0
-          : Math.max(0, Math.min(shown.length - 1, reachedIndex + (event.key === 'ArrowDown' ? 1 : -1)));
-      const reached = shown[index].path;
-      setHighlightedPath(reached);
-      document.getElementById(optionId(reached))?.scrollIntoView?.({ block: 'nearest' });
-    } else if ((event.key === 'Enter' || event.code === 'Space') && reachedIndex >= 0) pick(shown[reachedIndex]);
+          : Math.max(0, Math.min(shownRepositories.length - 1, reachedIndex + (event.key === 'ArrowDown' ? 1 : -1)));
+      const reachedPath = shownRepositories[index].path;
+      setHighlightedPath(reachedPath);
+      document.getElementById(toOptionId(reachedPath))?.scrollIntoView?.({ block: 'nearest' });
+    } else if ((event.key === 'Enter' || event.code === 'Space') && reachedIndex >= 0)
+      pick(shownRepositories[reachedIndex]);
     else return;
     event.preventDefault();
   }
@@ -117,12 +118,12 @@ export function RepositoryList({
         value={query}
         disabled={disabled}
         aria-controls={listId}
-        aria-activedescendant={reachedIndex >= 0 ? optionId(shown[reachedIndex].path) : undefined}
+        aria-activedescendant={reachedIndex >= 0 ? toOptionId(shownRepositories[reachedIndex].path) : undefined}
         onChange={event => {
           setQuery(event.target.value);
           setHighlightedPath(undefined);
         }}
-        onKeyDown={keydown}
+        onKeyDown={moveOrPickRepository}
       />
       <div
         className="repository-list"
@@ -131,14 +132,14 @@ export function RepositoryList({
         aria-label={t('repository')}
         onMouseDown={event => event.preventDefault()}
       >
-        {shown.map(item => (
+        {shownRepositories.map(item => (
           <button
             type="button"
             role="option"
             key={item.path}
-            id={optionId(item.path)}
-            aria-labelledby={`${optionId(item.path)}-path`}
-            aria-describedby={`${optionId(item.path)}-origin ${optionId(item.path)}-current`}
+            id={toOptionId(item.path)}
+            aria-labelledby={`${toOptionId(item.path)}-path`}
+            aria-describedby={`${toOptionId(item.path)}-origin ${toOptionId(item.path)}-current`}
             data-path={item.path}
             aria-selected={isSameRepository(item, selection)}
             className={[isSameRepository(item, selection) && 'on', item.path === highlightedPath && 'reached']
@@ -149,18 +150,18 @@ export function RepositoryList({
             onMouseEnter={() => setHighlightedPath(item.path)}
             onClick={() => pick(item)}
           >
-            <span className="repository-path" id={`${optionId(item.path)}-path`}>
+            <span className="repository-path" id={`${toOptionId(item.path)}-path`}>
               {item.path}
             </span>
             {isSameRepository(item, origin) && (
-              <small id={`${optionId(item.path)}-origin`}>{t('repositoryOrigin')}</small>
+              <small id={`${toOptionId(item.path)}-origin`}>{t('repositoryOrigin')}</small>
             )}
             {isSameRepository(item, boundRepository) && (
-              <small id={`${optionId(item.path)}-current`}>{t('repositoryCurrent')}</small>
+              <small id={`${toOptionId(item.path)}-current`}>{t('repositoryCurrent')}</small>
             )}
           </button>
         ))}
-        {!shown.length && <span className="muted repository-empty">{t('noRepositories')}</span>}
+        {!shownRepositories.length && <span className="muted repository-empty">{t('noRepositories')}</span>}
       </div>
       <span className="muted repository-source">{t('repositoryListSource', { cli: forge.cli })}</span>
     </div>

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { type ProjectView, type Snapshot, Language, RunState } from '../../shared/model';
 import { createLocalization } from '../../shared/localization/localization';
 import type { ReportNotice } from '../common/Notices';
-import { focusTerminal, terminalHasFocus } from './terminals';
+import { focusTerminal, hasTerminalFocus } from './terminals';
 import { toErrorMessage } from '../../shared/caught-error';
 import { awaitAnimationEnd } from '../common/animation-outcome';
 import { formatSessionTitle } from './panel-title';
@@ -276,7 +276,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
       focusedKey !== undefined &&
       active !== document.body &&
       active !== document.documentElement &&
-      !terminalHasFocus()
+      !hasTerminalFocus()
     )
       return;
     const inputPanelId = readInputPanelId(area);
@@ -514,7 +514,7 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
         {
           residentPanelIds: order,
           ephemeralPanelIds: project.ephemeralPanels.map(panel => panel.id),
-          current: view.expanded ?? view.selected,
+          currentPanelId: view.expanded ?? view.selected,
         },
         offset,
       );

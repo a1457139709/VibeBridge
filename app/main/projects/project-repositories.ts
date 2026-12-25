@@ -9,7 +9,7 @@ import {
 } from '../../shared/forge/forge';
 import type { ForgeSidebarEvent } from '../../shared/forge-sidebar/sidebar-data';
 import { ForgeSidebarData } from '../forge-sidebar/forge-sidebar-data';
-import { defaultForge, type Forges } from '../forge/forges';
+import { defaultForgeId, type Forges } from '../forge/forges';
 import { readOriginUrl } from '../forge/origin';
 import type { Database, StoredProject } from '../persistence/database';
 import {
@@ -47,7 +47,7 @@ export class ProjectRepositories {
     return this.bindingsByProject.get(projectId) ?? null;
   }
   private chooseForge(boundRepository: RepositoryReference | null) {
-    return this.dependencies.forges[boundRepository?.forge ?? defaultForge];
+    return this.dependencies.forges[boundRepository?.forge ?? defaultForgeId];
   }
   private requireBinding(projectId: string) {
     const repository = this.bindingsByProject.get(projectId);

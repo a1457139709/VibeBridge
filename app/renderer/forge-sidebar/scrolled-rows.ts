@@ -11,7 +11,7 @@ const readScrollAreaView = (scrollArea: HTMLElement): ScrollAreaView => ({
 });
 const isSameView = (a: ScrollAreaView, b: ScrollAreaView) => a.scrollTop === b.scrollTop && a.viewport === b.viewport;
 
-export function useScrolledRows(projectId: string, failed: (error: unknown) => void) {
+export function useScrolledRows(projectId: string, onFailure: (error: unknown) => void) {
   const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
   const [view, setView] = useState<ScrollAreaView>({
     scrollTop: 0,
@@ -36,7 +36,7 @@ export function useScrolledRows(projectId: string, failed: (error: unknown) => v
     projectId,
     view,
     ref: virtualRows,
-    failed,
+    onFailure,
     scrollTo(scrollTop) {
       if (!scrollArea) return;
       scrollArea.scrollTo({ top: scrollTop });

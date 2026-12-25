@@ -4,11 +4,11 @@ import { useRedrawEvery } from '../common/timer';
 import { RelativeTime } from '../common/RelativeTime';
 import type { DataAge } from './data-age';
 
-const ageRedrawInterval = 60_000;
+const ageRedrawIntervalMs = 60_000;
 
 function FetchedAge({ fetchedAt, failed }: { fetchedAt: string; failed: boolean }) {
   const { t } = useLocalization();
-  useRedrawEvery(ageRedrawInterval);
+  useRedrawEvery(ageRedrawIntervalMs);
   return (
     <RelativeTime
       iso={fetchedAt}

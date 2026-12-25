@@ -119,7 +119,7 @@ export class Workbench {
         onRunExited: run => {
           if (!this.quitting)
             void this.enqueueOperation(async () => {
-              if (!this.runs.isExpected(run)) return;
+              if (!this.runs.isExpectedRun(run)) return;
               await this.panels.removePanel(this.requireProject(run.projectId), run.panelId);
             }).catch(error => this.reportError(error.message));
         },
@@ -204,22 +204,22 @@ export class Workbench {
     return inspectDirectory(path, this.state.projects);
   }
   private async validateEditedDirectory(project: Project, path: string): Promise<string> {
-    const directory = await this.inspectDirectory(path);
-    if (directory.ok) return directory.directory;
-    const { problem } = directory;
+    const inspection = await this.inspectDirectory(path);
+    if (inspection.ok) return inspection.directory;
+    const { problem } = inspection;
     if (problem.kind === 'duplicate' && problem.projectId === project.id) return project.directory;
     throw new Error(encodeReference(toDirectoryProblemMessage(problem, 'edit')));
   }
   createProject(draft: ProjectDraft): Promise<ProjectCreation> {
     return this.enqueueOperation(async () => {
       validateDraft(draft);
-      const directory = await this.inspectDirectory(draft.directory);
-      if (!directory.ok) throw new Error(encodeReference(toDirectoryProblemMessage(directory.problem, 'create')));
+      const inspection = await this.inspectDirectory(draft.directory);
+      if (!inspection.ok) throw new Error(encodeReference(toDirectoryProblemMessage(inspection.problem, 'create')));
       const residentPanels = listAssignedPanelTypes(draft).map(type => ({ id: randomUUID(), type }));
       const project = {
         id: randomUUID(),
         name: draft.name.trim(),
-        directory: directory.directory,
+        directory: inspection.directory,
         residentPanels,
         layout: arrangePanels(
           residentPanels.map(p => p.id),
@@ -239,15 +239,16 @@ export class Workbench {
     return this.enqueueOperation(async () => {
       const project = this.requireProject(id);
       validateProjectName(edit.name);
-      const next = {
+      const editedProject = {
         ...project,
         name: edit.name.trim(),
         directory: await this.validateEditedDirectory(project, edit.directory),
       };
-      const changedDirectory = project.directory !== next.directory;
-      if (!changedDirectory && project.name === next.name) return { project: structuredClone(project), launches: [] };
-      await this.database.write(buildSaveProjectStatements(next));
-      Object.assign(project, next);
+      const changedDirectory = project.directory !== editedProject.directory;
+      if (!changedDirectory && project.name === editedProject.name)
+        return { project: structuredClone(project), launches: [] };
+      await this.database.write(buildSaveProjectStatements(editedProject));
+      Object.assign(project, editedProject);
       this.publishSnapshot();
       const result: ProjectEditResult = { project: structuredClone(project), launches: [] };
       if (changedDirectory && restart) Object.assign(result, await this.panels.restartResidentPanels(project));
@@ -269,7 +270,7 @@ export class Workbench {
       if (failures.length)
         throw new Error(encodeMessage('projectDeleteFailed', { reasons: failures.map(toNestedMessage) }));
       const index = this.state.projects.indexOf(project);
-      const nextActive =
+      const nextActiveProjectId =
         this.state.activeProjectId === id
           ? (this.state.projects[index + 1]?.id ?? this.state.projects[index - 1]?.id ?? null)
           : this.state.activeProjectId;
@@ -278,16 +279,17 @@ export class Workbench {
         buildDeleteRepositoryBindingStatement(id),
         buildDeleteProjectDispatchRecordsStatement(id),
         buildDeleteProjectStatement(id),
-        buildSaveActiveProjectStatement(nextActive),
+        buildSaveActiveProjectStatement(nextActiveProjectId),
       ]);
       this.state.projects = this.state.projects.filter(item => item.id !== id);
       this.panels.discardProjectPanels(project);
       this.repositories.discardProjectBinding(id);
       this.dispatches.discardProjectDispatches(id);
-      const activateNext = this.state.activeProjectId === id;
-      this.state.activeProjectId = nextActive;
+      const wasActive = this.state.activeProjectId === id;
+      this.state.activeProjectId = nextActiveProjectId;
       this.publishSnapshot();
-      if (activateNext && nextActive) await this.panels.startResidentPanelsOnce(this.requireProject(nextActive));
+      if (wasActive && nextActiveProjectId)
+        await this.panels.startResidentPanelsOnce(this.requireProject(nextActiveProjectId));
     });
   }
   async refreshForgeList(projectId: string) {
@@ -350,9 +352,9 @@ export class Workbench {
       const { minWidth, invalidMessage } = sidebars[sidebar];
       const parsed = sidebarPreferencesSchema.safeParse(preferences);
       if (!parsed.success) throw new Error(encodeMessage(invalidMessage));
-      const value = { ...parsed.data, width: Math.max(minWidth, parsed.data.width) };
-      await this.database.write([buildSaveSidebarStatement(sidebar, value)]);
-      this.state[sidebar] = value;
+      const validPreferences = { ...parsed.data, width: Math.max(minWidth, parsed.data.width) };
+      await this.database.write([buildSaveSidebarStatement(sidebar, validPreferences)]);
+      this.state[sidebar] = validPreferences;
       this.publishSnapshot();
     });
   }

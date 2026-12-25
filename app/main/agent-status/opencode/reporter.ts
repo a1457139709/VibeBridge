@@ -33,19 +33,22 @@ const forwardedEventTypes = [
   'form.cancelled',
 ];
 
-const pollInterval = 250;
+const pollIntervalMs = 250;
 const continuedSessionPlaceholder = 'dummy';
 const globalSessionID = 'global';
 
 const isSessionRoute = (route: Route): route is { type: 'session'; sessionID: string } => route.type === 'session';
 
-function findRoutedSession(route: Route, reportedSession: CurrentSessionID | undefined): CurrentSessionID | undefined {
+function findRoutedSessionId(
+  route: Route,
+  reportedSessionId: CurrentSessionID | undefined,
+): CurrentSessionID | undefined {
   if (route.type === 'home') return null;
-  if (!isSessionRoute(route)) return reportedSession;
+  if (!isSessionRoute(route)) return reportedSessionId;
   return route.sessionID === continuedSessionPlaceholder ? null : route.sessionID;
 }
 
-async function loadUnknownAncestors(data: Context['data'], sessionID: string) {
+async function syncUnknownAncestors(data: Context['data'], sessionID: string) {
   let next: string | undefined = sessionID;
   while (next !== undefined && !data.session.get(next)) {
     await data.session.sync(next);
@@ -93,35 +96,36 @@ function hasRunningSpawnedTask(data: Context['data'], sessionID: CurrentSessionI
 }
 
 function setup(context: Context) {
-  const reporting = readReportingContext('opencode');
-  if (!reporting) return;
-  const send = createOrderedSender(reporting);
-  let reportedSession: CurrentSessionID | undefined;
+  const reportingContext = readReportingContext('opencode');
+  if (!reportingContext) return;
+  const sendPayload = createOrderedSender(reportingContext);
+  let reportedSessionId: CurrentSessionID | undefined;
   let reportedStatus: 'idle' | 'running' | undefined;
-  const currentSession = () => {
-    const routed = findRoutedSession(context.ui.router.current(), reportedSession);
-    const session = typeof routed === 'string' ? context.data.session.root(routed) : routed;
-    return { session, status: typeof session === 'string' ? context.data.session.status(session) : undefined };
+  const readCurrentSession = () => {
+    const routedSessionId = findRoutedSessionId(context.ui.router.current(), reportedSessionId);
+    const sessionId =
+      typeof routedSessionId === 'string' ? context.data.session.root(routedSessionId) : routedSessionId;
+    return { sessionId, status: typeof sessionId === 'string' ? context.data.session.status(sessionId) : undefined };
   };
-  const reportCurrentSession = ({ session, status }: ReturnType<typeof currentSession>) => {
-    reportedSession = session;
+  const reportCurrentSession = ({ sessionId, status }: ReturnType<typeof readCurrentSession>) => {
+    reportedSessionId = sessionId;
     reportedStatus = status;
-    send({ type: 'session.current', currentSessionID: session, status });
+    sendPayload({ type: 'session.current', currentSessionID: sessionId, status });
   };
   const followCurrentSession = () => {
-    const current = currentSession();
-    if (current.session === undefined) return;
-    if (current.session !== reportedSession || current.status !== reportedStatus) reportCurrentSession(current);
+    const current = readCurrentSession();
+    if (current.sessionId === undefined) return;
+    if (current.sessionId !== reportedSessionId || current.status !== reportedStatus) reportCurrentSession(current);
   };
   const isInFamily = (sessionID: string, root: string) =>
     sessionID === root || context.data.session.family(root).includes(sessionID);
-  const factOfCurrentSession = (fact: Payload): Payload | Promise<Payload | undefined> | undefined => {
+  const filterCurrentSessionFact = (fact: Payload): Payload | Promise<Payload | undefined> | undefined => {
     const { sessionID, currentSessionID: root } = fact;
     if (typeof sessionID !== 'string') return fact;
     if (typeof root !== 'string' || sessionID === globalSessionID) return undefined;
     if (isInFamily(sessionID, root)) return fact;
     if (context.data.session.get(sessionID)) return undefined;
-    return loadUnknownAncestors(context.data, sessionID).then(
+    return syncUnknownAncestors(context.data, sessionID).then(
       () => (isInFamily(sessionID, root) ? fact : undefined),
       () => undefined,
     );
@@ -129,32 +133,32 @@ function setup(context: Context) {
   const forwardEvent = (event: OpenCodeEvent) => {
     let fact: Payload | Promise<Payload | undefined> | undefined;
     try {
-      const current = currentSession();
-      if (current.session !== undefined && current.session !== reportedSession) reportCurrentSession(current);
+      const current = readCurrentSession();
+      if (current.sessionId !== undefined && current.sessionId !== reportedSessionId) reportCurrentSession(current);
       reportedStatus = current.status;
-      fact = factOfCurrentSession({
+      fact = filterCurrentSessionFact({
         type: event.type,
         ...toNativeFact(event),
-        currentSessionID: reportedSession,
-        hasRunningSpawnedTask: hasRunningSpawnedTask(context.data, reportedSession),
+        currentSessionID: reportedSessionId,
+        hasRunningSpawnedTask: hasRunningSpawnedTask(context.data, reportedSessionId),
       });
     } catch {
       fact = { observation: 'lost' };
     }
-    if (fact) send(fact);
+    if (fact) sendPayload(fact);
   };
-  const poll = () => {
+  const pollCurrentSession = () => {
     try {
       followCurrentSession();
     } catch {
-      send({ observation: 'lost' });
+      sendPayload({ observation: 'lost' });
     }
   };
   const unsubscribes = forwardedEventTypes.map(type => context.data.on(type, forwardEvent));
-  poll();
-  const polling = setInterval(poll, pollInterval);
+  pollCurrentSession();
+  const pollTimer = setInterval(pollCurrentSession, pollIntervalMs);
   return () => {
-    clearInterval(polling);
+    clearInterval(pollTimer);
     for (const unsubscribe of unsubscribes) unsubscribe();
   };
 }
