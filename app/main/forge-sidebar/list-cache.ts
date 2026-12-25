@@ -50,17 +50,17 @@ interface PagedTabList<Item> {
 interface FetchedPages<Item> {
   filter: ListFilter;
   combine: CombineMode;
-  last: ForgeResult<ListPage<Item>>;
+  lastPage: ForgeResult<ListPage<Item>>;
   items: Item[];
   fetchedPageEnds: number[];
 }
 
 export function combineFetchedPages<Item extends { number: number }>(
   { tabList: previous, pageEnds: previousEnds }: PagedTabList<Item>,
-  { filter, combine, last, items, fetchedPageEnds }: FetchedPages<Item>,
+  { filter, combine, lastPage, items, fetchedPageEnds }: FetchedPages<Item>,
 ): PagedTabList<Item> {
-  if (!last.ok) return { tabList: { ...previous, failed: last }, pageEnds: previousEnds };
-  const page = last.value;
+  if (!lastPage.ok) return { tabList: { ...previous, failed: lastPage }, pageEnds: previousEnds };
+  const page = lastPage.value;
   const held = previous.loaded && isSameFilter(previous.loaded.filter, filter) ? previous.loaded : null;
   if (combine === 'append' && held) {
     const numbers = new Set(held.items.map(item => item.number));
@@ -95,17 +95,17 @@ export function countPagesThroughView(cached: CachedLists) {
   const ends = cached.pageEnds[tab];
   const holding = ends.findIndex(end => end > last);
   if (holding >= 0) return holding + 1;
-  const pastLoaded = last + 1 - (ends.at(-1) ?? 0);
-  return Math.max(ends.length + Math.ceil(pastLoaded / (ends[0] || 1)), 1);
+  const pastLoadedCount = last + 1 - (ends.at(-1) ?? 0);
+  return Math.max(ends.length + Math.ceil(pastLoadedCount / (ends[0] || 1)), 1);
 }
 
 export function applyRefetchedListedItems<Item extends { number: number }>(
   tabList: TabList<Item>,
-  listedItemsRead: ForgeResult<Item[]> | null,
+  refetchedListedItems: ForgeResult<Item[]> | null,
 ): TabList<Item> {
   const { loaded, failed } = tabList;
   if (!loaded) return tabList;
-  if (listedItemsRead && !listedItemsRead.ok) return { loaded, failed: failed ?? listedItemsRead };
-  const items = listedItemsRead ? substituteFreshItems(loaded.items, listedItemsRead.value) : loaded.items;
+  if (refetchedListedItems && !refetchedListedItems.ok) return { loaded, failed: failed ?? refetchedListedItems };
+  const items = refetchedListedItems ? substituteFreshItems(loaded.items, refetchedListedItems.value) : loaded.items;
   return { failed, loaded: { ...loaded, items, fetchedAt: failed ? loaded.fetchedAt : readCurrentTimestamp() } };
 }
