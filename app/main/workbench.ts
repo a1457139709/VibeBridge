@@ -119,7 +119,7 @@ export class Workbench {
         onRunExited: run => {
           if (!this.quitting)
             void this.enqueueOperation(async () => {
-              if (!this.runs.isExpected(run)) return;
+              if (!this.runs.isExpectedRun(run)) return;
               await this.panels.removePanel(this.requireProject(run.projectId), run.panelId);
             }).catch(error => this.reportError(error.message));
         },
