@@ -16,14 +16,15 @@ export async function readRepositoryBindings(
   database: Database,
   projects: StoredProject[],
 ): Promise<Map<string, RepositoryReference>> {
-  const bindings = new Map<string, RepositoryReference>();
-  for (const stored of await database.read('SELECT * FROM bound_repositories ORDER BY rowid')) {
-    const project = projects.find(({ id }) => id === stored.project_id);
-    if (!project) throw new Error(`Repository binding of project ${String(stored.project_id)} names no stored project`);
-    const row = parseStoredRow(storedRepositorySchema, stored, { database, table: 'bound_repositories', project });
-    bindings.set(project.id, toRepositoryReference(row));
+  const bindingsByProject = new Map<string, RepositoryReference>();
+  for (const storedRow of await database.read('SELECT * FROM bound_repositories ORDER BY rowid')) {
+    const project = projects.find(({ id }) => id === storedRow.project_id);
+    if (!project)
+      throw new Error(`Repository binding of project ${String(storedRow.project_id)} names no stored project`);
+    const row = parseStoredRow(storedRepositorySchema, storedRow, { database, table: 'bound_repositories', project });
+    bindingsByProject.set(project.id, toRepositoryReference(row));
   }
-  return bindings;
+  return bindingsByProject;
 }
 
 export const buildSaveRepositoryBindingStatement = (

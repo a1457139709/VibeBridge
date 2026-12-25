@@ -16,7 +16,7 @@ interface Screen {
 }
 const screens = new Map<string, Screen>();
 let appearanceApplier: AppearanceApplier;
-let report: (message: string) => void;
+let reportError: (message: string) => void;
 export function setTerminalLanguage(language: Language) {
   const { t } = createLocalization(language);
   Terminal.strings.promptLabel = t('terminalInput');
@@ -25,7 +25,7 @@ export function setTerminalLanguage(language: Language) {
 }
 export function configureTerminals(applier: AppearanceApplier, onError: (message: string) => void) {
   appearanceApplier = applier;
-  report = onError;
+  reportError = onError;
 }
 function ensureScreen(runId: string): Screen {
   const existing = screens.get(runId);
@@ -46,7 +46,7 @@ function ensureScreen(runId: string): Screen {
   const fitInView = () => {
     if (screen.inView && element.clientWidth && element.clientHeight) fit.fit();
   };
-  const view = new IntersectionObserver(entries => {
+  const viewObserver = new IntersectionObserver(entries => {
     screen.inView = entries[entries.length - 1].isIntersecting;
     if (screen.inView) requestAnimationFrame(fitInView);
   });
@@ -54,7 +54,7 @@ function ensureScreen(runId: string): Screen {
     terminal,
     fit,
     element,
-    observers: [new ResizeObserver(fitInView), view],
+    observers: [new ResizeObserver(fitInView), viewObserver],
     inView: false,
     opened: false,
     unacknowledgedOutput: 0,
@@ -62,11 +62,11 @@ function ensureScreen(runId: string): Screen {
   screens.set(runId, screen);
   terminal.onData(data => {
     void window.workbench.sendInput(runId, data).catch(error => {
-      if (screens.get(runId) === screen) report(toErrorMessage(error));
+      if (screens.get(runId) === screen) reportError(toErrorMessage(error));
     });
   });
   terminal.onResize(size => {
-    void window.workbench.resizeRun(runId, size).catch(error => report(toErrorMessage(error)));
+    void window.workbench.resizeRun(runId, size).catch(error => reportError(toErrorMessage(error)));
   });
   terminal.attachCustomKeyEventHandler(event => {
     if (
@@ -102,13 +102,13 @@ export function applyTerminalEvent(event: WorkbenchEvent) {
   if (event.kind === 'exit') disposeScreen(event.runId);
 }
 export function reconcileTerminals(projects: ProjectView[]) {
-  const running = new Set(
+  const runningRunIds = new Set(
     projects.flatMap(project =>
       listProjectPanels(project).flatMap(({ run }) => (run?.state === RunState.running ? [run.id] : [])),
     ),
   );
-  for (const id of running) ensureScreen(id);
-  for (const id of screens.keys()) if (!running.has(id)) disposeScreen(id);
+  for (const id of runningRunIds) ensureScreen(id);
+  for (const id of screens.keys()) if (!runningRunIds.has(id)) disposeScreen(id);
 }
 function disposeScreen(runId: string) {
   const screen = screens.get(runId);
@@ -144,24 +144,24 @@ export function focusTerminal(runId?: string) {
   screen.terminal.focus();
   return document.activeElement === screen.terminal.textarea;
 }
-export function terminalHasFocus() {
+export function hasTerminalFocus() {
   return [...screens.values()].some(screen => document.activeElement === screen.terminal.textarea);
 }
 
 export function measureTerminalCell(runId?: string) {
   const screen = runId ? screens.get(runId) : undefined;
   const row = screen?.element.querySelector<HTMLElement>('.xterm-rows > div');
-  const rendered = row && getComputedStyle(row);
+  const rowStyle = row && getComputedStyle(row);
   const sample = document.createElement('span');
   sample.textContent = 'W'.repeat(32);
   sample.style.cssText = 'position:fixed;visibility:hidden;white-space:pre;font-kerning:none';
-  sample.style.fontFamily = rendered?.fontFamily || 'Menlo,Monaco,monospace';
-  sample.style.fontSize = rendered?.fontSize || '13px';
-  sample.style.fontWeight = rendered?.fontWeight || 'normal';
-  sample.style.lineHeight = rendered?.lineHeight || '1.16';
-  sample.style.letterSpacing = rendered?.letterSpacing || 'normal';
+  sample.style.fontFamily = rowStyle?.fontFamily || 'Menlo,Monaco,monospace';
+  sample.style.fontSize = rowStyle?.fontSize || '13px';
+  sample.style.fontWeight = rowStyle?.fontWeight || 'normal';
+  sample.style.lineHeight = rowStyle?.lineHeight || '1.16';
+  sample.style.letterSpacing = rowStyle?.letterSpacing || 'normal';
   document.body.append(sample);
-  const measured = sample.getBoundingClientRect();
+  const sampleBox = sample.getBoundingClientRect();
   sample.remove();
-  return { width: measured.width / 32, height: measured.height };
+  return { width: sampleBox.width / 32, height: sampleBox.height };
 }

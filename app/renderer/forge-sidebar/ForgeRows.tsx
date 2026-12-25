@@ -255,7 +255,7 @@ function IssueRow({
                 reference: `${prerequisite.path ?? ''}#${prerequisite.number}`,
                 title: prerequisite.title,
               }))}
-              unlisted={issue.unlistedOpenPrerequisites}
+              unlistedCount={issue.unlistedOpenPrerequisites}
             />
           )}
           {issue.labels.map(label => (
