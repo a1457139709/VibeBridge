@@ -168,32 +168,32 @@ export function validateDraft(draft: ProjectDraft): void {
     throw new Error(encodeMessage('assignmentInvalid'));
 }
 
-export function arrangePanels(ids: string[], preference: DefaultLayout = 'auto'): Layout | null {
-  return ids.length ? arrangeNonEmptyPanels(ids, preference) : null;
+export function arrangePanels(panelIds: string[], preference: DefaultLayout = 'auto'): Layout | null {
+  return panelIds.length ? arrangeNonEmptyPanels(panelIds, preference) : null;
 }
 
-function arrangeNonEmptyPanels(ids: string[], preference: DefaultLayout = 'auto'): Layout {
-  if (ids.length === 1) return { panel: ids[0] };
+function arrangeNonEmptyPanels(panelIds: string[], preference: DefaultLayout = 'auto'): Layout {
+  if (panelIds.length === 1) return { panel: panelIds[0] };
   if (preference !== 'auto')
     return {
       axis: preference,
-      ratio: 1 / ids.length,
-      first: { panel: ids[0] },
-      second: arrangeNonEmptyPanels(ids.slice(1), preference),
+      ratio: 1 / panelIds.length,
+      first: { panel: panelIds[0] },
+      second: arrangeNonEmptyPanels(panelIds.slice(1), preference),
     };
-  if (ids.length === 3)
+  if (panelIds.length === 3)
     return {
       axis: 'column',
       ratio: 0.58,
-      first: { panel: ids[0] },
-      second: { axis: 'row', ratio: 0.5, first: { panel: ids[1] }, second: { panel: ids[2] } },
+      first: { panel: panelIds[0] },
+      second: { axis: 'row', ratio: 0.5, first: { panel: panelIds[1] }, second: { panel: panelIds[2] } },
     };
-  const half = Math.ceil(ids.length / 2);
+  const half = Math.ceil(panelIds.length / 2);
   return {
-    axis: ids.length > 2 ? 'column' : 'row',
-    ratio: half / ids.length,
-    first: arrangeNonEmptyPanels(ids.slice(0, half)),
-    second: arrangeNonEmptyPanels(ids.slice(half)),
+    axis: panelIds.length > 2 ? 'column' : 'row',
+    ratio: half / panelIds.length,
+    first: arrangeNonEmptyPanels(panelIds.slice(0, half)),
+    second: arrangeNonEmptyPanels(panelIds.slice(half)),
   };
 }
 
@@ -252,8 +252,12 @@ export function parseLayoutStructure(value: unknown): Layout | null {
 
 export function parseLayout(value: unknown, panels: Panel[]): Layout | null {
   const layout = parseLayoutStructure(value);
-  const ids = listLayoutPanelIds(layout);
-  if (ids.length !== panels.length || new Set(ids).size !== ids.length || panels.some(p => !ids.includes(p.id)))
+  const panelIds = listLayoutPanelIds(layout);
+  if (
+    panelIds.length !== panels.length ||
+    new Set(panelIds).size !== panelIds.length ||
+    panels.some(p => !panelIds.includes(p.id))
+  )
     throw new Error(encodeMessage('layoutMismatch'));
   return layout;
 }

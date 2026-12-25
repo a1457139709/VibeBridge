@@ -47,8 +47,8 @@ const invertDispatchMethod = (method: DispatchMethod): DispatchMethod =>
   method === DispatchMethod.submit ? DispatchMethod.fill : DispatchMethod.submit;
 
 const chooseDispatchMethod = (settings: WorkflowSettings, commandId: string, invertMethod: boolean): DispatchMethod => {
-  const configured = settings.commands[commandId]?.method ?? defaultDispatchMethod;
-  return invertMethod ? invertDispatchMethod(configured) : configured;
+  const configuredMethod = settings.commands[commandId]?.method ?? defaultDispatchMethod;
+  return invertMethod ? invertDispatchMethod(configuredMethod) : configuredMethod;
 };
 
 const buildInstructionText = (panelType: DispatchableType, command: WorkflowCommand, issue: DispatchedIssue) => {
@@ -86,13 +86,13 @@ export function buildDispatchInstruction(
   { workflowId, commandId, panelType, panelKind, invertMethod }: DispatchChoice,
   issue: DispatchedIssue,
 ): DispatchAvailability {
-  const listed = listDispatchCommands(settings, invertMethod).find(
+  const listedCommand = listDispatchCommands(settings, invertMethod).find(
     item => item.workflowId === workflowId && item.command.id === commandId,
   );
-  if (!listed) return { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
-  const { command, method } = listed;
-  const declared: readonly DispatchMethod[] = panelTypeDefinitions[panelType].dispatch.methods[panelKind];
-  if (!declared.includes(method))
+  if (!listedCommand) return { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
+  const { command, method } = listedCommand;
+  const declaredMethods: readonly DispatchMethod[] = panelTypeDefinitions[panelType].dispatch.methods[panelKind];
+  if (!declaredMethods.includes(method))
     return { kind: 'unavailable', reason: buildMethodUnsupportedReason(panelType, panelKind, method) };
   return {
     kind: 'available',

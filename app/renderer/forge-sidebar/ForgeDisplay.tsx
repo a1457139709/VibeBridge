@@ -111,15 +111,15 @@ export function Post({
   item: ItemOnForge;
 }) {
   const { t } = useLocalization();
-  const sanitized = useSanitizedForgeHtml(html, item);
+  const sanitizedHtml = useSanitizedForgeHtml(html, item);
   return (
     <article className="forge-card">
       <header>
         <b>{author ?? t('deletedAccount')}</b> {verdict && <>{verdict} </>}
         <RelativeTime iso={createdAt} />
       </header>
-      {sanitized.trim() ? (
-        <ForgeMarkdown sanitizedHtml={sanitized} />
+      {sanitizedHtml.trim() ? (
+        <ForgeMarkdown sanitizedHtml={sanitizedHtml} />
       ) : (
         <p className="forge-markdown-empty">{t('noDescription')}</p>
       )}
@@ -218,13 +218,13 @@ export function MoreOnForge({
 
 export function PrerequisiteMark({
   prerequisites,
-  unlisted = 0,
+  unlistedCount = 0,
 }: {
   prerequisites: { reference: string; title: string }[];
-  unlisted?: number;
+  unlistedCount?: number;
 }) {
   const { t } = useLocalization();
-  const more = unlisted ? [t('morePrerequisites', { count: unlisted })] : [];
+  const more = unlistedCount ? [t('morePrerequisites', { count: unlistedCount })] : [];
   const names = [...prerequisites.map(prerequisite => prerequisite.reference), ...more].join(', ');
   return (
     <span
