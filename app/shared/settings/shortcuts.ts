@@ -46,7 +46,7 @@ export const buildDefaultShortcuts = (): Shortcuts => ({
   openDispatchMenu: 'Command+D',
   locateDispatchedPanel: 'Command+L',
 });
-const reserved: Record<string, string> = {
+const systemActionsByBinding: Record<string, string> = {
   'Command+C': encodeMessage('copy'),
   'Command+V': encodeMessage('paste'),
   'Command+X': encodeMessage('cut'),
@@ -62,7 +62,7 @@ const reserved: Record<string, string> = {
   'Command+Shift+Tab': encodeMessage('switchApplications'),
   'Command+Space': encodeMessage('systemSearch'),
 };
-const codeKeys: Record<string, string> = {
+const keysByCode: Record<string, string> = {
   BracketLeft: '[',
   BracketRight: ']',
   Comma: ',',
@@ -77,7 +77,7 @@ const codeKeys: Record<string, string> = {
 };
 const isValidKey = (key: string) =>
   /^[A-Z0-9]$/.test(key) ||
-  Object.values(codeKeys).includes(key) ||
+  Object.values(keysByCode).includes(key) ||
   [
     'Enter',
     'Tab',
@@ -122,15 +122,15 @@ export function buildShortcutConflictMessage(conflict: ShortcutConflict, exclude
   return encodeMessage('shortcutConflict', { actions });
 }
 export function findShortcutConflicts(shortcuts: Shortcuts): ShortcutConflict[] {
-  const groups = new Map<string, ShortcutAction[]>();
+  const actionsByBinding = new Map<string, ShortcutAction[]>();
   for (const action of shortcutActionSchema.options) {
     const binding = shortcuts?.[action];
     if (findShortcutFormatError(binding)) continue;
-    groups.set(binding, [...(groups.get(binding) ?? []), action]);
+    actionsByBinding.set(binding, [...(actionsByBinding.get(binding) ?? []), action]);
   }
-  return [...groups]
-    .filter(([binding, actions]) => actions.length > 1 || reserved[binding])
-    .map(([binding, actions]) => ({ binding, actions, systemAction: reserved[binding] }));
+  return [...actionsByBinding]
+    .filter(([binding, actions]) => actions.length > 1 || systemActionsByBinding[binding])
+    .map(([binding, actions]) => ({ binding, actions, systemAction: systemActionsByBinding[binding] }));
 }
 
 export const hasNoShortcutModifier = (event: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey'>) =>
@@ -141,7 +141,7 @@ export function toShortcutBinding(
 ): string | undefined {
   if (event.isComposing || hasNoShortcutModifier(event)) return;
   const key =
-    codeKeys[event.code] ??
+    keysByCode[event.code] ??
     (/^(Key[A-Z]|Digit[0-9])$/.test(event.code) ? event.code.replace(/^(Key|Digit)/, '') : event.code);
   if (!isValidKey(key)) return;
   return [event.metaKey && 'Command', event.ctrlKey && 'Control', event.altKey && 'Alt', event.shiftKey && 'Shift', key]

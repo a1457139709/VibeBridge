@@ -25,8 +25,8 @@ const terminalEventSchema: z.ZodType<TerminalEvent> = z.discriminatedUnion('kind
 ]);
 const processIdentitySchema: z.ZodType<ProcessIdentity> = z.object({
   pid: z.number(),
-  parent: z.number(),
-  started: z.string(),
+  parentPid: z.number(),
+  startedAt: z.string(),
   owner: z.string().exactOptional(),
 });
 
@@ -41,7 +41,7 @@ const runStartSchema = z.object({
 export type RunStart = z.infer<typeof runStartSchema>;
 
 const requestIdSchema = z.number();
-const operationSchema = z.discriminatedUnion('operation', [
+const hostOperationSchema = z.discriminatedUnion('operation', [
   z.object({ id: requestIdSchema, operation: z.literal('start'), value: runStartSchema }),
   z.object({ id: requestIdSchema, operation: z.literal('check-command'), value: z.string() }),
   z.object({
@@ -57,9 +57,9 @@ const operationSchema = z.discriminatedUnion('operation', [
   z.object({ id: requestIdSchema, operation: z.literal('stop'), value: z.object({ runId: z.string() }) }),
   z.object({ id: requestIdSchema, operation: z.literal('shutdown') }),
 ]);
-export type HostOperation = z.infer<typeof operationSchema>;
+export type HostOperation = z.infer<typeof hostOperationSchema>;
 export const hostRequestSchema = z.union([
-  operationSchema,
+  hostOperationSchema,
   z.object({ operation: z.literal('output-consumed'), value: z.object({ runId: z.string(), characters: z.number() }) }),
 ]);
 export type HostRequest = z.infer<typeof hostRequestSchema>;
