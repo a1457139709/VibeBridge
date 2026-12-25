@@ -9,7 +9,7 @@ import {
 } from '../../../shared/forge/forge';
 
 export const labelSchema = z.object({ name: z.string(), color: z.string() });
-const closedAs = {
+const closeReasonsByStateReason = {
   COMPLETED: CloseReason.completed,
   NOT_PLANNED: CloseReason.notPlanned,
   DUPLICATE: 'duplicate',
@@ -29,7 +29,7 @@ export const toIssueState = (state: GithubIssueState): IssueState =>
   state === 'OPEN' ? ListState.open : ListState.closed;
 export const toStateAndCloseReason = (issue: z.infer<z.ZodObject<typeof issueStateFields>>) => ({
   state: toIssueState(issue.state),
-  closedAs: issue.state === 'OPEN' || !issue.stateReason ? null : closedAs[issue.stateReason],
+  closedAs: issue.state === 'OPEN' || !issue.stateReason ? null : closeReasonsByStateReason[issue.stateReason],
 });
 export const githubStatusStateSchema = z.enum(['SUCCESS', 'FAILURE', 'ERROR', 'PENDING', 'EXPECTED']);
 export type GithubStatusState = z.infer<typeof githubStatusStateSchema>;
@@ -60,8 +60,11 @@ export const toPrerequisiteReference = (
   number: prerequisite.number,
   title: prerequisite.title,
 });
-export const countUnlistedOpenPrerequisites = (listed: z.infer<typeof prerequisiteSchema>[], openTotal: number) =>
-  Math.max(0, openTotal - listed.filter(prerequisite => prerequisite.state === 'OPEN').length);
+export const countUnlistedOpenPrerequisites = (
+  listedPrerequisites: z.infer<typeof prerequisiteSchema>[],
+  openPrerequisiteCount: number,
+) =>
+  Math.max(0, openPrerequisiteCount - listedPrerequisites.filter(prerequisite => prerequisite.state === 'OPEN').length);
 export const loginSchema = z.object({ login: z.string() }).nullable();
 export const issueReferenceFields = 'number title state stateReason url';
 export const toIssueReference = (issue: z.infer<typeof issueReferenceSchema>) => ({
@@ -89,7 +92,7 @@ export const buildRepositoryLinks = (url: string) => ({
   pullRequestPrefix: `${url}/pull/`,
 });
 
-export const statusStateResult = {
+export const checksConclusionsByStatusState = {
   SUCCESS: 'passed',
   FAILURE: 'failed',
   ERROR: 'failed',
@@ -100,5 +103,5 @@ export const toLatestChecksConclusion = (commits: {
   nodes: { commit: { statusCheckRollup: { state: GithubStatusState } | null } }[];
 }): ChecksConclusion => {
   const rollup = commits.nodes[0]?.commit.statusCheckRollup;
-  return rollup ? statusStateResult[rollup.state] : 'none';
+  return rollup ? checksConclusionsByStatusState[rollup.state] : 'none';
 };
