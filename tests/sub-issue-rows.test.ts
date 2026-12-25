@@ -30,7 +30,7 @@ const subIssues = [
 ];
 const relations = (highlighted: number | null, withPrerequisites = true) =>
   presentSubIssueRows(subIssues, {
-    highlighted: highlighted === null ? null : toSubIssueKey(sub(highlighted)),
+    highlightedKey: highlighted === null ? null : toSubIssueKey(sub(highlighted)),
     withPrerequisites,
   }).map(row => [row.issue.number, row.relation]);
 
@@ -71,7 +71,7 @@ test('an open row blocked by an open issue carries its open blockers, and a clos
       sub(2, { state: 'closed', closedAs: 'completed', prerequisites: [prerequisite(7)] }),
       sub(3, { prerequisites: [prerequisite(8, { state: 'closed' })] }),
     ],
-    { highlighted: null, withPrerequisites: true },
+    { highlightedKey: null, withPrerequisites: true },
   );
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.openPrerequisites.map(open => open.number), row.unlistedOpenPrerequisites]),
@@ -92,14 +92,14 @@ test('a forge without blocking highlights no relation and marks no row blocked',
     [5, null],
   ]);
   const [blocked] = presentSubIssueRows([sub(1, { prerequisites: [prerequisite(7)], unlistedOpenPrerequisites: 1 })], {
-    highlighted: null,
+    highlightedKey: null,
     withPrerequisites: false,
   });
   assert.deepEqual([blocked.openPrerequisites, blocked.unlistedOpenPrerequisites], [[], 0]);
 });
 
 test('only open rows of this repository can be dispatched, the highlighted row included', () => {
-  const rows = presentSubIssueRows(subIssues, { highlighted: toSubIssueKey(sub(4)), withPrerequisites: true });
+  const rows = presentSubIssueRows(subIssues, { highlightedKey: toSubIssueKey(sub(4)), withPrerequisites: true });
   assert.deepEqual(
     rows.map(row => [row.issue.number, row.dispatchable]),
     [
@@ -111,7 +111,7 @@ test('only open rows of this repository can be dispatched, the highlighted row i
     ],
   );
   const [outside] = presentSubIssueRows([sub(6, { path: 'ada/other' })], {
-    highlighted: null,
+    highlightedKey: null,
     withPrerequisites: true,
   });
   assert.equal(outside.dispatchable, false);

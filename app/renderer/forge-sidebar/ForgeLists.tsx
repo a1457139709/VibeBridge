@@ -41,7 +41,7 @@ import { presentDataAge } from './data-age';
 import { StaleNotice } from './StaleNotice';
 import { useRestingRowReport } from './row-resting';
 
-const tabText = {
+const messageIdsByTab = {
   issues: {
     name: 'issuesTab',
     search: 'searchIssues',
@@ -69,7 +69,7 @@ const nothingLoaded: ListsData = {
   loading: false,
 };
 interface OpenMenu {
-  issue: number;
+  issueNumber: number;
   place: 'row' | 'detail' | 'related';
 }
 interface FocusedIssue {
@@ -85,7 +85,7 @@ const noListRequestSent: SentListRequest = {
   request: null,
   searches: { issues: null, pullRequests: null },
 };
-const typingDelay = 300;
+const typingDelayMs = 300;
 
 export interface ListsView {
   tab: ForgeListTab;
@@ -122,8 +122,8 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const [detailFailure, setDetailFailure] = useState<ForgeError | null>(null);
   const [lists, setLists] = useState<ListsData>(nothingLoaded);
   const { loading } = lists;
-  const [opened, setOpened] = useState<DetailItem[]>([]);
-  const detailItem = opened.at(-1);
+  const [detailStack, setDetailStack] = useState<DetailItem[]>([]);
+  const detailItem = detailStack.at(-1);
   const findSelectedNumber = (kind: DetailItem['kind']) => (detailItem?.kind === kind ? detailItem.number : undefined);
 
   const reportFailure = (error: unknown) => dispatchHost.report(toErrorMessage(error));
@@ -162,26 +162,26 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     reportRequestFailure(window.workbench.showForgeDetail(project.id, item));
   };
   const showDetailStack = (stack: DetailItem[]) => {
-    setOpened(stack);
+    setDetailStack(stack);
     const top = stack.at(-1) ?? null;
     if (!isSameItem(top, sentDetailItem.current)) showDetail(top && { kind: top.kind, number: top.number });
     detailHost.onDetailOpenChange(top !== null);
   };
   const openItem = (item: DetailItem) =>
-    showDetailStack(isSameItem(detailItem ?? null, item) ? opened : [...opened, item]);
+    showDetailStack(isSameItem(detailItem ?? null, item) ? detailStack : [...detailStack, item]);
   useRestingRowReport(scrollArea, item =>
     reportRequestFailure(window.workbench.reportForgeRowResting(project.id, item)),
   );
-  const reportChanged = (item: DetailItem) =>
+  const reportItemChanged = (item: DetailItem) =>
     reportRequestFailure(window.workbench.reportForgeItemChanged(project.id, item));
   const [openMenu, setOpenMenu] = useState<OpenMenu>();
   const renderDispatchButton = (issue: Pick<IssueSummary, 'number' | 'title'>, place: OpenMenu['place']) => {
-    const isThisMenu = (menu?: OpenMenu) => menu?.issue === issue.number && menu.place === place;
+    const isThisMenu = (menu?: OpenMenu) => menu?.issueNumber === issue.number && menu.place === place;
     const host: DispatchHost = {
       ...dispatchHost,
       onDispatched(method) {
         if (method === DispatchMethod.fill) showDetailStack([]);
-        reportChanged({ kind: DetailItemKind.issue, number: issue.number });
+        reportItemChanged({ kind: DetailItemKind.issue, number: issue.number });
       },
     };
     return (
@@ -192,7 +192,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         open={isThisMenu(openMenu)}
         setOpen={open =>
           setOpenMenu(current => {
-            if (open) return { issue: issue.number, place };
+            if (open) return { issueNumber: issue.number, place };
             return isThisMenu(current) ? undefined : current;
           })
         }
@@ -213,7 +213,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     host: dispatchHost,
     related: {
       button: related => renderDispatchButton(related, 'related'),
-      openMenu: issueNumber => setOpenMenu({ issue: issueNumber, place: 'related' }),
+      openMenu: issueNumber => setOpenMenu({ issueNumber, place: 'related' }),
     },
   });
   const findFocusedIssue = (focus: Element | null): FocusedIssue | undefined => {
@@ -229,20 +229,20 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   };
   useImperativeHandle(ref, () => ({
     runIssueShortcut(action) {
-      const focused = findFocusedIssue(document.activeElement);
-      if (!focused) return false;
+      const focusedIssue = findFocusedIssue(document.activeElement);
+      if (!focusedIssue) return false;
       if (action === 'locateDispatchedPanel') {
-        const location = findLatestLocatableRecord(filterDispatchRecordsOf(focused.number))?.location;
+        const location = findLatestLocatableRecord(filterDispatchRecordsOf(focusedIssue.number))?.location;
         if (location) dispatchHost.locate(location.projectId, location.panelId);
         return true;
       }
-      if (!hasDispatchButton(focused.scope)) return false;
-      setOpenMenu({ issue: focused.number, place: focused.place });
+      if (!hasDispatchButton(focusedIssue.scope)) return false;
+      setOpenMenu({ issueNumber: focusedIssue.number, place: focusedIssue.place });
       return true;
     },
   }));
   const closeDetail = () => {
-    const title = opened
+    const title = detailStack
       .toReversed()
       .map(item => findOrRevealRowTitle(item, tab))
       .find(Boolean);
@@ -250,7 +250,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     (title ?? scrollArea)?.focus();
   };
   const openFromList = (item: DetailItem) => {
-    const only = opened.length === 1 ? opened[0] : undefined;
+    const only = detailStack.length === 1 ? detailStack[0] : undefined;
     if (only?.kind === item.kind && only.number === item.number) closeDetail();
     else showDetailStack([item]);
   };
@@ -278,7 +278,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const { forge } = project;
   const { loaded } = lists[tab];
   const error = detailFailure ?? lists[tab].failed?.error;
-  const retry = (
+  const retryButton = (
     <button onClick={refresh} disabled={loading}>
       {t('retry')}
     </button>
@@ -286,7 +286,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   const head = (
     <>
       {sentListRequest.request !== listRequest && (
-        <Timeout key={listRequest} delayMs={typing ? typingDelay : 0} onTimeout={showList} />
+        <Timeout key={listRequest} delayMs={typing ? typingDelayMs : 0} onTimeout={showList} />
       )}
       <SidebarHead
         title={project.repository.path}
@@ -316,7 +316,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         <a href={forge.installUrl} target="_blank" rel="noreferrer">
           {t('installInstructions')}
         </a>
-        {retry}
+        {retryButton}
       </>,
     );
   if (error?.kind === 'loggedOut')
@@ -326,7 +326,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         <button onClick={() => void navigator.clipboard.writeText(forge.loginCommand)}>
           {t('copyCommand', { command: forge.loginCommand })}
         </button>
-        {retry}
+        {retryButton}
       </>,
     );
   if (error?.kind === 'inaccessible')
@@ -344,28 +344,28 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
                 account: error.account,
               })}
         </p>
-        {retry}
+        {retryButton}
         <button onClick={changeBinding}>{t('changeBinding')}</button>
       </>,
     );
-  const texts = tabText[tab];
+  const tabMessageIds = messageIdsByTab[tab];
   if (error && !loaded)
     return renderInSidebarState(
       <>
         <p role="alert">
-          {t(texts.loadFailed, {
+          {t(tabMessageIds.loadFailed, {
             reason: toNestedMessage(forgeErrorText(error, forge.cli)),
           })}
         </p>
-        {retry}
+        {retryButton}
       </>,
     );
 
   const filter = filters[tab];
   const setFilter = (update: (filter: ListFilter) => ListFilter) => {
-    const changed = { ...filters, [tab]: update(filters[tab]) };
-    setFilters(changed);
-    rememberView({ tab, filters: changed });
+    const changedFilters = { ...filters, [tab]: update(filters[tab]) };
+    setFilters(changedFilters);
+    rememberView({ tab, filters: changedFilters });
   };
   const addLabel = (name: string) =>
     setFilter(f => (f.labels.includes(name) ? f : { ...f, labels: [...f.labels, name] }));
@@ -385,13 +385,13 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
             className={tab === item ? 'on' : ''}
             onClick={() => chooseTab(item)}
           >
-            {t(tabText[item].name)}
+            {t(messageIdsByTab[item].name)}
           </button>
         ))}
       </nav>
       <FilterBar
         key={tab}
-        searchLabel={t(texts.search)}
+        searchLabel={t(tabMessageIds.search)}
         filter={filter}
         setFilter={setFilter}
         labels={loaded?.labels ?? []}
@@ -411,7 +411,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
             listState={lists.issues.loaded.filter.state}
             capabilities={project.capabilities}
             forge={project.forge.name}
-            selected={findSelectedNumber(DetailItemKind.issue)}
+            selectedNumber={findSelectedNumber(DetailItemKind.issue)}
             open={number => openFromList({ kind: DetailItemKind.issue, number })}
             addLabel={addLabel}
             renderAction={renderIssueAction}
@@ -440,17 +440,17 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
               );
             }}
             className="forge-rows"
-            aria-label={t(texts.name)}
+            aria-label={t(tabMessageIds.name)}
           />
         )}
         {loaded && !loaded.items.length && (
           <p className="forge-empty" role="status">
-            {t(texts.noMatches)}
+            {t(tabMessageIds.noMatches)}
           </p>
         )}
         {!loaded && (
           <p className="forge-empty" role="status">
-            {t(texts.loading)}
+            {t(tabMessageIds.loading)}
           </p>
         )}
         {loaded?.nextCursor && (
@@ -468,12 +468,12 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
           project={project}
           item={detailItem}
           resize={detailHost.startResize}
-          canBack={opened.length > 1}
-          back={() => showDetailStack(opened.slice(0, -1))}
+          canBack={detailStack.length > 1}
+          back={() => showDetailStack(detailStack.slice(0, -1))}
           close={closeDetail}
           open={openItem}
           retry={() => showDetail(detailItem)}
-          reportChanged={reportChanged}
+          reportChanged={reportItemChanged}
           showForgeError={showForgeError}
           buildIssueDispatch={buildIssueDispatch}
         />

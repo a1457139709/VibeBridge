@@ -10,8 +10,11 @@ export async function inspectDirectory(path: string, projects: Project[]): Promi
   } catch {
     return { ok: false, problem: { kind: 'missing' } };
   }
-  const existing = projects.find(project => project.directory === directory);
-  if (existing)
-    return { ok: false, problem: { kind: 'duplicate', projectId: existing.id, projectName: existing.name } };
+  const existingProject = projects.find(project => project.directory === directory);
+  if (existingProject)
+    return {
+      ok: false,
+      problem: { kind: 'duplicate', projectId: existingProject.id, projectName: existingProject.name },
+    };
   return { ok: true, directory, name: basename(directory) };
 }

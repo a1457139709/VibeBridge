@@ -5,15 +5,15 @@ import { parseJsonText } from './json-text';
 export type MessageId = keyof typeof english;
 export type MessageValue = string | number | { message: string } | readonly MessageValue[];
 export type MessageValues = Record<string, MessageValue>;
-type Fields<T extends string> = T extends `${string}{${infer Field}}${infer Rest}` ? Field | Fields<Rest> : never;
-export type MessageArguments<K extends MessageId> = [Fields<(typeof english)[K]>] extends [never]
+type FieldName<T extends string> = T extends `${string}{${infer Field}}${infer Rest}` ? Field | FieldName<Rest> : never;
+export type MessageArguments<K extends MessageId> = [FieldName<(typeof english)[K]>] extends [never]
   ? [values?: never]
-  : [values: Record<Fields<(typeof english)[K]>, MessageValue>];
+  : [values: Record<FieldName<(typeof english)[K]>, MessageValue>];
 
 export type MessageReference = {
-  [K in MessageId]: [Fields<(typeof english)[K]>] extends [never]
+  [K in MessageId]: [FieldName<(typeof english)[K]>] extends [never]
     ? { id: K }
-    : { id: K; values: Record<Fields<(typeof english)[K]>, MessageValue> };
+    : { id: K; values: Record<FieldName<(typeof english)[K]>, MessageValue> };
 }[MessageId];
 
 const messagePrefix = 'VibeBridge.message:';
@@ -25,13 +25,13 @@ const extractMessageFields = (id: MessageId) => [
 const messageValueSchema: z.ZodType<MessageValue> = z.lazy(() =>
   z.union([z.string(), z.number(), z.object({ message: z.string() }), z.array(messageValueSchema).readonly()]),
 );
-const envelopeShape = z.object({
+const envelopeSchema = z.object({
   id: z.string(),
   values: z.record(z.string(), messageValueSchema).optional(),
 });
 const isMessageId = (id: string): id is MessageId => Object.hasOwn(english, id);
 const referenceSchema = z.custom<MessageReference>(value => {
-  const parsed = envelopeShape.safeParse(value);
+  const parsed = envelopeSchema.safeParse(value);
   if (!parsed.success || !isMessageId(parsed.data.id)) return false;
   const { values = {} } = parsed.data;
   return extractMessageFields(parsed.data.id).every(field => Object.hasOwn(values, field));

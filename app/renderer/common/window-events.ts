@@ -5,10 +5,10 @@ export function useWindowEvent<Type extends keyof WindowEventMap>(
   listener: (event: WindowEventMap[Type]) => void,
   { capture = false }: { capture?: boolean } = {},
 ) {
-  const dispatched = useEffectEvent(listener);
+  const notifyListener = useEffectEvent(listener);
   useEffect(() => {
-    const handle = (event: WindowEventMap[Type]) => dispatched(event);
-    window.addEventListener(type, handle, capture);
-    return () => window.removeEventListener(type, handle, capture);
+    const forwardEvent = (event: WindowEventMap[Type]) => notifyListener(event);
+    window.addEventListener(type, forwardEvent, capture);
+    return () => window.removeEventListener(type, forwardEvent, capture);
   }, [type, capture]);
 }

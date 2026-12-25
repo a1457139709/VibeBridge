@@ -23,26 +23,32 @@ export function OtherRelations({
 }) {
   const { t } = useLocalization();
   const { prerequisites, followUps } = presentOtherRelationRows(issue, { siblings, withPrerequisites });
-  const prerequisitesNote = ({ unresolved, allResolved }: { unresolved: number; allResolved: boolean }) => {
-    if (unresolved) return t('unresolvedPrerequisites', { count: unresolved });
+  const formatPrerequisitesNote = ({
+    unresolvedCount,
+    allResolved,
+  }: {
+    unresolvedCount: number;
+    allResolved: boolean;
+  }) => {
+    if (unresolvedCount) return t('unresolvedPrerequisites', { count: unresolvedCount });
     return allResolved ? t('prerequisitesResolved') : undefined;
   };
-  const chips = ({ issues, unlisted }: { issues: RelatedIssue[]; unlisted: number }) => (
+  const renderChips = ({ issues, unlistedCount }: { issues: RelatedIssue[]; unlistedCount: number }) => (
     <>
       {issues.map(related => (
         <IssueChip key={related.url} related={related} issue={issue} open={open} />
       ))}
-      {unlisted > 0 && <MoreOnForge message="moreRelations" count={unlisted} forge={forge} url={issue.url} />}
+      {unlistedCount > 0 && <MoreOnForge message="moreRelations" count={unlistedCount} forge={forge} url={issue.url} />}
     </>
   );
   return (
     <section className="forge-box forge-other-relations" aria-label={t('otherRelations')}>
       {prerequisites && (
-        <RelationRow name="prerequisites" note={prerequisitesNote(prerequisites)}>
-          {chips(prerequisites)}
+        <RelationRow name="prerequisites" note={formatPrerequisitesNote(prerequisites)}>
+          {renderChips(prerequisites)}
         </RelationRow>
       )}
-      {followUps && <RelationRow name="followUps">{chips(followUps)}</RelationRow>}
+      {followUps && <RelationRow name="followUps">{renderChips(followUps)}</RelationRow>}
       <RelationRow
         name="pullRequestAbbreviation"
         note={issue.closingPullRequests.length ? undefined : t('noPullRequests')}

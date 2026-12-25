@@ -37,7 +37,7 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
     counts: panelCounts({ claude: 1 }),
   });
   const projectId = project.id;
-  if (bound) await workbench.repositories.bind(projectId, bound);
+  if (bound) await workbench.repositories.bindRepository(projectId, bound);
   const shownLists: ForgeListsEvent[] = [];
   let changes = 0;
   workbench.subscribe(event => {
@@ -66,7 +66,7 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
 test('binding a repository the fresh list shows stores it at its listed path, drops the cached rows, and publishes the change', async context => {
   const f = await projectRepositories(context, forge);
   await f.filterShownFromCache();
-  await f.repositories.bind(f.projectId, { ...tools, path: 'someone/else' });
+  await f.repositories.bindRepository(f.projectId, { ...tools, path: 'someone/else' });
   assert.deepEqual(f.repositories.buildRepositoryView(f.projectId), { repository: tools, ...f.view });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined, 'no rows of the repository bound before show');
@@ -102,7 +102,7 @@ for (const [check, breakForge, failure] of bindFailures) {
   test(`binding throws and leaves the binding as it was when ${check}`, async context => {
     const f = await projectRepositories(context, tools);
     breakForge(f);
-    await assert.rejects(f.repositories.bind(f.projectId, forge), failure);
+    await assert.rejects(f.repositories.bindRepository(f.projectId, forge), failure);
     assert.deepEqual(f.repositories.buildRepositoryView(f.projectId), { repository: tools, ...f.view });
     assert.equal(f.changes(), 0);
     assert.deepEqual(await f.storedRepository(), tools);
@@ -138,7 +138,7 @@ test('unbinding stores it, shows the default forge, drops the cached rows, and a
   const f = await projectRepositories(context, tools);
   await f.filterShownFromCache();
   const asked = f.forge.requests.length;
-  await f.repositories.unbind(f.projectId);
+  await f.repositories.unbindRepository(f.projectId);
   assert.equal(f.forge.requests.length, asked);
   assert.deepEqual(f.repositories.buildRepositoryView(f.projectId), { repository: null, ...f.view });
   assert.equal(f.changes(), 1);
@@ -179,12 +179,13 @@ for (const [binding, stored] of [
 for (const { change, changeBinding, expected } of [
   {
     change: 'unbinding',
-    changeBinding: (repositories: ProjectRepositories, projectId: string) => repositories.unbind(projectId),
+    changeBinding: (repositories: ProjectRepositories, projectId: string) => repositories.unbindRepository(projectId),
     expected: null,
   },
   {
     change: 'rebinding',
-    changeBinding: (repositories: ProjectRepositories, projectId: string) => repositories.bind(projectId, forge),
+    changeBinding: (repositories: ProjectRepositories, projectId: string) =>
+      repositories.bindRepository(projectId, forge),
     expected: forge,
   },
 ]) {

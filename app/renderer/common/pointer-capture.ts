@@ -3,33 +3,33 @@ export function capturePointer(
   pointerId: number,
   handlers: {
     move(event: PointerEvent): void;
-    finish(commit: boolean, release?: PointerEvent): void;
+    finish(commit: boolean, releaseEvent?: PointerEvent): void;
   },
 ): () => void {
   let active = true;
-  const finish = (commit: boolean, release?: PointerEvent) => {
+  const finish = (commit: boolean, releaseEvent?: PointerEvent) => {
     if (!active) return;
     active = false;
-    element.removeEventListener('pointermove', move);
-    element.removeEventListener('pointerup', up);
-    element.removeEventListener('pointercancel', interrupted);
-    element.removeEventListener('lostpointercapture', interrupted);
+    element.removeEventListener('pointermove', forwardPointerMove);
+    element.removeEventListener('pointerup', finishOnPointerUp);
+    element.removeEventListener('pointercancel', cancelOnInterrupt);
+    element.removeEventListener('lostpointercapture', cancelOnInterrupt);
     if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
-    handlers.finish(commit, release);
+    handlers.finish(commit, releaseEvent);
   };
-  const move = (event: PointerEvent) => {
+  const forwardPointerMove = (event: PointerEvent) => {
     if (event.pointerId === pointerId) handlers.move(event);
   };
-  const up = (event: PointerEvent) => {
+  const finishOnPointerUp = (event: PointerEvent) => {
     if (event.pointerId === pointerId) finish(true, event);
   };
-  const interrupted = (event: PointerEvent) => {
+  const cancelOnInterrupt = (event: PointerEvent) => {
     if (event.pointerId === pointerId) finish(false);
   };
   element.setPointerCapture(pointerId);
-  element.addEventListener('pointermove', move);
-  element.addEventListener('pointerup', up);
-  element.addEventListener('pointercancel', interrupted);
-  element.addEventListener('lostpointercapture', interrupted);
+  element.addEventListener('pointermove', forwardPointerMove);
+  element.addEventListener('pointerup', finishOnPointerUp);
+  element.addEventListener('pointercancel', cancelOnInterrupt);
+  element.addEventListener('lostpointercapture', cancelOnInterrupt);
   return () => finish(false);
 }

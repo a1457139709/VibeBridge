@@ -16,11 +16,11 @@ export function createResizePreview({
   divider: Divider;
   showLayout(layout: Layout): void;
 }) {
-  const positions = buildLayoutBoxes(layout);
+  const layoutBoxes = buildLayoutBoxes(layout);
   const bounds = canvas.getBoundingClientRect();
-  const original = structuredClone(layout);
-  let next = original;
-  let node = original;
+  const originalLayout = structuredClone(layout);
+  let nextLayout = originalLayout;
+  let node = originalLayout;
   for (const part of divider.path) {
     if ('panel' in node) return;
     node = node[part];
@@ -29,10 +29,10 @@ export function createResizePreview({
   const originalRatio = node.ratio;
   const dimension = divider.axis === Axis.row ? bounds.width : bounds.height;
   const start = divider.axis === Axis.row ? event.clientX : event.clientY;
-  const leaves = (branch: Layout): string[] =>
-    'panel' in branch ? [branch.panel] : [...leaves(branch.first), ...leaves(branch.second)];
-  const required = (id: string, share: number) => {
-    const box = requireValue(positions.panels.get(id), `panel ${id} in the layout`);
+  const listLeafPanelIds = (branch: Layout): string[] =>
+    'panel' in branch ? [branch.panel] : [...listLeafPanelIds(branch.first), ...listLeafPanelIds(branch.second)];
+  const measureMinimumRatio = (id: string, share: number) => {
+    const box = requireValue(layoutBoxes.panels.get(id), `panel ${id} in the layout`);
     const slot = requireElement(canvas, `[data-panel-id="${id}"]`);
     const panel = requireElement(slot, '.panel-frame');
     const slotStyle = getComputedStyle(slot);
@@ -44,13 +44,14 @@ export function createResizePreview({
     const current = (row ? box.width : box.height) * dimension;
     return ((row ? minimum.width : minimum.height) + chrome) / (current / share);
   };
-  const firstMinimum = Math.max(...leaves(node.first).map(id => required(id, originalRatio)));
-  const secondMaximum = 1 - Math.max(...leaves(node.second).map(id => required(id, 1 - originalRatio)));
+  const firstMinimum = Math.max(...listLeafPanelIds(node.first).map(id => measureMinimumRatio(id, originalRatio)));
+  const secondMaximum =
+    1 - Math.max(...listLeafPanelIds(node.second).map(id => measureMinimumRatio(id, 1 - originalRatio)));
   let lower = Math.min(originalRatio, firstMinimum),
     upper = Math.max(originalRatio, secondMaximum);
 
   const move = (pointer: globalThis.PointerEvent) => {
-    const candidate = structuredClone(original);
+    const candidate = structuredClone(originalLayout);
     let node = candidate;
     for (const part of divider.path) {
       if ('panel' in node) return;
@@ -63,14 +64,14 @@ export function createResizePreview({
     node.ratio = lower <= upper ? Math.max(lower, Math.min(upper, ratio)) : originalRatio;
     lower = Math.max(lower, Math.min(node.ratio, firstMinimum));
     upper = Math.min(upper, Math.max(node.ratio, secondMaximum));
-    next = candidate;
-    showLayout(next);
+    nextLayout = candidate;
+    showLayout(nextLayout);
   };
   return {
     move,
     finishMove(release: PointerEvent) {
       move(release);
-      return next;
+      return nextLayout;
     },
     dispose() {},
   };

@@ -24,47 +24,53 @@ export interface DispatchHost extends DispatchRecordsHost {
   onDispatched(method: DispatchMethod): void;
 }
 
-const dispatchClass = 'dispatch';
-export const hasDispatchButton = (scope: Element) => !!scope.querySelector(`.${dispatchClass}`);
+const dispatchClassName = 'dispatch';
+export const hasDispatchButton = (scope: Element) => !!scope.querySelector(`.${dispatchClassName}`);
 
-const moveIndexWithin = (count: number, by: number) => (index: number) => Math.max(0, Math.min(count - 1, index + by));
-const gap = 4,
-  margin = 8;
+const moveIndexWithin = (itemCount: number, offset: number) => (index: number) =>
+  Math.max(0, Math.min(itemCount - 1, index + offset));
+const gapPx = 4,
+  marginPx = 8;
 
 function placeMenu(button: HTMLElement, menu: HTMLElement) {
   const { clientWidth: width, clientHeight: height } = document.documentElement;
   const anchor = button.getBoundingClientRect();
-  const below = anchor.bottom + gap;
+  const topBelow = anchor.bottom + gapPx;
   const top =
-    below + menu.offsetHeight <= height - margin ? below : Math.max(margin, anchor.top - gap - menu.offsetHeight);
+    topBelow + menu.offsetHeight <= height - marginPx
+      ? topBelow
+      : Math.max(marginPx, anchor.top - gapPx - menu.offsetHeight);
   const right = width - anchor.right;
   Object.assign(menu.style, { top: `${top}px`, right: `${right}px` });
   const panelsMenu = menu.querySelector<HTMLElement>('.dispatch-panels'),
     command = menu.querySelector<HTMLElement>('[role=menuitem].expanded');
   if (!panelsMenu || !command) return;
-  const fitted = Math.min(command.offsetTop - gap, height - margin - top - panelsMenu.offsetHeight);
-  panelsMenu.style.top = `${Math.max(margin - top, fitted)}px`;
-  panelsMenu.classList.toggle('rightwards', width - right - menu.offsetWidth - gap - panelsMenu.offsetWidth < margin);
+  const fittedTop = Math.min(command.offsetTop - gapPx, height - marginPx - top - panelsMenu.offsetHeight);
+  panelsMenu.style.top = `${Math.max(marginPx - top, fittedTop)}px`;
+  panelsMenu.classList.toggle(
+    'rightwards',
+    width - right - menu.offsetWidth - gapPx - panelsMenu.offsetWidth < marginPx,
+  );
 }
 
 function watchProjectPanels(project: ProjectView) {
-  let shown: ProjectView | undefined = project;
-  let awaited: { panelId: string; locate(): void } | undefined;
+  let shownProject: ProjectView | undefined = project;
+  let awaitedPanel: { panelId: string; locate(): void } | undefined;
   const stopOrLocateAwaitedPanel = () => {
-    if (!shown) stop();
-    else if (awaited && listProjectPanels(shown).some(panel => panel.id === awaited?.panelId)) {
+    if (!shownProject) stop();
+    else if (awaitedPanel && listProjectPanels(shownProject).some(panel => panel.id === awaitedPanel?.panelId)) {
       stop();
-      awaited.locate();
+      awaitedPanel.locate();
     }
   };
   const stop = window.workbench.subscribe(event => {
     if (event.kind !== 'snapshot') return;
-    shown = event.snapshot.projects.find(item => item.id === project.id);
+    shownProject = event.snapshot.projects.find(item => item.id === project.id);
     stopOrLocateAwaitedPanel();
   });
   return {
     locateOnceShown(panelId: string, locate: () => void) {
-      awaited = { panelId, locate };
+      awaitedPanel = { panelId, locate };
       stopOrLocateAwaitedPanel();
     },
     stop,
@@ -90,7 +96,7 @@ export function DispatchButton({
   const button = useRef<HTMLButtonElement>(null);
   const openMenuLabel = formatShortcut(host.openMenuShortcut);
   return (
-    <div className={dispatchClass} onClick={event => event.stopPropagation()}>
+    <div className={dispatchClassName} onClick={event => event.stopPropagation()}>
       <button
         ref={button}
         className="dispatch-button"
@@ -215,9 +221,9 @@ function DispatchMenu({
   function moveOrDispatchByKey(event: React.KeyboardEvent) {
     event.stopPropagation();
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const by = event.key === 'ArrowDown' ? 1 : -1;
-      if (!expandedCommand) setCommandIndex(moveIndexWithin(commands.length, by));
-      else setPanelCursor(moveIndexWithin(dispatchPanels.length, by)(cursorIndex));
+      const offset = event.key === 'ArrowDown' ? 1 : -1;
+      if (!expandedCommand) setCommandIndex(moveIndexWithin(commands.length, offset));
+      else setPanelCursor(moveIndexWithin(dispatchPanels.length, offset)(cursorIndex));
     } else if (event.key === 'ArrowLeft') {
       if (!expandedCommand) showDispatchPanels(commandIndex);
     } else if (event.key === 'ArrowRight') setExpandedCommandKey(undefined);
