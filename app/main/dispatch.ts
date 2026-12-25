@@ -55,16 +55,16 @@ export interface ProjectPanelAccess {
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
 
-type UnrecordedDispatch = Omit<DispatchRecord, 'sessionId'>;
+type DispatchRecordDraft = Omit<DispatchRecord, 'sessionId'>;
 
-const stampDispatchTime = (content: DispatchContent): UnrecordedDispatch => ({
+const stampDispatchTime = (content: DispatchContent): DispatchRecordDraft => ({
   ...content,
   dispatchedAt: new Date().toISOString(),
 });
 
 interface PendingDispatch {
   panelId: string;
-  dispatch: UnrecordedDispatch;
+  recordDraft: DispatchRecordDraft;
 }
 
 interface DispatchesDependencies {
@@ -96,7 +96,7 @@ export class Dispatches {
       return open ? { projectId, panelId } : null;
     };
     const toDispatchRecordView = (
-      { issueNumber, dispatchedAt, panelType, skill }: UnrecordedDispatch,
+      { issueNumber, dispatchedAt, panelType, skill }: DispatchRecordDraft,
       sessionId: string | undefined,
       location: PanelLocation | undefined,
     ): DispatchRecordView => ({
@@ -118,9 +118,9 @@ export class Dispatches {
               this.dependencies.supervision.findPanelLocation(record.sessionId),
             ),
         })),
-        ...this.pendingDispatches.map(({ panelId, dispatch }) => ({
-          record: dispatch,
-          buildView: () => toDispatchRecordView(dispatch, undefined, { projectId: dispatch.projectId, panelId }),
+        ...this.pendingDispatches.map(({ panelId, recordDraft }) => ({
+          record: recordDraft,
+          buildView: () => toDispatchRecordView(recordDraft, undefined, { projectId: recordDraft.projectId, panelId }),
         })),
       ]
         .filter(
@@ -159,15 +159,15 @@ export class Dispatches {
     method: DispatchMethod,
     projectPanelAccess: ProjectPanelAccess,
   ) {
-    const dispatch = stampDispatchTime(content);
+    const recordDraft = stampDispatchTime(content);
     const { panel, launch } = await projectPanelAccess.addPanel(
-      dispatch.panelType,
-      method === DispatchMethod.submit ? dispatch.text : undefined,
+      recordDraft.panelType,
+      method === DispatchMethod.submit ? recordDraft.text : undefined,
     );
     if (launch.outcome === 'failed') throw new Error(encodeMessage('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.reportError(launch.reason);
     const runId = launch.run.id;
-    const pendingDispatch: PendingDispatch = { panelId: panel.id, dispatch };
+    const pendingDispatch: PendingDispatch = { panelId: panel.id, recordDraft };
     this.pendingDispatches.push(pendingDispatch);
     const dropPendingDispatch = () => {
       this.pendingDispatches = this.pendingDispatches.filter(item => item !== pendingDispatch);
@@ -175,7 +175,7 @@ export class Dispatches {
     if (
       !this.dependencies.supervision.registerFirstSessionCallback(
         runId,
-        sessionId => void this.recordDispatch({ ...dispatch, sessionId }, dropPendingDispatch),
+        sessionId => void this.recordDispatch({ ...recordDraft, sessionId }, dropPendingDispatch),
         dropPendingDispatch,
       )
     )
@@ -185,7 +185,7 @@ export class Dispatches {
         runId,
         () =>
           void this.dependencies.supervision
-            .sendInput(runId, toBracketedPaste(dispatch.text))
+            .sendInput(runId, toBracketedPaste(recordDraft.text))
             .catch(error => this.dependencies.reportError(toErrorMessage(error))),
       );
     this.dependencies.onChanged();
@@ -202,9 +202,9 @@ export class Dispatches {
       throw new Error(encodeMessage('dispatchPanelUnavailable'));
     await this.dependencies.supervision.sendInput(run.id, toBracketedPaste(content.text));
     if (method === DispatchMethod.submit) await this.dependencies.supervision.sendInput(run.id, '\r');
-    const dispatch = stampDispatchTime(content);
-    if (knownSessionId) await this.recordDispatch({ ...dispatch, sessionId: knownSessionId });
-    else onSessionKnown = sessionId => void this.recordDispatch({ ...dispatch, sessionId });
+    const recordDraft = stampDispatchTime(content);
+    if (knownSessionId) await this.recordDispatch({ ...recordDraft, sessionId: knownSessionId });
+    else onSessionKnown = sessionId => void this.recordDispatch({ ...recordDraft, sessionId });
     return panel.id;
   }
 
@@ -223,6 +223,6 @@ export class Dispatches {
 
   discardProjectDispatches(projectId: string) {
     this.records = this.records.filter(record => record.projectId !== projectId);
-    this.pendingDispatches = this.pendingDispatches.filter(({ dispatch }) => dispatch.projectId !== projectId);
+    this.pendingDispatches = this.pendingDispatches.filter(({ recordDraft }) => recordDraft.projectId !== projectId);
   }
 }
