@@ -5,10 +5,10 @@ export function useDocumentEvent<Type extends keyof DocumentEventMap>(
   listener: (event: DocumentEventMap[Type]) => void,
   { capture = false }: { capture?: boolean } = {},
 ) {
-  const dispatched = useEffectEvent(listener);
+  const notifyListener = useEffectEvent(listener);
   useEffect(() => {
-    const handle = (event: DocumentEventMap[Type]) => dispatched(event);
-    document.addEventListener(type, handle, capture);
-    return () => document.removeEventListener(type, handle, capture);
+    const forwardEvent = (event: DocumentEventMap[Type]) => notifyListener(event);
+    document.addEventListener(type, forwardEvent, capture);
+    return () => document.removeEventListener(type, forwardEvent, capture);
   }, [type, capture]);
 }

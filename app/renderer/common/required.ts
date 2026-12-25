@@ -1,16 +1,16 @@
-export function requireValue<T>(value: T | null | undefined, what: string): T {
-  if (value === null || value === undefined) throw new Error(`Missing ${what}`);
+export function requireValue<T>(value: T | null | undefined, description: string): T {
+  if (value === null || value === undefined) throw new Error(`Missing ${description}`);
   return value;
 }
 
 export function requireElement(root: ParentNode, selector: string): HTMLElement {
-  const found = root.querySelector(selector);
-  if (!(found instanceof HTMLElement)) throw new Error(`Missing element ${selector}`);
-  return found;
+  const element = root.querySelector(selector);
+  if (!(element instanceof HTMLElement)) throw new Error(`Missing element ${selector}`);
+  return element;
 }
 
 export function requireClosest(element: Element, selector: string): HTMLElement {
-  const found = element.closest(selector);
-  if (!(found instanceof HTMLElement)) throw new Error(`Missing ancestor ${selector}`);
-  return found;
+  const ancestor = element.closest(selector);
+  if (!(ancestor instanceof HTMLElement)) throw new Error(`Missing ancestor ${selector}`);
+  return ancestor;
 }

@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 
-export function focusAfterUpdate(update: () => void, target: () => HTMLElement | null | undefined) {
+export function focusAfterUpdate(update: () => void, findTarget: () => HTMLElement | null | undefined) {
   flushSync(update);
-  target()?.focus();
+  findTarget()?.focus();
 }
