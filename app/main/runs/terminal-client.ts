@@ -27,14 +27,14 @@ interface PendingRequest {
 
 export class TerminalClient {
   private child: ChildProcess;
-  private pending = new Map<number, PendingRequest>();
-  private sequence = 0;
+  private pendingRequestsById = new Map<number, PendingRequest>();
+  private lastRequestId = 0;
   private processes: ProcessIdentity[] = [];
   private closing = false;
   private failure?: Error;
-  private owner = randomUUID();
-  private cleanup?: Promise<void>;
-  private exited: Promise<void>;
+  private ownerId = randomUUID();
+  private cleanupPromise?: Promise<void>;
+  private exitPromise: Promise<void>;
   constructor(
     dataDirectory: string,
     onEvent: (event: TerminalEvent) => void,
@@ -45,46 +45,46 @@ export class TerminalClient {
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',
-        VIBEBRIDGE_HOST_OWNER: this.owner,
+        VIBEBRIDGE_HOST_OWNER: this.ownerId,
         VIBEBRIDGE_FAULT_FILE: faultFile,
       },
       stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
     });
-    this.exited = new Promise(resolve => this.child.once('exit', () => resolve()));
-    this.child.on('message', (received: unknown) => {
+    this.exitPromise = new Promise(resolve => this.child.once('exit', () => resolve()));
+    this.child.on('message', (hostMessage: unknown) => {
       if (this.failure) return;
-      const report = hostReportSchema.safeParse(received);
-      if (!report.success) {
+      const parsedReport = hostReportSchema.safeParse(hostMessage);
+      if (!parsedReport.success) {
         onFailure(encodeMessage('terminalReportInvalid'));
         return;
       }
-      const { data } = report;
-      if (data.kind === 'event') onEvent(data.event);
-      else if (data.kind === 'processes') this.processes = data.processes;
-      else if (data.kind === 'failure') onFailure(data.message);
+      const report = parsedReport.data;
+      if (report.kind === 'event') onEvent(report.event);
+      else if (report.kind === 'processes') this.processes = report.processes;
+      else if (report.kind === 'failure') onFailure(report.message);
       else {
-        const request = this.pending.get(data.id);
+        const request = this.pendingRequestsById.get(report.id);
         if (!request) return;
         clearTimeout(request.timer);
-        this.pending.delete(data.id);
-        if (data.kind === 'error') request.reject(new Error(data.message));
-        else request.resolveResult(data.result);
+        this.pendingRequestsById.delete(report.id);
+        if (report.kind === 'error') request.reject(new Error(report.message));
+        else request.resolveResult(report.result);
       }
     });
     const fail = (error: Error) => {
       if (this.failure) return;
       this.failure = error;
-      for (const request of this.pending.values()) {
+      for (const request of this.pendingRequestsById.values()) {
         clearTimeout(request.timer);
         request.reject(error);
       }
-      this.pending.clear();
+      this.pendingRequestsById.clear();
       if (!this.closing) {
         onFailure(error.message, true);
-        this.cleanup = (async () => {
+        this.cleanupPromise = (async () => {
           let cleanupError: unknown;
           try {
-            await stopProcesses(this.processes, this.owner);
+            await stopProcesses(this.processes, this.ownerId);
           } catch (error) {
             cleanupError = error;
             onFailure(toErrorMessage(error));
@@ -106,41 +106,41 @@ export class TerminalClient {
       ),
     );
   }
-  private requestFromHost<T>(operation: Operation, result: z.ZodType<T>): Promise<T> {
+  private requestFromHost<T>(operation: Operation, resultSchema: z.ZodType<T>): Promise<T> {
     if (this.closing && operation.operation !== 'shutdown') return Promise.reject(new Error(encodeMessage('quitting')));
     if (this.failure) return Promise.reject(this.failure);
     return new Promise((resolve, reject) => {
-      const id = ++this.sequence;
+      const id = ++this.lastRequestId;
       const timer = setTimeout(() => {
-        this.pending.delete(id);
+        this.pendingRequestsById.delete(id);
         reject(new Error(encodeMessage('terminalTimeout')));
       }, 10000);
       const resolveResult = (value: unknown) => {
-        const parsed = result.safeParse(value);
-        if (parsed.success) resolve(parsed.data);
+        const parsedResult = resultSchema.safeParse(value);
+        if (parsedResult.success) resolve(parsedResult.data);
         else reject(new Error(encodeMessage('terminalReportInvalid')));
       };
-      this.pending.set(id, { resolveResult, reject, timer });
+      this.pendingRequestsById.set(id, { resolveResult, reject, timer });
       this.sendToHost({ ...operation, id }, error => {
         if (error) {
           clearTimeout(timer);
-          this.pending.delete(id);
+          this.pendingRequestsById.delete(id);
           reject(error);
         }
       });
     });
   }
-  private sendToHost(request: HostRequest, sent: (error: Error | null) => void) {
-    this.child.send(request, sent);
+  private sendToHost(request: HostRequest, onSent: (error: Error | null) => void) {
+    this.child.send(request, onSent);
   }
-  start(value: RunStart) {
-    return this.requestFromHost({ operation: 'start', value }, runSchema);
+  start(runStart: RunStart) {
+    return this.requestFromHost({ operation: 'start', value: runStart }, runSchema);
   }
   checkCommand(command: string) {
     return this.requestFromHost({ operation: 'check-command', value: command }, commandCheckSchema);
   }
-  sendInput(runId: string, data: string) {
-    return this.requestFromHost({ operation: 'input', value: { runId, data } }, completionSchema);
+  sendInput(runId: string, input: string) {
+    return this.requestFromHost({ operation: 'input', value: { runId, data: input } }, completionSchema);
   }
   resize(runId: string, size: TerminalSize) {
     return this.closing
@@ -150,9 +150,9 @@ export class TerminalClient {
   stop(runId: string) {
     return this.requestFromHost({ operation: 'stop', value: { runId } }, completionSchema);
   }
-  acknowledgeOutput(runId: string, characters: number) {
+  acknowledgeOutput(runId: string, characterCount: number) {
     if (!this.failure && this.child.connected) {
-      this.sendToHost({ operation: 'output-consumed', value: { runId, characters } }, () => {});
+      this.sendToHost({ operation: 'output-consumed', value: { runId, characters: characterCount } }, () => {});
     }
   }
   async shutdown() {
@@ -162,7 +162,7 @@ export class TerminalClient {
       let timer: NodeJS.Timeout | undefined;
       try {
         await Promise.race([
-          this.exited,
+          this.exitPromise,
           new Promise<never>((_, reject) => {
             timer = setTimeout(() => reject(new Error(encodeMessage('terminalQuitTimeout'))), 1000);
           }),
@@ -172,8 +172,8 @@ export class TerminalClient {
       }
     } catch (error) {
       this.child.kill('SIGKILL');
-      await this.cleanup;
-      await stopProcesses(this.processes, this.owner);
+      await this.cleanupPromise;
+      await stopProcesses(this.processes, this.ownerId);
       throw error;
     }
   }
