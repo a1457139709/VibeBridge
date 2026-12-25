@@ -13,9 +13,9 @@ const findField = (value: unknown, name: string): unknown =>
   typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
 
 export default function reportPiEvents(pi: ExtensionAPI) {
-  const reporting = readReportingContext('pi');
-  if (!reporting) return;
-  const send = createOrderedSender(reporting);
+  const reportingContext = readReportingContext('pi');
+  if (!reportingContext) return;
+  const sendPayload = createOrderedSender(reportingContext);
   const events = [
     'session_start',
     'session_switch',
@@ -47,8 +47,9 @@ export default function reportPiEvents(pi: ExtensionAPI) {
         }
         if (name === 'agent_end') {
           const messages = Array.isArray(event.messages) ? event.messages : [];
-          const assistant = messages.findLast(message => message?.role === 'assistant');
-          payload.finalStopReason = typeof assistant?.stopReason === 'string' ? assistant.stopReason : null;
+          const assistantMessage = messages.findLast(message => message?.role === 'assistant');
+          payload.finalStopReason =
+            typeof assistantMessage?.stopReason === 'string' ? assistantMessage.stopReason : null;
         }
         if (name === 'agent_settled') payload.aborted = event.aborted;
         if (name.startsWith('session_') && name.includes('compact')) {
@@ -64,6 +65,6 @@ export default function reportPiEvents(pi: ExtensionAPI) {
           payload.sessionId = piContext.sessionManager.getSessionId();
         } catch {}
       }
-      return send(payload);
+      return sendPayload(payload);
     });
 }
