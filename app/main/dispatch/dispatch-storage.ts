@@ -1,9 +1,20 @@
 import { z } from 'zod';
-import { dispatchableTypeSchema } from '../shared/panel-types';
-import type { Database, SqlStatement, StorageFormat, StoredProject } from './persistence/database';
-import { parseStoredRow } from './persistence/database';
-import { storedRepositorySchema, toRepositoryReference } from './forge/stored-repository';
-import type { DispatchRecord } from './dispatch';
+import type { RepositoryReference } from '../../shared/forge/forge';
+import { dispatchableTypeSchema, type DispatchableType } from '../../shared/panel-types';
+import type { Database, SqlStatement, StorageFormat, StoredProject } from '../persistence/database';
+import { parseStoredRow } from '../persistence/database';
+import { storedRepositorySchema, toRepositoryReference } from '../forge/stored-repository';
+
+export interface DispatchRecord {
+  projectId: string;
+  repository: RepositoryReference;
+  issueNumber: number;
+  dispatchedAt: string;
+  panelType: DispatchableType;
+  skill: string;
+  text: string;
+  sessionId: string;
+}
 
 export const dispatchRecordsFormat: StorageFormat = {
   definition: `

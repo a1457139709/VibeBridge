@@ -21,7 +21,7 @@ import { buildLaunchArguments, panelTypes, type PanelType } from '../../shared/p
 import type { Database } from '../persistence/database';
 import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../runs/run-supervision';
-import type { ProjectPanelAccess } from '../dispatch';
+import type { ProjectPanelAccess } from '../dispatch/dispatches';
 
 interface ProjectPanelsDependencies {
   database: Pick<Database, 'write'>;

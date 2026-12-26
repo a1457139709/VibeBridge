@@ -4,8 +4,6 @@ import { validateProjectName } from '../shared/project-name';
 import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
 import { randomUUID } from 'node:crypto';
 import {
-  sidebars,
-  sidebarPreferencesSchema,
   type Sidebar,
   type SidebarPreferences,
   listAssignedPanelTypes,
@@ -33,7 +31,7 @@ import {
   readActiveProjectId,
   readProjects,
 } from './projects/project-storage';
-import { SettingsModule } from './settings-module';
+import { SettingsModule } from './settings/settings-module';
 import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from './runs/terminal-client';
 import { ProjectPanels } from './projects/project-panels';
@@ -41,12 +39,13 @@ import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from './forge/forges';
-import { Dispatches } from './dispatch';
-import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch-storage';
-import { buildSaveSidebarStatement, readSidebarPreferences, sidebarPreferencesFormat } from './sidebar-storage';
+import { Dispatches } from './dispatch/dispatches';
+import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch/dispatch-storage';
+import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
+import { Sidebars } from './sidebars/sidebars';
 import type { DispatchRequest } from '../shared/dispatch';
 import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
-import { SerialQueue } from './serial-queue';
+import { SerialQueue } from '../shared/serial-queue';
 
 export class WorkbenchOpenError extends Error {
   constructor(
@@ -63,6 +62,7 @@ interface WorkbenchStorage {
   dataDirectory: string;
   database: Database;
   settings: SettingsModule;
+  sidebars: Sidebars;
 }
 
 export interface WorkbenchDependencies {
@@ -71,9 +71,7 @@ export interface WorkbenchDependencies {
 }
 
 export class Workbench {
-  private state: Omit<Snapshot, 'projects' | 'settings' | 'settingsConflicts'> & { projects: Project[] } = {
-    navigation: { ...sidebars.navigation.defaults },
-    forgeSidebar: { ...sidebars.forgeSidebar.defaults },
+  private state: Omit<Snapshot, 'projects' | 'settings' | 'settingsConflicts' | Sidebar> & { projects: Project[] } = {
     projects: [],
     activeProjectId: null,
     errors: [],
@@ -81,6 +79,7 @@ export class Workbench {
   readonly runs: RunSupervision;
   readonly repositories: ProjectRepositories;
   readonly settings: SettingsModule;
+  private sidebars: Sidebars;
   private listeners = new Set<(event: WorkbenchEvent) => void>();
   private operations = new SerialQueue();
   private panels: ProjectPanels;
@@ -89,7 +88,7 @@ export class Workbench {
   private quitPromise?: Promise<void>;
   private database: Database;
   private constructor(
-    { dataDirectory, database, settings }: WorkbenchStorage,
+    { dataDirectory, database, settings, sidebars }: WorkbenchStorage,
     {
       forges = createForges(process.env),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
@@ -97,6 +96,7 @@ export class Workbench {
   ) {
     this.database = database;
     this.settings = settings;
+    this.sidebars = sidebars;
     settings.subscribe(() => this.publishSnapshot());
     this.repositories = new ProjectRepositories({
       forges,
@@ -147,11 +147,11 @@ export class Workbench {
       database = await Database.open(join(dataDirectory, 'projects.sqlite'), storageFormats);
       const projects = await readProjects(database);
       const activeProjectId = await readActiveProjectId(database);
-      const sidebarPreferences = await readSidebarPreferences(database);
-      workbench = new Workbench({ dataDirectory, database, settings }, dependencies);
+      const sidebars = await Sidebars.open(database);
+      workbench = new Workbench({ dataDirectory, database, settings, sidebars }, dependencies);
       await workbench.repositories.restoreBindings(projects);
       await workbench.dispatches.restoreRecords(projects);
-      Object.assign(workbench.state, sidebarPreferences, {
+      Object.assign(workbench.state, {
         projects,
         activeProjectId,
         errors: settings.readFailure ? [settings.readFailure] : [],
@@ -171,6 +171,7 @@ export class Workbench {
     }));
     return structuredClone({
       ...this.state,
+      ...this.sidebars.current,
       ...this.settings.buildView(),
       projects: this.dispatches.attachDispatchRecords(views),
     });
@@ -349,12 +350,7 @@ export class Workbench {
   }
   saveSidebar(sidebar: Sidebar, preferences: SidebarPreferences) {
     return this.enqueueOperation(async () => {
-      const { minWidth, invalidMessage } = sidebars[sidebar];
-      const parsed = sidebarPreferencesSchema.safeParse(preferences);
-      if (!parsed.success) throw new Error(encodeMessage(invalidMessage));
-      const validPreferences = { ...parsed.data, width: Math.max(minWidth, parsed.data.width) };
-      await this.database.write([buildSaveSidebarStatement(sidebar, validPreferences)]);
-      this.state[sidebar] = validPreferences;
+      await this.sidebars.savePreferences(sidebar, preferences);
       this.publishSnapshot();
     });
   }
