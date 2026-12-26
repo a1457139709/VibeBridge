@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
-import { SettingsModule, type SettingsChange } from '../app/main/settings-module';
+import { SettingsModule, type SettingsChange } from '../app/main/settings/settings-module';
 import { buildDefaultSettings } from '../app/shared/settings/settings';
 import { decodeMessage } from '../app/shared/messages';
 import { testDirectory } from './support/directory';

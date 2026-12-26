@@ -1,5 +1,5 @@
-import { encodeReference, encodeMessage } from '../shared/messages';
-import { isSameRepository, type RepositoryReference } from '../shared/forge/forge';
+import { encodeReference, encodeMessage } from '../../shared/messages';
+import { isSameRepository, type RepositoryReference } from '../../shared/forge/forge';
 import {
   canReceiveDispatch,
   dispatchRequestSchema,
@@ -8,28 +8,17 @@ import {
   type DispatchPanel,
   type DispatchRecordView,
   type DispatchRequest,
-} from '../shared/dispatch';
-import { buildDispatchInstruction } from '../shared/dispatch-instruction';
-import { DispatchMethod } from '../shared/dispatch-method';
-import type { SettingsByWorkflow } from '../shared/settings/workflows';
-import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../shared/model';
-import type { DispatchableType } from '../shared/panel-types';
-import type { RunSupervision, PanelLocation } from './runs/run-supervision';
-import type { SessionReceiver } from './runs/processing-status';
-import type { Database, StoredProject } from './persistence/database';
-import { buildAppendDispatchRecordStatement, readDispatchRecords } from './dispatch-storage';
-import { toErrorMessage } from '../shared/caught-error';
-
-export interface DispatchRecord {
-  projectId: string;
-  repository: RepositoryReference;
-  issueNumber: number;
-  dispatchedAt: string;
-  panelType: DispatchableType;
-  skill: string;
-  text: string;
-  sessionId: string;
-}
+} from '../../shared/dispatch';
+import { buildDispatchInstruction } from '../../shared/dispatch-instruction';
+import { DispatchMethod } from '../../shared/dispatch-method';
+import type { SettingsByWorkflow } from '../../shared/settings/workflows';
+import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../../shared/model';
+import type { DispatchableType } from '../../shared/panel-types';
+import type { RunSupervision, PanelLocation } from '../runs/run-supervision';
+import type { SessionReceiver } from '../runs/processing-status';
+import type { Database, StoredProject } from '../persistence/database';
+import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';
+import { toErrorMessage } from '../../shared/caught-error';
 
 type ResolvedDispatchPanel =
   | { kind: 'new'; panelType: DispatchableType }
