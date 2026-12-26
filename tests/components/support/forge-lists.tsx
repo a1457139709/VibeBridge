@@ -145,6 +145,7 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
     pullRequestDetail,
     ...calls
   } = api;
+  const leaveDetailUnanswered = () => new Promise<never>(() => {});
   const forge: ForgeAnswers = {
     repositoryChoices:
       repositoryChoices ??
@@ -159,8 +160,8 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
       ((projectId, query) => listRequest<ForgeResult<ListPage<PullRequestSummary>>>('pullRequests', projectId, query)),
     issuesByNumber: async () => ({ ok: true, value: [] }),
     pullRequestsByNumber: async () => ({ ok: true, value: [] }),
-    issueDetail,
-    pullRequestDetail,
+    issueDetail: issueDetail ?? leaveDetailUnanswered,
+    pullRequestDetail: pullRequestDetail ?? leaveDetailUnanswered,
   };
   const sidebarCalls = forgeSidebarData(forge, event => {
     for (const listener of listeners) listener(event);
