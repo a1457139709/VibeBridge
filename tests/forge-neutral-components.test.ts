@@ -88,7 +88,7 @@ test('the forge-neutral components check passes clean component tests and leaves
     ].join('\n'),
   );
   await f.write('tests/github.test.ts', "const host = 'github.com';");
-  await f.write('app/main/forge/github.ts', "export const githubForge = 'github';");
+  await f.write('app/packages/forge/github.ts', "export const githubForge = 'github';");
 
   const result = f.run();
 

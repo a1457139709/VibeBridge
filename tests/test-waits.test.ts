@@ -39,11 +39,16 @@ test('test wait checks reject waiting a fixed time or a fixed number of frames, 
     'tests/desktop/support/frame-wait.cjs',
     `module.exports = evaluate => evaluate('${promise('r => requestAnimationFrame(r)')}');`,
   );
+  await f.write(
+    'app/packages/forge/tests/fixed-wait.test.ts',
+    `await ${promise('resolve => setTimeout(resolve, 300)')};`,
+  );
   const result = f.run();
   assert.equal(result.status, 1, result.stderr);
   for (const line of [1, 2, 3, 4])
     assert.ok(result.stderr.includes(`tests/fixed-waits.test.ts:${line}:`), result.stderr);
   assert.ok(result.stderr.includes('tests/desktop/support/frame-wait.cjs:1:'), result.stderr);
+  assert.ok(result.stderr.includes('app/packages/forge/tests/fixed-wait.test.ts:1:'), result.stderr);
 });
 
 test('test wait checks allow polling inside until, frame stubs, timeouts that reject, and fixture behaviour', async context => {
@@ -75,4 +80,15 @@ test('test wait checks allow polling inside until, frame stubs, timeouts that re
   const result = f.run();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
+});
+
+test("test wait checks cover a package's own tests, and leave its implementation alone", async context => {
+  const f = await fixture(context);
+  const wait = `await ${promise('resolve => setTimeout(resolve, 300)')};`;
+  await f.write('app/packages/agent-status/tests/fixed-wait.test.ts', wait);
+  await f.write('app/packages/agent-status/lib/delay.ts', wait);
+  const result = f.run();
+  assert.equal(result.status, 1, result.stderr);
+  assert.ok(result.stderr.includes('app/packages/agent-status/tests/fixed-wait.test.ts:1:'), result.stderr);
+  assert.ok(!result.stderr.includes('lib/delay.ts'), result.stderr);
 });

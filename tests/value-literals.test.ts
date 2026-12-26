@@ -214,7 +214,7 @@ test('the value literal check rejects an exported string array as const and pass
   for (const line of [3, 4, 5]) assert.doesNotMatch(result.stderr, new RegExp(`^app/shared/model\\.ts:${line}:`, 'm'));
 });
 
-test('the value literal check counts violations by rule and directory under app only', async context => {
+test('the value literal check counts violations by rule and directory under app only, package tests left out', async context => {
   const f = await fixture(context);
   await f.write('app/shared/dispatch-method.ts', dispatchMethodModule);
   await f.write('app/shared/model.ts', "export const languages = ['en', 'zh-CN'] as const;");
@@ -228,12 +228,16 @@ test('the value literal check counts violations by rule and directory under app 
     ].join('\n'),
   );
   await f.write(
-    'app/main/forge/merge.ts',
+    'app/packages/forge/merge.ts',
     "import type { DispatchMethod } from '../../shared/dispatch-method';\nexport const initial: DispatchMethod = 'fill';",
   );
   await f.write(
     'tests/dispatch.test.ts',
     "import type { DispatchMethod } from '../app/shared/dispatch-method';\nexport const initial: DispatchMethod = 'fill';",
+  );
+  await f.write(
+    'app/packages/forge/tests/merge.test.ts',
+    "import type { DispatchMethod } from '../../../shared/dispatch-method';\nexport const initial: DispatchMethod = 'fill';",
   );
 
   const result = f.run();
@@ -242,7 +246,7 @@ test('the value literal check counts violations by rule and directory under app 
   for (const count of [
     'z.enum definitions in app/main: 1',
     'value literals in app/main: 2',
-    'value literals in app/main/forge: 1',
+    'value literals in app/packages/forge: 1',
     'string arrays in app/shared: 1',
     'total: 5',
   ]) {

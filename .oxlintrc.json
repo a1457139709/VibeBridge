@@ -122,7 +122,7 @@
     },
     {
       // The pi extension runs inside pi: a session id pi cannot give leaves the report without one rather than failing pi's event.
-      "files": ["app/main/agent-status/pi/reporter.ts"],
+      "files": ["app/packages/agent-status/lib/pi/reporter.ts"],
       "rules": { "no-empty": "off" }
     }
   ]

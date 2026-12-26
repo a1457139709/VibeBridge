@@ -1,6 +1,6 @@
 import { useLocalization } from './Localization';
 import type { AnimationEvent, ReactNode } from 'react';
-import type { ProcessingState } from '../../shared/processing-status';
+import type { ProcessingState } from '../../packages/agent-status/processing-state';
 
 const ring = <circle cx="10" cy="10" r="7" />;
 const shapesByState: Record<ProcessingState, ReactNode> = {

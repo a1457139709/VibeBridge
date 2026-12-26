@@ -4,18 +4,17 @@ import {
   canReceiveDispatch,
   dispatchRequestSchema,
   type DispatchablePanel,
-  type DispatchLocation,
   type DispatchPanel,
-  type DispatchRecordView,
   type DispatchRequest,
 } from '../../shared/dispatch';
+import type { DispatchLocation, DispatchRecordView } from '../../shared/dispatch-record';
 import { buildDispatchInstruction } from '../../shared/dispatch-instruction';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import type { SettingsByWorkflow } from '../../shared/settings/workflows';
 import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../../shared/model';
 import type { DispatchableType } from '../../shared/panel-types';
 import type { RunSupervision, PanelLocation } from '../runs/run-supervision';
-import type { SessionReceiver } from '../runs/processing-status';
+import type { SessionReceiver } from '../../packages/agent-status/processing-status';
 import type { Database, StoredProject } from '../persistence/database';
 import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';
 import { toErrorMessage } from '../../shared/caught-error';

@@ -1,16 +1,12 @@
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
-import { RunSupervision, type SupervisionDependencies } from '../../app/main/runs/run-supervision';
+import { RunSupervision } from '../../app/main/runs/run-supervision';
 import { FakeTerminal } from './fake-terminal';
-import { statusAdapters } from '../../app/main/agent-status/status-adapters';
-import type { Panel, Project, Run, WorkbenchEvent } from '../../app/shared/model';
+import type { LaunchCommand, Panel, Project, Run, WorkbenchEvent } from '../../app/shared/model';
 import { testDirectory } from './directory';
 import { cleanUpAfterFailure } from '../../app/shared/caught-error';
 
-export async function runSupervisionFixture(
-  context: TestContext,
-  adapters: SupervisionDependencies['statusAdapters'] = statusAdapters,
-) {
+export async function runSupervisionFixture(context: TestContext) {
   const directory = await testDirectory(context, 'run-supervision');
   const exited: Run[] = [],
     errors: string[] = [],
@@ -30,7 +26,6 @@ export async function runSupervisionFixture(
     },
     {
       createTerminal: (onEvent, onFailure) => (terminal = new FakeTerminal(onEvent, onFailure, () => onShutdown())),
-      statusAdapters: adapters,
     },
   );
   context.after(() => cleanUpAfterFailure(supervision.shutdown()));
@@ -44,7 +39,7 @@ export async function runSupervisionFixture(
     ],
     layout: null,
   };
-  const command = { command: 'agent', args: [] };
+  const command: LaunchCommand = { command: 'agent', args: [] };
   const credentials = new Map<string, { url: string; runId: string; agent: string; token: string }>();
   const f = {
     supervision,
@@ -57,8 +52,8 @@ export async function runSupervisionFixture(
     onShutdown: (action: () => Promise<void>) => {
       onShutdown = action;
     },
-    async start(panel: Panel = project.residentPanels[0]) {
-      const launch = await supervision.start(project, panel, command);
+    async start(panel: Panel = project.residentPanels[0], launchCommand = command) {
+      const launch = await supervision.start(project, panel, launchCommand);
       const statusContext = terminal.starts.find(start => start.id === launch.run.id)?.extraEnvironment
         .VIBEBRIDGE_STATUS_CONTEXT;
       if (statusContext) credentials.set(launch.run.id, JSON.parse(statusContext));

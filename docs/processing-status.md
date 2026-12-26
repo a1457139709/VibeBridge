@@ -1,6 +1,8 @@
 # Processing status integration
 
-`ProcessingStatus` in the main process owns report association, CLI event interpretation and the processing state observed for each launch. Run Supervision decides when that state is displayed: only while the run is running. The terminal host remains the authority for process lifecycle. Status is never derived from terminal input, output, titles, liveness or silence.
+`ProcessingStatus`, exported by the [deep module](../app/packages/README.md) `app/packages/agent-status/`, owns, in the main process, report association, CLI event interpretation and the processing state observed for each launch. Run Supervision decides when that state is displayed: only while the run is running. The terminal host remains the authority for process lifecycle. Status is never derived from terminal input, output, titles, liveness or silence.
+
+The states themselves are a separate entry point, `processing-state.ts`, because the renderer shows them and cannot load `processing-status.ts`, which needs Node.
 
 ## Lifecycle and publication
 
@@ -33,23 +35,23 @@ A report is one POST of a JSON object of at most 64 KiB:
 
 A report whose run, token or agent does not match an accepting launch is rejected with 403; a payload that is not an object is rejected with 400. Status Reporters treat only 204 as delivered. An accepted payload goes to the run's interpreter.
 
-The payload format belongs to each Agent Type: its Status Reporter and interpreter live together in `app/main/agent-status/<agent>/` and ship in the same build. The one shared payload is `{ "observation": "lost" }`, sent when a Status Reporter cannot forward a fact. It projects Error; the next reliable fact establishes a state again.
+The payload format belongs to each Agent Type: its Status Reporter and interpreter live together in `app/packages/agent-status/lib/<agent>/` and ship in the same build. The one shared payload is `{ "observation": "lost" }`, sent when a Status Reporter cannot forward a fact. It projects Error; the next reliable fact establishes a state again.
 
 ## Agent Type adapters
 
-Each Agent Type has one adapter under `app/main/agent-status/<agent>/`, implementing the `StatusAdapter` contract in `app/main/agent-status/adapter.ts`. `ProcessingStatus` holds them in a closed table keyed by Agent Type, so CLI protocol differences stay inside this module. Callers never see an adapter.
+Each Agent Type has one adapter under `app/packages/agent-status/lib/<agent>/`, implementing the `StatusAdapter` contract in `lib/adapter.ts`. `lib/status-adapters.ts` holds them in a closed table keyed by Agent Type, so CLI protocol differences stay inside this module. Callers and tests never see an adapter.
 
 - `addStatusReporter` adds the Agent Type's Status Reporter to one launch, or, for Antigravity, whose reporter is a separately installed plugin, leaves the launch unchanged, and may return a cleanup for invocation resources. It never rewrites user files and throws when existing configuration cannot be safely extended; `ProcessingStatus` then launches the original command without reporting credentials, observed as Error.
 - `createInterpreter` creates one interpreter per Agent Run. Its `interpretFact` receives authenticated main-run CLI facts, never observation reports, and returns a state, Keep for a known auxiliary fact, or Discard for an identifiable child, stale or duplicate fact. A fact it cannot classify is Error.
 - After every Error, whether classified, reported as observation loss or caused by listener failure, `ProcessingStatus` calls `clearOutcomeState`. It discards outcome evidence such as pending waits, tools in progress and held stop reasons, and keeps session identity and duplicate records so stale facts stay discarded.
 
-Hook-based Status Reporters run as one short-lived process per event, so their reports carry no shared order; an interpreter can discard only facts it identifies as stale or duplicate, and an unidentifiable late fact can still be misclassified. Plugin Status Reporters, pi's extension and OpenCode's TUI plugin, live as long as the CLI process and deliver each launch's reports in order. Status Reporters live beside their adapters as `<agent>/reporter.ts`, bundled as `<agent>-reporter.cjs`, `.mjs` or, for OpenCode, the plugin directory `opencode-reporter/`, and share the transport in `app/main/agent-status/reporter.ts`.
+Hook-based Status Reporters run as one short-lived process per event, so their reports carry no shared order; an interpreter can discard only facts it identifies as stale or duplicate, and an unidentifiable late fact can still be misclassified. Plugin Status Reporters, pi's extension and OpenCode's TUI plugin, live as long as the CLI process and deliver each launch's reports in order. Status Reporters live beside their adapters as `<agent>/reporter.ts`, bundled as `<agent>-reporter.cjs`, `.mjs` or, for OpenCode, the plugin directory `opencode-reporter/`, and share the transport in `lib/reporter.ts`. The module's second entry point, `build-reporters.mjs`, builds every bundle for `scripts/build.mjs` and `scripts/test.mjs`.
 
 To add an Agent Type:
 
-1. Add `app/main/agent-status/<agent>/status.ts` and `reporter.ts`, a build entry for the reporter in `scripts/build.mjs` and `scripts/test.mjs` (or a shared builder both call, as `scripts/opencode-reporter.mjs` does), and the adapter's entry in the `ProcessingStatus` table (TypeScript rejects a missing one).
-2. Add its samples to `tests/agent-status-contract.test.ts` and pass the contract.
-3. Test its interpretation rules through the adapter interface, and its launch and Status Reporter with a CLI double in `tests/fixtures/<agent>-cli.cjs` inside a real PTY.
+1. Add `app/packages/agent-status/lib/<agent>/status.ts` and `reporter.ts`, the reporter's bundle in `build-reporters.mjs`, and the adapter's entry in `lib/status-adapters.ts` (TypeScript rejects a missing one).
+2. Add its samples to `app/packages/agent-status/tests/agent-status-contract.test.ts` and pass the contract.
+3. Test its interpretation rules by sending reports to `ProcessingStatus` in `app/packages/agent-status/tests/`, and its launch and Status Reporter with a CLI double in `tests/fixtures/<agent>-cli.cjs` inside a real PTY.
 4. Document trust, preservation, identity and known limits in `docs/<agent>-status.md`.
 
 ## CLI interpretation
