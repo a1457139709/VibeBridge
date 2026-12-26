@@ -33,56 +33,57 @@ function toInlineToml(value: unknown): string {
   return JSON.stringify(value);
 }
 
+const attachedConfigPrefixes = ['--config=', '-c=', '-c'];
+
 function addReporterHooksAndDisableDaemon(command: LaunchCommand): LaunchCommand {
   const hooks: Record<string, unknown> = {};
   const boundary = command.args.indexOf('--');
   const args = command.args.slice(0, boundary < 0 ? undefined : boundary);
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
-    const override =
-      arg === '-c' || arg === '--config'
-        ? args[++index]
-        : arg.startsWith('--config=')
-          ? arg.slice(9)
-          : arg.startsWith('-c=')
-            ? arg.slice(3)
-            : arg.startsWith('-c')
-              ? arg.slice(2)
-              : undefined;
+    let override: string | undefined;
+    if (arg === '-c' || arg === '--config') {
+      index++;
+      override = args[index];
+    } else {
+      const prefix = attachedConfigPrefixes.find(candidate => arg.startsWith(candidate));
+      override = prefix === undefined ? undefined : arg.slice(prefix.length);
+    }
     if (!override || !/^\s*["']?hooks(?:["']?\s*[.=])/.test(override)) continue;
-    const parsed = parse(override).hooks;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid Codex hook override');
-    Object.assign(hooks, parsed);
+    const overrideHooks = parse(override).hooks;
+    if (!overrideHooks || typeof overrideHooks !== 'object' || Array.isArray(overrideHooks))
+      throw new Error('Invalid Codex hook override');
+    Object.assign(hooks, overrideHooks);
   }
-  const reporter = buildReporterCommand('codex-reporter.cjs');
-  const added = events.flatMap(event => {
-    const existing = hooks[event] ?? [];
-    if (!Array.isArray(existing)) throw new Error('Invalid Codex hook handlers');
+  const reporterCommand = buildReporterCommand('codex-reporter.cjs');
+  const addedArgs = events.flatMap(event => {
+    const existingHandlers = hooks[event] ?? [];
+    if (!Array.isArray(existingHandlers)) throw new Error('Invalid Codex hook handlers');
     return [
       '-c',
-      `hooks.${event}=${toInlineToml([...existing, { hooks: [{ type: 'command', command: reporter, timeout: 3 }] }])}`,
+      `hooks.${event}=${toInlineToml([...existingHandlers, { hooks: [{ type: 'command', command: reporterCommand, timeout: 3 }] }])}`,
     ];
   });
-  added.push('-c', 'features.daemon_auto_start=false');
-  return { ...command, args: [...args, ...added, ...(boundary < 0 ? [] : command.args.slice(boundary))] };
+  addedArgs.push('-c', 'features.daemon_auto_start=false');
+  return { ...command, args: [...args, ...addedArgs, ...(boundary < 0 ? [] : command.args.slice(boundary))] };
 }
 
 class CodexInterpreter implements StatusInterpreter {
-  private currentSession: string | undefined;
-  private endedSessions = new Set<string>();
-  private turn: string | undefined;
-  private oldTurns = new Set<string>();
-  private seen = new Set<string>();
+  private currentSessionId: string | undefined;
+  private endedSessionIds = new Set<string>();
+  private currentTurnId: string | undefined;
+  private oldTurnIds = new Set<string>();
+  private seenEventKeys = new Set<string>();
   private waits = new Set<string>();
   private unansweredAsyncQuestion = false;
 
   interpretFact(event: Payload): Outcome {
     if (event.agent_id || event.hook_event_name === 'SubagentStart' || event.hook_event_name === 'SubagentStop')
       return 'discard';
-    const session = event.session_id;
-    if (typeof session !== 'string' || !session) return 'error';
-    const known = this.admitFacts(event, session);
-    return known ? this.classifyAndTrackWaits(known) : 'discard';
+    const sessionId = event.session_id;
+    if (typeof sessionId !== 'string' || !sessionId) return 'error';
+    const admittedEvent = this.admitEvent(event, sessionId);
+    return admittedEvent ? this.classifyAndTrackWaits(admittedEvent) : 'discard';
   }
 
   clearOutcomeState() {
@@ -91,43 +92,43 @@ class CodexInterpreter implements StatusInterpreter {
   }
 
   findSessionId() {
-    return this.currentSession;
+    return this.currentSessionId;
   }
 
-  private admitFacts(event: Payload, session: string): Payload | undefined {
+  private admitEvent(event: Payload, sessionId: string): Payload | undefined {
     const name = event.hook_event_name;
     if (name === 'SessionStart') {
-      if (this.currentSession !== session) {
-        if (this.currentSession) this.endedSessions.add(this.currentSession);
-        this.currentSession = session;
-        this.endedSessions.delete(session);
-        this.turn = undefined;
-        this.oldTurns.clear();
-        this.seen.clear();
+      if (this.currentSessionId !== sessionId) {
+        if (this.currentSessionId) this.endedSessionIds.add(this.currentSessionId);
+        this.currentSessionId = sessionId;
+        this.endedSessionIds.delete(sessionId);
+        this.currentTurnId = undefined;
+        this.oldTurnIds.clear();
+        this.seenEventKeys.clear();
       }
       return event;
     }
-    if (this.endedSessions.has(session) || (this.currentSession && this.currentSession !== session)) return;
-    this.currentSession ??= session;
+    if (this.endedSessionIds.has(sessionId) || (this.currentSessionId && this.currentSessionId !== sessionId)) return;
+    this.currentSessionId ??= sessionId;
     if (name === 'SessionEnd') {
-      this.endedSessions.add(session);
-      this.currentSession = undefined;
-      this.turn = undefined;
+      this.endedSessionIds.add(sessionId);
+      this.currentSessionId = undefined;
+      this.currentTurnId = undefined;
       return event;
     }
-    const turn = typeof event.turn_id === 'string' ? event.turn_id : undefined;
-    if (turn) {
-      if (this.oldTurns.has(turn)) return;
-      if (this.turn !== turn) {
-        if (this.turn) this.oldTurns.add(this.turn);
-        this.turn = turn;
+    const turnId = typeof event.turn_id === 'string' ? event.turn_id : undefined;
+    if (turnId) {
+      if (this.oldTurnIds.has(turnId)) return;
+      if (this.currentTurnId !== turnId) {
+        if (this.currentTurnId) this.oldTurnIds.add(this.currentTurnId);
+        this.currentTurnId = turnId;
         this.waits.clear();
       }
-      const tool = typeof event.tool_use_id === 'string' ? event.tool_use_id : undefined;
-      if (tool) {
-        const key = JSON.stringify([session, turn, name, tool]);
-        if (this.seen.has(key)) return;
-        this.seen.add(key);
+      const toolUseId = typeof event.tool_use_id === 'string' ? event.tool_use_id : undefined;
+      if (toolUseId) {
+        const key = JSON.stringify([sessionId, turnId, name, toolUseId]);
+        if (this.seenEventKeys.has(key)) return;
+        this.seenEventKeys.add(key);
       }
     }
     return event;
@@ -135,14 +136,14 @@ class CodexInterpreter implements StatusInterpreter {
 
   private classifyAndTrackWaits(event: Payload): Transition {
     const name = event.hook_event_name;
-    const tool = typeof event.tool_use_id === 'string' ? event.tool_use_id : '';
+    const toolUseId = typeof event.tool_use_id === 'string' ? event.tool_use_id : '';
     const interrupted = name === 'Interrupt' && typeof event.turn_id === 'string' && event.turn_id !== '';
     if (name === 'PermissionRequest' || (name === 'PreToolUse' && event.tool_name === 'request_user_input')) {
-      this.waits.add(tool || (name === 'PreToolUse' ? 'request_user_input' : ''));
+      this.waits.add(toolUseId || (name === 'PreToolUse' ? 'request_user_input' : ''));
       return 'needs-input';
     }
     if (name === 'PostToolUse') {
-      if (tool) this.waits.delete(tool);
+      if (toolUseId) this.waits.delete(toolUseId);
       else if (event.tool_name === 'request_user_input') this.waits.delete('request_user_input');
     }
     const answered =
@@ -159,11 +160,8 @@ class CodexInterpreter implements StatusInterpreter {
       return 'needs-input';
     switch (name) {
       case 'SessionStart':
-        return event.source === 'compact'
-          ? 'busy'
-          : ['startup', 'resume', 'clear', 'fork'].includes(String(event.source))
-            ? 'ready'
-            : 'error';
+        if (event.source === 'compact') return 'busy';
+        return ['startup', 'resume', 'clear', 'fork'].includes(String(event.source)) ? 'ready' : 'error';
       case 'UserPromptSubmit':
       case 'PostToolUse':
       case 'PreCompact':

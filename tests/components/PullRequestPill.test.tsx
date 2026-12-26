@@ -4,7 +4,7 @@ import test, { afterEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import type { PullRequestState } from '../../app/shared/forge/forge';
-import { PullRequestPill } from '../../app/renderer/forge/ForgeDisplay';
+import { PullRequestPill } from '../../app/renderer/forge-sidebar/ForgeDisplay';
 import { selectElement } from './support/elements';
 
 afterEach(cleanup);
@@ -19,7 +19,7 @@ const stateColors: [PullRequestState, string][] = [
 for (const [state, color] of stateColors) {
   test(`a ${state} pull request's state pill is filled with its state color`, () => {
     const style = document.createElement('style');
-    style.textContent = readFileSync('app/renderer/forge/forge-sidebar.css', 'utf8');
+    style.textContent = readFileSync('app/renderer/forge-sidebar/forge-sidebar.css', 'utf8');
     document.head.append(style);
     try {
       const { container } = render(<PullRequestPill state={state} />);

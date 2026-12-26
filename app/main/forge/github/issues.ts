@@ -9,7 +9,7 @@ import {
   type RelatedIssue,
   type SubIssue,
 } from '../../../shared/forge/forge';
-import { DetailItemKind } from '../../../shared/forge/sidebar-data';
+import { DetailItemKind } from '../../../shared/forge-sidebar/sidebar-data';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,
@@ -107,26 +107,29 @@ function toListedIssue(issue: z.infer<typeof listedIssueSchema>, path: string): 
 }
 
 export async function fetchIssuePage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await fetchListPage(at, {
+  const { page, frame } = await fetchListPage(at, {
     searchType: 'issue',
     pageQuery: issuePageQuery,
     schema: issuePageSchema,
     query,
   });
   return {
-    respondingRepository: data.repository,
-    data: { items: data.search.nodes.map(issue => toListedIssue(issue, at.path)), ...frame },
+    respondingRepository: page.repository,
+    data: { items: page.search.nodes.map(issue => toListedIssue(issue, at.path)), ...frame },
   };
 }
 
 export async function fetchIssuesByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await fetchItemsByNumber(at, {
+  const response = await fetchItemsByNumber(at, {
     item: DetailItemKind.issue,
     fields: listedIssueFields,
     node: listedIssueSchema,
     numbers,
   });
-  return { respondingRepository: read.repository, data: read.items.map(issue => toListedIssue(issue, at.path)) };
+  return {
+    respondingRepository: response.repository,
+    data: response.items.map(issue => toListedIssue(issue, at.path)),
+  };
 }
 
 type IssueAction = Extract<DirectAction, { kind: 'closeIssue' | 'reopenIssue' }>;
@@ -233,16 +236,16 @@ const toRelatedIssue = (related: z.infer<typeof relatedIssueSchema>, path: strin
   path: toPathUnlessSameRepository(related.repository, path),
 });
 
-function toSubIssue(sub: z.infer<typeof subIssueSchema>, path: string): SubIssue {
+function toSubIssue(subIssue: z.infer<typeof subIssueSchema>, path: string): SubIssue {
   return {
-    ...toRelatedIssue(sub, path),
-    prerequisites: sub.blockedBy.nodes.map(prerequisite => ({
+    ...toRelatedIssue(subIssue, path),
+    prerequisites: subIssue.blockedBy.nodes.map(prerequisite => ({
       ...toPrerequisiteReference(prerequisite, path),
       state: toIssueState(prerequisite.state),
     })),
     unlistedOpenPrerequisites: countUnlistedOpenPrerequisites(
-      sub.blockedBy.nodes,
-      sub.issueDependenciesSummary.blockedBy,
+      subIssue.blockedBy.nodes,
+      subIssue.issueDependenciesSummary.blockedBy,
     ),
   };
 }

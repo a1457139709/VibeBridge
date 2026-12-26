@@ -3,7 +3,7 @@ import type { AnimationEvent, ReactNode } from 'react';
 import type { ProcessingState } from '../../packages/agent-status/processing-state';
 
 const ring = <circle cx="10" cy="10" r="7" />;
-const shapes: Record<ProcessingState, ReactNode> = {
+const shapesByState: Record<ProcessingState, ReactNode> = {
   ready: ring,
   busy: (
     <>
@@ -70,7 +70,7 @@ export function ProcessingStatusIcon({
         aria-hidden="true"
         focusable="false"
       >
-        {shapes[state]}
+        {shapesByState[state]}
       </svg>
     </span>
   );

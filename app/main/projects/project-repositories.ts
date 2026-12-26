@@ -7,44 +7,50 @@ import {
   type RepositoryChoices,
   type RepositoryReference,
 } from '../../shared/forge/forge';
-import type { ForgeSidebarEvent } from '../../shared/forge/sidebar-data';
-import { ForgeSidebarData } from '../forge/forge-sidebar-data';
-import { defaultForge, type Forges } from '../forge/forges';
+import type { ForgeSidebarEvent } from '../../shared/forge-sidebar/sidebar-data';
+import { ForgeSidebarData } from '../forge-sidebar/forge-sidebar-data';
+import { defaultForgeId, type Forges } from '../forge/forges';
 import { readOriginUrl } from '../forge/origin';
-import type { ProjectStore } from '../persistence/storage';
+import type { Database, StoredProject } from '../persistence/database';
+import {
+  buildDeleteRepositoryBindingStatement,
+  buildSaveRepositoryBindingStatement,
+  readRepositoryBindings,
+} from './repository-binding-storage';
 
 interface ProjectRepositoriesDependencies {
   forges: Forges;
-  stored: Record<string, RepositoryReference>;
-  store: Pick<ProjectStore, 'saveRepositoryBinding' | 'deleteRepositoryBinding'>;
-  directory: (projectId: string) => string;
+  database: Database;
+  requireProjectDirectory: (projectId: string) => string;
   enqueueProjectOperation: <T>(projectId: string, work: () => Promise<T>) => Promise<T>;
   changed: () => void;
-  emit: (event: ForgeSidebarEvent) => void;
+  emitSidebarEvent: (event: ForgeSidebarEvent) => void;
 }
 
 export class ProjectRepositories {
   readonly sidebar: ForgeSidebarData;
-  private bindings: Map<string, RepositoryReference>;
+  private bindingsByProject = new Map<string, RepositoryReference>();
   constructor(private dependencies: ProjectRepositoriesDependencies) {
-    this.bindings = new Map(Object.entries(dependencies.stored));
     this.sidebar = new ForgeSidebarData(
       dependencies.forges,
       {
         boundRepository: projectId => this.findBinding(projectId),
         repositoryChoices: projectId => this.fetchRepositoryChoices(projectId),
       },
-      dependencies.emit,
+      dependencies.emitSidebarEvent,
     );
   }
-  private findBinding(projectId: string) {
-    return this.bindings.get(projectId) ?? null;
+  async restoreBindings(projects: StoredProject[]) {
+    this.bindingsByProject = await readRepositoryBindings(this.dependencies.database, projects);
   }
-  private chooseForge(bound: RepositoryReference | null) {
-    return this.dependencies.forges[bound?.forge ?? defaultForge];
+  private findBinding(projectId: string) {
+    return this.bindingsByProject.get(projectId) ?? null;
+  }
+  private chooseForge(boundRepository: RepositoryReference | null) {
+    return this.dependencies.forges[boundRepository?.forge ?? defaultForgeId];
   }
   private requireBinding(projectId: string) {
-    const repository = this.bindings.get(projectId);
+    const repository = this.bindingsByProject.get(projectId);
     if (!repository) throw new Error(encodeMessage('noRepositoryBound'));
     return repository;
   }
@@ -54,45 +60,45 @@ export class ProjectRepositories {
   }
   async fetchRepositoryChoices(
     projectId: string,
-    directory = this.dependencies.directory(projectId),
+    directory = this.dependencies.requireProjectDirectory(projectId),
   ): Promise<ForgeResult<RepositoryChoices>> {
-    const bound = this.findBinding(projectId);
-    const origin = await readOriginUrl(directory);
-    const forge = this.chooseForge(bound);
-    return forge.fetchRepositoryChoices(bound?.host ?? forge.defaultHost, origin);
+    const boundRepository = this.findBinding(projectId);
+    const originUrl = await readOriginUrl(directory);
+    const forge = this.chooseForge(boundRepository);
+    return forge.fetchRepositoryChoices(boundRepository?.host ?? forge.defaultHost, originUrl);
   }
-  async bind(projectId: string, repository: RepositoryReference) {
+  async bindRepository(projectId: string, repository: RepositoryReference) {
     const forge = this.chooseForge(repository);
     const listing = await forge.fetchListedRepository(repository);
     if (!listing.ok) {
       const reason = forgeErrorText(listing.error, forge.description.forge.cli);
       throw new Error(encodeMessage('bindListFailed', { reason: toNestedMessage(reason) }));
     }
-    const listed = listing.value;
-    if (!listed) throw new Error(encodeMessage('repositoryNotListed'));
+    const listedRepository = listing.value;
+    if (!listedRepository) throw new Error(encodeMessage('repositoryNotListed'));
     await this.dependencies.enqueueProjectOperation(projectId, async () => {
-      await this.dependencies.store.saveRepositoryBinding(projectId, listed);
-      this.bindings.set(projectId, listed);
+      await this.dependencies.database.write([buildSaveRepositoryBindingStatement(projectId, listedRepository)]);
+      this.bindingsByProject.set(projectId, listedRepository);
       this.sidebar.discardProject(projectId);
       this.dependencies.changed();
     });
   }
-  unbind(projectId: string) {
+  unbindRepository(projectId: string) {
     return this.dependencies.enqueueProjectOperation(projectId, async () => {
-      await this.dependencies.store.deleteRepositoryBinding(projectId);
-      this.bindings.delete(projectId);
+      await this.dependencies.database.write([buildDeleteRepositoryBindingStatement(projectId)]);
+      this.bindingsByProject.delete(projectId);
       this.sidebar.discardProject(projectId);
       this.dependencies.changed();
     });
   }
   correctBindingPath(projectId: string) {
     return this.dependencies.enqueueProjectOperation(projectId, async () => {
-      const bound = this.findBinding(projectId);
-      if (!bound) return;
-      const current = this.chooseForge(bound).chooseCurrentRepository(bound);
-      if (current.path === bound.path) return;
-      await this.dependencies.store.saveRepositoryBinding(projectId, current);
-      this.bindings.set(projectId, current);
+      const boundRepository = this.findBinding(projectId);
+      if (!boundRepository) return;
+      const currentRepository = this.chooseForge(boundRepository).chooseCurrentRepository(boundRepository);
+      if (currentRepository.path === boundRepository.path) return;
+      await this.dependencies.database.write([buildSaveRepositoryBindingStatement(projectId, currentRepository)]);
+      this.bindingsByProject.set(projectId, currentRepository);
       this.dependencies.changed();
     });
   }
@@ -104,13 +110,13 @@ export class ProjectRepositories {
     repository: RepositoryReference;
     issueUrl: (number: number) => string;
   } {
-    const bound = this.requireBinding(projectId);
-    const forge = this.chooseForge(bound);
-    const repository = forge.chooseCurrentRepository(bound);
+    const boundRepository = this.requireBinding(projectId);
+    const forge = this.chooseForge(boundRepository);
+    const repository = forge.chooseCurrentRepository(boundRepository);
     return { repository, issueUrl: number => forge.buildIssueUrl(repository, number) };
   }
   discardProjectBinding(projectId: string) {
-    this.bindings.delete(projectId);
+    this.bindingsByProject.delete(projectId);
     this.sidebar.discardProject(projectId);
   }
 }

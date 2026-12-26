@@ -14,9 +14,9 @@ interface Wait {
 const toNonEmptyString = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
 class OpenCodeInterpreter implements StatusInterpreter {
-  private currentSession: string | undefined;
+  private currentSessionId: string | undefined;
   private state: ProcessingState | undefined;
-  private waits = new Map<string, Wait>();
+  private waitsById = new Map<string, Wait>();
 
   interpretFact(fact: Payload): Outcome {
     if (fact.type === 'session.current') return this.interpretCurrentSessionFact(fact);
@@ -45,7 +45,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       case 'form.created': {
         const waitID = toNonEmptyString(fact.waitID);
         if (!waitID) return 'error';
-        this.waits.set(waitID, { kind: fact.type === 'permission.asked' ? 'permission' : 'form', sessionID });
+        this.waitsById.set(waitID, { kind: fact.type === 'permission.asked' ? 'permission' : 'form', sessionID });
         this.state = 'busy';
         break;
       }
@@ -54,7 +54,7 @@ class OpenCodeInterpreter implements StatusInterpreter {
       case 'form.cancelled': {
         const waitID = toNonEmptyString(fact.waitID);
         if (!waitID) return 'error';
-        if (!this.waits.delete(waitID)) return 'keep';
+        if (!this.waitsById.delete(waitID)) return 'keep';
         break;
       }
       default:
@@ -65,35 +65,35 @@ class OpenCodeInterpreter implements StatusInterpreter {
 
   clearOutcomeState() {
     this.state = undefined;
-    this.waits.clear();
+    this.waitsById.clear();
   }
 
   findSessionId() {
-    return this.currentSession;
+    return this.currentSessionId;
   }
 
   private interpretCurrentSessionFact(fact: Payload): Outcome {
     if (fact.currentSessionID === null) {
-      this.currentSession = undefined;
-      this.waits.clear();
+      this.currentSessionId = undefined;
+      this.waitsById.clear();
       this.state = 'ready';
       return this.deriveOutcome();
     }
     const sessionID = toNonEmptyString(fact.currentSessionID);
     if (!sessionID || (fact.status !== 'idle' && fact.status !== 'running')) return 'error';
-    if (sessionID !== this.currentSession) this.waits.clear();
-    this.currentSession = sessionID;
+    if (sessionID !== this.currentSessionId) this.waitsById.clear();
+    this.currentSessionId = sessionID;
     this.state = fact.status === 'running' ? 'busy' : 'ready';
     return this.deriveOutcome();
   }
 
   private clearPermissionWaits(sessionID: string) {
-    for (const [id, wait] of this.waits)
-      if (wait.kind === 'permission' && wait.sessionID === sessionID) this.waits.delete(id);
+    for (const [id, wait] of this.waitsById)
+      if (wait.kind === 'permission' && wait.sessionID === sessionID) this.waitsById.delete(id);
   }
 
   private deriveOutcome(): Outcome {
-    if (this.state === 'busy' && this.waits.size) return 'needs-input';
+    if (this.state === 'busy' && this.waitsById.size) return 'needs-input';
     return this.state ?? 'error';
   }
 }
@@ -111,7 +111,7 @@ function parseConfiguration(text: string) {
 const readConfigDirectory = () =>
   process.env.OPENCODE_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode');
 
-async function readCliJson() {
+async function readCliConfiguration() {
   try {
     return parseConfiguration(await readFile(join(readConfigDirectory(), 'cli.json'), 'utf8'));
   } catch (error) {
@@ -124,17 +124,17 @@ async function addStatusReporter({ command }: Launch): Promise<PreparedLaunch> {
   const userConfigurationText = process.env.OPENCODE_CLI_CONFIG_CONTENT;
   const userConfiguration = userConfigurationText ? parseConfiguration(userConfigurationText) : {};
   const existingPlugins =
-    'plugins' in userConfiguration ? userConfiguration.plugins : ((await readCliJson()).plugins ?? []);
+    'plugins' in userConfiguration ? userConfiguration.plugins : ((await readCliConfiguration()).plugins ?? []);
   if (!Array.isArray(existingPlugins)) throw new Error('Invalid OpenCode plugins');
   const content = JSON.stringify({
     ...userConfiguration,
     plugins: [...existingPlugins, join(__dirname, 'opencode-reporter')],
   });
-  if (content.length > longestEnvironmentValue) throw new Error('OpenCode CLI configuration too long');
+  if (content.length > maxEnvironmentValueLength) throw new Error('OpenCode CLI configuration too long');
   return { command, extraEnvironment: { OPENCODE_CLI_CONFIG_CONTENT: content } };
 }
 
-const longestEnvironmentValue = 32_767;
+const maxEnvironmentValueLength = 32_767;
 
 export const openCodeStatusAdapter: StatusAdapter = {
   addStatusReporter,

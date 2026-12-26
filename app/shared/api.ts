@@ -17,7 +17,7 @@ import { settingsPatchSchema, type SettingsSaveResult } from './settings/setting
 import { dispatchRequestSchema } from './dispatch';
 import type { DispatchMethod } from './dispatch-method';
 import { directActionSchema, repositoryReferenceSchema, type ForgeResult, type RepositoryChoices } from './forge/forge';
-import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge/sidebar-data';
+import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge-sidebar/sidebar-data';
 
 interface Reply<Result> {
   readonly expected: true;
@@ -26,7 +26,7 @@ interface Reply<Result> {
 const buildReply = <Result>(): Reply<Result> => ({ expected: true });
 const noReply = { expected: false } as const;
 
-const id = z.string();
+const idSchema = z.string();
 const projectDraftSchema = z.object({
   name: z.string(),
   directory: z.string(),
@@ -37,48 +37,48 @@ const projectEditRequestSchema = z.object({
   edit: z.object({ name: z.string(), directory: z.string() }),
   restart: z.boolean(),
 });
-const panelPlacementSchema = z.object({ panelId: id, layout: layoutSchema });
+const panelPlacementSchema = z.object({ panelId: idSchema, layout: layoutSchema });
 const itemNumbersSchema = z.array(z.number());
 
 const requestDefinitions = {
   fetchSnapshot: { arguments: z.tuple([]), reply: buildReply<Snapshot>() },
   createProject: { arguments: z.tuple([projectDraftSchema]), reply: buildReply<ProjectCreation>() },
-  editProject: { arguments: z.tuple([id, projectEditRequestSchema]), reply: buildReply<ProjectEditResult>() },
-  deleteProject: { arguments: z.tuple([id]), reply: buildReply<void>() },
+  editProject: { arguments: z.tuple([idSchema, projectEditRequestSchema]), reply: buildReply<ProjectEditResult>() },
+  deleteProject: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
   inspectDirectory: { arguments: z.tuple([z.string()]), reply: buildReply<DirectoryInspection>() },
   fetchRepositoryChoices: {
-    arguments: z.tuple([id, z.string()]),
+    arguments: z.tuple([idSchema, z.string()]),
     reply: buildReply<ForgeResult<RepositoryChoices>>(),
   },
-  bindRepository: { arguments: z.tuple([id, repositoryReferenceSchema]), reply: buildReply<void>() },
-  unbindRepository: { arguments: z.tuple([id]), reply: buildReply<void>() },
-  showForgeList: { arguments: z.tuple([id, forgeListViewSchema]), reply: buildReply<void>() },
+  bindRepository: { arguments: z.tuple([idSchema, repositoryReferenceSchema]), reply: buildReply<void>() },
+  unbindRepository: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
+  showForgeList: { arguments: z.tuple([idSchema, forgeListViewSchema]), reply: buildReply<void>() },
   reportForgeSidebarPresence: { arguments: z.tuple([forgeSidebarPresenceSchema]), reply: buildReply<void>() },
-  loadMoreForgeList: { arguments: z.tuple([id]), reply: buildReply<void>() },
-  showForgeItems: { arguments: z.tuple([id, itemNumbersSchema]), reply: buildReply<void>() },
-  refreshForgeList: { arguments: z.tuple([id]), reply: buildReply<void>() },
-  showRepositoryChoices: { arguments: z.tuple([id]), reply: buildReply<void>() },
-  showForgeDetail: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: buildReply<void>() },
-  reportForgeRowResting: { arguments: z.tuple([id, detailItemSchema.nullable()]), reply: buildReply<void>() },
-  reportForgeItemChanged: { arguments: z.tuple([id, detailItemSchema]), reply: buildReply<void>() },
-  performDirectAction: { arguments: z.tuple([id, directActionSchema]), reply: buildReply<ForgeResult<string>>() },
+  loadMoreForgeList: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
+  showForgeItems: { arguments: z.tuple([idSchema, itemNumbersSchema]), reply: buildReply<void>() },
+  refreshForgeList: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
+  showRepositoryChoices: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
+  showForgeDetail: { arguments: z.tuple([idSchema, detailItemSchema.nullable()]), reply: buildReply<void>() },
+  reportForgeRowResting: { arguments: z.tuple([idSchema, detailItemSchema.nullable()]), reply: buildReply<void>() },
+  reportForgeItemChanged: { arguments: z.tuple([idSchema, detailItemSchema]), reply: buildReply<void>() },
+  performDirectAction: { arguments: z.tuple([idSchema, directActionSchema]), reply: buildReply<ForgeResult<string>>() },
   dispatch: {
-    arguments: z.tuple([id, dispatchRequestSchema]),
+    arguments: z.tuple([idSchema, dispatchRequestSchema]),
     reply: buildReply<{ method: DispatchMethod; panelId: string }>(),
   },
   chooseDirectory: { arguments: z.tuple([]), reply: buildReply<string | null>() },
-  activateProject: { arguments: z.tuple([id]), reply: buildReply<void>() },
-  addPanel: { arguments: z.tuple([id, panelTypeSchema]), reply: buildReply<PanelCreation>() },
-  closePanel: { arguments: z.tuple([id, id]), reply: buildReply<void>() },
-  placeInLayout: { arguments: z.tuple([id, panelPlacementSchema]), reply: buildReply<void>() },
-  moveToTray: { arguments: z.tuple([id, id]), reply: buildReply<void>() },
-  saveLayout: { arguments: z.tuple([id, layoutSchema.nullable()]), reply: buildReply<void>() },
+  activateProject: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
+  addPanel: { arguments: z.tuple([idSchema, panelTypeSchema]), reply: buildReply<PanelCreation>() },
+  closePanel: { arguments: z.tuple([idSchema, idSchema]), reply: buildReply<void>() },
+  placeInLayout: { arguments: z.tuple([idSchema, panelPlacementSchema]), reply: buildReply<void>() },
+  moveToTray: { arguments: z.tuple([idSchema, idSchema]), reply: buildReply<void>() },
+  saveLayout: { arguments: z.tuple([idSchema, layoutSchema.nullable()]), reply: buildReply<void>() },
   saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: buildReply<void>() },
   saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },
   checkCommand: { arguments: z.tuple([z.string()]), reply: buildReply<CommandCheck>() },
-  sendInput: { arguments: z.tuple([id, z.string()]), reply: buildReply<void>() },
-  resizeRun: { arguments: z.tuple([id, terminalSizeSchema]), reply: buildReply<void>() },
-  acknowledgeOutput: { arguments: z.tuple([id, z.number()]), reply: noReply },
+  sendInput: { arguments: z.tuple([idSchema, z.string()]), reply: buildReply<void>() },
+  resizeRun: { arguments: z.tuple([idSchema, terminalSizeSchema]), reply: buildReply<void>() },
+  acknowledgeOutput: { arguments: z.tuple([idSchema, z.number()]), reply: noReply },
   reportRendererReady: { arguments: z.tuple([]), reply: buildReply<void>() },
   quit: { arguments: z.tuple([]), reply: buildReply<void>() },
 };

@@ -66,7 +66,7 @@ export function Setup({
   defaultLayout: DefaultLayout;
 }) {
   const { t, translate } = useLocalization();
-  const checked = useInspectedDirectory(draft.directory, report);
+  const inspectedDirectory = useInspectedDirectory(draft.directory, report);
   const [nameTouched, setNameTouched] = useState(false);
   const [directoryTouched, setDirectoryTouched] = useState(false);
   const pastedName = usePastedNameProblem();
@@ -78,18 +78,18 @@ export function Setup({
   const directoryField = presentDirectoryField({
     input: draft.directory,
     touched: directoryTouched,
-    checked,
+    inspectedDirectory,
   });
-  const duplicate = directoryField.problem?.kind === 'duplicate' ? directoryField.problem : undefined;
+  const existingProjectId = directoryField.problem?.kind === 'duplicate' ? directoryField.problem.projectId : undefined;
   const nameProblem = findProjectNameProblem(draft.name);
   const shownNameProblem = pastedNameProblem ?? (nameTouched || draft.name.trim() ? nameProblem : null);
   const nameMessage = shownNameProblem ? translate(toProjectNameMessage(shownNameProblem)) : '';
   const directoryMessage = directoryField.problem
     ? translate(toDirectoryProblemMessage(directoryField.problem, 'create'))
     : '';
-  const assigned = panelTypes.reduce((sum, type) => sum + draft.counts[type], 0);
+  const assignedCount = panelTypes.reduce((sum, type) => sum + draft.counts[type], 0);
   const canCreate =
-    !busy && !choosing && directoryField.canSave && !nameProblem && !pastedNameProblem && assigned === draft.total;
+    !busy && !choosing && directoryField.canSave && !nameProblem && !pastedNameProblem && assignedCount === draft.total;
   async function chooseDirectory() {
     setChoosing(true);
     try {
@@ -110,9 +110,9 @@ export function Setup({
     }
   }
   const types = listAssignedPanelTypes(draft);
-  const preview = Array.from({ length: Math.max(draft.total, assigned) }, (_, index) => String(index));
-  const boxes = buildLayoutBoxes(arrangePanels(preview, defaultLayout)).panels;
-  async function submit() {
+  const previewPanelIds = Array.from({ length: Math.max(draft.total, assignedCount) }, (_, index) => String(index));
+  const boxes = buildLayoutBoxes(arrangePanels(previewPanelIds, defaultLayout)).panels;
+  async function submitDraft() {
     if (pending.current) return;
     if (!canCreate) {
       setNameTouched(true);
@@ -160,13 +160,16 @@ export function Setup({
       </div>
     );
   }
+  let allocationStatus = t('assignmentComplete');
+  if (assignedCount < draft.total) allocationStatus = t('assignRemaining', { count: draft.total - assignedCount });
+  else if (assignedCount > draft.total) allocationStatus = t('assignExcess', { count: assignedCount - draft.total });
   return (
     <div className="setup-scroll">
       <form
         className="setup"
         onSubmit={event => {
           event.preventDefault();
-          void submit();
+          void submitDraft();
         }}
       >
         <h1>{t('createProject')}</h1>
@@ -218,8 +221,8 @@ export function Setup({
           {directoryField.checking
             ? t('checkingDirectory')
             : directoryMessage && <span className="error-text">{directoryMessage}</span>}
-          {duplicate && (
-            <button type="button" className="open-existing-project" onClick={() => openProject(duplicate.projectId)}>
+          {existingProjectId && (
+            <button type="button" className="open-existing-project" onClick={() => openProject(existingProjectId)}>
               {t('openExisting')}
             </button>
           )}
@@ -228,10 +231,10 @@ export function Setup({
         <label>{t('layoutPreview')}</label>
         <div
           className="preview"
-          style={{ height: Math.max(264, Math.ceil(preview.length / 2) * 72) }}
+          style={{ height: Math.max(264, Math.ceil(previewPanelIds.length / 2) * 72) }}
           aria-label={t('readOnlyPreview')}
         >
-          {preview.map((id, index) => {
+          {previewPanelIds.map((id, index) => {
             const box = requireValue(boxes.get(id), `preview panel ${id}`);
             const type = types[index];
             const position = {
@@ -275,19 +278,13 @@ export function Setup({
               decrease={() => changeDraft({ ...draft, counts: { ...draft.counts, [type]: draft.counts[type] - 1 } })}
               increase={() => changeDraft({ ...draft, counts: { ...draft.counts, [type]: draft.counts[type] + 1 } })}
               canDecrease={draft.counts[type] > 0}
-              canIncrease={assigned < draft.total}
+              canIncrease={assignedCount < draft.total}
             />
           </div>
         ))}
         <div className="allocation-status" role="status" aria-labelledby="allocation-label">
-          <span>{t('assigned', { count: assigned, total: draft.total })}</span>
-          <span className={assigned > draft.total ? 'error-text' : 'muted'}>
-            {assigned < draft.total
-              ? t('assignRemaining', { count: draft.total - assigned })
-              : assigned > draft.total
-                ? t('assignExcess', { count: assigned - draft.total })
-                : t('assignmentComplete')}
-          </span>
+          <span>{t('assigned', { count: assignedCount, total: draft.total })}</span>
+          <span className={assignedCount > draft.total ? 'error-text' : 'muted'}>{allocationStatus}</span>
         </div>
         <div className="setup-actions">
           <button type="button" onClick={cancel} disabled={busy}>

@@ -202,24 +202,25 @@ export async function fetchItemsByNumber<Node extends z.ZodType>(
     variables: { owner, name },
     schema: z.object({ repository: z.object(repositoryIdentitySchema).catchall(node.nullable()) }),
   });
-  const found: (z.infer<Node> | null | undefined)[] = numbers.map(number => repository[`n${number}`]);
-  return { repository, items: found.filter((item): item is z.infer<Node> => item !== null && item !== undefined) };
+  const requestedItems: (z.infer<Node> | null | undefined)[] = numbers.map(number => repository[`n${number}`]);
+  return {
+    repository,
+    items: requestedItems.filter((item): item is z.infer<Node> => item !== null && item !== undefined),
+  };
 }
 
 function buildSearchQuery(path: string, searchType: 'issue' | 'pr', { search, state, labels }: ListFilter) {
-  const quote = (text: string) => `"${text.replace(/"/g, '')}"`;
+  const quoteSearchTerm = (text: string) => `"${text.replace(/"/g, '')}"`;
   const term = search.trim();
-  const words = /^#?\d+$/.test(term)
-    ? [term.replace('#', '')]
-    : term
-      ? [...term.split(/\s+/).map(quote), 'in:title']
-      : [];
+  let words: string[] = [];
+  if (/^#?\d+$/.test(term)) words = [term.replace('#', '')];
+  else if (term) words = [...term.split(/\s+/).map(quoteSearchTerm), 'in:title'];
   return [
     `repo:${path}`,
     `is:${searchType}`,
     `is:${state}`,
     'sort:created-desc',
-    ...labels.map(label => `label:${quote(label)}`),
+    ...labels.map(label => `label:${quoteSearchTerm(label)}`),
     ...words,
   ].join(' ');
 }
@@ -227,14 +228,14 @@ function buildSearchQuery(path: string, searchType: 'issue' | 'pr', { search, st
 async function fetchAllLabels({ gh, path }: RepositoryAt, firstPage: z.infer<typeof labelPageSchema>) {
   const [owner, name] = path.split('/');
   const labels = [...firstPage.nodes];
-  for (let page = firstPage.pageInfo; page.hasNextPage && page.endCursor !== null;) {
-    const later = await fetchGraphql(gh, {
+  for (let pageInfo = firstPage.pageInfo; pageInfo.hasNextPage && pageInfo.endCursor !== null;) {
+    const laterPage = await fetchGraphql(gh, {
       query: labelPageQuery,
-      variables: { owner, name, after: page.endCursor },
+      variables: { owner, name, after: pageInfo.endCursor },
       schema: laterLabelPageSchema,
     });
-    labels.push(...later.repository.labels.nodes);
-    page = later.repository.labels.pageInfo;
+    labels.push(...laterPage.repository.labels.nodes);
+    pageInfo = laterPage.repository.labels.pageInfo;
   }
   return labels;
 }
@@ -246,7 +247,7 @@ export async function fetchListPage<T extends z.infer<ReturnType<typeof buildLis
   const { filter, cursor } = query;
   const { gh, path } = repository;
   const [owner, name] = path.split('/');
-  const data = await fetchGraphql(gh, {
+  const page = await fetchGraphql(gh, {
     query: pageQuery,
     variables: {
       owner,
@@ -259,13 +260,13 @@ export async function fetchListPage<T extends z.infer<ReturnType<typeof buildLis
     schema,
   });
   const labels =
-    cursor === null ? await fetchAllLabels(repository, data.repository.labels) : data.repository.labels.nodes;
+    cursor === null ? await fetchAllLabels(repository, page.repository.labels) : page.repository.labels.nodes;
   return {
-    data,
+    page,
     frame: {
-      nextCursor: data.search.pageInfo.hasNextPage ? data.search.pageInfo.endCursor : null,
+      nextCursor: page.search.pageInfo.hasNextPage ? page.search.pageInfo.endCursor : null,
       labels,
-      counts: { open: data.open.issueCount, closed: data.closed.issueCount },
+      counts: { open: page.open.issueCount, closed: page.closed.issueCount },
     },
   };
 }

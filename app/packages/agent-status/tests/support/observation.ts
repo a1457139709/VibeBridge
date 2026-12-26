@@ -47,11 +47,11 @@ export async function openObservation(context: TestContext) {
       });
       await response.text();
       assert.equal(response.status, 204, JSON.stringify(payload));
-      return processing.findProcessingState(run, panelType);
+      return processing.findProcessingState(run.id);
     };
     const reportAll = async (payloads: readonly Payload[]) => {
       for (const payload of payloads) await report(payload);
-      return processing.findProcessingState(run, panelType);
+      return processing.findProcessingState(run.id);
     };
     return Object.assign(report, { reportAll, session: () => processing.findSessionId(id) });
   };

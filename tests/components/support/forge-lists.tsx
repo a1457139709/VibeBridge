@@ -120,8 +120,6 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
     activeProjectId: 'alpha',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [project('alpha', 'Alpha', capabilities), project('beta', 'Beta', capabilities)],
   };
@@ -147,6 +145,7 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
     pullRequestDetail,
     ...calls
   } = api;
+  const leaveDetailUnanswered = () => new Promise<never>(() => {});
   const forge: ForgeAnswers = {
     repositoryChoices:
       repositoryChoices ??
@@ -161,8 +160,8 @@ export function renderWorkbench(capabilities = testForgeCapabilities, api: Parti
       ((projectId, query) => listRequest<ForgeResult<ListPage<PullRequestSummary>>>('pullRequests', projectId, query)),
     issuesByNumber: async () => ({ ok: true, value: [] }),
     pullRequestsByNumber: async () => ({ ok: true, value: [] }),
-    issueDetail,
-    pullRequestDetail,
+    issueDetail: issueDetail ?? leaveDetailUnanswered,
+    pullRequestDetail: pullRequestDetail ?? leaveDetailUnanswered,
   };
   const sidebarCalls = forgeSidebarData(forge, event => {
     for (const listener of listeners) listener(event);

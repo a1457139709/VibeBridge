@@ -217,11 +217,10 @@ function routeGhCommand(state, args, reply) {
     for (const [, field, kind, number] of fields) {
       const items = kind === 'issue' ? (state.issues ?? []) : (state.pullRequests ?? []);
       const item = items.find(candidate => candidate.number === Number(number));
-      repository[field] = item
-        ? kind === 'issue'
-          ? listedIssueNode(item, listScope)
-          : pullRequestNode({ createdAt: '2026-01-01T00:00:00Z', labels: [], ...item })
-        : null;
+      let node = null;
+      if (item && kind === 'issue') node = listedIssueNode(item, listScope);
+      else if (item) node = pullRequestNode({ createdAt: '2026-01-01T00:00:00Z', labels: [], ...item });
+      repository[field] = node;
       if (!item)
         errors.push({
           type: 'NOT_FOUND',

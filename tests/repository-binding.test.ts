@@ -41,7 +41,7 @@ async function forgeWorkbench(scope: string, content: FakeForgeContent = account
   return {
     ...f,
     forge,
-    reopen: () => Workbench.open(f.directory, false, { forges, createTerminal: terminals.createTerminal }),
+    reopen: () => Workbench.open(f.directory, { forges, createTerminal: terminals.createTerminal }),
   };
 }
 

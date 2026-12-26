@@ -19,8 +19,8 @@ export function GeneralSettings({
         data-settings-field="language"
         value={language}
         onChange={event => {
-          const chosen = languageSchema.options.find(language => language === event.target.value);
-          if (chosen) changeDraft({ language: chosen });
+          const chosenLanguage = languageSchema.options.find(language => language === event.target.value);
+          if (chosenLanguage) changeDraft({ language: chosenLanguage });
         }}
       >
         <option value="en" lang="en">

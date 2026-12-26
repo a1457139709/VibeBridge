@@ -33,37 +33,39 @@ async function addStatusReporter({ command, directory, resourceDirectory }: Laun
   const boundary = command.args.indexOf('--');
   const args = command.args.slice(0, boundary < 0 ? undefined : boundary);
   let settings: Record<string, unknown> = {};
-  let value: string | undefined;
+  let givenSettingsArg: string | undefined;
   for (let index = 0; index < args.length; index++) {
     if (args[index] === '--settings') {
-      value = args[++index];
-      if (!value) throw new Error('Missing Claude settings');
-    } else if (args[index].startsWith('--settings=')) value = args[index].slice(11);
+      givenSettingsArg = args[++index];
+      if (!givenSettingsArg) throw new Error('Missing Claude settings');
+    } else if (args[index].startsWith('--settings=')) givenSettingsArg = args[index].slice(11);
   }
-  if (value !== undefined) {
+  if (givenSettingsArg !== undefined) {
     settings = JSON.parse(
-      value.trimStart().startsWith('{') ? value : await readFile(resolve(directory, value), 'utf8'),
+      givenSettingsArg.trimStart().startsWith('{')
+        ? givenSettingsArg
+        : await readFile(resolve(directory, givenSettingsArg), 'utf8'),
     );
     if (!settings || typeof settings !== 'object' || Array.isArray(settings))
       throw new Error('Invalid Claude settings');
   }
-  const existing = settings.hooks ?? {};
-  if (typeof existing !== 'object' || Array.isArray(existing)) throw new Error('Invalid Claude hooks');
-  const hooks: Record<string, unknown> = { ...existing };
-  const reporter = buildReporterCommand('claude-reporter.cjs');
+  const existingHooks = settings.hooks ?? {};
+  if (typeof existingHooks !== 'object' || Array.isArray(existingHooks)) throw new Error('Invalid Claude hooks');
+  const hooks: Record<string, unknown> = { ...existingHooks };
+  const reporterCommand = buildReporterCommand('claude-reporter.cjs');
   for (const event of events) {
     const handlers = hooks[event] ?? [];
     if (!Array.isArray(handlers)) throw new Error('Invalid Claude hook handlers');
-    hooks[event] = [...handlers, { hooks: [{ type: 'command', command: reporter, timeout: 3 }] }];
+    hooks[event] = [...handlers, { hooks: [{ type: 'command', command: reporterCommand, timeout: 3 }] }];
   }
   const settingsJson = JSON.stringify({ ...settings, hooks });
   let settingsArg = settingsJson;
   let cleanup: (() => Promise<void>) | undefined;
-  if (value !== undefined && !value.trimStart().startsWith('{')) {
-    const temporary = await mkdtemp(join(resolve(resourceDirectory), 'claude-status-'));
-    cleanup = () => rm(temporary, { recursive: true, force: true });
+  if (givenSettingsArg !== undefined && !givenSettingsArg.trimStart().startsWith('{')) {
+    const temporaryDirectory = await mkdtemp(join(resolve(resourceDirectory), 'claude-status-'));
+    cleanup = () => rm(temporaryDirectory, { recursive: true, force: true });
     try {
-      const file = join(temporary, 'settings.json');
+      const file = join(temporaryDirectory, 'settings.json');
       await writeFile(file, settingsJson, { mode: 0o600, flag: 'wx' });
       settingsArg = file;
     } catch (error) {
@@ -81,14 +83,14 @@ async function addStatusReporter({ command, directory, resourceDirectory }: Laun
 }
 
 class ClaudeInterpreter implements StatusInterpreter {
-  private currentSession: string | undefined;
+  private currentSessionId: string | undefined;
   private sessionStartPromptId: string | undefined;
-  private endedSessions = new Set<string>();
+  private endedSessionIds = new Set<string>();
   private promptId: string | undefined;
   private oldPromptIds = new Set<string>();
-  private seen = new Set<string>();
-  private completedTools = new Set<string>();
-  private activeTools = new Map<string, unknown>();
+  private seenEventKeys = new Set<string>();
+  private completedToolKeys = new Set<string>();
+  private activeToolInputHashesById = new Map<string, unknown>();
   private questions = new Set<string>();
   private permissions = new Set<string>();
   private elicitations = new Set<string>();
@@ -96,19 +98,19 @@ class ClaudeInterpreter implements StatusInterpreter {
   interpretFact(event: Payload): Outcome {
     if (event.agent_id || event.hook_event_name === 'SubagentStart' || event.hook_event_name === 'SubagentStop')
       return 'discard';
-    const session = event.session_id;
-    if (typeof session !== 'string' || !session) return 'error';
-    const admitted = this.admitEvent(event, session);
-    return admitted ? this.classifyAndTrackWaits(admitted) : 'discard';
+    const sessionId = event.session_id;
+    if (typeof sessionId !== 'string' || !sessionId) return 'error';
+    const admittedEvent = this.admitEvent(event, sessionId);
+    return admittedEvent ? this.classifyAndTrackWaits(admittedEvent) : 'discard';
   }
 
   clearOutcomeState() {
     this.clearWaits();
-    this.activeTools.clear();
+    this.activeToolInputHashesById.clear();
   }
 
   findSessionId() {
-    return this.currentSession;
+    return this.currentSessionId;
   }
 
   private clearWaits() {
@@ -117,30 +119,30 @@ class ClaudeInterpreter implements StatusInterpreter {
     this.elicitations.clear();
   }
 
-  private admitEvent(event: Payload, session: string): Payload | undefined {
+  private admitEvent(event: Payload, sessionId: string): Payload | undefined {
     const name = event.hook_event_name;
     if (name === 'SessionStart') {
-      if (this.endedSessions.has(session) && event.source !== 'resume') return;
-      if (this.currentSession !== session) {
-        if (this.currentSession) this.endedSessions.add(this.currentSession);
-        this.currentSession = session;
-        this.endedSessions.delete(session);
+      if (this.endedSessionIds.has(sessionId) && event.source !== 'resume') return;
+      if (this.currentSessionId !== sessionId) {
+        if (this.currentSessionId) this.endedSessionIds.add(this.currentSessionId);
+        this.currentSessionId = sessionId;
+        this.endedSessionIds.delete(sessionId);
         this.promptId = undefined;
         this.oldPromptIds.clear();
-        this.seen.clear();
-        this.completedTools.clear();
-        this.activeTools.clear();
+        this.seenEventKeys.clear();
+        this.completedToolKeys.clear();
+        this.activeToolInputHashesById.clear();
       }
       if (event.source !== 'compact')
         this.sessionStartPromptId = typeof event.prompt_id === 'string' ? event.prompt_id : undefined;
       return event;
     }
-    if (this.endedSessions.has(session) || (this.currentSession && this.currentSession !== session)) return;
-    this.currentSession ??= session;
+    if (this.endedSessionIds.has(sessionId) || (this.currentSessionId && this.currentSessionId !== sessionId)) return;
+    this.currentSessionId ??= sessionId;
     if (name === 'SessionEnd') {
       if (this.sessionStartPromptId !== undefined && event.prompt_id === this.sessionStartPromptId) return event;
-      this.endedSessions.add(session);
-      this.currentSession = undefined;
+      this.endedSessionIds.add(sessionId);
+      this.currentSessionId = undefined;
       this.sessionStartPromptId = undefined;
       return event;
     }
@@ -154,75 +156,75 @@ class ClaudeInterpreter implements StatusInterpreter {
       this.promptId = promptId;
     }
     if (name === 'UserPromptSubmit' && promptId) {
-      const key = JSON.stringify([session, name, promptId]);
-      if (this.seen.has(key)) return;
-      this.seen.add(key);
+      const key = JSON.stringify([sessionId, name, promptId]);
+      if (this.seenEventKeys.has(key)) return;
+      this.seenEventKeys.add(key);
     }
     if (
       (name === 'Elicitation' || name === 'ElicitationResult') &&
       typeof event.elicitation_id === 'string' &&
       event.elicitation_id
     ) {
-      const identity = [session, event.mcp_server_name, event.elicitation_id];
+      const identity = [sessionId, event.mcp_server_name, event.elicitation_id];
       const key = JSON.stringify([name, ...identity]);
       if (
-        this.seen.has(key) ||
-        (name === 'Elicitation' && this.seen.has(JSON.stringify(['ElicitationResult', ...identity])))
+        this.seenEventKeys.has(key) ||
+        (name === 'Elicitation' && this.seenEventKeys.has(JSON.stringify(['ElicitationResult', ...identity])))
       )
         return;
-      this.seen.add(key);
+      this.seenEventKeys.add(key);
     }
     if (typeof event.tool_use_id === 'string' && event.tool_use_id) {
-      const tool = JSON.stringify([session, event.tool_use_id]);
-      const key = JSON.stringify([session, name, event.tool_use_id]);
-      if (this.seen.has(key) || (name === 'PreToolUse' && this.completedTools.has(tool))) return;
-      this.seen.add(key);
-      if (name === 'PreToolUse') this.activeTools.set(event.tool_use_id, event.tool_input_hash);
+      const toolKey = JSON.stringify([sessionId, event.tool_use_id]);
+      const key = JSON.stringify([sessionId, name, event.tool_use_id]);
+      if (this.seenEventKeys.has(key) || (name === 'PreToolUse' && this.completedToolKeys.has(toolKey))) return;
+      this.seenEventKeys.add(key);
+      if (name === 'PreToolUse') this.activeToolInputHashesById.set(event.tool_use_id, event.tool_input_hash);
       if (name === 'PostToolUse' || name === 'PostToolUseFailure') {
-        this.completedTools.add(tool);
-        this.activeTools.delete(event.tool_use_id);
+        this.completedToolKeys.add(toolKey);
+        this.activeToolInputHashesById.delete(event.tool_use_id);
       }
     }
-    if (name === 'UserPromptSubmit' || name === 'Stop' || name === 'StopFailure') this.activeTools.clear();
+    if (name === 'UserPromptSubmit' || name === 'Stop' || name === 'StopFailure')
+      this.activeToolInputHashesById.clear();
     if (name === 'PermissionRequest' && !event.tool_use_id) {
       const candidates =
         typeof event.tool_input_hash === 'string'
-          ? [...this.activeTools].filter(([, hash]) => hash === event.tool_input_hash)
+          ? [...this.activeToolInputHashesById].filter(([, hash]) => hash === event.tool_input_hash)
           : [];
-      const { tool_input_hash: _hash, ...unidentified } = event;
-      return candidates.length === 1 ? { ...unidentified, tool_use_id: candidates[0][0] } : unidentified;
+      const { tool_input_hash: _hash, ...unidentifiedEvent } = event;
+      return candidates.length === 1 ? { ...unidentifiedEvent, tool_use_id: candidates[0][0] } : unidentifiedEvent;
     }
     return event;
   }
 
   private classifyAndTrackWaits(event: Payload): Transition {
     const name = event.hook_event_name;
-    const tool = typeof event.tool_use_id === 'string' ? event.tool_use_id : '';
-    const permission = tool
-      ? `id:${tool}`
-      : typeof event.tool_input_hash === 'string'
-        ? `input:${event.tool_input_hash}`
-        : '?';
-    const elicitation = JSON.stringify([event.mcp_server_name ?? '', event.elicitation_id ?? '']);
+    const toolUseId = typeof event.tool_use_id === 'string' ? event.tool_use_id : '';
+    let permissionKey = '?';
+    if (toolUseId) permissionKey = `id:${toolUseId}`;
+    else if (typeof event.tool_input_hash === 'string') permissionKey = `input:${event.tool_input_hash}`;
+    const elicitationKey = JSON.stringify([event.mcp_server_name ?? '', event.elicitation_id ?? '']);
     if (
       ['UserPromptSubmit', 'Stop', 'StopFailure'].includes(String(name)) ||
       (name === 'SessionStart' && event.source !== 'compact')
     ) {
       this.clearWaits();
     }
-    if (name === 'PreToolUse' && event.tool_name === 'AskUserQuestion') this.questions.add(tool);
-    if (name === 'PermissionRequest') this.permissions.add(permission);
-    if (name === 'Elicitation') this.elicitations.add(elicitation);
-    if (name === 'ElicitationResult') this.elicitations.delete(elicitation);
+    if (name === 'PreToolUse' && event.tool_name === 'AskUserQuestion') this.questions.add(toolUseId);
+    if (name === 'PermissionRequest') this.permissions.add(permissionKey);
+    if (name === 'Elicitation') this.elicitations.add(elicitationKey);
+    if (name === 'ElicitationResult') this.elicitations.delete(elicitationKey);
     if (name === 'PostToolUse' || name === 'PostToolUseFailure') {
-      if (tool || event.tool_name === 'AskUserQuestion') this.questions.delete(tool);
-      if (tool) this.permissions.delete(`id:${tool}`);
+      if (toolUseId || event.tool_name === 'AskUserQuestion') this.questions.delete(toolUseId);
+      if (toolUseId) this.permissions.delete(`id:${toolUseId}`);
       if (typeof event.tool_input_hash === 'string') this.permissions.delete(`input:${event.tool_input_hash}`);
     }
     const waiting = !!(this.questions.size || this.permissions.size || this.elicitations.size);
     switch (name) {
       case 'SessionStart':
-        return event.source === 'compact' ? (waiting ? 'needs-input' : 'busy') : 'ready';
+        if (event.source !== 'compact') return 'ready';
+        return waiting ? 'needs-input' : 'busy';
       case 'PreToolUse':
       case 'PostToolUse':
       case 'PostToolUseFailure':

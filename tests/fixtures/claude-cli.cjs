@@ -5,12 +5,11 @@ const readline = require('node:readline');
 let settings = {};
 const args = process.argv.slice(2);
 for (let index = 0; index < args.length && args[index] !== '--'; index++) {
-  const value =
-    args[index] === '--settings'
-      ? args[++index]
-      : args[index].startsWith('--settings=')
-        ? args[index].slice(11)
-        : undefined;
+  let value;
+  if (args[index] === '--settings') {
+    index++;
+    value = args[index];
+  } else if (args[index].startsWith('--settings=')) value = args[index].slice('--settings='.length);
   if (value) {
     try {
       settings = JSON.parse(value.trim().startsWith('{') ? value : readFileSync(value, 'utf8'));

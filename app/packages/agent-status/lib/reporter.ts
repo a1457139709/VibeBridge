@@ -44,55 +44,55 @@ function postReport(context: ReportingContext, payload: Payload): Promise<boolea
 }
 
 interface DeliveryQueue {
-  pending: Promise<void>;
+  lastDeliveryPromise: Promise<void>;
   lost: boolean;
 }
 
-function ensureDeliveryQueues(agent: string): Map<string, DeliveryQueue> {
+function ensureDeliveryQueuesByToken(agent: string): Map<string, DeliveryQueue> {
   const key = Symbol.for(`vibebridge.${agent}.status.delivery`);
   const existing: unknown = Reflect.get(globalThis, key);
   if (existing instanceof Map) return existing;
-  const queues = new Map<string, DeliveryQueue>();
-  Reflect.set(globalThis, key, queues);
-  return queues;
+  const queuesByToken = new Map<string, DeliveryQueue>();
+  Reflect.set(globalThis, key, queuesByToken);
+  return queuesByToken;
 }
 
 export function createOrderedSender(context: ReportingContext) {
-  const queues = ensureDeliveryQueues(context.agent);
-  const queue = queues.get(context.token) ?? { pending: Promise.resolve(), lost: false };
-  queues.set(context.token, queue);
+  const queuesByToken = ensureDeliveryQueuesByToken(context.agent);
+  const queue = queuesByToken.get(context.token) ?? { lastDeliveryPromise: Promise.resolve(), lost: false };
+  queuesByToken.set(context.token, queue);
   return (payload: Payload | Promise<Payload | undefined>) => {
-    queue.pending = queue.pending
+    queue.lastDeliveryPromise = queue.lastDeliveryPromise
       .then(async () => {
-        const resolved = await payload;
-        if (!resolved) return;
+        const resolvedPayload = await payload;
+        if (!resolvedPayload) return;
         if (queue.lost && !(await postReport(context, { observation: 'lost' }))) return;
-        queue.lost = !(await postReport(context, resolved));
+        queue.lost = !(await postReport(context, resolvedPayload));
       })
       .catch(() => {
         queue.lost = true;
       });
-    return queue.pending;
+    return queue.lastDeliveryPromise;
   };
 }
 
-async function readAndReportHookInput(context: ReportingContext, select: (raw: Payload) => Payload) {
-  let input = '',
-    size = 0;
+async function readAndReportHookInput(context: ReportingContext, selectPayload: (hookInput: Payload) => Payload) {
+  let hookInputJson = '',
+    hookInputByteCount = 0;
   process.stdin.setEncoding('utf8');
   for await (const chunk of process.stdin) {
-    size += Buffer.byteLength(chunk);
-    if (size <= 8 * 1024 * 1024) input += chunk;
+    hookInputByteCount += Buffer.byteLength(chunk);
+    if (hookInputByteCount <= 8 * 1024 * 1024) hookInputJson += chunk;
   }
-  if (size > 8 * 1024 * 1024) {
+  if (hookInputByteCount > 8 * 1024 * 1024) {
     await postReport(context, { observation: 'lost' });
     return;
   }
   let payload: Payload;
   try {
-    const raw = JSON.parse(input);
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid hook input');
-    payload = select(raw);
+    const hookInput = JSON.parse(hookInputJson);
+    if (!hookInput || typeof hookInput !== 'object' || Array.isArray(hookInput)) throw new Error('Invalid hook input');
+    payload = selectPayload(hookInput);
     if (Buffer.byteLength(JSON.stringify(payload)) > 60 * 1024) throw new Error('Hook identity too large');
   } catch {
     payload = { observation: 'lost' };
@@ -100,9 +100,9 @@ async function readAndReportHookInput(context: ReportingContext, select: (raw: P
   await postReport(context, payload);
 }
 
-export function runCommandHookReporter(agent: string, select: (raw: Payload) => Payload) {
+export function runCommandHookReporter(agent: string, selectPayload: (hookInput: Payload) => Payload) {
   const context = readReportingContext(agent);
-  void (context ? readAndReportHookInput(context, select) : Promise.resolve())
+  void (context ? readAndReportHookInput(context, selectPayload) : Promise.resolve())
     .catch(() => {})
     .finally(() => process.exit(0));
 }

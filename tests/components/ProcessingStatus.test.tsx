@@ -6,7 +6,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
 import { Localization } from '../../app/renderer/common/Localization';
-import { buildDefaultSettings } from '../../app/main/persistence/settings';
+import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { Snapshot, WorkbenchEvent } from '../../app/shared/model';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
@@ -42,8 +42,6 @@ test("navigation reads each panel view's state, exposes all five states to keybo
     activeProjectId: 'project',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [
       {

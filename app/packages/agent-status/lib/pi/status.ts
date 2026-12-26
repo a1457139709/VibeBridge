@@ -7,27 +7,27 @@ interface Evidence {
   stopReason?: string;
   waiting?: boolean;
   state?: ProcessingState;
-  beforeCompaction?: ProcessingState;
+  stateBeforeCompaction?: ProcessingState;
   compactionFailed?: boolean;
 }
 
 class PiInterpreter implements StatusInterpreter {
   private evidence: Evidence = {};
-  private currentSession: string | undefined;
+  private currentSessionId: string | undefined;
 
   private recordStopReason(reason: unknown) {
     if (typeof reason === 'string') this.evidence.stopReason = reason;
     else delete this.evidence.stopReason;
   }
   interpretFact(event: Payload): Outcome {
-    if (typeof event.sessionId === 'string' && event.sessionId) this.currentSession = event.sessionId;
+    if (typeof event.sessionId === 'string' && event.sessionId) this.currentSessionId = event.sessionId;
     switch (event.type) {
       case 'session_start':
       case 'session_switch':
       case 'session_fork':
       case 'session_tree':
         delete this.evidence.stopReason;
-        delete this.evidence.beforeCompaction;
+        delete this.evidence.stateBeforeCompaction;
         delete this.evidence.compactionFailed;
         this.evidence.state = event.isIdle === false || event.hasPendingMessages === true ? 'busy' : 'ready';
         break;
@@ -35,7 +35,7 @@ class PiInterpreter implements StatusInterpreter {
       case 'auto_retry_start':
         delete this.evidence.stopReason;
         delete this.evidence.compactionFailed;
-        delete this.evidence.beforeCompaction;
+        delete this.evidence.stateBeforeCompaction;
         this.evidence.state = 'busy';
         break;
       case 'ui_prompt_start':
@@ -54,7 +54,7 @@ class PiInterpreter implements StatusInterpreter {
         this.evidence.state = 'busy';
         break;
       case 'session_before_compact':
-        this.evidence.beforeCompaction ??= this.evidence.state ?? 'error';
+        this.evidence.stateBeforeCompaction ??= this.evidence.state ?? 'error';
         this.evidence.state = 'busy';
         break;
       case 'session_compact':
@@ -68,10 +68,10 @@ class PiInterpreter implements StatusInterpreter {
         ) {
           this.evidence.state = this.evidence.compactionFailed
             ? 'error'
-            : (this.evidence.beforeCompaction ?? this.evidence.state ?? 'error');
-          delete this.evidence.beforeCompaction;
+            : (this.evidence.stateBeforeCompaction ?? this.evidence.state ?? 'error');
+          delete this.evidence.stateBeforeCompaction;
         } else this.evidence.state = 'busy';
-        if (event.reason !== 'manual') delete this.evidence.beforeCompaction;
+        if (event.reason !== 'manual') delete this.evidence.stateBeforeCompaction;
         break;
       case 'message_end': {
         const message = event.message;
@@ -86,19 +86,14 @@ class PiInterpreter implements StatusInterpreter {
           this.evidence.state = 'busy';
           break;
         }
-        const reason = this.evidence.stopReason;
+        const stopReason = this.evidence.stopReason;
         delete this.evidence.stopReason;
-        delete this.evidence.beforeCompaction;
-        const interrupted = event.aborted === true || reason === 'aborted';
-        this.evidence.state = interrupted
-          ? event.isIdle === true && event.hasPendingMessages === false
-            ? 'ready'
-            : 'error'
-          : this.evidence.compactionFailed
-            ? 'error'
-            : reason === 'stop'
-              ? 'done'
-              : 'error';
+        delete this.evidence.stateBeforeCompaction;
+        const interrupted = event.aborted === true || stopReason === 'aborted';
+        if (interrupted)
+          this.evidence.state = event.isIdle === true && event.hasPendingMessages === false ? 'ready' : 'error';
+        else if (this.evidence.compactionFailed) this.evidence.state = 'error';
+        else this.evidence.state = stopReason === 'stop' ? 'done' : 'error';
         break;
       }
       case 'agent_end':
@@ -110,7 +105,7 @@ class PiInterpreter implements StatusInterpreter {
       case 'message_update':
         return 'keep';
       case 'session_shutdown':
-        this.currentSession = undefined;
+        this.currentSessionId = undefined;
         return 'error';
       default:
         return 'error';
@@ -123,7 +118,7 @@ class PiInterpreter implements StatusInterpreter {
   }
 
   findSessionId() {
-    return this.currentSession;
+    return this.currentSessionId;
   }
 }
 

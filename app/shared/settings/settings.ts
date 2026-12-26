@@ -1,16 +1,6 @@
 import { z } from 'zod';
 import { encodeMessage } from '../messages';
-import {
-  coexistenceSchema,
-  defaultLayoutSchema,
-  languageSchema,
-  themeSchema,
-  type Settings,
-  Coexistence,
-  DefaultLayout,
-  Theme,
-  Language,
-} from '../model';
+import { languageSchema, type Settings, Language } from '../model';
 import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 import type { FieldIssue, SettingsCategory, SettingsIssue } from './settings-issue';
@@ -23,13 +13,17 @@ import {
   findShortcutFormatError,
   ShortcutAction,
 } from './shortcuts';
+import {
+  appearancePatchShape,
+  appearanceSettingsCategory,
+  buildAppearanceSchemaShape,
+  buildDefaultAppearanceSettings,
+} from './appearance';
+import { catchWhenReading } from './schema-fields';
 
 export const buildDefaultSettings = (): Settings => ({
   language: Language.en,
-  theme: Theme.system,
-  defaultLayout: DefaultLayout.auto,
-  sidebarCoexistence: Coexistence.squeeze,
-  detailCoexistence: Coexistence.overlay,
+  ...buildDefaultAppearanceSettings(),
   shortcuts: buildDefaultShortcuts(),
   launchCommands: buildPanelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: buildDefaultSettingsByWorkflow(),
@@ -46,39 +40,41 @@ const shortcutSchema = z
   .string({ error: encodeMessage('shortcutInvalid') })
   .refine(binding => !findShortcutFormatError(binding), { error: encodeMessage('shortcutInvalid') });
 
-function settingsSchema(reading: boolean) {
+function buildSettingsSchema(reading: boolean) {
   const defaults = buildDefaultSettings();
-  const field = <T extends z.ZodType>(schema: T, fallback: z.output<T>) => (reading ? schema.catch(fallback) : schema);
-  const object = <T extends z.ZodRawShape>(shape: T, error: string) => z.looseObject(shape, { error });
+  const buildFieldSchema = <T extends z.ZodType>(schema: T, fallback: z.output<T>) =>
+    catchWhenReading(reading, schema, fallback);
+  const buildObjectSchema = <T extends z.ZodRawShape>(shape: T, error: string) => z.looseObject(shape, { error });
   const buildLaunchCommandSchema = (type: PanelType) =>
-    field(
-      object(
+    buildFieldSchema(
+      buildObjectSchema(
         {
-          command: field(buildCommandSchema(type), defaults.launchCommands[type].command),
-          args: field(argsSchema, []),
+          command: buildFieldSchema(buildCommandSchema(type), defaults.launchCommands[type].command),
+          args: buildFieldSchema(argsSchema, []),
         },
         encodeMessage('commandInvalid', { panelType: panelTypeDefinitions[type].name }),
       ),
       defaults.launchCommands[type],
     );
-  const buildShortcutSettingSchema = (action: ShortcutAction) => field(shortcutSchema, defaults.shortcuts[action]);
+  const buildShortcutSettingSchema = (action: ShortcutAction) =>
+    buildFieldSchema(shortcutSchema, defaults.shortcuts[action]);
   const buildWorkflowSettingsSchema = (workflow: Workflow & { id: WorkflowId }) =>
-    field(
-      object(
+    buildFieldSchema(
+      buildObjectSchema(
         {
-          enabled: field(
+          enabled: buildFieldSchema(
             z.boolean({ error: encodeMessage('workflowsInvalid') }),
             defaults.workflows[workflow.id].enabled,
           ),
-          commands: field(
-            object(
+          commands: buildFieldSchema(
+            buildObjectSchema(
               Object.fromEntries(
                 workflow.commands.map(command => [
                   command.id,
-                  field(
-                    object(
+                  buildFieldSchema(
+                    buildObjectSchema(
                       {
-                        method: field(
+                        method: buildFieldSchema(
                           z.enum(dispatchMethodSchema.options, { error: encodeMessage('workflowsInvalid') }),
                           defaultDispatchMethod,
                         ),
@@ -100,26 +96,17 @@ function settingsSchema(reading: boolean) {
     );
   return z.looseObject(
     {
-      language: field(z.enum(languageSchema.options, { error: encodeMessage('languageInvalid') }), defaults.language),
-      theme: field(z.enum(themeSchema.options, { error: encodeMessage('themeInvalid') }), defaults.theme),
-      defaultLayout: field(
-        z.enum(defaultLayoutSchema.options, { error: encodeMessage('layoutPreferenceInvalid') }),
-        defaults.defaultLayout,
+      language: buildFieldSchema(
+        z.enum(languageSchema.options, { error: encodeMessage('languageInvalid') }),
+        defaults.language,
       ),
-      sidebarCoexistence: field(
-        z.enum(coexistenceSchema.options, { error: encodeMessage('sidebarCoexistenceInvalid') }),
-        defaults.sidebarCoexistence,
-      ),
-      detailCoexistence: field(
-        z.enum(coexistenceSchema.options, { error: encodeMessage('detailCoexistenceInvalid') }),
-        defaults.detailCoexistence,
-      ),
-      launchCommands: field(
-        object(buildPanelTypeRecord(buildLaunchCommandSchema), encodeMessage('settingsInvalid')),
+      ...buildAppearanceSchemaShape(reading),
+      launchCommands: buildFieldSchema(
+        buildObjectSchema(buildPanelTypeRecord(buildLaunchCommandSchema), encodeMessage('settingsInvalid')),
         defaults.launchCommands,
       ),
-      shortcuts: field(
-        object(
+      shortcuts: buildFieldSchema(
+        buildObjectSchema(
           {
             previousProject: buildShortcutSettingSchema(ShortcutAction.previousProject),
             nextProject: buildShortcutSettingSchema(ShortcutAction.nextProject),
@@ -138,8 +125,8 @@ function settingsSchema(reading: boolean) {
         ),
         defaults.shortcuts,
       ),
-      workflows: field(
-        object(
+      workflows: buildFieldSchema(
+        buildObjectSchema(
           { matt: buildWorkflowSettingsSchema(workflowsById.matt) } satisfies Record<WorkflowId, z.ZodType>,
           encodeMessage('workflowsInvalid'),
         ),
@@ -149,15 +136,12 @@ function settingsSchema(reading: boolean) {
     { error: encodeMessage('settingsCorrupt') },
   );
 }
-const readSchema = settingsSchema(true);
-const saveSchema = settingsSchema(false);
+const readSchema = buildSettingsSchema(true);
+const saveSchema = buildSettingsSchema(false);
 
 export const settingsPatchSchema = z.looseObject({
   language: languageSchema.exactOptional(),
-  theme: themeSchema.exactOptional(),
-  defaultLayout: defaultLayoutSchema.exactOptional(),
-  sidebarCoexistence: coexistenceSchema.exactOptional(),
-  detailCoexistence: coexistenceSchema.exactOptional(),
+  ...appearancePatchShape,
   launchCommands: z
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
@@ -194,7 +178,7 @@ export const settingsCategories = [
   { id: 'general', keys: ['language'] },
   { id: 'launchCommands', keys: ['launchCommands'] },
   { id: 'workflows', keys: ['workflows'] },
-  { id: 'appearance', keys: ['theme', 'defaultLayout', 'sidebarCoexistence', 'detailCoexistence'] },
+  appearanceSettingsCategory,
   {
     id: 'shortcuts',
     keys: ['shortcuts'],
@@ -234,19 +218,22 @@ export function findSettingsConflicts(settings: Settings): SettingsIssue[] {
 }
 
 export function findSettingsIssues(settings: Settings): SettingsIssue[] {
-  const fields = new Map<string, SettingsIssue>();
+  const issuesByField = new Map<string, SettingsIssue>();
   for (const issue of saveSchema.safeParse(settings).error?.issues ?? []) {
     const field = issue.path.filter(segment => typeof segment === 'string').join('.');
-    if (!fields.has(field))
-      fields.set(field, {
+    if (!issuesByField.has(field))
+      issuesByField.set(field, {
         field,
         category: toSettingsCategory(issue.path[0]),
         code: issue.code === 'custom' && issue.params?.code === 'required' ? 'required' : 'invalid',
         message: issue.message,
       });
   }
-  const order = (issue: SettingsIssue) => settingsCategories.findIndex(category => category.id === issue.category);
-  return [...fields.values(), ...findSettingsConflicts(settings)].sort((a, b) => order(a) - order(b));
+  const findCategoryIndex = (issue: SettingsIssue) =>
+    settingsCategories.findIndex(category => category.id === issue.category);
+  return [...issuesByField.values(), ...findSettingsConflicts(settings)].sort(
+    (a, b) => findCategoryIndex(a) - findCategoryIndex(b),
+  );
 }
 
 export function buildSettingsPatch(draft: Settings, categories: readonly SettingsCategory[]): Partial<Settings> {

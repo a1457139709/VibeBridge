@@ -4,7 +4,6 @@ import { bindListed } from './support/bound-workbench';
 import { createFakeForges, listedIssue, boundRepository } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
 import { Workbench } from '../app/main/workbench';
-import { ProjectStore } from '../app/main/persistence/storage';
 import { encodeMessage } from '../app/shared/messages';
 import type { Snapshot } from '../app/shared/model';
 import { firstCapture } from './support/expected';
@@ -23,14 +22,13 @@ async function dispatching(context: test.TestContext) {
   });
   const directory = await testDirectory(context, 'dispatch');
   const terminals = createFakeTerminals();
-  const workbench = await Workbench.open(directory, false, { createTerminal: terminals.createTerminal, forges });
-  const reopen = () =>
-    Workbench.open(directory, false, { createTerminal: createFakeTerminals().createTerminal, forges });
+  const workbench = await Workbench.open(directory, { createTerminal: terminals.createTerminal, forges });
+  const reopen = () => Workbench.open(directory, { createTerminal: createFakeTerminals().createTerminal, forges });
   const terminal = terminals.latest();
   const close = () => workbench.quit();
   try {
     const { launchCommands } = workbench.buildSnapshot().settings;
-    await workbench.saveSettings({
+    await workbench.settings.save({
       launchCommands: { ...launchCommands, claude: { command: 'claude', args: ['--configured'] } },
     });
     const {
@@ -116,22 +114,23 @@ test('submitting to an existing panel pastes the command for its Agent type, the
   }
 });
 
-test('a dispatch is recorded with the path its repository was at when dispatched, and still shows under the binding', async context => {
+test('a dispatch made after its repository was renamed still shows under the binding after the app reopens', async context => {
   const f = await dispatching(context);
-  let store: ProjectStore | undefined;
+  let reopened: Workbench | undefined;
   try {
     f.forge.repositories = [{ ...boundRepository, path: 'octo/tools-x' }, other];
     await f.dispatch(7);
     await f.recorded(1);
     await f.workbench.quit();
-    store = await ProjectStore.open(f.directory);
-    const { dispatches } = await store.readStoredContent();
+    reopened = await f.reopen();
+    const [project] = reopened.buildSnapshot().projects;
+    assert.deepEqual(project.repository, { forge: 'github', host: 'github.com', ...boundRepository });
     assert.deepEqual(
-      dispatches.map(record => record.repository),
-      [{ forge: 'github', host: 'github.com', id: boundRepository.id, path: 'octo/tools-x' }],
+      project.dispatches.map(record => record.issueNumber),
+      [7],
     );
   } finally {
-    await store?.close();
+    await reopened?.quit();
     await f.close();
   }
 });
@@ -141,7 +140,7 @@ test('a fill-only command is pasted after what the input holds without pressing 
   try {
     const { workflows } = f.workbench.buildSnapshot().settings;
     workflows.matt.commands['to-spec'] = { method: 'fill' };
-    await f.workbench.saveSettings({ workflows });
+    await f.workbench.settings.save({ workflows });
     await f.workbench.dispatch(f.projectId, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
@@ -178,7 +177,7 @@ test("inverting a dispatch inverts the command's dispatch method for that dispat
   try {
     const { workflows } = f.workbench.buildSnapshot().settings;
     workflows.matt.commands['to-spec'] = { method: 'fill' };
-    await f.workbench.saveSettings({ workflows });
+    await f.workbench.settings.save({ workflows });
     const toPanel = (commandId: string, number: number, invert: boolean) =>
       f.workbench.dispatch(f.projectId, {
         issue: { number, title: `Issue ${number}` },
@@ -341,7 +340,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
   const f = await dispatching(context);
   try {
     const { launchCommands } = f.workbench.buildSnapshot().settings;
-    await f.workbench.saveSettings({
+    await f.workbench.settings.save({
       launchCommands: { ...launchCommands, codex: { command: '/no-such-agent', args: [] } },
     });
     f.terminal.missingCommands.add('/no-such-agent');

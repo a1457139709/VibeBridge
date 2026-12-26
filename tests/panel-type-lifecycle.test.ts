@@ -16,7 +16,7 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
   const { directory, workbench } = f;
   const standIn = { command: 'agent', args: [] };
   const missingCommand = { command: '/no-such-command', args: [] };
-  await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
+  await workbench.settings.save({ launchCommands: buildPanelTypeRecord(() => standIn) });
   const { project } = await workbench.createProject({
     name: 'Lifecycle',
     directory,
@@ -27,11 +27,11 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
   terminal.missingCommands.add(missingCommand.command);
   const trayPanelIds = () => workbench.buildSnapshot().projects[0].ephemeralPanels.map(panel => panel.id);
   for (const type of panelTypes) {
-    await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => missingCommand) });
+    await workbench.settings.save({ launchCommands: buildPanelTypeRecord(() => missingCommand) });
     const failed = await workbench.addPanel(project.id, type);
     assert.equal(failed.launch.outcome, 'failed', `${type} reports the failed launch`);
     assert.deepEqual(trayPanelIds(), [], `the failed ${type} addition was withdrawn`);
-    await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
+    await workbench.settings.save({ launchCommands: buildPanelTypeRecord(() => standIn) });
     const toExit = await workbench.addPanel(project.id, type);
     terminal.emitEvent({ kind: 'exit', runId: toExit.launch.run.id });
     await drainQueueBySavingNavigation(workbench);
@@ -48,7 +48,7 @@ test('closing a panel of every type ends its process', async () => {
   const workbench = await Workbench.open(directory);
   try {
     const standIn = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
-    await workbench.saveSettings({ launchCommands: buildPanelTypeRecord(() => standIn) });
+    await workbench.settings.save({ launchCommands: buildPanelTypeRecord(() => standIn) });
     const events: WorkbenchEvent[] = [];
     workbench.subscribe(event => events.push(event));
     const reportedReady = (run: Run) =>

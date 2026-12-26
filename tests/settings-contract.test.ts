@@ -116,15 +116,15 @@ test('unknown keys at every level stay in settings.json across saves', async con
   let workbench = await Workbench.open(directory);
   try {
     const { launchCommands, shortcuts } = workbench.buildSnapshot().settings;
-    assert.ok((await workbench.saveSettings({ theme: 'dark' })).ok);
+    assert.ok((await workbench.settings.save({ theme: 'dark' })).ok);
     assert.ok(
       (
-        await workbench.saveSettings({
+        await workbench.settings.save({
           launchCommands: { ...launchCommands, claude: { command: 'custom-claude', args: [] } },
         })
       ).ok,
     );
-    assert.ok((await workbench.saveSettings({ shortcuts: { ...shortcuts, nextPanel: 'Command+K' } })).ok);
+    assert.ok((await workbench.settings.save({ shortcuts: { ...shortcuts, nextPanel: 'Command+K' } })).ok);
     await workbench.quit();
     const stored = await storedSettings(directory);
     assert.equal(stored.fontSize, 14);
@@ -151,7 +151,7 @@ test('launch commands stored under the earlier agents key are dropped on open, k
     const { settings } = workbench.buildSnapshot();
     assert.equal(settings.theme, 'dark');
     assert.equal(settings.launchCommands.codex.command, panelTypeDefinitions.codex.defaultCommand);
-    assert.ok((await workbench.saveSettings({ language: 'zh-CN' })).ok);
+    assert.ok((await workbench.settings.save({ language: 'zh-CN' })).ok);
     const stored = await storedSettings(directory);
     assert.equal('agents' in stored, false);
     assert.equal(stored.fontSize, 14);
@@ -178,7 +178,7 @@ test('dispatch methods stored under the earlier delivery key are dropped on open
     assert.equal(settings.workflows.matt.enabled, false);
     assert.deepEqual(settings.workflows.matt.commands['to-spec'], { method: 'submit', pinned: true });
     assert.deepEqual(settings.workflows.matt.commands.tdd, { method: 'fill' });
-    assert.ok((await workbench.saveSettings({ language: 'zh-CN' })).ok);
+    assert.ok((await workbench.settings.save({ language: 'zh-CN' })).ok);
     const stored = await storedSettings(directory);
     assert.equal(stored.theme, 'dark');
     assert.deepEqual(stored.workflows.matt.commands['to-spec'], { method: 'submit', pinned: true });
@@ -199,7 +199,7 @@ test('a settings file that is not a JSON object fails to read and is never overw
     try {
       assert.match(workbench.buildSnapshot().errors.join('\n'), /settingsReadFailed/);
       assert.equal(workbench.buildSnapshot().settings.theme, 'system');
-      assert.deepEqual(await workbench.saveSettings({ theme: 'dark' }), {
+      assert.deepEqual(await workbench.settings.save({ theme: 'dark' }), {
         ok: false,
         kind: 'storage',
         message: encodeMessage('settingsUnreadable'),
@@ -222,7 +222,7 @@ test('the sidebar and detail coexistence chosen in Appearance are saved and read
       'overlay',
       'a detail overlays by default, so opening it resizes no terminal',
     );
-    assert.ok((await workbench.saveSettings({ sidebarCoexistence: 'overlay', detailCoexistence: 'squeeze' })).ok);
+    assert.ok((await workbench.settings.save({ sidebarCoexistence: 'overlay', detailCoexistence: 'squeeze' })).ok);
     await workbench.quit();
     const stored = await storedSettings(directory);
     assert.equal(stored.sidebarCoexistence, 'overlay');
@@ -230,9 +230,9 @@ test('the sidebar and detail coexistence chosen in Appearance are saved and read
     workbench = await Workbench.open(directory);
     assert.equal(workbench.buildSnapshot().settings.sidebarCoexistence, 'overlay');
     assert.equal(workbench.buildSnapshot().settings.detailCoexistence, 'squeeze');
-    const invalid = await workbench.saveSettings({ sidebarCoexistence: fromAny('float') });
+    const invalid = await workbench.settings.save({ sidebarCoexistence: fromAny('float') });
     assert.equal(invalid.ok, false);
-    const invalidDetail = await workbench.saveSettings({ detailCoexistence: fromAny('beside') });
+    const invalidDetail = await workbench.settings.save({ detailCoexistence: fromAny('beside') });
     assert.equal(invalidDetail.ok, false);
   } finally {
     await workbench.quit();
@@ -309,7 +309,7 @@ test('workflow choices are saved and read back, unknown workflows and commands s
         commands: { ...workflows.matt.commands, wayfinder: { method: 'fill' as const } },
       },
     };
-    assert.ok((await workbench.saveSettings({ workflows: saved })).ok);
+    assert.ok((await workbench.settings.save({ workflows: saved })).ok);
     await workbench.quit();
     const stored = (await storedSettings(directory)).workflows;
     assert.deepEqual(stored.pstack, { enabled: true, commands: { poteto: { method: 'fill' } } });
@@ -320,7 +320,7 @@ test('workflow choices are saved and read back, unknown workflows and commands s
     assert.equal(workbench.buildSnapshot().settings.workflows.matt.enabled, false);
     assert.equal(workbench.buildSnapshot().settings.workflows.matt.commands.wayfinder.method, 'fill');
     assert.equal(workbench.buildSnapshot().settings.workflows.matt.commands['to-spec'].method, 'submit');
-    const invalid = await workbench.saveSettings({
+    const invalid = await workbench.settings.save({
       workflows: {
         ...saved,
         matt: { ...saved.matt, commands: { ...saved.matt.commands, tdd: fromAny({ method: 'paste' }) } },

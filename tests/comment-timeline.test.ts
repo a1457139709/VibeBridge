@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { presentCommentTimeline } from '../app/renderer/forge/comment-timeline';
+import { presentCommentTimeline } from '../app/renderer/forge-sidebar/comment-timeline';
 
 const comments = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ author: 'kai', createdAt: '2026-01-01T00:00:00Z', html: `${index}` }));
 const summarized = (timeline: ReturnType<typeof presentCommentTimeline>) => [
-  timeline.shown.map(comment => comment.html),
-  timeline.hidden,
-  timeline.earlierOnForge,
+  timeline.shownComments.map(comment => comment.html),
+  timeline.hiddenCount,
+  timeline.earlierOnForgeCount,
 ];
 
 test('a folded timeline shows the latest two comments and counts the rest as hidden', () => {

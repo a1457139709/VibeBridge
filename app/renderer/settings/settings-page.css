@@ -140,11 +140,6 @@
   height: 16px;
   accent-color: var(--accent);
 }
-.restart-notice {
-  border-left: 2px solid var(--accent);
-  padding: 8px 12px;
-  background: var(--hover);
-}
 .shortcut-search {
   display: flex;
   gap: 8px;

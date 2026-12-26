@@ -34,14 +34,14 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
     const run: Run = { id: 'silent', projectId: 'project', panelId: 'panel', state: 'running' };
     processing.trackRunState(run);
     assert.equal(await report({ type: 'agent_start', isIdle: false, hasPendingMessages: false }), 204);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'busy');
+    assert.equal(processing.findProcessingState(run.id), 'busy');
     assert.equal(await report({ type: 'session_shutdown' }), 204);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'error');
+    assert.equal(processing.findProcessingState(run.id), 'error');
     const published = changes;
     t.mock.timers.tick(24 * 60 * 60 * 1000);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'error', 'silence does not restore Busy');
+    assert.equal(processing.findProcessingState(run.id), 'error', 'silence does not restore Busy');
     processing.trackRunState(run);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'error', 'a running lifecycle fact does not restore Busy');
+    assert.equal(processing.findProcessingState(run.id), 'error', 'a running lifecycle fact does not restore Busy');
     assert.equal(changes, published, 'nothing is published without a report');
   } finally {
     await processing.close();
@@ -62,7 +62,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
   );
   const unreported: Run = { id: 'unreported', projectId: 'project', panelId: 'one', state: 'running' };
   processing.trackRunState(unreported);
-  assert.equal(processing.findProcessingState(unreported, 'terminal'), undefined);
+  assert.equal(processing.findProcessingState(unreported.id), undefined);
   assert.equal(
     processing.registerFirstSessionCallback(unreported.id, () => {}),
     false,
@@ -92,7 +92,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
     return response.status;
   };
   assert.equal(await report({ type: 'agent_start' }), 204);
-  assert.equal(processing.findProcessingState(reported, 'pi'), 'busy');
+  assert.equal(processing.findProcessingState(reported.id), 'busy');
   assert.equal(await report({ observation: 'lost' }), 204);
-  assert.equal(processing.findProcessingState(reported, 'pi'), 'error');
+  assert.equal(processing.findProcessingState(reported.id), 'error');
 });

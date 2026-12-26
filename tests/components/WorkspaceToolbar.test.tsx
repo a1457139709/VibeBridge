@@ -49,8 +49,6 @@ function renderWorkbench(change: (snapshot: Snapshot) => void = () => {}) {
     activeProjectId: 'project',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [project()],
   };

@@ -74,7 +74,7 @@ test("projects share a terminal host that keeps delivering a background project'
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-    await workbench.saveSettings(settings);
+    await workbench.settings.save(settings);
     const secondDirectory = resolve(directory, 'second');
     await mkdir(secondDirectory);
     const create = (name: string, path: string) =>

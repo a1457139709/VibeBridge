@@ -25,6 +25,8 @@
     "typescript/no-explicit-any": "error",
     // An empty catch block drops an error without a word: rethrow it, report it to the user, or fall back as designed.
     "no-empty": "error",
+    // A nested ternary packs several branches into one expression, so a reader counts colons to pair each value with its condition: use early returns, if/else, or a lookup table.
+    "no-nested-ternary": "error",
     // {} and object accept almost any value, so a type that says nothing about its values lets a wrong one through unchecked.
     "typescript/no-empty-object-type": "error",
     "typescript/no-restricted-types": [
@@ -110,12 +112,12 @@
     },
     {
       // Synchronizes the pointer and focus events of a list element, to report the row they rest on.
-      "files": ["app/renderer/forge/row-resting.ts"],
+      "files": ["app/renderer/forge-sidebar/row-resting.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {
       // Synchronizes the main process's forge sidebar data with the sidebar's presence, shown rows and repository choices.
-      "files": ["app/renderer/forge/sidebar-reports.ts"],
+      "files": ["app/renderer/forge-sidebar/sidebar-reports.ts"],
       "rules": { "no-restricted-imports": "off" }
     },
     {

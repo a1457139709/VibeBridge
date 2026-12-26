@@ -24,7 +24,7 @@ export const alive = (pid: number) => {
 
 export async function interactiveWorkbench(scope: string, dependencies: Partial<WorkbenchDependencies> = {}) {
   const directory = await mkdtemp(resolve(`work/${scope}-`));
-  const workbench = await Workbench.open(directory, false, dependencies);
+  const workbench = await Workbench.open(directory, dependencies);
   const events: WorkbenchEvent[] = [];
   workbench.subscribe(event => events.push(event));
   const settings = workbench.buildSnapshot().settings;
@@ -33,7 +33,7 @@ export async function interactiveWorkbench(scope: string, dependencies: Partial<
       command: testNode,
       args: [resolve('tests/fixtures/interactive.cjs')],
     };
-  await workbench.saveSettings(settings);
+  await workbench.settings.save(settings);
   return {
     directory,
     workbench,

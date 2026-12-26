@@ -3,15 +3,11 @@ import { defaultLayoutSchema, type Settings, Coexistence, coexistenceSchema, the
 
 export function AppearanceSettings({
   draft,
-  savedTheme,
-  startupTheme,
   formatFieldError,
   changeDraft,
   submit,
 }: {
   draft: Settings;
-  savedTheme: Settings['theme'];
-  startupTheme: Settings['theme'];
   formatFieldError(field: string): string;
   changeDraft(patch: Partial<Settings>): void;
   submit(): void;
@@ -54,11 +50,6 @@ export function AppearanceSettings({
           {formatFieldError('theme')}
         </p>
       )}
-      {savedTheme !== startupTheme && (
-        <p className="restart-notice" role="status">
-          {t('themeRestart')}
-        </p>
-      )}
       <hr />
       <label htmlFor="default-layout">{t('defaultLayout')}</label>
       <select
@@ -68,8 +59,8 @@ export function AppearanceSettings({
         aria-describedby={formatFieldError('defaultLayout') ? 'layout-error' : undefined}
         value={defaultLayout}
         onChange={event => {
-          const chosen = defaultLayoutSchema.options.find(layout => layout === event.target.value);
-          if (chosen) changeDraft({ defaultLayout: chosen });
+          const chosenLayout = defaultLayoutSchema.options.find(layout => layout === event.target.value);
+          if (chosenLayout) changeDraft({ defaultLayout: chosenLayout });
         }}
       >
         <option value="auto">{t('layoutAuto')}</option>

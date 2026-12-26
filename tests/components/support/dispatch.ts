@@ -48,7 +48,6 @@ export async function listed(
       requests.push([projectId, request]);
       return dispatch(projectId, request);
     },
-    issueDetail: () => new Promise(() => {}),
     reportForgeRowResting: async () => {},
   });
   const first = await f.request(1);

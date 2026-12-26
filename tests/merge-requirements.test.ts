@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseMergeMethod } from '../app/renderer/forge/merge-requirements';
+import { chooseMergeMethod } from '../app/renderer/forge-sidebar/merge-requirements';
 import type { MergeMethod } from '../app/shared/forge/forge';
 
 const pullRequest = (methods: MergeMethod[], defaultMethod: MergeMethod = methods[0] ?? 'merge') => ({

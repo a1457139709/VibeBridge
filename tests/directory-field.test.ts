@@ -4,7 +4,7 @@ import { presentDirectoryField, type DirectoryCheck } from '../app/renderer/proj
 import { toDirectoryProblemMessage, type DirectoryCheckProblem } from '../app/shared/directory-problem';
 
 const resolved: DirectoryCheck = { ok: true, directory: '/real/moved', name: 'moved' };
-const editing = { projectId: 'edited', directory: '/real/original' };
+const editedProject = { projectId: 'edited', directory: '/real/original' };
 
 test('an empty directory cannot be saved and shows that it is required once touched', () => {
   const unset = { directory: null, checking: false, changed: false, canSave: false };
@@ -16,7 +16,11 @@ test('a directory is checking until a check of that same input settles', () => {
   const checking = { directory: null, checking: true, problem: null, changed: false, canSave: false };
   assert.deepEqual(presentDirectoryField({ input: '/typed', touched: true }), checking);
   assert.deepEqual(
-    presentDirectoryField({ input: '/typed', touched: true, checked: { input: '/earlier', check: resolved } }),
+    presentDirectoryField({
+      input: '/typed',
+      touched: true,
+      inspectedDirectory: { input: '/earlier', check: resolved },
+    }),
     checking,
   );
 });
@@ -33,7 +37,7 @@ test('each settled problem blocks saving and is shown', () => {
       presentDirectoryField({
         input: '/typed',
         touched: false,
-        checked: { input: '/typed', check: { ok: false, problem } },
+        inspectedDirectory: { input: '/typed', check: { ok: false, problem } },
       }),
       { directory: null, checking: false, problem, changed: false, canSave: false },
     );
@@ -42,7 +46,7 @@ test('each settled problem blocks saving and is shown', () => {
 
 test('a usable directory for a new project resolves to its real path and can be saved', () => {
   assert.deepEqual(
-    presentDirectoryField({ input: '/link', touched: false, checked: { input: '/link', check: resolved } }),
+    presentDirectoryField({ input: '/link', touched: false, inspectedDirectory: { input: '/link', check: resolved } }),
     {
       directory: '/real/moved',
       checking: false,
@@ -55,14 +59,14 @@ test('a usable directory for a new project resolves to its real path and can be 
 
 test("an edited project's own directory is unchanged, whether unchecked or found as its own duplicate", () => {
   const unchanged = { directory: '/real/original', checking: false, problem: null, changed: false, canSave: true };
-  assert.deepEqual(presentDirectoryField({ input: '/real/original', touched: true, editing }), unchanged);
+  assert.deepEqual(presentDirectoryField({ input: '/real/original', touched: true, editedProject }), unchanged);
   const ownDuplicate = { kind: 'duplicate', projectId: 'edited', projectName: 'Edited' } as const;
   assert.deepEqual(
     presentDirectoryField({
       input: '/alias',
       touched: true,
-      editing,
-      checked: { input: '/alias', check: { ok: false, problem: ownDuplicate } },
+      editedProject,
+      inspectedDirectory: { input: '/alias', check: { ok: false, problem: ownDuplicate } },
     }),
     unchanged,
   );
@@ -70,7 +74,12 @@ test("an edited project's own directory is unchanged, whether unchecked or found
 
 test('an edited project moved to another usable directory is changed', () => {
   assert.deepEqual(
-    presentDirectoryField({ input: '/moved', touched: true, editing, checked: { input: '/moved', check: resolved } }),
+    presentDirectoryField({
+      input: '/moved',
+      touched: true,
+      editedProject,
+      inspectedDirectory: { input: '/moved', check: resolved },
+    }),
     { directory: '/real/moved', checking: false, problem: null, changed: true, canSave: true },
   );
 });

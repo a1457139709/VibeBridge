@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { mkdir, readFile, writeFile } = require('node:fs/promises');
+const { isDeepStrictEqual } = require('node:util');
 const { runsOf } = require('./support/panel-views.cjs');
 const { panelCounts } = require('./support/panel-types.cjs');
 const dragging = require('./support/dragging.cjs');
@@ -76,7 +77,13 @@ module.exports = {
     release(point);
     const final = { [a]: [0, 0, 1, 0.5], [b]: [0.5, 0.5, 0.5, 0.5], [c]: [0, 0.5, 0.5, 0.5] };
     await settle(final);
-    const saved = (await project()).layout;
+    const saved = {
+      axis: 'column',
+      ratio: 0.5,
+      first: { panel: a },
+      second: { axis: 'row', ratio: 0.5, first: { panel: c }, second: { panel: b } },
+    };
+    await until(async () => isDeepStrictEqual((await project()).layout, saved), 'the swap is saved');
 
     target = await rect(`[data-panel-id="${c}"]`);
     point = { x: Math.round(target.left + target.width / 2), y: Math.round(target.top + target.height / 2) };

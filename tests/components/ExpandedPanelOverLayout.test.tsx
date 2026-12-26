@@ -88,8 +88,6 @@ async function renderWorkbench(layout = stackedOnTheRight, residents = ['left', 
     activeProjectId: 'project',
     settings: buildDefaultSettings(),
     settingsConflicts: [],
-    startupTheme: 'light',
-    resolvedTheme: 'light',
     errors: [],
     projects: [
       {

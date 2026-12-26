@@ -45,17 +45,17 @@ export interface SupervisionCallbacks {
 
 export class RunSupervision {
   private runs: Run[] = [];
-  private processing: ProcessingStatus;
+  private processingStatus: ProcessingStatus;
   private terminal: Terminal;
-  private expectedRuns = new Map<string, { runId: string; panelType: PanelType }>();
-  private controlledStops = new Set<string>();
+  private expectedRunsByPanel = new Map<string, { runId: string; panelType: PanelType }>();
+  private controlledStopRunIds = new Set<string>();
   private terminalFailure?: string;
   constructor(
     dataDirectory: string,
     private callbacks: SupervisionCallbacks,
     { createTerminal }: SupervisionDependencies,
   ) {
-    this.processing = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory);
+    this.processingStatus = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory);
     this.terminal = createTerminal(
       event => this.acceptTerminalEvent(event),
       (message, stopped) => {
@@ -64,7 +64,7 @@ export class RunSupervision {
           for (const run of this.runs)
             if (isLiveRun(run)) {
               run.state = RunState.stopped;
-              this.processing.stopObservingRun(run.id);
+              this.processingStatus.stopObservingRun(run.id);
             }
           callbacks.onRunsChanged();
         }
@@ -75,44 +75,48 @@ export class RunSupervision {
   toPanelView(panel: Panel): PanelView {
     const run = this.runs.find(run => run.panelId === panel.id);
     if (!run) return { ...panel };
-    const status = this.processing.findProcessingState(run, panel.type);
+    const status = this.processingStatus.findProcessingState(run.id);
     return status ? { ...panel, run, status } : { ...panel, run };
   }
   findPanelLocation(sessionId: string): PanelLocation | undefined {
-    const run = this.runs.find(run => this.isCurrentRun(run) && this.processing.findSessionId(run.id) === sessionId);
+    const run = this.runs.find(
+      run => this.isCurrentRun(run) && this.processingStatus.findSessionId(run.id) === sessionId,
+    );
     return run && { projectId: run.projectId, panelId: run.panelId };
   }
   registerFirstSessionCallback(runId: string, handOver: SessionReceiver, onReleased?: () => void) {
     const run = this.runs.find(run => run.id === runId);
-    return !!run && this.isCurrentRun(run) && this.processing.registerFirstSessionCallback(runId, handOver, onReleased);
+    return (
+      !!run && this.isCurrentRun(run) && this.processingStatus.registerFirstSessionCallback(runId, handOver, onReleased)
+    );
   }
   registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
     const run = this.runs.find(run => run.id === runId);
-    return !!run && this.isCurrentRun(run) && this.processing.registerFirstReadyCallback(runId, onFirstReady);
+    return !!run && this.isCurrentRun(run) && this.processingStatus.registerFirstReadyCallback(runId, onFirstReady);
   }
   private isCurrentRun(run: Run) {
-    return isLiveRun(run) && this.isExpected(run);
+    return isLiveRun(run) && this.isExpectedRun(run);
   }
-  isExpected(run: Run) {
-    return this.expectedRuns.get(run.panelId)?.runId === run.id;
+  isExpectedRun(run: Run) {
+    return this.expectedRunsByPanel.get(run.panelId)?.runId === run.id;
   }
   private acceptTerminalEvent(event: TerminalEvent) {
     if (event.kind === 'started') {
-      if (!this.isExpected(event.run)) return;
-      this.processing.trackRunState(event.run);
+      if (!this.isExpectedRun(event.run)) return;
+      this.processingStatus.trackRunState(event.run);
       this.runs = this.runs.filter(run => run.panelId !== event.run.panelId).concat(event.run);
       this.callbacks.onRunsChanged();
     } else {
       const run = this.runs.find(run => run.id === event.runId);
-      if (!run || run.state !== RunState.running || !this.isExpected(run)) return;
+      if (!run || run.state !== RunState.running || !this.isExpectedRun(run)) return;
       if (event.kind === 'stopping') {
-        this.processing.stopAcceptingReports(run.id);
+        this.processingStatus.stopAcceptingReports(run.id);
         return;
       }
       if (event.kind === 'title') {
-        const expected = this.expectedRuns.get(run.panelId);
-        if (!expected) return;
-        const title = panelTypeDefinitions[expected.panelType].parseTitle(event.title);
+        const expectedRun = this.expectedRunsByPanel.get(run.panelId);
+        if (!expectedRun) return;
+        const title = panelTypeDefinitions[expectedRun.panelType].parseTitle(event.title);
         if (title === run.title) return;
         if (title) run.title = title;
         else delete run.title;
@@ -120,8 +124,8 @@ export class RunSupervision {
         return;
       }
       if (event.kind === 'exit') {
-        this.processing.stopObservingRun(run.id);
-        const controlled = this.controlledStops.delete(run.id);
+        this.processingStatus.stopObservingRun(run.id);
+        const controlled = this.controlledStopRunIds.delete(run.id);
         if (controlled) run.state = RunState.stopped;
         else this.runs = this.runs.filter(r => r.id !== run.id);
         if (!controlled) this.callbacks.onRunExited(run);
@@ -131,16 +135,16 @@ export class RunSupervision {
     this.callbacks.onTerminalEvent(event);
   }
   async start(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
-    const id = randomUUID();
-    this.expectedRuns.set(panel.id, { runId: id, panelType: panel.type });
+    const runId = randomUUID();
+    this.expectedRunsByPanel.set(panel.id, { runId, panelType: panel.type });
     try {
-      const launch = await this.processing.observeRunAndPrepareLaunch(id, {
+      const launch = await this.processingStatus.observeRunAndPrepareLaunch(runId, {
         panelType: panel.type,
         command,
         directory: project.directory,
       });
       const run = await this.terminal.start({
-        id,
+        id: runId,
         panelId: panel.id,
         projectId: project.id,
         directory: project.directory,
@@ -148,14 +152,14 @@ export class RunSupervision {
       });
       return { outcome: run.state === RunState.failed ? 'failed' : 'started', run, panelType: panel.type };
     } catch (error) {
-      const observed = this.runs.find(run => run.id === id);
-      const run = observed ?? {
-        id,
+      const observedRun = this.runs.find(run => run.id === runId);
+      const run = observedRun ?? {
+        id: runId,
         panelId: panel.id,
         projectId: project.id,
         state: this.terminalFailure ? RunState.stopped : RunState.starting,
       };
-      if (!observed) this.acceptTerminalEvent({ kind: 'started', run });
+      if (!observedRun) this.acceptTerminalEvent({ kind: 'started', run });
       return {
         outcome: 'unconfirmed',
         run: structuredClone(run),
@@ -165,17 +169,17 @@ export class RunSupervision {
     }
   }
   async stopPanels(panels: Panel[]): Promise<string[]> {
-    const ids = panels.map(panel => panel.id);
-    if (this.terminalFailure && this.runs.some(run => ids.includes(run.panelId))) return [this.terminalFailure];
+    const panelIds = panels.map(panel => panel.id);
+    if (this.terminalFailure && this.runs.some(run => panelIds.includes(run.panelId))) return [this.terminalFailure];
     const failures: string[] = [];
-    for (const run of this.runs.filter(run => ids.includes(run.panelId) && isLiveRun(run))) {
-      this.controlledStops.add(run.id);
+    for (const run of this.runs.filter(run => panelIds.includes(run.panelId) && isLiveRun(run))) {
+      this.controlledStopRunIds.add(run.id);
       try {
         await this.terminal.stop(run.id);
       } catch (error) {
         failures.push(
           encodeMessage('panelFailure', {
-            number: ids.indexOf(run.panelId) + 1,
+            number: panelIds.indexOf(run.panelId) + 1,
             reason: toNestedMessage(toErrorMessage(error)),
           }),
         );
@@ -186,27 +190,27 @@ export class RunSupervision {
   async stopPanel(panelId: string) {
     const run = this.runs.find(r => r.panelId === panelId && isLiveRun(r));
     if (!run) return;
-    this.controlledStops.add(run.id);
+    this.controlledStopRunIds.add(run.id);
     try {
       await this.terminal.stop(run.id);
     } catch (error) {
-      this.controlledStops.delete(run.id);
+      this.controlledStopRunIds.delete(run.id);
       throw error;
     }
   }
   discardPanelRuns(panelIds: string[]) {
-    for (const id of panelIds) this.expectedRuns.delete(id);
-    for (const run of this.runs) if (panelIds.includes(run.panelId)) this.processing.stopObservingRun(run.id);
+    for (const id of panelIds) this.expectedRunsByPanel.delete(id);
+    for (const run of this.runs) if (panelIds.includes(run.panelId)) this.processingStatus.stopObservingRun(run.id);
     this.runs = this.runs.filter(r => !panelIds.includes(r.panelId));
   }
-  sendInput(runId: string, data: string) {
-    return this.terminal.sendInput(runId, data);
+  sendInput(runId: string, input: string) {
+    return this.terminal.sendInput(runId, input);
   }
   resize(runId: string, size: TerminalSize) {
     return this.terminal.resize(runId, size);
   }
-  acknowledgeOutput(runId: string, characters: number) {
-    this.terminal.acknowledgeOutput(runId, characters);
+  acknowledgeOutput(runId: string, characterCount: number) {
+    this.terminal.acknowledgeOutput(runId, characterCount);
   }
   checkCommand(command: string) {
     return this.terminal.checkCommand(command);
@@ -219,7 +223,7 @@ export class RunSupervision {
       error = failure;
     }
     try {
-      await this.processing.close();
+      await this.processingStatus.close();
     } catch (failure) {
       error ??= failure;
     }

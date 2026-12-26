@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateInterval } from '../app/main/forge/background-updates';
-import type { ForgeSidebarPresence } from '../app/shared/forge/sidebar-data';
+import { updateIntervalMs } from '../app/main/forge-sidebar/background-updates';
+import type { ForgeSidebarPresence } from '../app/shared/forge-sidebar/sidebar-data';
 import { openNoFilter } from './support/bound-workbench';
 import { lastOf } from './support/expected';
 import {
@@ -27,7 +27,7 @@ test('every 5 minutes while the sidebar shows a project in the foreground its da
   const sidebar = sidebarData();
   const { data, reads } = sidebar;
   await shownIssues(sidebar, [1]);
-  t.mock.timers.tick(updateInterval - 1);
+  t.mock.timers.tick(updateIntervalMs - 1);
   assert.equal(reads.length, 1, 'nothing updates before 5 minutes pass');
   t.mock.timers.tick(1);
   assert.deepEqual(
@@ -50,7 +50,7 @@ test('every 5 minutes while the sidebar shows a project in the foreground its da
     assert.equal(reads.length, count + 1, 'showing the project again updates it at once');
     lastOf(reads).answer(page([1]));
     await shown;
-    t.mock.timers.tick(updateInterval - 1);
+    t.mock.timers.tick(updateIntervalMs - 1);
     assert.equal(reads.length, count + 1, 'the count starts again from when the project shows');
     t.mock.timers.tick(1);
     assert.equal(reads.length, count + 2, 'and updates 5 minutes later');
@@ -71,7 +71,7 @@ test('an update reported while one runs joins it: no read is asked twice, and th
   await data.reportPresence({ ...inFront, foreground: false });
   const updating = data.reportPresence(inFront);
   const count = reads.length;
-  t.mock.timers.tick(updateInterval);
+  t.mock.timers.tick(updateIntervalMs);
   await data.reportPresence({ ...inFront, foreground: false });
   const joined = data.reportPresence(inFront);
   assert.equal(reads.length, count, 'the scheduled update and the window back in front join the running one');
@@ -90,7 +90,7 @@ test('an update reported while one runs joins it: no read is asked twice, and th
   reads[3].answer(byNumber([{ ...issue(2), title: 'Updated' }]));
   await Promise.all([updating, joined]);
   assert.equal(lists()?.issues.loaded?.items[1].title, 'Updated');
-  t.mock.timers.tick(updateInterval);
+  t.mock.timers.tick(updateIntervalMs);
   assert.equal(reads.length, count + 3, 'the next scheduled update asks again');
 });
 

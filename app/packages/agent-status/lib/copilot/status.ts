@@ -23,8 +23,8 @@ const events = [
 ];
 
 async function addStatusReporter({ command, resourceDirectory }: Launch): Promise<PreparedLaunch> {
-  const plugin = await mkdtemp(join(resolve(resourceDirectory), 'copilot-status-'));
-  const cleanup = () => rm(plugin, { recursive: true, force: true });
+  const pluginDirectory = await mkdtemp(join(resolve(resourceDirectory), 'copilot-status-'));
+  const cleanup = () => rm(pluginDirectory, { recursive: true, force: true });
   try {
     const hooks = Object.fromEntries(
       events.map(event => [
@@ -32,33 +32,39 @@ async function addStatusReporter({ command, resourceDirectory }: Launch): Promis
         [{ type: 'command', bash: buildReporterCommand('copilot-reporter.cjs', event), timeoutSec: 3 }],
       ]),
     );
-    await writeFile(join(plugin, 'plugin.json'), JSON.stringify({ name: 'vibebridge-status' }), {
+    await writeFile(join(pluginDirectory, 'plugin.json'), JSON.stringify({ name: 'vibebridge-status' }), {
       mode: 0o600,
       flag: 'wx',
     });
-    await writeFile(join(plugin, 'hooks.json'), JSON.stringify({ version: 1, hooks }), { mode: 0o600, flag: 'wx' });
+    await writeFile(join(pluginDirectory, 'hooks.json'), JSON.stringify({ version: 1, hooks }), {
+      mode: 0o600,
+      flag: 'wx',
+    });
   } catch (error) {
     await cleanup();
     throw error;
   }
-  return { command: { ...command, args: insertBeforeOptionsEnd(command.args, ['--plugin-dir', plugin]) }, cleanup };
+  return {
+    command: { ...command, args: insertBeforeOptionsEnd(command.args, ['--plugin-dir', pluginDirectory]) },
+    cleanup,
+  };
 }
 
-const inputRequests = new Set(['permission_prompt', 'elicitation_dialog']);
+const inputRequestNotificationTypes = new Set(['permission_prompt', 'elicitation_dialog']);
 
 const switchesCurrentSession = (fact: Payload) =>
   fact.event === 'sessionStart' || (fact.event === 'userPromptSubmitted' && fact.systemNotification !== true);
 
 class CopilotInterpreter implements StatusInterpreter {
-  private currentSession: string | undefined;
+  private currentSessionId: string | undefined;
 
   interpretFact(fact: Payload): Outcome {
     if (!events.includes(String(fact.event))) return 'error';
     if (fact.fromSubAgent === true) return 'discard';
-    const session = fact.sessionId;
-    if (typeof session !== 'string' || !session) return 'error';
-    if (switchesCurrentSession(fact)) this.currentSession = session;
-    if (session !== this.currentSession) return 'discard';
+    const sessionId = fact.sessionId;
+    if (typeof sessionId !== 'string' || !sessionId) return 'error';
+    if (switchesCurrentSession(fact)) this.currentSessionId = sessionId;
+    if (sessionId !== this.currentSessionId) return 'discard';
     switch (fact.event) {
       case 'sessionStart':
         return 'ready';
@@ -67,11 +73,11 @@ class CopilotInterpreter implements StatusInterpreter {
       case 'postToolUseFailure':
         return 'busy';
       case 'notification':
-        return inputRequests.has(String(fact.notification_type)) ? 'needs-input' : 'keep';
+        return inputRequestNotificationTypes.has(String(fact.notification_type)) ? 'needs-input' : 'keep';
       case 'agentStop':
         return 'done';
       case 'sessionEnd':
-        this.currentSession = undefined;
+        this.currentSessionId = undefined;
         return 'keep';
       default:
         return 'error';
@@ -81,7 +87,7 @@ class CopilotInterpreter implements StatusInterpreter {
   clearOutcomeState() {}
 
   findSessionId() {
-    return this.currentSession;
+    return this.currentSessionId;
   }
 }
 

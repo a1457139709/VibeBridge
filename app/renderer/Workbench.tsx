@@ -1,11 +1,11 @@
 import { HoverHints } from './common/HoverHints';
 import { Localization, useLocalization } from './common/Localization';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type {} from '../shared/api';
 import { buildDefaultProjectDraft, Language, type Snapshot } from '../shared/model';
 import { useProjectNavigation } from './projects/ProjectNavigation';
-import { useForgeSidebar } from './forge/ForgeSidebar';
+import { useForgeSidebar } from './forge-sidebar/ForgeSidebar';
 import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from './common/region-widths';
 import { Setup } from './projects/Setup';
 import { Workspace, type WorkspaceActions } from './workspace/Workspace';
@@ -17,6 +17,7 @@ import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../shar
 import type { SettingsCategory } from '../shared/settings/settings-issue';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { toErrorMessage } from '../shared/caught-error';
+import { createAppearanceApplier } from './appearance';
 import { useMainProcessConnection } from './common/main-process';
 import { useWindowEvent } from './common/window-events';
 
@@ -61,9 +62,13 @@ function WorkbenchView({
   };
   useMainProcessConnection({
     onConnected(initial) {
-      const dark = initial.resolvedTheme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      configureTerminals(dark, report);
+      configureTerminals(
+        createAppearanceApplier({
+          root: document.documentElement,
+          colorScheme: matchMedia('(prefers-color-scheme: dark)'),
+        }),
+        report,
+      );
       setSnapshot(initial);
       location.applySnapshot(initial);
       if (!initial.projects.length) location.leaveWorkbench(() => setSetupOpen(true));
@@ -123,14 +128,14 @@ function WorkbenchView({
   const locatePanel = (projectId: string, panelId: string, runId?: string) =>
     navigate(() => location.locatePanel(projectId, panelId, runId));
   const windowWidth = useWindowWidth();
-  const [lastResized, setLastResized] = useState<Region>('navigation');
+  const [lastResizedRegion, setLastResizedRegion] = useState<Region>('navigation');
   const widestOnResize: WidestOnResize = region => {
-    setLastResized(region);
-    return fits[region].widest;
+    setLastResizedRegion(region);
+    return regionFits[region].widest;
   };
   const navigation = useProjectNavigation({
     snapshot: snapshot,
-    page: settingsOpen ? 'settings' : setupOpen ? 'setup' : 'workbench',
+    page: chooseNavigationPage(settingsOpen, setupOpen),
     view: location.view,
     openProject: openProject,
     openBindingPane: project =>
@@ -144,22 +149,22 @@ function WorkbenchView({
     widestOnResize,
     report,
   });
-  const active = snapshot?.projects.find(project => project.id === snapshot.activeProjectId);
+  const activeProject = snapshot?.projects.find(project => project.id === snapshot.activeProjectId);
   const forgeSidebar = useForgeSidebar({
     snapshot: snapshot,
-    project: setupOpen ? undefined : active,
+    project: setupOpen ? undefined : activeProject,
     locatePanel,
     widestOnResize,
     report,
   });
-  const fits = fitRegions(
+  const regionFits = fitRegions(
     windowWidth,
     {
       navigation: navigation.width,
       forgeSidebar: forgeSidebar.shown ? forgeSidebar.width : 0,
       detail: forgeSidebar.detail.shown ? forgeSidebar.detail.width : 0,
     },
-    lastResized,
+    lastResizedRegion,
   );
   const conflictCategory = snapshot?.settingsConflicts[0]?.category;
   useWindowEvent(
@@ -201,6 +206,45 @@ function WorkbenchView({
     },
     { capture: true },
   );
+  let workbenchPage: ReactNode;
+  if (!snapshot) workbenchPage = <div className="empty">{t('opening')}</div>;
+  else if (setupOpen)
+    workbenchPage = (
+      <Setup
+        defaultLayout={snapshot.settings.defaultLayout}
+        draft={draft}
+        changeDraft={setDraft}
+        cancel={() => location.returnToWorkbench(() => setSetupOpen(false))}
+        onSetupFinished={id => {
+          setDraft(buildDefaultProjectDraft());
+          openProject(id);
+        }}
+        openProject={openProject}
+        report={report}
+        openLaunchCommands={openLaunchCommands}
+      />
+    );
+  else if (activeProject)
+    workbenchPage = (
+      <Workspace
+        ref={workspace}
+        visible={!settingsOpen}
+        key={activeProject.id}
+        project={activeProject}
+        report={report}
+        openLaunchCommands={openLaunchCommands}
+        location={location}
+      />
+    );
+  else
+    workbenchPage = (
+      <div className="empty">
+        <p>{t('welcome')}</p>
+        <button className="primary" onClick={openSetup}>
+          {t('createProject')}
+        </button>
+      </div>
+    );
   return (
     <div className="app">
       <header className="system-bar">
@@ -213,9 +257,9 @@ function WorkbenchView({
       <div
         className={`app-body ${forgeSidebar.shown && forgeSidebar.overlay ? 'forge-sidebar-yield' : ''} ${forgeSidebar.detail.squeeze ? 'forge-detail-squeeze' : ''}`}
         style={{
-          '--navigation-width': `${fits.navigation.width}px`,
-          '--forge-sidebar-width': `${fits.forgeSidebar.width}px`,
-          '--forge-detail-width': `${fits.detail.width}px`,
+          '--navigation-width': `${regionFits.navigation.width}px`,
+          '--forge-sidebar-width': `${regionFits.forgeSidebar.width}px`,
+          '--forge-detail-width': `${regionFits.detail.width}px`,
         }}
       >
         {navigation.sidebar}
@@ -225,46 +269,12 @@ function WorkbenchView({
             hidden={settingsOpen}
             inert={settingsOpen}
           >
-            {!snapshot ? (
-              <div className="empty">{t('opening')}</div>
-            ) : setupOpen ? (
-              <Setup
-                defaultLayout={snapshot.settings.defaultLayout}
-                draft={draft}
-                changeDraft={setDraft}
-                cancel={() => location.returnToWorkbench(() => setSetupOpen(false))}
-                onSetupFinished={id => {
-                  setDraft(buildDefaultProjectDraft());
-                  openProject(id);
-                }}
-                openProject={openProject}
-                report={report}
-                openLaunchCommands={openLaunchCommands}
-              />
-            ) : active ? (
-              <Workspace
-                ref={workspace}
-                visible={!settingsOpen}
-                key={active.id}
-                project={active}
-                report={report}
-                openLaunchCommands={openLaunchCommands}
-                location={location}
-              />
-            ) : (
-              <div className="empty">
-                <p>{t('welcome')}</p>
-                <button className="primary" onClick={openSetup}>
-                  {t('createProject')}
-                </button>
-              </div>
-            )}
+            {workbenchPage}
           </div>
           {snapshot && settingsOpen && (
             <SettingsPage
               ref={settingsPage}
               settings={snapshot.settings}
-              startupTheme={snapshot.startupTheme}
               initialCategory={initialSettingsCategory}
               report={report}
               back={() => void leaveSettings()}
@@ -280,4 +290,10 @@ function WorkbenchView({
       )}
     </div>
   );
+}
+
+function chooseNavigationPage(settingsOpen: boolean, setupOpen: boolean) {
+  if (settingsOpen) return 'settings';
+  if (setupOpen) return 'setup';
+  return 'workbench';
 }

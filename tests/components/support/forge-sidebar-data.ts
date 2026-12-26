@@ -11,11 +11,11 @@ import type {
   RepositoryChoices,
   RepositoryReference,
 } from '../../../app/shared/forge/forge';
-import type { ForgeSidebarEvent } from '../../../app/shared/forge/sidebar-data';
+import type { ForgeSidebarEvent } from '../../../app/shared/forge-sidebar/sidebar-data';
 import type { WorkbenchEvent } from '../../../app/shared/model';
 import type { Forge } from '../../../app/main/forge/forge';
 import type { Forges } from '../../../app/main/forge/forges';
-import { ForgeSidebarData } from '../../../app/main/forge/forge-sidebar-data';
+import { ForgeSidebarData } from '../../../app/main/forge-sidebar/forge-sidebar-data';
 import { testForgeId, testForgeRepository } from './forge';
 
 export interface ForgeAnswers {
