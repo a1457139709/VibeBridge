@@ -6,8 +6,8 @@ export type DirectoryCheck = Extract<DirectoryInspection, { ok: true }> | { ok: 
 export interface DirectoryFieldInput {
   input: string;
   touched: boolean;
-  checked?: { input: string; check: DirectoryCheck } | undefined;
-  editing?: { projectId: string; directory: string };
+  inspectedDirectory?: { input: string; check: DirectoryCheck } | undefined;
+  editedProject?: { projectId: string; directory: string };
 }
 
 export interface DirectoryField {
@@ -26,21 +26,28 @@ const buildBlockedField = (problem: DirectoryFieldProblem | null, checking = fal
   canSave: false,
 });
 
-export function presentDirectoryField({ input, touched, checked, editing }: DirectoryFieldInput): DirectoryField {
+export function presentDirectoryField({
+  input,
+  touched,
+  inspectedDirectory,
+  editedProject,
+}: DirectoryFieldInput): DirectoryField {
   const buildUsableField = (directory: string): DirectoryField => ({
     directory,
     checking: false,
     problem: null,
-    changed: editing !== undefined && directory !== editing.directory,
+    changed: editedProject !== undefined && directory !== editedProject.directory,
     canSave: true,
   });
   if (!input) return buildBlockedField(touched ? { kind: 'required' } : null);
-  const check = checked?.input === input ? checked.check : undefined;
+  const check = inspectedDirectory?.input === input ? inspectedDirectory.check : undefined;
   if (!check)
-    return editing && input === editing.directory ? buildUsableField(editing.directory) : buildBlockedField(null, true);
+    return editedProject && input === editedProject.directory
+      ? buildUsableField(editedProject.directory)
+      : buildBlockedField(null, true);
   if (check.ok) return buildUsableField(check.directory);
   const { problem } = check;
-  if (editing && problem.kind === 'duplicate' && problem.projectId === editing.projectId)
-    return buildUsableField(editing.directory);
+  if (editedProject && problem.kind === 'duplicate' && problem.projectId === editedProject.projectId)
+    return buildUsableField(editedProject.directory);
   return buildBlockedField(problem);
 }

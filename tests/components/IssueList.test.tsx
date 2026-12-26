@@ -307,7 +307,7 @@ test('the current issue row is the one highlight: strong while the list has focu
     .join('\n');
   document.head.append(style);
   try {
-    const { user, request } = renderWorkbench(undefined, { issueDetail: () => new Promise(() => {}) });
+    const { user, request } = renderWorkbench();
     (await request(1)).answer(page([issue(9), issue(8)]));
     await waitFor(() => assert.deepEqual(rows(), ['Issue 9', 'Issue 8']));
     const title = (name: string) => within(forgeSidebar()).getByRole('button', { name });

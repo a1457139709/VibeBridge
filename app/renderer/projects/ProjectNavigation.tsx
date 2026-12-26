@@ -11,9 +11,9 @@ import type { WidestOnResize } from '../common/region-widths';
 import { ProjectNavigationItem } from './ProjectManagement';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 
-const nameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const formatProjectInitial = (name: string) =>
-  nameSegments.segment(name)[Symbol.iterator]().next().value?.segment.toUpperCase() ?? '';
+  graphemeSegmenter.segment(name)[Symbol.iterator]().next().value?.segment.toUpperCase() ?? '';
 
 interface Host {
   snapshot: Snapshot | undefined;
@@ -68,7 +68,7 @@ export function useProjectNavigation(
             const expanded = expandedProjects[project.id] ?? snapshot.activeProjectId === project.id;
             const active = page === 'workbench' && snapshot.activeProjectId === project.id;
             const currentPanelId = active ? findInputPanelId(host.view(project.id)) : undefined;
-            const count = listProjectPanels(project).length;
+            const panelCount = listProjectPanels(project).length;
             return (
               <section key={project.id} className="project-group" data-project-id={project.id}>
                 <ProjectNavigationItem
@@ -85,7 +85,10 @@ export function useProjectNavigation(
                     {expanded ? '⌄' : '›'}
                   </button>
                   <button
-                    data-hint={t('projectPanelCount', { name: project.name, panels: t('panelCount', { count }) })}
+                    data-hint={t('projectPanelCount', {
+                      name: project.name,
+                      panels: t('panelCount', { count: panelCount }),
+                    })}
                     aria-label={project.name}
                     aria-current={active ? 'page' : undefined}
                     className={`project-link ${active ? 'selected' : ''}`}
@@ -95,7 +98,7 @@ export function useProjectNavigation(
                       {formatProjectInitial(project.name)}
                     </span>
                     <span className="project-name">{project.name}</span>
-                    <small>{count}</small>
+                    <small>{panelCount}</small>
                   </button>
                 </ProjectNavigationItem>
                 {expanded && !!project.residentPanels.length && (
@@ -105,7 +108,7 @@ export function useProjectNavigation(
                         key={panel.id}
                         panel={panel}
                         current={currentPanelId === panel.id}
-                        locate={() => host.locatePanel(project.id, panel.id)}
+                        locatePanel={() => host.locatePanel(project.id, panel.id)}
                       />
                     ))}
                   </div>
@@ -115,10 +118,10 @@ export function useProjectNavigation(
                     project={project}
                     currentPanelId={currentPanelId}
                     expanded={!!expandedEphemeralGroups[project.id]}
-                    toggle={() =>
+                    toggleExpanded={() =>
                       setExpandedEphemeralGroups(previous => ({ ...previous, [project.id]: !previous[project.id] }))
                     }
-                    locate={panelId => host.locatePanel(project.id, panelId)}
+                    locatePanel={panelId => host.locatePanel(project.id, panelId)}
                   />
                 )}
               </section>
@@ -158,7 +161,7 @@ export function useProjectNavigation(
   };
 }
 
-function PanelLink({ panel, current, locate }: { panel: PanelView; current: boolean; locate(): void }) {
+function PanelLink({ panel, current, locatePanel }: { panel: PanelView; current: boolean; locatePanel(): void }) {
   const { t } = useLocalization();
   const title = formatSessionTitle(t, panel);
   const { status } = panel;
@@ -170,7 +173,7 @@ function PanelLink({ panel, current, locate }: { panel: PanelView; current: bool
       aria-label={label}
       aria-current={current ? 'true' : undefined}
       className={`panel-link ${panel.type} ${current ? 'selected' : ''}`}
-      onClick={locate}
+      onClick={locatePanel}
     >
       <span className="agent-symbols">
         <ProcessingStatusIcon state={status} />
@@ -187,23 +190,23 @@ function EphemeralGroup({
   project,
   currentPanelId,
   expanded,
-  toggle,
-  locate,
+  toggleExpanded,
+  locatePanel,
 }: {
   project: ProjectView;
   currentPanelId: string | undefined;
   expanded: boolean;
-  toggle(): void;
-  locate(panelId: string): void;
+  toggleExpanded(): void;
+  locatePanel(panelId: string): void;
 }) {
   const { t } = useLocalization();
-  const attention = attentionStateSchema.options.filter(state =>
+  const attentionStates = attentionStateSchema.options.filter(state =>
     project.ephemeralPanels.some(panel => panel.status === state),
   );
   const heading = t('ephemeralGroup', { count: project.ephemeralPanels.length });
   const label =
-    !expanded && attention.length
-      ? t('ephemeralGroupAttention', { group: heading, states: attention.map(state => t(state)) })
+    !expanded && attentionStates.length
+      ? t('ephemeralGroupAttention', { group: heading, states: attentionStates.map(state => t(state)) })
       : heading;
   return (
     <div className="ephemeral-group">
@@ -212,7 +215,7 @@ function EphemeralGroup({
         aria-expanded={expanded}
         aria-label={label}
         data-hint={label}
-        onClick={toggle}
+        onClick={toggleExpanded}
       >
         <span className="ephemeral-disclosure" aria-hidden="true">
           {expanded ? '⌄' : '›'}
@@ -220,7 +223,7 @@ function EphemeralGroup({
         <span className="ephemeral-heading">{heading}</span>
         {!expanded && (
           <span className="ephemeral-attention">
-            {attention.map(state => (
+            {attentionStates.map(state => (
               <ProcessingStatusIcon key={state} state={state} />
             ))}
           </span>
@@ -233,7 +236,7 @@ function EphemeralGroup({
               key={panel.id}
               panel={panel}
               current={currentPanelId === panel.id}
-              locate={() => locate(panel.id)}
+              locatePanel={() => locatePanel(panel.id)}
             />
           ))}
         </div>
