@@ -8,9 +8,9 @@ import {
   type RepositoryReference,
 } from '../../shared/forge/forge';
 import type { ForgeSidebarEvent } from '../../shared/forge-sidebar/sidebar-data';
-import { ForgeSidebarData } from '../forge-sidebar/forge-sidebar-data';
-import { defaultForgeId, type Forges } from '../forge/forges';
-import { readOriginUrl } from '../forge/origin';
+import { ForgeSidebarData } from '../../packages/forge-sidebar/forge-sidebar-data';
+import { defaultForgeId, type Forges } from '../../packages/forge/forges';
+import { readOriginUrl } from '../../packages/forge/origin';
 import type { Database, StoredProject } from '../persistence/database';
 import {
   buildDeleteRepositoryBindingStatement,

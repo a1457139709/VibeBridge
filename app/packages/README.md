@@ -19,7 +19,7 @@ To start a package, copy `example/` and rename its test file: unit test file nam
 
 **Free inside.** A package's own files import each other freely.
 
-**Tests use the entry points.** Files in `tests/` import any package's entry points and their own fixtures, never a package's internals, not even their own. `npm test` runs every `tests/*.test.ts` here.
+**Tests use the entry points.** Files in `tests/` import any package's entry points and their own fixtures, never a package's internals, not even their own. Only package tests may import from a `tests/` folder; a helper that tests outside packages also need lives in the root `tests/support/`. `npm test` runs every `tests/*.test.ts` here; component tests (`*.test.tsx`) run only from the root `tests/components/`.
 
 **No cycles.** No dependency cycles, inside packages or anywhere else in `app`, `scripts` and `tests`. Type imports count: a type two files both need goes in a file below them.
 

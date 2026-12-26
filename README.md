@@ -88,10 +88,11 @@ app/main/        主进程：electron.ts（IPC）· workbench.ts · preload.ts
   settings/      设置的读写与变更通知 · settings.json
   sidebars/      项目导航与 Forge 侧边栏的开关和宽度
   runs/          Agent 运行监管 · 终端进程客户端 · 会话标题
-  forge/         Forge 接口与 GitHub adapter · 仓库绑定
   persistence/   projects.sqlite（工作线程）
 app/packages/    deep module：外部只能导入各包根目录的入口文件，见 app/packages/README.md
   agent-status/  处理状态 · 各 Agent 类型的状态上报
+  forge/         Forge 接口与 GitHub adapter · origin 地址 · 仓库引用的存储格式
+  forge-sidebar/ Forge 侧边栏的数据、缓存与后台更新
   example/       新建包时可复制的模板
 app/renderer/    界面：Workbench.tsx 组装下列功能
   workspace/ panels/ projects/ forge/ dispatch/ settings/ common/

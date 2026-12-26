@@ -57,9 +57,13 @@ const shallowBeyondBaseline = (stderr: string) =>
     ([, file, count, lines]) => ({ file, count: Number(count), lines: lines?.split(', ').map(Number) }),
   );
 
-test('a module-local function whose body is one short call, called directly at most twice, fails beyond the baseline', async context => {
+test('a module-local function whose body is one short call, called directly at most twice, fails beyond the baseline, package tests left out', async context => {
   const f = await fixture(context);
   await f.write('app/main/workbench.ts', 'export class Workbench {}\n');
+  await f.write(
+    'app/packages/rows/tests/rows.test.ts',
+    'const parsed = (text: string) => JSON.parse(text);\nparsed();\n',
+  );
   await f.write(
     'app/main/rows.ts',
     [
