@@ -70,7 +70,7 @@ test('a failed update leaves the cached rows beside the failure, and is not retr
   reads[1].answer({ ok: false, error: { kind: 'transient', detail: 'HTTP 502' } });
   await updated;
   assert.deepEqual(numbers(lists()), [1]);
-  assert.deepEqual(lists()?.issues.failed?.error, { kind: 'transient', detail: 'HTTP 502' });
+  assert.deepEqual(lists()?.issues.failedPage?.error, { kind: 'transient', detail: 'HTTP 502' });
   assert.equal(reads.length, 2, 'nothing retries the failed update');
 });
 
@@ -82,13 +82,13 @@ test('forgetting a project, as a binding change does, drops its cached rows and 
   reads[1].answer(detail(1, 'Old repository'));
   await opened;
   const reloading = data.refetchChangedItem('alpha', { kind: 'issue', number: 1 });
-  data.discardProject('alpha');
+  data.discardProjectData('alpha');
   reads[2].answer(detail(1, 'Old repository again'));
   reads[3].answer(byNumber([{ ...issue(1), title: 'Old repository again' }]));
   await reloading;
   const count = events.length;
   void data.showList('alpha', { tab: 'issues', filter: openNoFilter });
-  assert.equal(lists()?.issues.loaded, null, 'no rows of the old repository show');
+  assert.equal(lists()?.issues.loadedList, null, 'no rows of the old repository show');
   void data.showDetail('alpha', { kind: 'issue', number: 1 });
   assert.equal(
     events.slice(count).some(event => event.kind === 'forgeDetail'),
@@ -120,7 +120,7 @@ test('a direct action or dispatch reported on an item reads its row by number an
   await reloaded;
   assert.equal(detailTitle(shownDetail()), 'Closed');
   assert.deepEqual(
-    lists()?.issues.loaded?.items.map(({ number, title, state, closedAs }) => ({ number, title, state, closedAs })),
+    lists()?.issues.loadedList?.items.map(({ number, title, state, closedAs }) => ({ number, title, state, closedAs })),
     [
       { number: 4, title: 'Issue 4', state: 'open', closedAs: null },
       { number: 3, title: 'Closed', state: 'closed', closedAs: 'completed' },
@@ -137,7 +137,7 @@ test('a direct action or dispatch reported on an item reads its row by number an
   reads[4].answer(byNumber([{ ...issue(2), title: 'Dispatched' }]));
   await dispatched;
   assert.equal(detailTitle(shownDetail()), 'Closed', 'the open detail stays on its item');
-  assert.equal(lists()?.issues.loaded?.items[2].title, 'Dispatched');
+  assert.equal(lists()?.issues.loadedList?.items[2].title, 'Dispatched');
 });
 
 test('an open detail whose state differs from its row reads that row by number once, and the row shows the new state where it was', async () => {
@@ -156,7 +156,7 @@ test('an open detail whose state differs from its row reads that row by number o
   reads[2].answer(byNumber([{ ...issue(3), title: 'Closed', ...closed }]));
   await opened;
   assert.deepEqual(
-    lists()?.issues.loaded?.items.map(({ number, state, closedAs }) => ({ number, state, closedAs })),
+    lists()?.issues.loadedList?.items.map(({ number, state, closedAs }) => ({ number, state, closedAs })),
     [
       { number: 4, state: 'open', closedAs: null },
       { number: 3, state: 'closed', closedAs: 'completed' },
@@ -185,7 +185,7 @@ test('an open pull request detail whose state differs from its row reads that ro
   lastOf(reads).answer({ ok: true, value: [{ ...pullRequest(8), state: 'merged' }] });
   await opened;
   assert.deepEqual(
-    lists()?.pullRequests.loaded?.items.map(({ number, state }) => ({ number, state })),
+    lists()?.pullRequests.loadedList?.items.map(({ number, state }) => ({ number, state })),
     [
       { number: 8, state: 'merged' },
       { number: 7, state: 'open' },
@@ -218,7 +218,7 @@ test('a background update that reads a visible row by number does not read it ag
     'the row is read by number once',
   );
   await updated;
-  assert.equal(lists()?.issues.loaded?.items[0].state, 'closed');
+  assert.equal(lists()?.issues.loadedList?.items[0].state, 'closed');
 });
 
 test('a refresh reads the open detail and the list again and no row by number, even when the detail differs from its row', async () => {
@@ -305,7 +305,7 @@ test('showing the sidebar again pushes the cached rows at once, then updates the
   });
   await updated;
   assert.deepEqual(numbers(lists()), [4, 3, 2, 1], 'a new row joins where the forge lists it; one gone stays in place');
-  assert.equal(lists()?.issues.loaded?.items[1].title, 'Renamed');
+  assert.equal(lists()?.issues.loadedList?.items[1].title, 'Renamed');
   assert.equal(lists()?.loading, false);
 });
 
@@ -317,7 +317,7 @@ test('the lists of the 5 projects shown last are cached; showing a sixth drops t
   void data.showList('p2', { tab: 'issues', filter: openNoFilter });
   assert.deepEqual(numbers(lists('p2')), [1], 'a cached project shows its rows at once');
   void data.showList('p1', { tab: 'issues', filter: openNoFilter });
-  assert.deepEqual(lists('p1')?.issues.loaded, null, 'the project shown longest ago starts empty');
+  assert.deepEqual(lists('p1')?.issues.loadedList, null, 'the project shown longest ago starts empty');
   assert.deepEqual(
     reads.slice(count).map(read => read.projectId),
     ['p1'],
@@ -358,7 +358,7 @@ test("the cache holds each tab's rows for its latest filter only, and switching 
   await searched;
   void data.showList('alpha', { tab: 'pullRequests', filter: openNoFilter });
   assert.deepEqual(
-    [lists()?.pullRequests.loaded?.items, lists()?.loading],
+    [lists()?.pullRequests.loadedList?.items, lists()?.loading],
     [[], true],
     'cached rows show while updating',
   );

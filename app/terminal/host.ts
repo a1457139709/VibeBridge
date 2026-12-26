@@ -24,7 +24,7 @@ function readWorkbenchVariable(name: 'VIBEBRIDGE_HOST_OWNER' | 'VIBEBRIDGE_FAULT
   if (!value) throw new Error(`${name} is unset: the terminal host runs only as the Workbench's child process`);
   return value;
 }
-const owner = readWorkbenchVariable('VIBEBRIDGE_HOST_OWNER');
+const ownerId = readWorkbenchVariable('VIBEBRIDGE_HOST_OWNER');
 let environmentPromise: Promise<Record<string, string>> | undefined;
 let shuttingDown = false;
 const sendReport = (message: HostReport) => {
@@ -60,7 +60,7 @@ async function stopRun(id: string) {
   emitEvent({ kind: 'stopping', runId: id });
   managedRun.stopPromise = (async () => {
     await sampleAndReportProcesses();
-    await stopProcesses(managedRun.processes, `${owner}:${id}`, () => startDraining(managedRun));
+    await stopProcesses(managedRun.processes, `${ownerId}:${id}`, () => startDraining(managedRun));
     runsById.delete(id);
     emitEvent({ kind: 'exit', runId: id });
   })();
@@ -80,7 +80,7 @@ function shutDownHost(): Promise<void> {
     await samplingPromise;
     await stopProcesses(
       [...runsById.values()].flatMap(managedRun => managedRun.processes),
-      owner,
+      ownerId,
       () => {
         for (const managedRun of runsById.values()) startDraining(managedRun);
       },
@@ -116,7 +116,7 @@ async function performOperation(request: HostOperation) {
       if (shuttingDown) throw new Error(encodeMessage('quitting'));
       const terminal = pty.spawn(program, command.args, {
         cwd: directory,
-        env: { ...environment, ...extraEnvironment, VIBEBRIDGE_RUN_OWNER: `${owner}:${id}` },
+        env: { ...environment, ...extraEnvironment, VIBEBRIDGE_RUN_OWNER: `${ownerId}:${id}` },
         name: 'xterm-256color',
         cols: 80,
         rows: 24,
@@ -163,9 +163,9 @@ async function performOperation(request: HostOperation) {
   if (request.operation === 'input' && managedRun?.stopping) return;
   if (!managedRun || managedRun.stopping) throw new Error(encodeMessage('runInvalid'));
   if (request.operation === 'input') {
-    const { data } = request.value;
-    if (data.length > 1024 * 1024) throw new Error(encodeMessage('terminalInputInvalid'));
-    managedRun.terminal.write(data);
+    const { input } = request.value;
+    if (input.length > 1024 * 1024) throw new Error(encodeMessage('terminalInputInvalid'));
+    managedRun.terminal.write(input);
   } else if (request.operation === 'resize') {
     const { cols, rows } = request.value;
     if (![cols, rows].every(n => Number.isInteger(n) && n >= 1 && n <= 1000))
@@ -186,14 +186,14 @@ process.on('message', (received: unknown) => {
   const request = parsedRequest.data;
   if (request.operation === 'output-consumed') {
     const managedRun = runsById.get(request.value.runId);
-    const { characters } = request.value;
+    const { characterCount } = request.value;
     if (
       managedRun &&
-      Number.isInteger(characters) &&
-      characters > 0 &&
-      characters <= managedRun.unacknowledgedCharacterCount
+      Number.isInteger(characterCount) &&
+      characterCount > 0 &&
+      characterCount <= managedRun.unacknowledgedCharacterCount
     ) {
-      managedRun.unacknowledgedCharacterCount -= characters;
+      managedRun.unacknowledgedCharacterCount -= characterCount;
       if (managedRun.paused && managedRun.unacknowledgedCharacterCount < 64 * 1024) {
         managedRun.paused = false;
         managedRun.terminal.resume();

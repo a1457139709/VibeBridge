@@ -253,7 +253,7 @@ test('a timeline with earlier entries says how many at its top and links the pul
   await openPullRequest(
     detail(12, {
       body: '<p>The body.</p>',
-      earlierEntries: 80,
+      earlierEntryCount: 80,
       timeline: [{ author: 'kai', createdAt: hoursAgo(3), html: '<p>Rebased.</p>', verdict: null }],
     }),
   );
@@ -300,9 +300,9 @@ test('a pull request that closes an issue opens in the sidebar from the issue de
       subIssues: [],
       subIssueProgress: { closed: 0, total: 0 },
       prerequisites: [],
-      prerequisiteTotal: 0,
+      prerequisiteCount: 0,
       followUps: [],
-      followUpTotal: 0,
+      followUpCount: 0,
       closingPullRequests: [],
       links,
       canWrite: true,

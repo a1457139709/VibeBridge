@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildDispatchInstruction,
+  buildDispatchAvailability,
   listDispatchCommands,
   type DispatchChoice,
 } from '../app/shared/dispatch-instruction';
@@ -56,7 +56,7 @@ test('every dispatch method a dispatchable type declares for a dispatch panel gi
   assert.ok(declaredCases.length > 0);
   for (const { panelType, panelKind, method } of declaredCases)
     assert.deepEqual(
-      buildDispatchInstruction(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
+      buildDispatchAvailability(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
       {
         kind: 'available',
         instruction: {
@@ -73,7 +73,7 @@ test('every dispatch method a dispatchable type leaves undeclared for a dispatch
   assert.ok(undeclaredCases.length > 0);
   for (const { panelType, panelKind, method } of undeclaredCases)
     assert.deepEqual(
-      buildDispatchInstruction(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
+      buildDispatchAvailability(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
       {
         kind: 'unavailable',
         reason: {
@@ -92,7 +92,7 @@ test('every dispatch method a dispatchable type leaves undeclared for a dispatch
 test("inverting a dispatch uses the other method than the command's configured one", () => {
   const settings = settingsWith('to-spec', 'fill');
   const inverted = (commandId: string) =>
-    buildDispatchInstruction(settings, choice({ commandId, invertMethod: true }), issue);
+    buildDispatchAvailability(settings, choice({ commandId, invertMethod: true }), issue);
   assert.deepEqual(inverted('implement'), {
     kind: 'available',
     instruction: { skill: 'implement', text: `/implement ${url}`, method: 'fill' },
@@ -104,10 +104,13 @@ test("inverting a dispatch uses the other method than the command's configured o
 });
 
 test("a command's argument template is filled with the issue URL", () => {
-  assert.deepEqual(buildDispatchInstruction(buildDefaultSettingsByWorkflow(), choice({ commandId: 'triage' }), issue), {
-    kind: 'available',
-    instruction: { skill: 'triage', text: `/triage look at ${url}`, method: 'submit' },
-  });
+  assert.deepEqual(
+    buildDispatchAvailability(buildDefaultSettingsByWorkflow(), choice({ commandId: 'triage' }), issue),
+    {
+      kind: 'available',
+      instruction: { skill: 'triage', text: `/triage look at ${url}`, method: 'submit' },
+    },
+  );
 });
 
 test('a command that does not exist, or whose workflow is off, is unavailable', () => {
@@ -115,14 +118,14 @@ test('a command that does not exist, or whose workflow is off, is unavailable', 
   off.matt.enabled = false;
   const unavailable = { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
   assert.deepEqual(
-    buildDispatchInstruction(buildDefaultSettingsByWorkflow(), choice({ commandId: 'no-such-command' }), issue),
+    buildDispatchAvailability(buildDefaultSettingsByWorkflow(), choice({ commandId: 'no-such-command' }), issue),
     unavailable,
   );
   assert.deepEqual(
-    buildDispatchInstruction(buildDefaultSettingsByWorkflow(), choice({ workflowId: 'no-such-workflow' }), issue),
+    buildDispatchAvailability(buildDefaultSettingsByWorkflow(), choice({ workflowId: 'no-such-workflow' }), issue),
     unavailable,
   );
-  assert.deepEqual(buildDispatchInstruction(off, choice({}), issue), unavailable);
+  assert.deepEqual(buildDispatchAvailability(off, choice({}), issue), unavailable);
 });
 
 test('the dispatch commands are those of the enabled workflows in order, each with its configured method', () => {

@@ -5,18 +5,18 @@ import { toErrorMessage } from '../../shared/caught-error';
 import { capturePointer } from './pointer-capture';
 import { requireValue } from './required';
 import { LatestRequest, type RequestTicket } from '../../shared/latest-request';
-import { clampRegionWidth, type WidestOnResize } from './region-widths';
+import { clampRegionWidth, type RegionResizeStarter } from './region-widths';
 
 interface Options {
   sidebar: Sidebar;
   snapshot: Snapshot | undefined;
   api: Pick<DesktopAPI, 'saveSidebar'>;
-  edge: 1 | -1;
-  widestOnResize: WidestOnResize;
+  resizeDirection: 1 | -1;
+  startRegionResize: RegionResizeStarter;
   report(message: string): void;
 }
 
-export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnResize, report }: Options) {
+export function useSidebarPreferences({ sidebar, snapshot, api, resizeDirection, startRegionResize, report }: Options) {
   const { defaults, minWidth } = sidebars[sidebar];
   const [stored, setStored] = useState<{ preferences: SidebarPreferences; snapshot?: Snapshot }>({
     preferences: defaults,
@@ -47,7 +47,7 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
         if (finishOperation(operation)) report(toErrorMessage(error));
       });
   }
-  function toggle() {
+  function toggleVisibility() {
     if (!snapshot) return preferences.visible;
     const next = { ...stored.preferences, visible: !preferences.visible };
     const operation = replaceOperation();
@@ -58,7 +58,7 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
   function startResize(event: PointerEvent<HTMLElement>) {
     if (!snapshot || event.button !== 0) return;
     event.preventDefault();
-    const widest = widestOnResize(sidebar);
+    const widest = startRegionResize(sidebar);
     const clampWidth = (width: number) => clampRegionWidth(width, minWidth, widest);
     const operation = replaceOperation();
     const base = stored.preferences;
@@ -66,20 +66,20 @@ export function useSidebarPreferences({ sidebar, snapshot, api, edge, widestOnRe
       start = event.clientX;
     const width = requireValue(element.parentElement, 'the sidebar').getBoundingClientRect().width;
     let next = clampWidth(width);
-    const move = (pointer: globalThis.PointerEvent) => {
-      next = clampWidth(width + edge * (pointer.clientX - start));
+    const onMove = (pointer: globalThis.PointerEvent) => {
+      next = clampWidth(width + resizeDirection * (pointer.clientX - start));
       setUnsaved({ ...base, width: next });
     };
-    const finish = (commit: boolean) => {
+    const onFinish = (commit: boolean) => {
       window.removeEventListener('blur', cancel);
       cancelResize.current = undefined;
       if (!latestOperation.isLatest(operation)) return;
       if (commit) savePreferences(operation, { ...base, width: next });
       else finishOperation(operation);
     };
-    const cancel = capturePointer(element, event.pointerId, { move, finish });
+    const cancel = capturePointer(element, event.pointerId, { onMove, onFinish });
     cancelResize.current = cancel;
     window.addEventListener('blur', cancel);
   }
-  return { preferences, toggle, startResize };
+  return { preferences, toggleVisibility, startResize };
 }

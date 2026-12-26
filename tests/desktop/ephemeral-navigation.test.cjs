@@ -17,7 +17,7 @@ module.exports = {
     const otherDirectory = `${directory}/other`;
     await mkdir(otherDirectory);
     await evaluate(
-      `window.workbench.createProject(${JSON.stringify({ name: 'Other navigation project', directory: otherDirectory, total: 1, counts: panelCounts({ codex: 1 }) })})`,
+      `window.workbench.createProject(${JSON.stringify({ name: 'Other navigation project', directory: otherDirectory, panelCount: 1, panelCountsByType: panelCounts({ codex: 1 }) })})`,
     );
     await click('Other navigation project');
     await until(async () => (await snapshot()).activeProjectId !== project.id, 'Other navigation project active');

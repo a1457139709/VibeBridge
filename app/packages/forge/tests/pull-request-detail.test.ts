@@ -122,7 +122,7 @@ test('a pull request timeline holds comments and review summaries in time order,
     ],
     'a review without a summary and an unsubmitted review are left out',
   );
-  assert.equal(result.value.earlierEntries, 0, 'nothing is older than the timeline');
+  assert.equal(result.value.earlierEntryCount, 0, 'nothing is older than the timeline');
 });
 
 const minute = (n: number) => new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString();
@@ -162,18 +162,18 @@ test('a long pull request timeline holds the latest 100 comments and reviews, an
   };
   const long = await detail(12);
   assert.deepEqual(
-    [long.timeline.length, long.timeline[0].html, long.timeline.at(-1)?.html, long.earlierEntries],
+    [long.timeline.length, long.timeline[0].html, long.timeline.at(-1)?.html, long.earlierEntryCount],
     [100, '<p>Comment at 160.</p>', '<p>Review at 299.</p>', 80],
   );
   const hidden = await detail(13);
   assert.deepEqual(
-    [hidden.timeline, hidden.earlierEntries],
+    [hidden.timeline, hidden.earlierEntryCount],
     [[], 6],
     'comments older than the oldest review GitHub returned wait behind the notice with the review it left out',
   );
   const pending = await detail(14);
   assert.deepEqual(
-    [pending.timeline.length, pending.timeline[0].html, pending.earlierEntries],
+    [pending.timeline.length, pending.timeline[0].html, pending.earlierEntryCount],
     [100, '<p>Comment at 100.</p>', 51],
     'an unsubmitted review older than the timeline counts among the earlier entries; a newer one does not',
   );
@@ -205,7 +205,7 @@ test("a pull request detail carries GitHub's merge state, review decision, and h
     state: 'open',
     mergeState: 'dirty',
     reviewDecision: 'changesRequested',
-    mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'rebase', queue: true },
+    mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'rebase', queueEnabled: true },
   });
   const merge = async (number: number) => {
     const { mergeState, reviewDecision } = await detail(number);
@@ -278,7 +278,7 @@ test('a pull request detail lists each check in the order GitHub returns it, wit
     ],
     total: 7,
     url: `${repositoryUrl}/pull/12/checks`,
-    listed: [
+    listedChecks: [
       {
         ...none,
         workflow: 'CI',
@@ -320,7 +320,7 @@ test('a pull request detail lists each check in the order GitHub returns it, wit
     counts: [],
     total: 0,
     url: `${repositoryUrl}/pull/13/checks`,
-    listed: [],
+    listedChecks: [],
   });
 });
 
@@ -350,7 +350,7 @@ test('a pull request with more than 100 checks lists the first 100 and still cou
   assert.ok(result.ok);
   const { checks } = result.value;
   assert.deepEqual(
-    [checks.state, checks.counts, checks.total, checks.listed.length, checks.listed.at(-1)?.name],
+    [checks.state, checks.counts, checks.total, checks.listedChecks.length, checks.listedChecks.at(-1)?.name],
     [
       { outcome: 'failure', tone: 'failed' },
       [
@@ -381,15 +381,15 @@ test('a check state GitHub reports that the sidebar does not know reads as its r
   const result = await forge.fetchPullRequestDetail(binding, 12);
   assert.ok(result.ok);
   const { checks } = result.value;
-  const unrecognized = (raw: string) => ({ outcome: 'unrecognized', raw, tone: 'neutral' });
+  const unrecognized = (rawState: string) => ({ outcome: 'unrecognized', rawState, tone: 'neutral' });
   assert.deepEqual(
     [
       checks.state,
       checks.counts,
-      checks.listed.map(({ outcome, tone, ...listed }) => ({
+      checks.listedChecks.map(({ outcome, tone, ...listed }) => ({
         outcome,
         tone,
-        raw: 'raw' in listed ? listed.raw : null,
+        rawState: 'rawState' in listed ? listed.rawState : null,
       })),
     ],
     [

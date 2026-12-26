@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { testDirectory } from '../../../../tests/support/directory';
 import { ProcessingStatus } from '../index';
 
-test('after the reporter shuts down, silence and liveness keep the run in Error', async t => {
+test('after the reporter shuts down, silence keeps the run in Error and publishes nothing', async t => {
   const directory = await testDirectory(t, 'run-observation');
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   let changes = 0;

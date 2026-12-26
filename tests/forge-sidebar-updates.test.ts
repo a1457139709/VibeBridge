@@ -31,15 +31,15 @@ test('a background update reads the first page again and rereads the listed item
       f.workbench.repositories.sidebar.reportPresence(inFront(f.projectId)),
     );
     assert.deepEqual(asked(f.forge, from), ['fetchIssuePage', 'fetchIssuesByNumber 3,2,1']);
-    assert.ok(lists.issues.loaded);
-    const rows = lists.issues.loaded.items;
+    assert.ok(lists.issues.loadedList);
+    const rows = lists.issues.loadedList.items;
     assert.equal(rows.length, 30, 'no row is dropped');
     assert.deepEqual(
       rows.slice(-3),
       [closed, listedIssue(2), listedIssue(1)],
       'a visible row shows its new state where it was; one the forge no longer has stays as it was',
     );
-    assert.equal(lists.issues.failed, null, 'a visible row the forge no longer has is no failure');
+    assert.equal(lists.issues.failedPage, null, 'a visible row the forge no longer has is no failure');
   } finally {
     await f.close();
   }
@@ -64,7 +64,7 @@ test('the visible pull request rows are reread by number', async () => {
       f.workbench.repositories.sidebar.reportPresence(inFront(f.projectId)),
     );
     assert.deepEqual(asked(f.forge, from), ['fetchPullRequestPage', 'fetchPullRequestsByNumber 12']);
-    assert.deepEqual(lists.pullRequests.loaded?.items, [pullRequestSummary(13), merged]);
+    assert.deepEqual(lists.pullRequests.loadedList?.items, [pullRequestSummary(13), merged]);
   } finally {
     await f.close();
   }
@@ -90,7 +90,7 @@ test('the three parts of a background update are asked at once, before any is an
       },
     });
     assert.equal((await detail).ok, true);
-    assert.equal(lists?.issues.failed, null);
+    assert.equal(lists?.issues.failedPage, null);
     assert.deepEqual(asked(f.forge, from), ['fetchIssueDetail', 'fetchIssuePage', 'fetchIssuesByNumber 2']);
     assert.deepEqual(
       f.forge.requests.slice(from).map(request => request.answersGivenBefore),

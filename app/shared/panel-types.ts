@@ -153,7 +153,7 @@ export const dispatchableTypes = panelTypes.filter(isDispatchableType);
 export const dispatchableTypeSchema = z.enum(dispatchableTypes);
 export const DispatchableType = dispatchableTypeSchema.enum;
 
-export const insertBeforeOptionsEnd = (args: string[], insertedArgs: string[]) => {
+export const insertArgumentsBeforeOptionsEnd = (args: string[], insertedArgs: string[]) => {
   const endIndex = args.includes('--') ? args.indexOf('--') : args.length;
   return [...args.slice(0, endIndex), ...insertedArgs, ...args.slice(endIndex)];
 };
@@ -167,7 +167,7 @@ export const buildLaunchArguments = (
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
   const option = definition.dispatch?.initialInstructionOption;
   if (option === undefined) return [...configuredArgs, initialInstruction];
-  return insertBeforeOptionsEnd(configuredArgs, [option, initialInstruction]);
+  return insertArgumentsBeforeOptionsEnd(configuredArgs, [option, initialInstruction]);
 };
 
 export const buildPanelTypeRecord = <T>(buildValue: (type: PanelType) => T) =>

@@ -4,9 +4,9 @@ export type Region = 'navigation' | 'forgeSidebar' | 'detail';
 export type RegionWidths = Record<Region, number>;
 export interface RegionFit {
   width: number;
-  widest: number;
+  maxWidth: number;
 }
-export type WidestOnResize = (region: Region) => number;
+export type RegionResizeStarter = (region: Region) => number;
 export const clampRegionWidth = (width: number, narrowest: number, widest: number) =>
   Math.round(Math.max(narrowest, Math.min(widest, width)));
 
@@ -27,9 +27,9 @@ export function fitRegions(
     if (region !== lastResizedRegion)
       drawnWidths[region] = clampToRoom(remembered[region], windowWidth - drawnWidths.forgeSidebar);
   return {
-    navigation: { width: drawnWidths.navigation, widest: windowWidth - drawnWidths.forgeSidebar },
-    forgeSidebar: { width: drawnWidths.forgeSidebar, widest: windowWidth - drawnWidths.navigation },
-    detail: { width: drawnWidths.detail, widest: windowWidth - drawnWidths.forgeSidebar },
+    navigation: { width: drawnWidths.navigation, maxWidth: windowWidth - drawnWidths.forgeSidebar },
+    forgeSidebar: { width: drawnWidths.forgeSidebar, maxWidth: windowWidth - drawnWidths.navigation },
+    detail: { width: drawnWidths.detail, maxWidth: windowWidth - drawnWidths.forgeSidebar },
   };
 }
 

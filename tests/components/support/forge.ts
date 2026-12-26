@@ -27,9 +27,9 @@ export const testForgeCapabilitiesWith = (overrides: Partial<ForgeCapabilities>)
   ...testForgeCapabilities,
   ...overrides,
 });
-export const testForgeView = { forge: testForge, capabilities: testForgeCapabilities, dispatches: [] };
+export const testForgeView = { forge: testForge, capabilities: testForgeCapabilities, dispatchRecords: [] };
 export const testForgeRepository = (path: string, id = `id-${path}`): RepositoryReference => ({
-  forge: testForgeId,
+  forgeId: testForgeId,
   host: testForgeHost,
   id,
   path,

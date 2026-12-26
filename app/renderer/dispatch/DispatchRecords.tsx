@@ -10,7 +10,7 @@ import { toErrorMessage } from '../../shared/caught-error';
 import './dispatch.css';
 
 export interface DispatchRecordsHost {
-  locate(projectId: string, panelId: string): void;
+  locatePanel(projectId: string, panelId: string): void;
   locateShortcut: string;
   report: ReportNotice;
 }
@@ -36,7 +36,7 @@ function DispatchSkill({ record, host }: { record: DispatchRecordView; host: Dis
       })}
       onClick={event => {
         event.stopPropagation();
-        host.locate(location.projectId, location.panelId);
+        host.locatePanel(location.projectId, location.panelId);
       }}
     >
       {skill}

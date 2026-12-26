@@ -30,10 +30,10 @@ test('an issue row carries its number, title, state, creation time, labels and l
     createdAt: onDay(29),
     labels: [],
     openPrerequisites: [],
-    unlistedOpenPrerequisites: 0,
+    unlistedOpenPrerequisiteCount: 0,
     url: 'https://github.com/octo/tools/issues/30',
-    parent: null,
-    subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+    parentNumber: null,
+    subIssues: { closed: 0, total: 0, issues: [], unlistedCount: 0 },
   });
 });
 
@@ -74,10 +74,10 @@ test('the search, open or closed state and labels all narrow the page, and a clo
     createdAt: onDay(3),
     labels: [ui],
     openPrerequisites: [],
-    unlistedOpenPrerequisites: 0,
+    unlistedOpenPrerequisiteCount: 0,
     url: 'https://github.com/octo/tools/issues/3',
-    parent: null,
-    subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+    parentNumber: null,
+    subIssues: { closed: 0, total: 0, issues: [], unlistedCount: 0 },
   });
   assert.deepEqual(closed.labels, [bug, ui], 'the page carries the labels the repository defines');
   assert.deepEqual(closed.counts, { open: 3, closed: 1 });
@@ -135,15 +135,15 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
     createdAt: onDay(3),
     labels: [bug],
     openPrerequisites: blockers,
-    unlistedOpenPrerequisites: 0,
+    unlistedOpenPrerequisiteCount: 0,
     url: 'https://github.com/octo/tools/issues/3',
-    parent: 1,
-    subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+    parentNumber: 1,
+    subIssues: { closed: 0, total: 0, issues: [], unlistedCount: 0 },
   });
   assert.deepEqual(page.items[2].subIssues, {
     closed: 1,
     total: 2,
-    unlisted: 0,
+    unlistedCount: 0,
     issues: [
       {
         number: 2,
@@ -153,7 +153,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
         createdAt: onDay(2),
         labels: [],
         openPrerequisites: [],
-        unlistedOpenPrerequisites: 0,
+        unlistedOpenPrerequisiteCount: 0,
       },
       {
         number: 3,
@@ -163,7 +163,7 @@ test("a page carries each issue's parent, its sub-issues with their progress, an
         createdAt: onDay(3),
         labels: [bug],
         openPrerequisites: blockers,
-        unlistedOpenPrerequisites: 0,
+        unlistedOpenPrerequisiteCount: 0,
       },
     ],
   });
@@ -194,7 +194,7 @@ test('an issue blocked by more issues than GitHub lists counts the open blockers
     ],
   });
   assert.deepEqual(
-    [page.items[0].openPrerequisites, page.items[0].unlistedOpenPrerequisites],
+    [page.items[0].openPrerequisites, page.items[0].unlistedOpenPrerequisiteCount],
     [[], 2],
     'closed blockers fill the listed window; the open ones are counted',
   );
@@ -239,13 +239,13 @@ test('an issue with more sub-issues than GitHub lists counts them all, counts th
   const issue = (number: number) => page.items.find(item => item.number === number);
   const epic = issue(1);
   assert.deepEqual(
-    [epic?.url, epic?.subIssues.issues.length, epic?.subIssues.total, epic?.subIssues.unlisted],
+    [epic?.url, epic?.subIssues.issues.length, epic?.subIssues.total, epic?.subIssues.unlistedCount],
     ['https://github.com/octo/tools/issues/1', 47, 58, 8],
     'sub-issues of another repository fill the cap but are not listed, and do not count as left out',
   );
   assert.deepEqual(
     issue(2)?.subIssues,
-    { closed: 0, total: 1, issues: [], unlisted: 0 },
+    { closed: 0, total: 1, issues: [], unlistedCount: 0 },
     'a list the cap did not cut leaves nothing out',
   );
 });
@@ -288,11 +288,11 @@ test('the shown list carries the filter that produced it, and Load more appends 
     issues: Array.from({ length: 30 }, (_, index) => listedIssue(index + 1)),
   });
   try {
-    const first = (await showList(f.workbench, f.projectId, { filter })).issues.loaded;
+    const first = (await showList(f.workbench, f.projectId, { filter })).issues.loadedList;
     assert.deepEqual([first?.filter, first?.items.length], [filter, 25]);
     const all = (
       await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId))
-    ).issues.loaded;
+    ).issues.loadedList;
     assert.deepEqual(
       all?.items.map(issue => issue.number),
       Array.from({ length: 30 }, (_, index) => 30 - index),
@@ -308,8 +308,8 @@ for (const error of forgeErrors)
     const f = await boundToFakeForge(`issue-list-${error.kind}`, { issues: [listedIssue(1)] });
     try {
       f.forge.fail(error, 'fetchIssuePage', 'fetchPullRequestPage');
-      const issues = (await showList(f.workbench, f.projectId)).issues.failed;
-      const pulls = (await showList(f.workbench, f.projectId, { tab: 'pullRequests' })).pullRequests.failed;
+      const issues = (await showList(f.workbench, f.projectId)).issues.failedPage;
+      const pulls = (await showList(f.workbench, f.projectId, { tab: 'pullRequests' })).pullRequests.failedPage;
       assert.deepEqual(
         [issues, pulls],
         [

@@ -7,7 +7,7 @@ import { Timeout } from '../common/timer';
 import { toNestedMessage } from '../../shared/messages';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import {
-  forgeErrorText,
+  toForgeErrorMessage,
   type ForgeError,
   type IssueDetail,
   type IssueSummary,
@@ -62,7 +62,7 @@ const allOpenFilter: ListFilter = {
   state: ListState.open,
   labels: [],
 };
-const noRows = { loaded: null, failed: null };
+const noRows = { loadedList: null, failedPage: null };
 const nothingLoaded: ListsData = {
   issues: noRows,
   pullRequests: noRows,
@@ -115,7 +115,7 @@ export interface ForgeListsActions {
   runIssueShortcut(action: IssueShortcutAction): boolean;
 }
 
-export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, view, rememberView, ref }: Props) {
+export function ForgeListsPane({ project, changeBinding, detailHost, dispatchHost, view, rememberView, ref }: Props) {
   const { t, localizeText } = useLocalization();
   const [tab, setTab] = useState<ForgeListTab>(view.tab);
   const [filters, setFilters] = useState<Record<ForgeListTab, ListFilter>>(view.filters);
@@ -139,7 +139,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   } = useScrolledRows(project.id, reportFailure);
   const awaitingFirstRows = useRef(true);
   const focusFirstRow = (shown: ListsData, shownTab: ForgeListTab) => {
-    if (!awaitingFirstRows.current || !shown[shownTab].loaded?.items.length) return;
+    if (!awaitingFirstRows.current || !shown[shownTab].loadedList?.items.length) return;
     awaitingFirstRows.current = false;
     if (document.activeElement === scrollArea?.closest('.forge-sidebar')) findRowTitleIn(scrollArea)?.focus();
   };
@@ -200,7 +200,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
     );
   };
   const filterDispatchRecordsOf = (issueNumber: number) =>
-    project.dispatches.filter(record => record.issueNumber === issueNumber);
+    project.dispatchRecords.filter(record => record.issueNumber === issueNumber);
   const renderIssueAction = (issue: IssueSummary) => (
     <>
       {renderDispatchButton(issue, 'row')}
@@ -233,7 +233,7 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       if (!focusedIssue) return false;
       if (action === 'locateDispatchedPanel') {
         const location = findLatestLocatableRecord(filterDispatchRecordsOf(focusedIssue.number))?.location;
-        if (location) dispatchHost.locate(location.projectId, location.panelId);
+        if (location) dispatchHost.locatePanel(location.projectId, location.panelId);
         return true;
       }
       if (!hasDispatchButton(focusedIssue.scope)) return false;
@@ -276,8 +276,8 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   useForgeSidebarPresenceReport(project.id, reportFailure);
 
   const { forge } = project;
-  const { loaded } = lists[tab];
-  const error = detailFailure ?? lists[tab].failed?.error;
+  const { loadedList } = lists[tab];
+  const error = detailFailure ?? lists[tab].failedPage?.error;
   const retryButton = (
     <button onClick={refresh} disabled={loading}>
       {t('retry')}
@@ -294,10 +294,10 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         loading={loading}
         changeBinding={changeBinding}
         dataAge={presentDataAge({
-          loaded,
+          loaded: loadedList,
           filter: filters[tab],
           loading: loading || sentListRequest.request !== listRequest,
-          failed: lists[tab].failed !== null,
+          failed: lists[tab].failedPage !== null,
         })}
       />
     </>
@@ -349,12 +349,12 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
       </>,
     );
   const tabMessageIds = messageIdsByTab[tab];
-  if (error && !loaded)
+  if (error && !loadedList)
     return renderInSidebarState(
       <>
         <p role="alert">
           {t(tabMessageIds.loadFailed, {
-            reason: toNestedMessage(forgeErrorText(error, forge.cli)),
+            reason: toNestedMessage(toForgeErrorMessage(error, forge.cli)),
           })}
         </p>
         {retryButton}
@@ -369,12 +369,12 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
   };
   const addLabel = (name: string) =>
     setFilter(f => (f.labels.includes(name) ? f : { ...f, labels: [...f.labels, name] }));
-  const pullRequests = lists.pullRequests.loaded;
+  const pullRequests = lists.pullRequests.loadedList;
   return (
     <>
       {head}
       {error && (
-        <StaleNotice detail={localizeText(forgeErrorText(error, forge.cli))} retry={refresh} disabled={loading} />
+        <StaleNotice detail={localizeText(toForgeErrorMessage(error, forge.cli))} retry={refresh} disabled={loading} />
       )}
       <nav className="forge-tabs" role="tablist" aria-label={t('sidebarTabs')}>
         {forgeListTabSchema.options.map(item => (
@@ -394,8 +394,8 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         searchLabel={t(tabMessageIds.search)}
         filter={filter}
         setFilter={setFilter}
-        labels={loaded?.labels ?? []}
-        counts={loaded?.counts ?? null}
+        labels={loadedList?.labels ?? []}
+        counts={loadedList?.counts ?? null}
       />
       <div
         className="forge-scroll"
@@ -404,11 +404,11 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
         onKeyDown={moveOrOpenRow}
         onScroll={updateScrollAreaView}
       >
-        {lists.issues.loaded && tab === ForgeListTab.issues && (
+        {lists.issues.loadedList && tab === ForgeListTab.issues && (
           <IssueTree
             rowsHost={rowsHost}
-            issues={lists.issues.loaded.items}
-            listState={lists.issues.loaded.filter.state}
+            issues={lists.issues.loadedList.items}
+            listState={lists.issues.loadedList.filter.state}
             capabilities={project.capabilities}
             forge={project.forge.name}
             selectedNumber={findSelectedNumber(DetailItemKind.issue)}
@@ -443,17 +443,17 @@ export function ForgeLists({ project, changeBinding, detailHost, dispatchHost, v
             aria-label={t(tabMessageIds.name)}
           />
         )}
-        {loaded && !loaded.items.length && (
+        {loadedList && !loadedList.items.length && (
           <p className="forge-empty" role="status">
             {t(tabMessageIds.noMatches)}
           </p>
         )}
-        {!loaded && (
+        {!loadedList && (
           <p className="forge-empty" role="status">
             {t(tabMessageIds.loading)}
           </p>
         )}
-        {loaded?.nextCursor && (
+        {loadedList?.nextCursor && (
           <button
             className="forge-more"
             disabled={loading}

@@ -64,7 +64,7 @@ test('a settings conflict blocks saving its own category but not the others', as
     const unresolved = await workbench.settings.save({ shortcuts: workbench.buildSnapshot().settings.shortcuts });
     assert.ok(!unresolved.ok && unresolved.kind === 'validation');
     assert.deepEqual(
-      unresolved.issues.map(issue => [issue.field, issue.code]),
+      unresolved.problems.map(issue => [issue.field, issue.code]),
       [
         ['shortcuts.nextPanel', 'conflict'],
         ['shortcuts.closePanel', 'conflict'],
@@ -110,7 +110,7 @@ test('empty Agent commands return field errors while failed partial saves retain
       {
         ok: false,
         kind: 'validation',
-        issues: [
+        problems: [
           {
             category: 'launchCommands',
             field: 'launchCommands.codex.command',
@@ -122,8 +122,8 @@ test('empty Agent commands return field errors while failed partial saves retain
     );
     const invalid = await workbench.settings.save({ shortcuts: { ...before.shortcuts, closePanel: 'Shift+W' } });
     assert.ok(!invalid.ok && invalid.kind === 'validation');
-    assert.equal(invalid.issues[0].field, 'shortcuts.closePanel');
-    assert.equal(invalid.issues[0].code, 'invalid');
+    assert.equal(invalid.problems[0].field, 'shortcuts.closePanel');
+    assert.equal(invalid.problems[0].code, 'invalid');
     assert.deepEqual(workbench.buildSnapshot().settings, before);
     await workbench.settings.save({ theme: 'light', defaultLayout: 'column' });
     await workbench.settings.save({ shortcuts: { ...before.shortcuts, closePanel: 'Command+K' } });

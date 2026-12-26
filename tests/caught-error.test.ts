@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../app/shared/caught-error';
+import { ignoreCleanupFailure, findErrorCode, toErrorMessage } from '../app/shared/caught-error';
 
 test('an Error is shown by its message', () => {
   assert.equal(toErrorMessage(new Error('disk is full')), 'disk is full');
@@ -31,6 +31,6 @@ test('a thrown string gives no code', () => {
 });
 
 test('cleaning up after a failure settles whether the cleanup succeeds or fails', async () => {
-  assert.equal(await cleanUpAfterFailure(Promise.resolve('removed')), undefined);
-  assert.equal(await cleanUpAfterFailure(Promise.reject(new Error('busy'))), undefined);
+  assert.equal(await ignoreCleanupFailure(Promise.resolve('removed')), undefined);
+  assert.equal(await ignoreCleanupFailure(Promise.reject(new Error('busy'))), undefined);
 });

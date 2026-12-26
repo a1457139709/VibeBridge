@@ -41,7 +41,7 @@ export const subIssue = (number: number, extra: Partial<SubIssue> = {}): SubIssu
   ...reference(number),
   path: null,
   prerequisites: [],
-  unlistedOpenPrerequisites: 0,
+  unlistedOpenPrerequisiteCount: 0,
   ...extra,
 });
 export const detail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => ({
@@ -56,9 +56,9 @@ export const detail = (number: number, extra: Partial<IssueDetail> = {}): IssueD
   subIssues: [],
   subIssueProgress: { closed: 0, total: 0 },
   prerequisites: [],
-  prerequisiteTotal: extra.prerequisites?.length ?? 0,
+  prerequisiteCount: extra.prerequisites?.length ?? 0,
   followUps: [],
-  followUpTotal: extra.followUps?.length ?? 0,
+  followUpCount: extra.followUps?.length ?? 0,
   closingPullRequests: [],
   links: { issuePrefix: `${repositoryUrl}/issues/`, pullRequestPrefix: `${repositoryUrl}/pull/` },
   canWrite: true,

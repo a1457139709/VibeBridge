@@ -19,7 +19,7 @@ const reportPayloadSchema = z.union([
 export type SessionReceiver = (sessionId: string) => void;
 
 interface SessionWait {
-  handOver: SessionReceiver;
+  onFirstSession: SessionReceiver;
   onReleased: (() => void) | undefined;
 }
 
@@ -112,11 +112,11 @@ export class ProcessingStatus {
     return this.observations.get(runId)?.sessionId;
   }
 
-  registerFirstSessionCallback(runId: string, handOver: SessionReceiver, onReleased?: () => void) {
+  registerFirstSessionCallback(runId: string, onFirstSession: SessionReceiver, onReleased?: () => void) {
     const observation = this.observations.get(runId);
     if (!observation) return false;
-    if (observation.sessionId) handOver(observation.sessionId);
-    else observation.sessionWaits.push({ handOver, onReleased });
+    if (observation.sessionId) onFirstSession(observation.sessionId);
+    else observation.sessionWaits.push({ onFirstSession, onReleased });
     return true;
   }
 
@@ -203,7 +203,7 @@ export class ProcessingStatus {
       visible = true;
     }
     if (visible) this.onStatusChanged();
-    if (sessionId) for (const { handOver } of observation.sessionWaits.splice(0)) handOver(sessionId);
+    if (sessionId) for (const { onFirstSession } of observation.sessionWaits.splice(0)) onFirstSession(sessionId);
     if (state === 'ready') {
       observation.reportedReady = true;
       for (const ready of observation.readyWaits.splice(0)) ready();

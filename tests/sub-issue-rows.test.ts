@@ -18,7 +18,7 @@ const sub = (number: number, extra: Partial<SubIssue> = {}): SubIssue => ({
   url: `https://forge.test/ada/alpha/issues/${number}`,
   path: null,
   prerequisites: [],
-  unlistedOpenPrerequisites: 0,
+  unlistedOpenPrerequisiteCount: 0,
   ...extra,
 });
 const subIssues = [
@@ -67,14 +67,21 @@ test('only direct relations are highlighted, and a blocker in another repository
 test('an open row blocked by an open issue carries its open blockers, and a closed row carries none', () => {
   const rows = presentSubIssueRows(
     [
-      sub(1, { prerequisites: [prerequisite(7), prerequisite(8, { state: 'closed' })], unlistedOpenPrerequisites: 2 }),
+      sub(1, {
+        prerequisites: [prerequisite(7), prerequisite(8, { state: 'closed' })],
+        unlistedOpenPrerequisiteCount: 2,
+      }),
       sub(2, { state: 'closed', closedAs: 'completed', prerequisites: [prerequisite(7)] }),
       sub(3, { prerequisites: [prerequisite(8, { state: 'closed' })] }),
     ],
     { highlightedKey: null, withPrerequisites: true },
   );
   assert.deepEqual(
-    rows.map(row => [row.issue.number, row.openPrerequisites.map(open => open.number), row.unlistedOpenPrerequisites]),
+    rows.map(row => [
+      row.issue.number,
+      row.openPrerequisites.map(open => open.number),
+      row.unlistedOpenPrerequisiteCount,
+    ]),
     [
       [1, [7], 2],
       [2, [], 0],
@@ -91,11 +98,14 @@ test('a forge without blocking highlights no relation and marks no row blocked',
     [4, null],
     [5, null],
   ]);
-  const [blocked] = presentSubIssueRows([sub(1, { prerequisites: [prerequisite(7)], unlistedOpenPrerequisites: 1 })], {
-    highlightedKey: null,
-    withPrerequisites: false,
-  });
-  assert.deepEqual([blocked.openPrerequisites, blocked.unlistedOpenPrerequisites], [[], 0]);
+  const [blocked] = presentSubIssueRows(
+    [sub(1, { prerequisites: [prerequisite(7)], unlistedOpenPrerequisiteCount: 1 })],
+    {
+      highlightedKey: null,
+      withPrerequisites: false,
+    },
+  );
+  assert.deepEqual([blocked.openPrerequisites, blocked.unlistedOpenPrerequisiteCount], [[], 0]);
 });
 
 test('only open rows of this repository can be dispatched, the highlighted row included', () => {

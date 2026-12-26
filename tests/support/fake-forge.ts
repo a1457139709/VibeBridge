@@ -24,7 +24,7 @@ export const forgeRequests = [
   'fetchPullRequestsByNumber',
   'fetchIssueDetail',
   'fetchPullRequestDetail',
-  'runDirectAction',
+  'performDirectAction',
 ] as const satisfies readonly (keyof Forge)[];
 export type ForgeRequest = (typeof forgeRequests)[number];
 
@@ -72,9 +72,9 @@ export const listedIssue = (number: number, extra: Partial<ListedIssue> = {}): L
   url: `https://${fakeHost}/${boundRepository.path}/issues/${number}`,
   labels: [],
   openPrerequisites: [],
-  unlistedOpenPrerequisites: 0,
-  parent: null,
-  subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+  unlistedOpenPrerequisiteCount: 0,
+  parentNumber: null,
+  subIssues: { closed: 0, total: 0, issues: [], unlistedCount: 0 },
   ...extra,
 });
 
@@ -90,7 +90,7 @@ export const pullRequestSummary = (number: number, extra: Partial<PullRequestSum
 });
 
 export const toRepositoryReference = ({ id, path }: FakeRepository): RepositoryReference => ({
-  forge: ForgeId.github,
+  forgeId: ForgeId.github,
   host: fakeHost,
   id,
   path,
@@ -258,8 +258,8 @@ export class FakeForge implements Forge {
       return { ok: true, value: this.toPullRequestDetail(repository, pull) };
     });
   }
-  runDirectAction(repository: RepositoryReference, action: DirectAction) {
-    return this.answerFromRepository({ request: 'runDirectAction', repository, asked: action }, () => {
+  performDirectAction(repository: RepositoryReference, action: DirectAction) {
+    return this.answerFromRepository({ request: 'performDirectAction', repository, asked: action }, () => {
       this.directActions.push({ repository, action });
       this.applyDirectAction(action);
       return `${action.kind} ${this.chooseCurrentRepository(repository).path}#${action.number}`;
@@ -303,9 +303,9 @@ export class FakeForge implements Forge {
       subIssues: [],
       subIssueProgress: { closed: 0, total: 0 },
       prerequisites: [],
-      prerequisiteTotal: 0,
+      prerequisiteCount: 0,
       followUps: [],
-      followUpTotal: 0,
+      followUpCount: 0,
       closingPullRequests: [],
       links: this.buildLinks(repository),
       canWrite: true,
@@ -327,13 +327,17 @@ export class FakeForge implements Forge {
       base: 'main',
       body: '',
       timeline: [],
-      earlierEntries: 0,
+      earlierEntryCount: 0,
       closingIssues: [],
       links,
       reviewDecision: null,
-      checks: { state: null, counts: [], total: 0, url: `${url}/checks`, listed: [] },
+      checks: { state: null, counts: [], total: 0, url: `${url}/checks`, listedChecks: [] },
       mergeState: null,
-      mergeOptions: { methods: [...this.description.capabilities.mergeMethods], defaultMethod: 'merge', queue: false },
+      mergeOptions: {
+        methods: [...this.description.capabilities.mergeMethods],
+        defaultMethod: 'merge',
+        queueEnabled: false,
+      },
       canWrite: true,
     };
   }

@@ -26,7 +26,7 @@ async function fixture() {
   const events: WorkbenchEvent[] = [];
   workbench.subscribe(event => {
     events.push(event);
-    if (event.kind === 'output') workbench.runs.acknowledgeOutput(event.runId, event.data.length);
+    if (event.kind === 'output') workbench.supervision.acknowledgeOutput(event.runId, event.data.length);
   });
   const command = { command: testNode, args: [resolve('tests/fixtures/status-cli.cjs')] };
   await workbench.settings.save({ launchCommands: buildPanelTypeRecord(() => command) });
@@ -38,19 +38,19 @@ async function fixture() {
     workbench,
     events,
     output,
-    async create(panelType: PanelType = 'codex', total = 1, path = directory) {
+    async create(panelType: PanelType = 'codex', panelCount = 1, path = directory) {
       const result = await workbench.createProject({
         name: 'Processing status',
         directory: path,
-        total,
-        counts: panelCounts({ [panelType]: total }),
+        panelCount,
+        panelCountsByType: panelCounts({ [panelType]: panelCount }),
       });
       for (const launch of result.launches) await until(() => output(launch.run.id).includes('STATUS-CLI-READY'));
       return result;
     },
     async send(runId: string, message: Record<string, unknown>) {
       const id = String(++next);
-      await workbench.runs.sendInput(runId, JSON.stringify({ ...message, id }) + '\n');
+      await workbench.supervision.sendInput(runId, JSON.stringify({ ...message, id }) + '\n');
       await until(() => output(runId).includes(`ACK:${id}\r\n`));
     },
     close: async () => {
@@ -239,7 +239,7 @@ test('background panels retain independent memberships, exits remove them, and q
       [first, 0],
       [second, 2],
     ] as const) {
-      await f.workbench.runs.sendInput(run.id, JSON.stringify({ exit: code }) + '\n');
+      await f.workbench.supervision.sendInput(run.id, JSON.stringify({ exit: code }) + '\n');
       await until(
         () =>
           f.workbench
@@ -311,7 +311,7 @@ test('restarting a panel revokes old report credentials and never inherits Done'
   }
 });
 
-test('launch failures use launch feedback and contribute no processing state or attention count', async context => {
+test('a failed launch is reported as failed and contributes no processing state', async context => {
   const f = await openFakeTerminalWorkbench(context, 'processing-status');
   const { directory, workbench } = f;
   const missing = { command: join(directory, 'missing-cli'), args: [] };
@@ -322,8 +322,8 @@ test('launch failures use launch feedback and contribute no processing state or 
   const result = await workbench.createProject({
     name: 'Launch failure',
     directory,
-    total: 1,
-    counts: panelCounts({ codex: 1 }),
+    panelCount: 1,
+    panelCountsByType: panelCounts({ codex: 1 }),
   });
   assert.equal(result.launches[0].outcome, 'failed');
   assert.ok(panelViews(workbench.buildSnapshot()).every(panel => !panel.status));
@@ -335,8 +335,8 @@ test('a terminal panel runs with no processing state, since its type reports non
   const created = await workbench.createProject({
     name: 'Terminal',
     directory,
-    total: 1,
-    counts: panelCounts({ terminal: 1 }),
+    panelCount: 1,
+    panelCountsByType: panelCounts({ terminal: 1 }),
   });
   assert.equal(created.launches[0].outcome, 'started');
   const run = created.launches[0].run;

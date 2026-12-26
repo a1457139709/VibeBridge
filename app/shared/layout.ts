@@ -12,11 +12,11 @@ export interface Divider {
   box: Box;
 }
 export function buildLayoutBoxes(layout: Layout | null) {
-  const panels = new Map<string, Box>(),
+  const boxesByPanelId = new Map<string, Box>(),
     dividers: Divider[] = [];
   const visitNode = (node: Layout, box: Box, path: Divider['path']) => {
     if ('panel' in node) {
-      panels.set(node.panel, box);
+      boxesByPanelId.set(node.panel, box);
       return;
     }
     dividers.push({ path, axis: node.axis, ratio: node.ratio, box });
@@ -39,13 +39,13 @@ export function buildLayoutBoxes(layout: Layout | null) {
     );
   };
   if (layout) visitNode(layout, { x: 0, y: 0, width: 1, height: 1 }, []);
-  return { panels, dividers };
+  return { boxesByPanelId, dividers };
 }
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 export type Drop =
-  | { kind: 'split'; panel: string; side: Side }
-  | { kind: 'swap'; panel: string }
+  | { kind: 'split'; panelId: string; side: Side }
+  | { kind: 'swap'; panelId: string }
   | { kind: 'fill'; side: Side };
 
 const fillRatio = 0.5;
@@ -61,11 +61,11 @@ const buildSplitNode = (
     : { axis, ratio: 1 - ratio, first: otherNode, second: droppedNode };
 };
 
-export function dropIntoLayout(layout: Layout | null, panelId: string, drop: Drop): Layout {
+export function dropPanelIntoLayout(layout: Layout | null, panelId: string, drop: Drop): Layout {
   if (drop.kind === 'swap' && layout) {
     const swapPartners = new Map([
-      [panelId, drop.panel],
-      [drop.panel, panelId],
+      [panelId, drop.panelId],
+      [drop.panelId, panelId],
     ]);
     const swapPanels = (node: Layout): Layout =>
       'panel' in node
@@ -80,7 +80,7 @@ export function dropIntoLayout(layout: Layout | null, panelId: string, drop: Dro
   const splitDropTarget = (node: Layout): Layout => {
     if (!('panel' in node))
       return { ...node, first: splitDropTarget(node.first), second: splitDropTarget(node.second) };
-    return drop.kind === 'split' && node.panel === drop.panel
+    return drop.kind === 'split' && node.panel === drop.panelId
       ? buildSplitNode({ side: drop.side, ratio: splitRatio }, { panel: panelId }, node)
       : node;
   };

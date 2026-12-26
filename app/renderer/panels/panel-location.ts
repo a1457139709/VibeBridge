@@ -64,7 +64,7 @@ export type TrayCardFlight = 'landed' | 'inFlight' | 'notFlown';
 export type FlyIntoTrayCard = (
   canvas: HTMLElement,
   panelId: string,
-  stillWanted: () => boolean,
+  isStillWanted: () => boolean,
 ) => Promise<TrayCardFlight>;
 export function chooseFullAreaDeparture(
   source: { projectId: string | undefined; view: View },
@@ -475,7 +475,7 @@ export function usePanelLocation(host: Host) {
     report: host.report,
   };
   return {
-    view: viewsOf.view,
+    resolveView: viewsOf.view,
     locating,
     applySnapshot(snapshot: Snapshot) {
       setViews(previous => pruneViews(previous, snapshot));
@@ -495,7 +495,7 @@ export function usePanelLocation(host: Host) {
 export type PanelLocation = ReturnType<typeof usePanelLocation>;
 
 export function useWorkspacePanelLocation(location: PanelLocation, project: ProjectView, order: string[]) {
-  const view = location.view(project.id);
+  const view = location.resolveView(project.id);
   const { locator, views } = location[workspaceConnection];
   return {
     ...view,
@@ -505,9 +505,9 @@ export function useWorkspacePanelLocation(location: PanelLocation, project: Proj
     selectFocusedPanel: (panelId: string) => locator.selectFocusedPanel(views, project.id, panelId),
     toggleMaximize: (panelId: string) =>
       locator.applyPanelAction(views, project.id, { panelId, action: 'toggleMaximize' }),
-    expand: (panelId: string) => locator.applyPanelAction(views, project.id, { panelId, action: 'expand' }),
-    collapse: () => locator.collapse(views, project.id),
-    restoreExpanded: (panelId: string) => locator.restoreExpanded(views, project.id, panelId),
+    expandPanel: (panelId: string) => locator.applyPanelAction(views, project.id, { panelId, action: 'expand' }),
+    collapseExpandedPanel: () => locator.collapse(views, project.id),
+    restoreExpandedPanel: (panelId: string) => locator.restoreExpanded(views, project.id, panelId),
     expandAddedPanel: (panelId: string) => locator.expandAddedPanel(views, project.id, panelId),
     locateAdjacentPanel(offset: -1 | 1) {
       const step = stepRing(

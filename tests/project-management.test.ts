@@ -36,7 +36,7 @@ test('editing a name or the same real directory preserves panels, layout and the
     assert.deepEqual(edited.project, { ...project, name: 'Renamed' });
     assert.deepEqual(edited.launches, []);
     assert.deepEqual(runsOf(f.workbench.buildSnapshot()), runsOf(before));
-    await f.workbench.runs.sendInput(runsOf(before)[0].id, 'rename-survives');
+    await f.workbench.supervision.sendInput(runsOf(before)[0].id, 'rename-survives');
     assert.deepEqual(f.terminal.inputsOf(runsOf(before)[0].id), ['rename-survives']);
     await f.workbench.editProject(project.id, { edit: { name: 'Renamed', directory: link }, restart: false });
     assert.deepEqual(runsOf(f.workbench.buildSnapshot()), runsOf(before));
@@ -128,7 +128,7 @@ test('directory restart ends the old runs and their descendants', async () => {
     const { project } = await f.create('Original', f.directory, 2);
     const oldRuns = runsOf(f.workbench.buildSnapshot());
     await until(() => oldRuns.every(run => f.output(run.id).includes('READY:')));
-    await f.workbench.runs.sendInput(oldRuns[0].id, 'child');
+    await f.workbench.supervision.sendInput(oldRuns[0].id, 'child');
     await until(() => /CHILD:(\d+)/.test(f.output(oldRuns[0].id)));
     const child = Number(firstCapture(f.output(oldRuns[0].id), /CHILD:(\d+)/));
     await f.workbench.editProject(project.id, {
@@ -236,8 +236,8 @@ test('deletion stops only the target project, preserves files, persists removal 
       const fresh = await reopened.createProject({
         name: 'Fresh',
         directory: paths[1],
-        total: 2,
-        counts: panelCounts({ codex: 2 }),
+        panelCount: 2,
+        panelCountsByType: panelCounts({ codex: 2 }),
       });
       assert.notEqual(fresh.project.id, projects[1].id);
       assert.equal(fresh.project.residentPanels.length, 2);
@@ -255,7 +255,7 @@ test("deletion ends the target project's run and the processes it orphaned", asy
     const { project } = await f.create('Doomed');
     const [target] = runsOf(f.workbench.buildSnapshot());
     await until(() => f.output(target.id).includes('READY:'));
-    await f.workbench.runs.sendInput(target.id, 'orphan');
+    await f.workbench.supervision.sendInput(target.id, 'orphan');
     await until(() => /ORPHAN:(\d+)/.test(f.output(target.id)));
     const orphan = Number(firstCapture(f.output(target.id), /ORPHAN:(\d+)/));
     await f.workbench.deleteProject(project.id);
@@ -275,8 +275,8 @@ test('restart reports each failed launch without falling back and a zero-panel p
     const { project } = await f.workbench.createProject({
       name: 'Mixed',
       directory: f.directory,
-      total: 2,
-      counts: panelCounts({ codex: 1, claude: 1 }),
+      panelCount: 2,
+      panelCountsByType: panelCounts({ codex: 1, claude: 1 }),
     });
     settings.launchCommands.codex.command = '/vibebridge-test/missing-agent';
     f.terminal.missingCommands.add(settings.launchCommands.codex.command);
@@ -400,7 +400,7 @@ test('a terminal manager that is killed stops its runs and takes their processes
     await f.create('Host killed');
     const run = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
-    await f.workbench.runs.sendInput(run.id, 'host');
+    await f.workbench.supervision.sendInput(run.id, 'host');
     await until(() => /HOST:(\d+)/.test(f.output(run.id)));
     const host = Number(firstCapture(f.output(run.id), /HOST:(\d+)/));
     process.kill(host, 'SIGKILL');

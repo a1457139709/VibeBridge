@@ -17,8 +17,8 @@ before(stubSidebarApis);
 const parentWithTwoOpenSubIssues = () =>
   page([
     issue(20),
-    issue(12, { parent: 10 }),
-    issue(10, { subIssues: { closed: 0, total: 2, unlisted: 0, issues: [summary(12), summary(13)] } }),
+    issue(12, { parentNumber: 10 }),
+    issue(10, { subIssues: { closed: 0, total: 2, unlistedCount: 0, issues: [summary(12), summary(13)] } }),
     issue(5),
   ]);
 const focusedRow = () => document.activeElement?.closest('.forge-row')?.querySelector('.forge-row-title')?.textContent;
@@ -185,7 +185,7 @@ test('opening the sidebar puts focus on the first row of its list once the list 
 test("in an issue's detail Tab reaches its Dispatch and dispatch records, and Esc in its dispatch menu closes only the menu", async () => {
   const dispatched = record(9, { projectId: 'alpha', panelId: 'alpha-panel' });
   const f = await listed(undefined, snapshot => {
-    snapshot.projects[0].dispatches = [dispatched];
+    snapshot.projects[0].dispatchRecords = [dispatched];
   });
   f.forge.issueDetail = async (_, number) => ({ ok: true, value: issueDetail(number) });
   titleButton('Issue 9').focus();
@@ -217,7 +217,7 @@ test("in an issue's detail Tab reaches its Dispatch and dispatch records, and Es
 test('locating a panel from the sidebar on the settings page goes back to the workspace', async () => {
   const dispatched = record(9, { projectId: 'alpha', panelId: 'alpha-panel' });
   const f = await listed(undefined, snapshot => {
-    snapshot.projects[0].dispatches = [dispatched];
+    snapshot.projects[0].dispatchRecords = [dispatched];
   });
   await f.user.click(screen.getByRole('button', { name: t('settings') }));
   await screen.findByRole('button', { name: t('back') });

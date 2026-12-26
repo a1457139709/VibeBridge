@@ -33,7 +33,7 @@ export const buildSaveRepositoryBindingStatement = (
 ): SqlStatement => ({
   sql: `INSERT INTO bound_repositories VALUES (?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET forge=excluded.forge,
     host=excluded.host, repository_id=excluded.repository_id, path=excluded.path`,
-  parameters: [projectId, repository.forge, repository.host, repository.id, repository.path],
+  parameters: [projectId, repository.forgeId, repository.host, repository.id, repository.path],
 });
 
 export const buildDeleteRepositoryBindingStatement = (projectId: string): SqlStatement => ({

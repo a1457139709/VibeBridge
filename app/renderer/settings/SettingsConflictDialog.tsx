@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import type { SettingsCategory } from '../../shared/settings/settings-issue';
+import type { SettingsCategory } from '../../shared/settings/settings-problem';
 import { showModalWhileAttached } from '../common/modal-dialog';
 
 export function SettingsConflictDialog({

@@ -13,7 +13,7 @@ function FetchedAge({ fetchedAt, failed }: { fetchedAt: string; failed: boolean 
     <RelativeTime
       iso={fetchedAt}
       className={`forge-data-age ${failed ? 'failed' : ''}`}
-      describe={time => t('dataFetchedAt', { time })}
+      formatHint={time => t('dataFetchedAt', { time })}
     />
   );
 }

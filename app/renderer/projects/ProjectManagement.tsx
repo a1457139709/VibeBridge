@@ -31,7 +31,7 @@ export function ProjectNavigationItem({
   const menuElement = useRef<HTMLDivElement>(null);
   useDismissal({
     open: !!menuPosition,
-    inside: target => !!menuElement.current?.contains(target),
+    isInside: target => !!menuElement.current?.contains(target),
     dismiss: () => setMenuPosition(undefined),
   });
   const showMenu = (x: number, y: number) =>

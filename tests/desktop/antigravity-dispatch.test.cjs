@@ -37,8 +37,8 @@ module.exports = {
       `window.workbench.createProject(${JSON.stringify({
         name: 'Antigravity dispatch',
         directory,
-        total: 1,
-        counts: panelCounts({ antigravity: 1 }),
+        panelCount: 1,
+        panelCountsByType: panelCounts({ antigravity: 1 }),
       })})`,
     );
     const { project } = created;
@@ -54,7 +54,7 @@ module.exports = {
         `window.workbench.sendInput(${JSON.stringify(run.id)}, ${JSON.stringify(JSON.stringify({ id: ++sequence, ...message }) + '\n')})`,
       );
     const dispatch = (dispatchPanel, invertMethod) =>
-      evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
+      evaluate(`window.workbench.dispatchIssue(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'implement',
         dispatchPanel: ${JSON.stringify(dispatchPanel)}, invertMethod: ${invertMethod} })`);
     const outputHas = (run, text, description) =>
@@ -67,7 +67,7 @@ module.exports = {
     const recordedOn = (panelId, sessionId) =>
       until(
         () =>
-          evaluate(`window.workbench.fetchSnapshot().then(snapshot => snapshot.projects[0].dispatches
+          evaluate(`window.workbench.fetchSnapshot().then(snapshot => snapshot.projects[0].dispatchRecords
             .some(record => record.location?.panelId === ${JSON.stringify(panelId)} && record.sessionId === ${JSON.stringify(sessionId)}))`),
         `the dispatch to panel ${panelId} is recorded on session ${sessionId}`,
       );

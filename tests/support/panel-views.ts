@@ -22,7 +22,7 @@ export const storedProjects = (snapshot: Snapshot): Project[] =>
       repository: _repository,
       forge: _forge,
       capabilities: _capabilities,
-      dispatches: _dispatches,
+      dispatchRecords: _dispatches,
       ...project
     }) => ({
       ...project,

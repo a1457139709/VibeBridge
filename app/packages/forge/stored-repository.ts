@@ -11,7 +11,7 @@ export const storedRepositorySchema = z.object({
 });
 
 export const toRepositoryReference = (row: z.infer<typeof storedRepositorySchema>): RepositoryReference => ({
-  forge: row.forge,
+  forgeId: row.forge,
   host: row.host,
   id: row.repository_id,
   path: row.path,

@@ -100,9 +100,9 @@ export function PullRequestDocument({ project, pullRequest, open, openLinkInSide
           html={pullRequest.body}
           item={{ url: pullRequest.url, forge }}
         />
-        {!!pullRequest.earlierEntries && (
+        {!!pullRequest.earlierEntryCount && (
           <a className="forge-earlier" href={pullRequest.url} target="_blank" rel="noreferrer">
-            {t('earlierEntries', { count: pullRequest.earlierEntries, forge })}
+            {t('earlierEntries', { count: pullRequest.earlierEntryCount, forge })}
           </a>
         )}
         {pullRequest.timeline.map((entry, index) => (
@@ -146,7 +146,7 @@ const outcomeNames = {
 } as const satisfies Record<CheckOutcome, string>;
 
 const formatCheckOutcome = (state: CheckState, t: Translate) =>
-  state.outcome === 'unrecognized' ? state.raw : t(outcomeNames[state.outcome]);
+  state.outcome === 'unrecognized' ? state.rawState : t(outcomeNames[state.outcome]);
 
 function formatCheckDuration(check: Check, t: Translate) {
   const duration = measureCheckDuration(check);
@@ -305,9 +305,9 @@ function MergeArea({
     <section className="forge-merge" aria-label={label}>
       <MergeRow {...review} name={t('reviewRow')} />
       <MergeRow {...checksHead} name={t('checksRow')}>
-        {!!checks.listed.length && (
+        {!!checks.listedChecks.length && (
           <ul className="forge-merge-checks">
-            {checks.listed.map((check, index) => (
+            {checks.listedChecks.map((check, index) => (
               <CheckItem key={index} check={check} requiredChecks={capabilities.requiredChecks} />
             ))}
           </ul>

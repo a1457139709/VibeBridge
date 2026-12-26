@@ -45,7 +45,7 @@ export async function fixture(
   const events: WorkbenchEvent[] = [];
   workbench.subscribe(event => {
     events.push(event);
-    if (event.kind === 'output') workbench.runs.acknowledgeOutput(event.runId, event.data.length);
+    if (event.kind === 'output') workbench.supervision.acknowledgeOutput(event.runId, event.data.length);
   });
   const output = (id: string) => events.flatMap(e => (e.kind === 'output' && e.runId === id ? [e.data] : [])).join('');
   const command = {
@@ -67,12 +67,12 @@ export async function fixture(
     events,
     output,
     state: (runId: string) => statusOf(workbench.buildSnapshot(), runId),
-    async create(total = 1) {
+    async create(panelCount = 1) {
       const created = await workbench.createProject({
         name: `${agent} reporter`,
         directory,
-        total,
-        counts: panelCounts({ [agent]: total }),
+        panelCount,
+        panelCountsByType: panelCounts({ [agent]: panelCount }),
       });
       for (const { run } of created.launches) {
         await until(
@@ -86,7 +86,7 @@ export async function fixture(
     async send(runId: string, payload?: Record<string, unknown>, options: Record<string, unknown> = {}) {
       const id = ++sequence;
       const start = output(runId).length;
-      await workbench.runs.sendInput(runId, JSON.stringify({ id, payload, ...options }) + '\n');
+      await workbench.supervision.sendInput(runId, JSON.stringify({ id, payload, ...options }) + '\n');
       await until(
         () => output(runId).includes(`ACK:${id}\r\n`),
         () => output(runId).slice(start),

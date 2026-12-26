@@ -106,9 +106,9 @@ test('prerequisites and unlocked issues past those the forge listed are counted 
   await openIssue(
     detail(5, {
       prerequisites: listedPrerequisites,
-      prerequisiteTotal: 60,
+      prerequisiteCount: 60,
       followUps: [related(8)],
-      followUpTotal: 51,
+      followUpCount: 51,
     }),
   );
   for (const [row, count] of [

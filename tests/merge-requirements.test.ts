@@ -4,7 +4,7 @@ import { chooseMergeMethod } from '../app/renderer/forge-sidebar/merge-requireme
 import type { MergeMethod } from '../app/shared/forge/forge';
 
 const pullRequest = (methods: MergeMethod[], defaultMethod: MergeMethod = methods[0] ?? 'merge') => ({
-  mergeOptions: { methods, defaultMethod, queue: false },
+  mergeOptions: { methods, defaultMethod, queueEnabled: false },
 });
 
 test('the merge offers the methods both the pull request and the forge allow, starting from the chosen one', () => {

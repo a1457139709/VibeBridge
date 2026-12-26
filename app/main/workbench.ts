@@ -8,7 +8,7 @@ import {
   type SidebarPreferences,
   listAssignedPanelTypes,
   arrangePanels,
-  validateDraft,
+  validateProjectDraft,
   type DirectoryInspection,
   type Layout,
   type Project,
@@ -44,7 +44,7 @@ import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } fro
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
 import { Sidebars } from './sidebars/sidebars';
 import type { DispatchRequest } from '../shared/dispatch';
-import { cleanUpAfterFailure, toErrorMessage } from '../shared/caught-error';
+import { ignoreCleanupFailure, toErrorMessage } from '../shared/caught-error';
 import { SerialQueue } from '../shared/serial-queue';
 
 export class WorkbenchOpenError extends Error {
@@ -76,7 +76,7 @@ export class Workbench {
     activeProjectId: null,
     errors: [],
   };
-  readonly runs: RunSupervision;
+  readonly supervision: RunSupervision;
   readonly repositories: ProjectRepositories;
   readonly settings: SettingsModule;
   private sidebars: Sidebars;
@@ -107,10 +107,10 @@ export class Workbench {
           this.requireProject(projectId);
           return work();
         }),
-      changed: () => this.publishSnapshot(),
+      onChanged: () => this.publishSnapshot(),
       emitSidebarEvent: event => this.emit(event),
     });
-    this.runs = new RunSupervision(
+    this.supervision = new RunSupervision(
       dataDirectory,
       {
         onRunsChanged: () => this.publishSnapshot(),
@@ -119,7 +119,7 @@ export class Workbench {
         onRunExited: run => {
           if (!this.quitting)
             void this.enqueueOperation(async () => {
-              if (!this.runs.isExpectedRun(run)) return;
+              if (!this.supervision.isExpectedRun(run)) return;
               await this.panels.removePanel(this.requireProject(run.projectId), run.panelId);
             }).catch(error => this.reportError(error.message));
         },
@@ -128,13 +128,13 @@ export class Workbench {
     );
     this.panels = new ProjectPanels({
       database,
-      supervision: this.runs,
-      readLaunchCommands: () => this.settings.current.launchCommands,
-      changed: () => this.publishSnapshot(),
+      supervision: this.supervision,
+      readLaunchCommands: () => this.settings.currentSettings.launchCommands,
+      onChanged: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches({
       database,
-      supervision: this.runs,
+      supervision: this.supervision,
       onChanged: () => this.publishSnapshot(),
       reportError: message => this.reportError(message),
     });
@@ -158,9 +158,9 @@ export class Workbench {
       });
       return workbench;
     } catch (error) {
-      if (workbench) await cleanUpAfterFailure(workbench.runs.shutdown());
-      if (database) await cleanUpAfterFailure(database.close());
-      throw new WorkbenchOpenError(error, settings.current.language);
+      if (workbench) await ignoreCleanupFailure(workbench.supervision.shutdown());
+      if (database) await ignoreCleanupFailure(database.close());
+      throw new WorkbenchOpenError(error, settings.currentSettings.language);
     }
   }
   buildSnapshot(): Snapshot {
@@ -171,7 +171,7 @@ export class Workbench {
     }));
     return structuredClone({
       ...this.state,
-      ...this.sidebars.current,
+      ...this.sidebars.currentPreferences,
       ...this.settings.buildView(),
       projects: this.dispatches.attachDispatchRecords(views),
     });
@@ -213,7 +213,7 @@ export class Workbench {
   }
   createProject(draft: ProjectDraft): Promise<ProjectCreation> {
     return this.enqueueOperation(async () => {
-      validateDraft(draft);
+      validateProjectDraft(draft);
       const inspection = await this.inspectDirectory(draft.directory);
       if (!inspection.ok) throw new Error(encodeReference(toDirectoryProblemMessage(inspection.problem, 'create')));
       const residentPanels = listAssignedPanelTypes(draft).map(type => ({ id: randomUUID(), type }));
@@ -224,7 +224,7 @@ export class Workbench {
         residentPanels,
         layout: arrangePanels(
           residentPanels.map(p => p.id),
-          this.settings.current.defaultLayout,
+          this.settings.currentSettings.defaultLayout,
         ),
       };
       await this.database.write([...buildSaveProjectStatements(project), buildSaveActiveProjectStatement(project.id)]);
@@ -307,26 +307,26 @@ export class Workbench {
   }
   async performDirectAction(projectId: string, action: DirectAction) {
     this.requireProject(projectId);
-    return this.repositories.runDirectAction(projectId, action);
+    return this.repositories.performDirectAction(projectId, action);
   }
-  dispatch(projectId: string, request: DispatchRequest) {
+  dispatchIssue(projectId: string, request: DispatchRequest) {
     return this.enqueueOperation(async () => {
       const project = this.requireProject(projectId);
-      return this.dispatches.dispatch(
+      return this.dispatches.dispatchIssue(
         {
           projectId,
           ...this.repositories.requireDispatchRepository(projectId),
           projectPanelAccess: this.panels.createProjectPanelAccess(project),
         },
         request,
-        this.settings.current.workflows,
+        this.settings.currentSettings.workflows,
       );
     });
   }
   activateProject(id: string) {
     return this.enqueueOperation(async () => {
       const project = this.requireProject(id);
-      await this.panels.arrangeMissingLayout(project, this.settings.current.defaultLayout);
+      await this.panels.arrangeMissingLayout(project, this.settings.currentSettings.defaultLayout);
       await this.database.write([buildSaveActiveProjectStatement(id)]);
       this.state.activeProjectId = id;
       this.publishSnapshot();
@@ -339,11 +339,11 @@ export class Workbench {
   closePanel(projectId: string, panelId: string) {
     return this.enqueueOperation(() => this.panels.closePanel(this.requireProject(projectId), panelId));
   }
-  placeInLayout(projectId: string, { panelId, layout }: PanelPlacement) {
-    return this.enqueueOperation(() => this.panels.placeInLayout(this.requireProject(projectId), panelId, layout));
+  placePanelInLayout(projectId: string, { panelId, layout }: PanelPlacement) {
+    return this.enqueueOperation(() => this.panels.placePanelInLayout(this.requireProject(projectId), panelId, layout));
   }
-  moveToTray(projectId: string, panelId: string) {
-    return this.enqueueOperation(() => this.panels.moveToTray(this.requireProject(projectId), panelId));
+  movePanelToTray(projectId: string, panelId: string) {
+    return this.enqueueOperation(() => this.panels.movePanelToTray(this.requireProject(projectId), panelId));
   }
   saveLayout(projectId: string, layout: Layout | null) {
     return this.enqueueOperation(() => this.panels.saveLayout(this.requireProject(projectId), layout));
@@ -366,7 +366,7 @@ export class Workbench {
         error = failure;
       }
       try {
-        await this.runs.shutdown();
+        await this.supervision.shutdown();
       } catch (failure) {
         error ??= failure;
       }

@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { insertBeforeOptionsEnd } from '../../../../shared/panel-types';
+import { insertArgumentsBeforeOptionsEnd } from '../../../../shared/panel-types';
 import {
   buildReporterCommand,
   type Launch,
@@ -45,7 +45,7 @@ async function addStatusReporter({ command, resourceDirectory }: Launch): Promis
     throw error;
   }
   return {
-    command: { ...command, args: insertBeforeOptionsEnd(command.args, ['--plugin-dir', pluginDirectory]) },
+    command: { ...command, args: insertArgumentsBeforeOptionsEnd(command.args, ['--plugin-dir', pluginDirectory]) },
     cleanup,
   };
 }
