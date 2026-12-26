@@ -3,17 +3,22 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { buildOpenCodeReporter } from './opencode-reporter.mjs';
+import { listPackageTests } from './source-files.mjs';
+
+const listFilesIn = async directory => (await readdir(directory)).map(name => `${directory}/${name}`);
 
 const files = process.argv.slice(2);
 const entries = files.length
   ? files
-  : (await readdir('tests')).filter(f => f.endsWith('.test.ts')).map(f => `tests/${f}`);
+  : [...(await listFilesIn('tests')), ...(await listPackageTests(/\.ts$/))].filter(file => file.endsWith('.test.ts'));
 if (!entries.length) throw new Error('No unit tests found.');
+const entryPoints = Object.fromEntries(entries.map(file => [basename(file, '.ts'), file]));
+if (Object.keys(entryPoints).length !== entries.length) throw new Error('Two unit test files share one name.');
 await mkdir('work/unit-tests', { recursive: true });
 const directory = await mkdtemp(resolve('work/unit-tests/run-'));
 try {
   await build({
-    entryPoints: entries,
+    entryPoints,
     outdir: directory,
     bundle: true,
     platform: 'node',
@@ -54,7 +59,7 @@ try {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
   const result = spawnSync(
     binary,
-    ['--test', ...entries.map(f => resolve(directory, basename(f).replace('.ts', '.cjs')))],
+    ['--test', ...Object.keys(entryPoints).map(name => resolve(directory, `${name}.cjs`))],
     { stdio: 'inherit', env: { ...env, ELECTRON_RUN_AS_NODE: '1', VIBEBRIDGE_TEST_NODE: process.execPath } },
   );
   if (result.error) throw result.error;

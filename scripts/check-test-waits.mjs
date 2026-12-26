@@ -1,6 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import ts from '@typescript/typescript6';
+import { listTests, readSource } from './source-files.mjs';
 
 const fixedWait = /new Promise\(\s*\(?\s*[A-Za-z_$][\w$]*\s*\)?\s*=>\s*\{?\s*(?:setTimeout|requestAnimationFrame)\(/;
 const failures = [];
@@ -15,29 +14,24 @@ const isInsideUntil = node => {
   return false;
 };
 
-async function checkTestWaits(directory) {
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const file = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (file !== join('tests', 'fixtures')) await checkTestWaits(file);
-    } else if (entry.isFile() && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(entry.name)) {
-      const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
-      const visit = node => {
-        const candidate = ts.isNewExpression(node) || ts.isStringLiteralLike(node) || ts.isTemplateExpression(node);
-        if (candidate && !isInsideUntil(node) && fixedWait.test(node.getText(source))) {
-          const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
-          failures.push(`${file}:${line + 1}:${character + 1}`);
-          return;
-        }
-        ts.forEachChild(node, visit);
-      };
-      visit(source);
-    }
+async function checkTestWaits() {
+  for (const file of await listTests(/\.(?:[cm]?[jt]s|[jt]sx)$/)) {
+    const source = await readSource(file);
+    const visit = node => {
+      const candidate = ts.isNewExpression(node) || ts.isStringLiteralLike(node) || ts.isTemplateExpression(node);
+      if (candidate && !isInsideUntil(node) && fixedWait.test(node.getText(source))) {
+        const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
+        failures.push(`${file}:${line + 1}:${character + 1}`);
+        return;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
   }
 }
 
 try {
-  await checkTestWaits('tests');
+  await checkTestWaits();
   if (failures.length) {
     console.error(`Tests wait on state, not on a fixed time or a fixed number of frames:\n${failures.join('\n')}
 

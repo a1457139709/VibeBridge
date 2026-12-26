@@ -8,7 +8,7 @@
   "tests/desktop/dispatch-menu.test.cjs": 1,
   "tests/desktop/processing-status.test.cjs": 7,
   "tests/desktop/project-summary.test.cjs": 1,
-  "tests/forge-sidebar-data-age.test.ts": 3,
+  "app/packages/forge-sidebar/tests/forge-sidebar-data-age.test.ts": 3,
   "tests/lifecycle.test.ts": 1,
   "tests/panels.test.ts": 5,
   "tests/pi-reporter.test.ts": 1,

@@ -1,7 +1,14 @@
 import { join } from 'node:path';
 import ts from '@typescript/typescript6';
 import { ratchetBaseline } from './ratchet.mjs';
-import { toLineNumber, groupLinesByFile, listSources, createSyntaxProgram, readSource } from './source-files.mjs';
+import {
+  toLineNumber,
+  groupLinesByFile,
+  isPackageTest,
+  listSources,
+  createSyntaxProgram,
+  readSource,
+} from './source-files.mjs';
 
 const workbench = join('app', 'main', 'workbench.ts');
 const shallowBaselineFile = join('scripts', 'shallow-function-baseline.json');
@@ -124,7 +131,7 @@ function findShallowFunctions(checker, source) {
 }
 
 async function checkShallowFunctions() {
-  const files = await listSources(['app'], /\.tsx?$/);
+  const files = (await listSources(['app'], /\.tsx?$/)).filter(file => !isPackageTest(file));
   const program = createSyntaxProgram(files);
   const checker = program.getTypeChecker();
   const found = files.flatMap(file => {

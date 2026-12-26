@@ -1,5 +1,4 @@
-import type { Forge } from '../../app/main/forge/forge';
-import type { Forges } from '../../app/main/forge/forges';
+import type { Forge, Forges } from '../../app/packages/forge/forges';
 import {
   ForgeId,
   MergeMethod,
