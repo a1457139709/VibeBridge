@@ -84,10 +84,12 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过�
 ```text
 app/main/        主进程：electron.ts（IPC）· workbench.ts · dispatch.ts
   projects/      项目目录检查 · 项目的常驻面板与临时面板托盘
-  runs/          Agent 运行监管 · 终端进程客户端 · 处理状态 · 会话标题
+  runs/          Agent 运行监管 · 终端进程客户端 · 会话标题
   forge/         Forge 接口与 GitHub adapter · 仓库绑定
   persistence/   projects.sqlite（工作线程）· settings.json
-  agent-status/  各 Agent 类型的状态上报
+app/packages/    deep module：外部只能导入各包根目录的入口文件，见 app/packages/README.md
+  agent-status/  处理状态 · 各 Agent 类型的状态上报
+  example/       新建包时可复制的模板
 app/renderer/    界面：Workbench.tsx 组装下列功能
   workspace/ panels/ projects/ forge/ dispatch/ settings/ common/
 app/shared/      两端共用的模型与契约

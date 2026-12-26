@@ -13,11 +13,11 @@ import {
 } from '../../shared/model';
 import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
 import { forgeIdSchema, type RepositoryReference } from '../../shared/forge/forge';
-import type { DispatchRecord } from '../dispatch';
 import {
   storageMessageIdSchema,
   storageMessageSchema,
   storageWorkerDataSchema,
+  type DispatchRecord,
   type StorageReply,
   type StorageRequest,
   type StoredContent,

@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { type IssueDetail, type IssueReference, type RepositoryReference, ListState } from '../../shared/forge/forge';
 import type { ProjectView } from '../../shared/model';
-import type { DispatchRecordView } from '../../shared/dispatch';
+import type { DispatchRecordView } from '../../shared/dispatch-record';
 import { IssueActions, type Actions } from './DirectActions';
 import { DispatchRecords, type DispatchRecordsHost } from '../dispatch/DispatchRecords';
 import { IssueComments } from './IssueComments';

@@ -1,7 +1,7 @@
 import { request } from 'node:http';
 
 type Payload = Record<string, unknown>;
-export interface ReportingContext {
+interface ReportingContext {
   url: string;
   runId: string;
   agent: string;
@@ -26,7 +26,7 @@ export function readReportingContext(agent: string): ReportingContext | undefine
   }
 }
 
-export function postReport(context: ReportingContext, payload: Payload): Promise<boolean> {
+function postReport(context: ReportingContext, payload: Payload): Promise<boolean> {
   const body = JSON.stringify({ runId: context.runId, agent: context.agent, token: context.token, payload });
   return new Promise(resolve => {
     const req = request(context.url, { method: 'POST', headers: { 'content-type': 'application/json' } }, response => {

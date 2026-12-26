@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { encodeMessage, type MessageId } from './messages';
 import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
-import type { ProcessingState } from './processing-status';
-import type { SettingsIssue } from './settings/settings';
+import type { ProcessingState } from '../packages/agent-status/processing-state';
+import type { SettingsIssue } from './settings/settings-issue';
 import type { WorkflowId, WorkflowSettings } from './settings/workflows';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
-import type { DispatchRecordView } from './dispatch';
+import type { DispatchRecordView } from './dispatch-record';
 import type { ForgeSidebarEvent } from './forge/sidebar-data';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 

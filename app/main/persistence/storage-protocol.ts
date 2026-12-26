@@ -9,7 +9,6 @@ import {
 } from '../../shared/model';
 import { dispatchableTypeSchema, panelTypeSchema } from '../../shared/panel-types';
 import { repositoryReferenceSchema } from '../../shared/forge/forge';
-import type { DispatchRecord } from '../dispatch';
 
 const projectSchema: z.ZodType<Project> = z.object({
   id: z.string(),
@@ -18,7 +17,7 @@ const projectSchema: z.ZodType<Project> = z.object({
   residentPanels: z.array(z.object({ id: z.string(), type: panelTypeSchema })),
   layout: layoutSchema.nullable(),
 });
-const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
+const dispatchRecordSchema = z.object({
   projectId: z.string(),
   repository: repositoryReferenceSchema,
   issue: z.number(),
@@ -28,6 +27,7 @@ const dispatchRecordSchema: z.ZodType<DispatchRecord> = z.object({
   text: z.string(),
   sessionId: z.string(),
 });
+export type DispatchRecord = z.infer<typeof dispatchRecordSchema>;
 
 const storageRequestSchema = z.discriminatedUnion('operation', [
   z.object({ operation: z.literal('load') }),

@@ -3,11 +3,10 @@ import { isSameRepository, type RepositoryReference } from '../shared/forge/forg
 import {
   canReceiveDispatch,
   dispatchRequestSchema,
-  type DispatchLocation,
   type DispatchPanelKind,
-  type DispatchRecordView,
   type DispatchRequest,
 } from '../shared/dispatch';
+import type { DispatchLocation, DispatchRecordView } from '../shared/dispatch-record';
 import {
   chooseCommandDispatchMethod,
   buildCommandInstruction,
@@ -20,20 +19,10 @@ import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView
 import type { DispatchableType } from '../shared/panel-types';
 import { checkDispatchAvailability } from '../shared/dispatch-availability';
 import type { RunSupervision, PanelLocation } from './runs/run-supervision';
-import type { SessionReceiver } from './runs/processing-status';
+import type { SessionReceiver } from '../packages/agent-status/processing-status';
 import type { ProjectStore } from './persistence/storage';
+import type { DispatchRecord } from './persistence/storage-protocol';
 import { toErrorMessage } from '../shared/caught-error';
-
-export interface DispatchRecord {
-  projectId: string;
-  repository: RepositoryReference;
-  issue: number;
-  dispatchedAt: string;
-  panelType: DispatchableType;
-  skill: string;
-  text: string;
-  sessionId: string;
-}
 
 function assertDispatchAvailable(panelType: DispatchableType, panelKind: DispatchPanelKind, method: DispatchMethod) {
   const availability = checkDispatchAvailability(panelType, panelKind, method);

@@ -1,15 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { request } from 'node:http';
 import { join, resolve } from 'node:path';
-import { ProcessingStatus } from '../app/main/runs/processing-status';
-import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { Workbench } from '../app/main/workbench';
 import type { Run, WorkbenchEvent } from '../app/shared/model';
 import { buildPanelTypeRecord, type PanelType } from '../app/shared/panel-types';
-import type { ProcessingState } from '../app/shared/processing-status';
-import { testDirectory } from './support/directory';
+import type { ProcessingState } from '../app/packages/agent-status/processing-state';
 import { panelViews, runsOf, showing, statusOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture } from './support/expected';
@@ -208,102 +204,6 @@ test('observation loss leaves a usable terminal and recovery requires fresh reli
   } finally {
     await f.close();
   }
-});
-
-test('after the reporter shuts down, silence and liveness keep the run in Error', async t => {
-  const directory = await testDirectory(t, 'processing-status');
-  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-  let changes = 0;
-  const processing = new ProcessingStatus(
-    () => {
-      changes++;
-    },
-    directory,
-    statusAdapters,
-  );
-  try {
-    const { extraEnvironment } = await processing.observeRunAndPrepareLaunch('silent', {
-      panelType: 'pi',
-      command: { command: 'pi', args: [] },
-      directory,
-    });
-    const statusContext = extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT;
-    assert.ok(statusContext);
-    const context = JSON.parse(statusContext);
-    const report = (payload: Record<string, unknown>) =>
-      new Promise<number | undefined>((resolve, reject) => {
-        const body = JSON.stringify({ runId: context.runId, agent: context.agent, token: context.token, payload });
-        request(context.url, { method: 'POST', headers: { 'content-type': 'application/json' } }, response => {
-          response.resume();
-          resolve(response.statusCode);
-        })
-          .once('error', reject)
-          .end(body);
-      });
-    const run: Run = { id: 'silent', projectId: 'project', panelId: 'panel', state: 'running' };
-    processing.trackRunState(run);
-    assert.equal(await report({ type: 'agent_start', isIdle: false, hasPendingMessages: false }), 204);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'busy');
-    assert.equal(await report({ type: 'session_shutdown' }), 204);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'error');
-    const published = changes;
-    t.mock.timers.tick(24 * 60 * 60 * 1000);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'error', 'silence does not restore Busy');
-    processing.trackRunState(run);
-    assert.equal(processing.findProcessingState(run, 'pi'), 'error', 'a running lifecycle fact does not restore Busy');
-    assert.equal(changes, published, 'nothing is published without a report');
-  } finally {
-    await processing.close();
-  }
-});
-
-test('a panel type without a status reporter launches unchanged and has no processing state', async t => {
-  const directory = await testDirectory(t, 'processing-status');
-  const processing = new ProcessingStatus(() => {}, directory, { pi: statusAdapters.pi });
-  t.after(() => processing.close());
-  const command = { command: 'claude', args: ['--resume'] };
-  assert.deepEqual(
-    await processing.observeRunAndPrepareLaunch('unreported', { panelType: 'claude', command, directory }),
-    {
-      command,
-      extraEnvironment: {},
-    },
-  );
-  const unreported: Run = { id: 'unreported', projectId: 'project', panelId: 'one', state: 'running' };
-  processing.trackRunState(unreported);
-  assert.equal(processing.findProcessingState(unreported, 'claude'), undefined);
-  assert.equal(
-    processing.registerFirstSessionCallback(unreported.id, () => {}),
-    false,
-  );
-  assert.equal(
-    processing.registerFirstReadyCallback(unreported.id, () => {}),
-    false,
-  );
-
-  const { extraEnvironment } = await processing.observeRunAndPrepareLaunch('reported', {
-    panelType: 'pi',
-    command: { command: 'pi', args: [] },
-    directory,
-  });
-  const statusContext = extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT;
-  assert.ok(statusContext);
-  const context = JSON.parse(statusContext);
-  const reported: Run = { id: 'reported', projectId: 'project', panelId: 'two', state: 'running' };
-  processing.trackRunState(reported);
-  assert.equal(
-    processing.registerFirstReadyCallback(reported.id, () => {}),
-    true,
-  );
-  const report = async (payload: Record<string, unknown>) => {
-    const response = await fetch(context.url, { method: 'POST', body: JSON.stringify({ ...context, payload }) });
-    await response.text();
-    return response.status;
-  };
-  assert.equal(await report({ type: 'agent_start' }), 204);
-  assert.equal(processing.findProcessingState(reported, 'pi'), 'busy');
-  assert.equal(await report({ observation: 'lost' }), 204);
-  assert.equal(processing.findProcessingState(reported, 'pi'), 'error');
 });
 
 test('background panels retain independent memberships, exits remove them, and quitting preserves only configuration', async () => {

@@ -14,7 +14,7 @@ import { Notices, useNotices } from './common/Notices';
 import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
 import { SettingsConflictDialog } from './settings/SettingsConflict';
 import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../shared/settings/shortcuts';
-import type { SettingsCategory } from '../shared/settings/settings';
+import type { SettingsCategory } from '../shared/settings/settings-issue';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { toErrorMessage } from '../shared/caught-error';
 import { useMainProcessConnection } from './common/main-process';

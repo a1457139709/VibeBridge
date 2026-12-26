@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { Sidebar, SidebarPreferences, Project } from '../../shared/model';
 import type { RepositoryReference } from '../../shared/forge/forge';
-import type { DispatchRecord } from '../dispatch';
 import {
   completionSchema,
   storageReplySchema,
   storedContentSchema,
+  type DispatchRecord,
   type StorageMessage,
   type StorageRequest,
 } from './storage-protocol';

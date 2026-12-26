@@ -7,7 +7,7 @@ import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigat
 import { Localization } from '../../app/renderer/common/Localization';
 import { buildDefaultSettings } from '../../app/main/persistence/settings';
 import type { PanelView, Snapshot } from '../../app/shared/model';
-import type { ProcessingState } from '../../app/shared/processing-status';
+import type { ProcessingState } from '../../app/packages/agent-status/processing-state';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { createLocalization } from '../../app/shared/localization/localization';

@@ -1,4 +1,5 @@
 {
+  "app/packages/agent-status/tests/pi-status.test.ts": 2,
   "tests/claude-reporter.test.ts": 1,
   "tests/components/IssueDetail.test.tsx": 1,
   "tests/components/ProcessingStatus.test.tsx": 1,
@@ -12,7 +13,6 @@
   "tests/lifecycle.test.ts": 1,
   "tests/panels.test.ts": 5,
   "tests/pi-reporter.test.ts": 1,
-  "tests/pi-status.test.ts": 2,
   "tests/processing-status.test.ts": 1,
   "tests/project-management.test.ts": 1,
   "tests/projects.test.ts": 1,

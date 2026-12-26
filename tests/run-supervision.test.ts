@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeMessage } from '../app/shared/messages';
-import type { TerminalEvent } from '../app/shared/model';
-import { statusAdapters } from '../app/main/agent-status/status-adapters';
+import type { Panel, TerminalEvent } from '../app/shared/model';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('a confirmed launch is running and observed, and announces itself', async context => {
@@ -19,23 +18,19 @@ test('a confirmed launch is running and observed, and announces itself', async c
 });
 
 test('a panel type without a status reporter launches as started and shows no processing status', async context => {
-  const f = await fixture(context, { pi: statusAdapters.pi });
-  const launch = await f.start();
+  const f = await fixture(context);
+  const panel: Panel = { id: 'terminal', type: 'terminal' };
+  const launch = await f.start(panel);
   assert.equal(launch.outcome, 'started');
-  assert.equal(f.run(launch.run.id)?.state, 'running');
-  assert.equal(f.supervision.toPanelView(f.project.residentPanels[0]).status, undefined);
+  const view = f.supervision.toPanelView(panel);
+  assert.equal(view.run?.state, 'running');
+  assert.equal(view.status, undefined);
 });
 
 test('a reporting panel type whose observation could not be set up launches as started and shows Error', async context => {
-  const f = await fixture(context, {
-    codex: {
-      ...statusAdapters.codex,
-      createInterpreter: () => {
-        throw new Error('interpreter unavailable');
-      },
-    },
-  });
-  const launch = await f.start();
+  const f = await fixture(context);
+  const unsafe = { command: 'agent', args: ['-c', 'hooks=1'] };
+  const launch = await f.start(f.project.residentPanels[0], unsafe);
   assert.equal(launch.outcome, 'started');
   assert.equal(f.supervision.toPanelView(f.project.residentPanels[0]).status, 'error');
 });

@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { createServer, type Server } from 'node:http';
 import { RunState, type LaunchCommand, type Run } from '../../shared/model';
 import type { PanelType } from '../../shared/panel-types';
-import type { ProcessingState } from '../../shared/processing-status';
-import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
+import type { ProcessingState } from './processing-state';
+import type { StatusInterpreter } from './lib/adapter';
+import { findStatusAdapter } from './lib/status-adapters';
 import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import { toErrorMessage } from '../../shared/caught-error';
 
@@ -50,14 +51,13 @@ export class ProcessingStatus {
   constructor(
     private changed: () => void,
     private resourceDirectory: string,
-    private adapters: Partial<Record<PanelType, StatusAdapter>>,
   ) {}
 
   async observeRunAndPrepareLaunch(
     runId: string,
     { panelType, command, directory }: ObservedLaunch,
   ): Promise<{ command: LaunchCommand; extraEnvironment: Record<string, string> }> {
-    const adapter = this.adapters[panelType];
+    const adapter = findStatusAdapter(panelType);
     if (!adapter) return { command, extraEnvironment: {} };
     try {
       const observation: Observation = {
@@ -137,7 +137,7 @@ export class ProcessingStatus {
   }
 
   findProcessingState(run: Run, panelType: PanelType): ProcessingState | undefined {
-    if (!this.adapters[panelType] || run.state !== RunState.running) return undefined;
+    if (!findStatusAdapter(panelType) || run.state !== RunState.running) return undefined;
     return this.observations.get(run.id)?.state ?? 'error';
   }
 
