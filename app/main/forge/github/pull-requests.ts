@@ -68,26 +68,26 @@ const toPullRequestSummary = (pull: z.infer<typeof listedPullRequestSchema>): Pu
 });
 
 export async function fetchPullRequestPage(at: RepositoryAt, query: ListQuery) {
-  const { data, frame } = await fetchListPage(at, {
+  const { page, frame } = await fetchListPage(at, {
     searchType: 'pr',
     pageQuery: pullRequestPageQuery,
     schema: pullRequestPageSchema,
     query,
   });
   return {
-    respondingRepository: data.repository,
-    data: { items: data.search.nodes.map(toPullRequestSummary), ...frame },
+    respondingRepository: page.repository,
+    data: { items: page.search.nodes.map(toPullRequestSummary), ...frame },
   };
 }
 
 export async function fetchPullRequestsByNumber(at: RepositoryAt, numbers: number[]) {
-  const read = await fetchItemsByNumber(at, {
+  const response = await fetchItemsByNumber(at, {
     item: DetailItemKind.pullRequest,
     fields: listedPullRequestFields,
     node: listedPullRequestSchema,
     numbers,
   });
-  return { respondingRepository: read.repository, data: read.items.map(toPullRequestSummary) };
+  return { respondingRepository: response.repository, data: response.items.map(toPullRequestSummary) };
 }
 
 type PullRequestAction = Extract<DirectAction, { kind: 'merge' | 'closePullRequest' | 'reopenPullRequest' }>;
@@ -232,13 +232,17 @@ const pullRequestDetailQuery = `query($owner: String!, $name: String!, $number: 
     } } } } }
   } }
 }`;
-const reviewDecision = {
+const reviewDecisionsByGithubDecision = {
   APPROVED: 'approved',
   CHANGES_REQUESTED: 'changesRequested',
   REVIEW_REQUIRED: 'reviewRequired',
 } as const;
-const mergeMethod = { MERGE: MergeMethod.merge, SQUASH: MergeMethod.squash, REBASE: MergeMethod.rebase } as const;
-const mergeState = {
+const mergeMethodsByGithubMethod = {
+  MERGE: MergeMethod.merge,
+  SQUASH: MergeMethod.squash,
+  REBASE: MergeMethod.rebase,
+} as const;
+const mergeStatesByStatus = {
   CLEAN: 'clean',
   HAS_HOOKS: 'hasHooks',
   UNSTABLE: 'unstable',
@@ -248,7 +252,7 @@ const mergeState = {
   DRAFT: null,
   UNKNOWN: 'unknown',
 } as const;
-const checkStates = new Map<string, CheckState>(
+const checkStatesByGithubState = new Map<string, CheckState>(
   Object.entries({
     QUEUED: { outcome: 'queued', tone: 'pending' },
     IN_PROGRESS: { outcome: 'inProgress', tone: 'pending' },
@@ -270,7 +274,7 @@ const checkStates = new Map<string, CheckState>(
   } as const satisfies Record<string, CheckState>),
 );
 const toCheckState = (raw: string): CheckState =>
-  checkStates.get(raw) ?? { outcome: 'unrecognized', raw, tone: 'neutral' };
+  checkStatesByGithubState.get(raw) ?? { outcome: 'unrecognized', raw, tone: 'neutral' };
 const toCheck = (context: z.infer<typeof checkContextSchema>): Check =>
   context.__typename === 'CheckRun'
     ? {
@@ -296,36 +300,36 @@ const toCheck = (context: z.infer<typeof checkContextSchema>): Check =>
 type FetchedPullRequest = z.infer<typeof pullRequestDetailSchema>['repository']['pullRequest'];
 function toPullRequestChecks(pull: FetchedPullRequest) {
   const rollup = pull.commits.nodes[0]?.commit.statusCheckRollup;
-  const counts = new Map<string, CheckState & { count: number }>();
+  const countsByOutcome = new Map<string, CheckState & { count: number }>();
   for (const { state, count } of [
     ...(rollup?.contexts.checkRunCountsByState ?? []),
     ...(rollup?.contexts.statusContextCountsByState ?? []),
   ]) {
-    const counting = toCheckState(state);
-    const key = counting.outcome === 'unrecognized' ? `unrecognized ${counting.raw}` : counting.outcome;
-    const counted = counts.get(key);
-    if (count) counts.set(key, { ...counting, count: (counted?.count ?? 0) + count });
+    const checkState = toCheckState(state);
+    const key = checkState.outcome === 'unrecognized' ? `unrecognized ${checkState.raw}` : checkState.outcome;
+    const tally = countsByOutcome.get(key);
+    if (count) countsByOutcome.set(key, { ...checkState, count: (tally?.count ?? 0) + count });
   }
   return {
     state: rollup ? toCheckState(rollup.state) : null,
-    counts: [...counts.values()],
+    counts: [...countsByOutcome.values()],
     total: rollup?.contexts.totalCount ?? 0,
     url: pull.checksUrl,
     listed: (rollup?.contexts.nodes ?? []).map(toCheck),
   };
 }
-const reviewVerdict = {
+const reviewVerdictsByState = {
   COMMENTED: 'commented',
   APPROVED: 'approved',
   CHANGES_REQUESTED: 'changesRequested',
   DISMISSED: 'dismissed',
 } as const;
 
-const leftOutBefore = (connection: { totalCount: number; nodes: unknown[] }, fetchedTimes: string[]) =>
+const findTruncationTime = (connection: { totalCount: number; nodes: unknown[] }, fetchedTimes: string[]) =>
   connection.totalCount > connection.nodes.length ? fetchedTimes.toSorted()[0] : undefined;
 
 function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
-  const fetched: { entry: TimelineEntry; entersTimeline: boolean }[] = [
+  const fetchedEntries: { entry: TimelineEntry; entersTimeline: boolean }[] = [
     ...comments.nodes.map(comment => ({
       entry: {
         author: comment.author?.login ?? null,
@@ -340,17 +344,17 @@ function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
         author: review.author?.login ?? null,
         createdAt: submittedAt ?? createdAt,
         html: review.bodyHTML,
-        verdict: state === 'PENDING' ? null : reviewVerdict[state],
+        verdict: state === 'PENDING' ? null : reviewVerdictsByState[state],
       },
       entersTimeline: state !== 'PENDING' && submittedAt !== null && !!review.bodyHTML.trim(),
     })),
   ].sort((a, b) => a.entry.createdAt.localeCompare(b.entry.createdAt));
   const timelineStart = [
-    leftOutBefore(
+    findTruncationTime(
       comments,
       comments.nodes.map(comment => comment.createdAt),
     ),
-    leftOutBefore(
+    findTruncationTime(
       reviews,
       reviews.nodes.map(review => review.submittedAt ?? review.createdAt),
     ),
@@ -359,13 +363,13 @@ function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
     .toSorted()
     .at(-1);
   const timeline: TimelineEntry[] = [];
-  let coveredEntries = 0;
-  for (const { entry, entersTimeline } of fetched.reverse()) {
+  let coveredEntryCount = 0;
+  for (const { entry, entersTimeline } of fetchedEntries.reverse()) {
     if (timeline.length === timelineLimit || (timelineStart !== undefined && entry.createdAt < timelineStart)) break;
-    coveredEntries++;
+    coveredEntryCount++;
     if (entersTimeline) timeline.unshift(entry);
   }
-  return { timeline, earlierEntries: comments.totalCount + reviews.totalCount - coveredEntries };
+  return { timeline, earlierEntries: comments.totalCount + reviews.totalCount - coveredEntryCount };
 }
 
 export async function fetchPullRequestDetail(
@@ -396,9 +400,9 @@ export async function fetchPullRequestDetail(
     earlierEntries,
     closingIssues: pull.closingIssuesReferences.nodes.map(toIssueReference),
     links: buildRepositoryLinks(repository.url),
-    reviewDecision: pull.reviewDecision && reviewDecision[pull.reviewDecision],
+    reviewDecision: pull.reviewDecision && reviewDecisionsByGithubDecision[pull.reviewDecision],
     checks: toPullRequestChecks(pull),
-    mergeState: mergeState[pull.mergeStateStatus],
+    mergeState: mergeStatesByStatus[pull.mergeStateStatus],
     mergeOptions: {
       methods: (
         [
@@ -409,7 +413,7 @@ export async function fetchPullRequestDetail(
       )
         .filter(([, allowed]) => allowed)
         .map(([method]) => method),
-      defaultMethod: mergeMethod[repository.viewerDefaultMergeMethod],
+      defaultMethod: mergeMethodsByGithubMethod[repository.viewerDefaultMergeMethod],
       queue: pull.isMergeQueueEnabled,
     },
     canWrite: hasWritePermission(repository.viewerPermission),

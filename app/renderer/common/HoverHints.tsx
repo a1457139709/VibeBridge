@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import { useDocumentEvent } from './document-events';
 import { Timeout } from './timer';
 
-const showDelay = 400;
-const gap = 6,
-  margin = 8;
+const showDelayMs = 400;
+const gapPx = 6,
+  marginPx = 8;
 const findHintedElement = (target: EventTarget | null) => {
   const found = target instanceof Element ? target.closest('[data-hint]') : null;
   return found instanceof HTMLElement ? found : null;
@@ -13,67 +13,68 @@ const findHintedElement = (target: EventTarget | null) => {
 function placeHint(hint: HTMLElement, anchor: HTMLElement) {
   const box = anchor.getBoundingClientRect(),
     own = hint.getBoundingClientRect();
-  const below = box.bottom + gap + own.height <= window.innerHeight - margin;
+  const below = box.bottom + gapPx + own.height <= window.innerHeight - marginPx;
   const left = Math.min(
-    Math.max(margin, box.left + box.width / 2 - own.width / 2),
-    window.innerWidth - margin - own.width,
+    Math.max(marginPx, box.left + box.width / 2 - own.width / 2),
+    window.innerWidth - marginPx - own.width,
   );
   hint.style.left = `${left}px`;
-  hint.style.top = `${below ? box.bottom + gap : box.top - gap - own.height}px`;
+  hint.style.top = `${below ? box.bottom + gapPx : box.top - gapPx - own.height}px`;
 }
 
 export function HoverHints() {
   const [anchor, setAnchor] = useState<HTMLElement>();
-  const [waiting, setWaiting] = useState<{ element: HTMLElement; delay: number; request: number }>();
+  const [pendingHint, setPendingHint] = useState<{ element: HTMLElement; delayMs: number; request: number }>();
   const requests = useRef(0);
-  const hovered = useRef<HTMLElement | null>(null);
-  const focused = useRef<HTMLElement | null>(null);
-  const show = (element: HTMLElement, delay: number) => setWaiting({ element, delay, request: ++requests.current });
-  const hide = () => {
-    setWaiting(undefined);
-    setAnchor(focused.current ?? undefined);
+  const hoveredElement = useRef<HTMLElement | null>(null);
+  const focusedElement = useRef<HTMLElement | null>(null);
+  const scheduleHint = (element: HTMLElement, delayMs: number) =>
+    setPendingHint({ element, delayMs, request: ++requests.current });
+  const hideHint = () => {
+    setPendingHint(undefined);
+    setAnchor(focusedElement.current ?? undefined);
   };
   useDocumentEvent('pointerover', event => {
     const element = findHintedElement(event.target);
-    if (element === hovered.current) return;
-    hovered.current = element;
+    if (element === hoveredElement.current) return;
+    hoveredElement.current = element;
     if (element) {
       setAnchor(undefined);
-      show(element, showDelay);
-    } else hide();
+      scheduleHint(element, showDelayMs);
+    } else hideHint();
   });
   useDocumentEvent('pointerout', event => {
     if (findHintedElement(event.relatedTarget)) return;
-    hovered.current = null;
-    hide();
+    hoveredElement.current = null;
+    hideHint();
   });
   useDocumentEvent(
     'pointerdown',
     () => {
-      focused.current = null;
-      hide();
+      focusedElement.current = null;
+      hideHint();
     },
     { capture: true },
   );
   useDocumentEvent('focusin', event => {
     const element = findHintedElement(event.target);
-    focused.current = element?.matches(':focus-visible') ? element : null;
-    if (focused.current) show(focused.current, 0);
-    else if (!hovered.current) hide();
+    focusedElement.current = element?.matches(':focus-visible') ? element : null;
+    if (focusedElement.current) scheduleHint(focusedElement.current, 0);
+    else if (!hoveredElement.current) hideHint();
   });
   useDocumentEvent('focusout', () => {
-    focused.current = null;
-    if (!hovered.current) hide();
+    focusedElement.current = null;
+    if (!hoveredElement.current) hideHint();
   });
   return (
     <>
-      {waiting && (
+      {pendingHint && (
         <Timeout
-          key={waiting.request}
-          delay={waiting.delay}
+          key={pendingHint.request}
+          delayMs={pendingHint.delayMs}
           onTimeout={() => {
-            setAnchor(waiting.element);
-            setWaiting(undefined);
+            setAnchor(pendingHint.element);
+            setPendingHint(undefined);
           }}
         />
       )}

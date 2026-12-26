@@ -45,11 +45,11 @@ export function SubIssueList({
 }) {
   const { t } = useLocalization();
   const [unfolded, setUnfolded] = useState(list.kind === 'siblings' || owner.state === ListState.open);
-  const [pointed, setPointed] = useState<string | null>(null);
+  const [pointedKey, setPointedKey] = useState<string | null>(null);
   const descriptionId = useId();
   const currentKey = list.kind === 'siblings' ? toSubIssueKey({ path: null, number: list.current }) : null;
-  const rows = presentSubIssueRows(subIssues, { highlighted: pointed ?? currentKey, withPrerequisites });
-  const unlisted = progress.total - subIssues.length;
+  const rows = presentSubIssueRows(subIssues, { highlightedKey: pointedKey ?? currentKey, withPrerequisites });
+  const unlistedCount = progress.total - subIssues.length;
   const heading = t(list.kind === 'subIssues' ? 'subIssues' : 'siblingIssues');
   return (
     <section className="forge-box forge-sub-issue-box" aria-label={heading}>
@@ -68,7 +68,7 @@ export function SubIssueList({
         <SubIssueProgressBar {...progress} />
       </header>
       {unfolded && (
-        <div className="forge-sub-issue-list" onMouseLeave={() => setPointed(null)}>
+        <div className="forge-sub-issue-list" onMouseLeave={() => setPointedKey(null)}>
           {Object.entries(relationMessages).map(([relation, message]) => (
             <span key={relation} id={`${descriptionId}-${relation}`} hidden>
               {t(message)}
@@ -81,7 +81,7 @@ export function SubIssueList({
               data-relation={row.relation ?? undefined}
               data-related-issue={row.issue.number}
               data-related-path={row.issue.path ?? undefined}
-              onMouseEnter={() => setPointed(row.key)}
+              onMouseEnter={() => setPointedKey(row.key)}
               onContextMenu={event => {
                 if (!row.dispatchable) return;
                 event.preventDefault();
@@ -93,8 +93,8 @@ export function SubIssueList({
                 data-hint={`#${row.issue.number} ${row.issue.title}`}
                 aria-describedby={row.relation ? `${descriptionId}-${row.relation}` : undefined}
                 aria-current={row.key === currentKey || undefined}
-                onFocus={() => setPointed(row.key)}
-                onBlur={() => setPointed(shown => (shown === row.key ? null : shown))}
+                onFocus={() => setPointedKey(row.key)}
+                onBlur={() => setPointedKey(key => (key === row.key ? null : key))}
                 onClick={() => row.key !== currentKey && open(row.issue)}
               >
                 <IssueIcon issue={row.issue} size={12} decorative />
@@ -107,13 +107,15 @@ export function SubIssueList({
                     reference: toSubIssueKey(prerequisite),
                     title: prerequisite.title,
                   }))}
-                  unlisted={row.unlistedOpenPrerequisites}
+                  unlistedCount={row.unlistedOpenPrerequisites}
                 />
               )}
               {row.dispatchable && <span className="forge-sub-issue-dispatch">{dispatch.button(row.issue)}</span>}
             </div>
           ))}
-          {unlisted > 0 && <MoreOnForge message="moreSubIssues" count={unlisted} forge={forge} url={owner.url} />}
+          {unlistedCount > 0 && (
+            <MoreOnForge message="moreSubIssues" count={unlistedCount} forge={forge} url={owner.url} />
+          )}
         </div>
       )}
     </section>

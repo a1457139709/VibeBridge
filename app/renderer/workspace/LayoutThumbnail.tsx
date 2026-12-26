@@ -7,10 +7,10 @@ import { buildLayoutBoxes } from '../../shared/layout';
 import { attentionStateSchema } from '../../shared/processing-status';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 
-const thumbnailHeight = 30;
-const narrowest = 36;
-const widest = 96;
-const unmeasuredAspect = 16 / 10;
+const thumbnailHeightPx = 30;
+const narrowestPx = 36;
+const widestPx = 96;
+const unmeasuredAspectRatio = 16 / 10;
 
 export function LayoutThumbnail({
   layout,
@@ -28,18 +28,18 @@ export function LayoutThumbnail({
   locate(panelId: string): void;
 }) {
   const { t } = useLocalization();
-  const [aspect, setAspect] = useState(unmeasuredAspect);
+  const [aspectRatio, setAspectRatio] = useState(unmeasuredAspectRatio);
   useResizeObserver(canvas, entry => {
     const { width, height } = entry.contentRect;
-    if (width && height) setAspect(width / height);
+    if (width && height) setAspectRatio(width / height);
   });
-  const width = Math.max(narrowest, Math.min(widest, Math.round(thumbnailHeight * aspect)));
+  const width = Math.max(narrowestPx, Math.min(widestPx, Math.round(thumbnailHeightPx * aspectRatio)));
   return (
     <div
       role="group"
       aria-label={t('layoutThumbnail')}
       className="layout-thumbnail"
-      style={{ width, height: thumbnailHeight }}
+      style={{ width, height: thumbnailHeightPx }}
     >
       {[...buildLayoutBoxes(layout).panels].map(([panelId, box]) => {
         const panel = requireValue(
@@ -47,7 +47,7 @@ export function LayoutThumbnail({
           'the resident panel a layout tile stands for',
         );
         const title = formatSessionTitle(t, panel);
-        const attention = attentionStateSchema.options.find(state => state === panel.status);
+        const attentionState = attentionStateSchema.options.find(state => state === panel.status);
         return (
           <button
             key={panelId}
@@ -63,8 +63,12 @@ export function LayoutThumbnail({
             }}
             onClick={() => locate(panelId)}
           >
-            {attention && (
-              <span className={`thumbnail-status processing-${attention}`} role="img" aria-label={t(attention)} />
+            {attentionState && (
+              <span
+                className={`thumbnail-status processing-${attentionState}`}
+                role="img"
+                aria-label={t(attentionState)}
+              />
             )}
           </button>
         );

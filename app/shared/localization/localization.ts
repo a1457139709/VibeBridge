@@ -11,7 +11,7 @@ import {
 import { english } from './locales/en';
 import { chinese } from './locales/zh-CN';
 
-export const catalogs: Record<Language, Record<MessageId, string>> = { en: english, 'zh-CN': chinese };
+export const catalogsByLanguage: Record<Language, Record<MessageId, string>> = { en: english, 'zh-CN': chinese };
 
 export function createLocalization(language: Language) {
   const separator = language === Language['zh-CN'] ? '、' : ', ';
@@ -21,17 +21,17 @@ export function createLocalization(language: Language) {
     return value.map(formatValue).join(separator);
   };
   function formatMessage(id: MessageId, values: MessageValues = {}): string {
-    return catalogs[language][id].replace(/\{(\w+)\}/g, (_, key: string) => {
+    return catalogsByLanguage[language][id].replace(/\{(\w+)\}/g, (_, key: string) => {
       if (!Object.hasOwn(values, key)) throw new Error(`Message ${id} has no value for {${key}}`);
       return formatValue(values[key]);
     });
   }
   function localizeText(value: string): string {
     const input = value.replace(/^Error invoking remote method '[^']+': Error: /, '');
-    const read = decodeMessage(input);
-    if (read.kind === 'plain') return input;
-    if (read.kind === 'malformed') return formatMessage('malformedMessage');
-    return formatMessage(read.reference.id, findReferenceValues(read.reference));
+    const decodedMessage = decodeMessage(input);
+    if (decodedMessage.kind === 'plain') return input;
+    if (decodedMessage.kind === 'malformed') return formatMessage('malformedMessage');
+    return formatMessage(decodedMessage.reference.id, findReferenceValues(decodedMessage.reference));
   }
   return {
     language,

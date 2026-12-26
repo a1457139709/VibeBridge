@@ -41,23 +41,23 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     widestOnResize: host.widestOnResize,
     report: host.report,
   });
-  const element = useRef<HTMLElement>(null);
+  const sidebarElement = useRef<HTMLElement>(null);
   const [changingBindingOf, setChangingBindingOf] = useState<string>();
   const [detailOpenIn, setDetailOpenIn] = useState<string>();
   const [width, setWidth] = useState(detailWidth.initial);
   const [lastDispatchPanels, setLastDispatchPanels] = useState<ReadonlyMap<string, DispatchPanel>>(new Map());
   const listsActions = useRef<ForgeListsActions>(null);
   const [listsViews, setListsViews] = useState<ReadonlyMap<string, ListsView>>(new Map());
-  const detail: DetailHost = {
+  const detailHost: DetailHost = {
     onDetailOpenChange: open => setDetailOpenIn(open ? bindingKey : undefined),
     startResize(event: ReactPointerEvent<HTMLDivElement>) {
       if (event.button !== 0) return;
       event.preventDefault();
-      const start = event.clientX,
-        from = requireValue(event.currentTarget.parentElement, 'the issue detail').getBoundingClientRect().width,
+      const startX = event.clientX,
+        startWidth = requireValue(event.currentTarget.parentElement, 'the issue detail').getBoundingClientRect().width,
         widest = host.widestOnResize('detail');
       capturePointer(event.currentTarget, event.pointerId, {
-        move: pointer => setWidth(clampRegionWidth(from - (pointer.clientX - start), detailWidth.min, widest)),
+        move: pointer => setWidth(clampRegionWidth(startWidth - (pointer.clientX - startX), detailWidth.min, widest)),
         finish: () => {},
       });
     },
@@ -75,7 +75,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
       () => {
         opened = togglePreferences();
       },
-      () => (opening && opened ? element.current : null),
+      () => (opening && opened ? sidebarElement.current : null),
     );
     return true;
   }
@@ -86,12 +86,13 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
         setChangingBindingOf(key);
         if (!preferences.visible) togglePreferences();
       },
-      () => (key ? null : element.current),
+      () => (key ? null : sidebarElement.current),
     );
   }
   const runIssueShortcut = (action: IssueShortcutAction) =>
-    !!element.current?.contains(document.activeElement) && (listsActions.current?.runIssueShortcut(action) ?? false);
-  const label = project
+    !!sidebarElement.current?.contains(document.activeElement) &&
+    (listsActions.current?.runIssueShortcut(action) ?? false);
+  const toggleLabel = project
     ? t(preferences.visible ? 'closeForgeSidebar' : 'openForgeSidebar', {
         forge: project.forge.name,
       })
@@ -108,7 +109,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
             project={{ ...project, repository: project.repository }}
             back={() => {
               setChangingBindingOf(undefined);
-              requireValue(element.current, 'the forge sidebar').focus();
+              requireValue(sidebarElement.current, 'the forge sidebar').focus();
             }}
           />
         </>
@@ -122,7 +123,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
           rememberView={view => setListsViews(views => new Map(views).set(bindingKey, view))}
           project={{ ...project, repository: project.repository }}
           changeBinding={() => setChangingBindingOf(bindingKey)}
-          detailHost={detail}
+          detailHost={detailHost}
           dispatchHost={{
             workflows: snapshot.settings.workflows,
             openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
@@ -157,8 +158,8 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     button: (
       <button
         className="forge-sidebar-toggle"
-        aria-label={label}
-        data-hint={toggleShortcut ? `${label} (${formatShortcut(toggleShortcut)})` : label}
+        aria-label={toggleLabel}
+        data-hint={toggleShortcut ? `${toggleLabel} (${formatShortcut(toggleShortcut)})` : toggleLabel}
         aria-expanded={sidebarOpen}
         disabled={!project}
         onClick={toggle}
@@ -168,7 +169,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     ),
     sidebar: sidebarOpen && project && snapshot && (
       <aside
-        ref={element}
+        ref={sidebarElement}
         tabIndex={-1}
         className={`forge-sidebar ${overlay ? 'overlay' : ''}`}
         aria-label={project.forge.name}

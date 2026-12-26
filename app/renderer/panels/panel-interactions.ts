@@ -15,7 +15,7 @@ export interface PanelGestureContext {
   maximizedPanelId: string | undefined;
   expandedPanelId: string | undefined;
   showLayout(layout: Layout | null): void;
-  holdShownLayout(base: string | undefined): void;
+  holdShownLayout(baseLayoutKey: string | undefined): void;
   commitLayout(layout: Layout): void;
   placeInLayout(panelId: string, layout: Layout): void;
   moveToTray(panelId: string): void;
@@ -52,10 +52,10 @@ interface TrackedGesture<T> {
 interface Gesture {
   kind: GestureKind;
   context: PanelGestureContext;
-  base: string;
+  baseLayoutKey: string;
   bounds: DOMRect;
   saved: SavedState;
-  frame: number | undefined;
+  frameRequestId: number | undefined;
   cancel(): void;
 }
 
@@ -74,40 +74,43 @@ function updateResidentCompactLayouts({ canvas, project }: PanelGestureContext) 
 }
 
 function hasAreaChanged({ context: { canvas, maximizedPanelId, expandedPanelId }, bounds }: Gesture) {
-  const after = canvas.getBoundingClientRect();
+  const currentBounds = canvas.getBoundingClientRect();
   return (
     !canvas.isConnected ||
     !canvas.getClientRects().length ||
-    bounds.x !== after.x ||
-    bounds.y !== after.y ||
-    bounds.width !== after.width ||
-    bounds.height !== after.height ||
+    bounds.x !== currentBounds.x ||
+    bounds.y !== currentBounds.y ||
+    bounds.width !== currentBounds.width ||
+    bounds.height !== currentBounds.height ||
     canvas.dataset.maximizedPanelId !== maximizedPanelId ||
     canvas.dataset.expandedPanelId !== expandedPanelId
   );
 }
 
 export function createPanelGestures() {
-  let active: Gesture | undefined;
-  let suppressClick = false;
-  const cancel = () => active?.cancel();
-  const pointerAvailable = ({ canvas, visible }: PanelGestureContext, event: PointerEvent) =>
-    !active && visible && event.button === 0 && canvas.isConnected && !!canvas.getClientRects().length;
-  const available = (context: PanelGestureContext, event: PointerEvent) =>
-    pointerAvailable(context, event) && !context.maximizedPanelId && !context.expandedPanelId && !!context.shownLayout;
-  const watch = (gesture: Gesture) => {
-    gesture.frame = undefined;
+  let activeGesture: Gesture | undefined;
+  let clickSuppressed = false;
+  const cancel = () => activeGesture?.cancel();
+  const isPointerAvailable = ({ canvas, visible }: PanelGestureContext, event: PointerEvent) =>
+    !activeGesture && visible && event.button === 0 && canvas.isConnected && !!canvas.getClientRects().length;
+  const isGestureAvailable = (context: PanelGestureContext, event: PointerEvent) =>
+    isPointerAvailable(context, event) &&
+    !context.maximizedPanelId &&
+    !context.expandedPanelId &&
+    !!context.shownLayout;
+  const watchCanvasArea = (gesture: Gesture) => {
+    gesture.frameRequestId = undefined;
     if (hasAreaChanged(gesture)) gesture.cancel();
-    if (active === gesture) gesture.frame = requestAnimationFrame(() => watch(gesture));
+    if (activeGesture === gesture) gesture.frameRequestId = requestAnimationFrame(() => watchCanvasArea(gesture));
   };
-  const track = <T>({ kind, context, grab: { event, handle }, preview, commit }: TrackedGesture<T>) => {
-    const base = JSON.stringify(context.shownLayout);
+  const trackGesture = <T>({ kind, context, grab: { event, handle }, preview, commit }: TrackedGesture<T>) => {
+    const baseLayoutKey = JSON.stringify(context.shownLayout);
     const gesture: Gesture = {
       kind,
       context,
-      base,
+      baseLayoutKey,
       bounds: context.canvas.getBoundingClientRect(),
-      frame: undefined,
+      frameRequestId: undefined,
       saved: toSavedState(context.project),
       cancel: () => {},
     };
@@ -118,9 +121,9 @@ export function createPanelGestures() {
       },
       finish(committed, release) {
         const next = committed && release && !hasAreaChanged(gesture) ? preview.finishMove(release) : undefined;
-        active = undefined;
-        if (gesture.frame !== undefined) cancelAnimationFrame(gesture.frame);
-        gesture.frame = undefined;
+        activeGesture = undefined;
+        if (gesture.frameRequestId !== undefined) cancelAnimationFrame(gesture.frameRequestId);
+        gesture.frameRequestId = undefined;
         preview.dispose();
         context.canvas.classList.remove('resizing');
         context.holdShownLayout(undefined);
@@ -129,10 +132,10 @@ export function createPanelGestures() {
         updateResidentCompactLayouts(context);
       },
     });
-    active = gesture;
-    context.holdShownLayout(base);
+    activeGesture = gesture;
+    context.holdShownLayout(baseLayoutKey);
     if (kind === 'resize') context.canvas.classList.add('resizing');
-    gesture.frame = requestAnimationFrame(() => watch(gesture));
+    gesture.frameRequestId = requestAnimationFrame(() => watchCanvasArea(gesture));
   };
   return {
     cancel,
@@ -145,11 +148,13 @@ export function createPanelGestures() {
       const source = resident ?? context.project.ephemeralPanels.find(panel => panel.id === panelId);
       if (
         !source ||
-        (resident ? !available(context, event) : !pointerAvailable(context, event) || !!context.maximizedPanelId)
+        (resident
+          ? !isGestureAvailable(context, event)
+          : !isPointerAvailable(context, event) || !!context.maximizedPanelId)
       )
         return;
       event.preventDefault();
-      suppressClick = false;
+      clickSuppressed = false;
       const preview = createDragPreview({
         event,
         canvas: context.canvas,
@@ -160,10 +165,10 @@ export function createPanelGestures() {
         tray: context.trayElement,
         language: context.language,
         onDragStart: () => {
-          suppressClick = true;
+          clickSuppressed = true;
         },
       });
-      track({
+      trackGesture({
         kind: 'drag',
         context,
         grab,
@@ -180,7 +185,7 @@ export function createPanelGestures() {
     startResize(context: PanelGestureContext, grab: PointerGrab, divider: Divider) {
       const { event } = grab;
       const layout = context.shownLayout;
-      if (!available(context, event) || !layout) return;
+      if (!isGestureAvailable(context, event) || !layout) return;
       event.preventDefault();
       const preview = createResizePreview({
         event,
@@ -190,7 +195,7 @@ export function createPanelGestures() {
         showLayout: context.showLayout,
       });
       if (preview)
-        track({
+        trackGesture({
           kind: 'resize',
           context,
           grab,
@@ -202,7 +207,7 @@ export function createPanelGestures() {
         });
     },
     cancelStaleGesture(project: ProjectView | undefined) {
-      const gesture = active;
+      const gesture = activeGesture;
       if (!gesture) return;
       if (!project) {
         gesture.cancel();
@@ -210,14 +215,14 @@ export function createPanelGestures() {
       }
       const saved = toSavedState(project);
       const invalidated =
-        (saved.layoutKey !== gesture.saved.layoutKey && saved.layoutKey !== gesture.base) ||
+        (saved.layoutKey !== gesture.saved.layoutKey && saved.layoutKey !== gesture.baseLayoutKey) ||
         saved.residentPanelsKey !== gesture.saved.residentPanelsKey ||
         saved.ephemeralPanelsKey !== gesture.saved.ephemeralPanelsKey;
       gesture.saved = saved;
       if (invalidated) gesture.cancel();
     },
     cancelOnEscape(event: KeyboardEvent) {
-      if (active && event.key === 'Escape') {
+      if (activeGesture && event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
         cancel();
@@ -226,11 +231,11 @@ export function createPanelGestures() {
     suppressClickAfterDrag(event: MouseEvent) {
       const target = event.target;
       if (
-        suppressClick &&
+        clickSuppressed &&
         target instanceof Element &&
         (target.closest('.tray-card') || (target.closest('.panel-header') && !target.closest('button, [role="menu"]')))
       ) {
-        suppressClick = false;
+        clickSuppressed = false;
         event.preventDefault();
         event.stopPropagation();
       }

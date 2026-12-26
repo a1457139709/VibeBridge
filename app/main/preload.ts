@@ -15,7 +15,7 @@ const createForwarder = (request: DesktopRequest) => {
     ? (...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
     : (...args: unknown[]) => ipcRenderer.send(channel, ...args);
 };
-const forwards = Object.fromEntries(desktopRequestNames.map(request => [request, createForwarder(request)]));
+const forwardersByRequest = Object.fromEntries(desktopRequestNames.map(request => [request, createForwarder(request)]));
 const beyondForwarding: Pick<DesktopAPI, 'saveSettings' | 'subscribe'> = {
   saveSettings: settings =>
     ipcRenderer.invoke(toDesktopChannel('saveSettings'), settings).catch(() => ({
@@ -24,11 +24,11 @@ const beyondForwarding: Pick<DesktopAPI, 'saveSettings' | 'subscribe'> = {
       message: encodeMessage('settingsUnavailable'),
     })),
   subscribe: listener => {
-    const receive = (_event: Electron.IpcRendererEvent, value: Parameters<typeof listener>[0]) => listener(value);
-    ipcRenderer.on(workbenchEventChannel, receive);
+    const forwardEvent = (_event: Electron.IpcRendererEvent, value: Parameters<typeof listener>[0]) => listener(value);
+    ipcRenderer.on(workbenchEventChannel, forwardEvent);
     return () => {
-      ipcRenderer.removeListener(workbenchEventChannel, receive);
+      ipcRenderer.removeListener(workbenchEventChannel, forwardEvent);
     };
   },
 };
-contextBridge.exposeInMainWorld('workbench', { ...forwards, ...beyondForwarding });
+contextBridge.exposeInMainWorld('workbench', { ...forwardersByRequest, ...beyondForwarding });
