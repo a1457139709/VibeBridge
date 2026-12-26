@@ -26,18 +26,18 @@ export function ProjectNavigationItem({
   children: ReactNode;
 }) {
   const { t } = useLocalization();
-  const [menu, setMenu] = useState<{ x: number; y: number }>();
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number }>();
   const [action, setAction] = useState<'edit' | 'delete'>();
   const menuElement = useRef<HTMLDivElement>(null);
   useDismissal({
-    open: !!menu,
+    open: !!menuPosition,
     inside: target => !!menuElement.current?.contains(target),
-    dismiss: () => setMenu(undefined),
+    dismiss: () => setMenuPosition(undefined),
   });
   const showMenu = (x: number, y: number) =>
     focusAfterUpdate(
       () =>
-        setMenu({
+        setMenuPosition({
           x: Math.max(8, Math.min(x, window.innerWidth - 168)),
           y: Math.max(8, Math.min(y, window.innerHeight - 92)),
         }),
@@ -56,7 +56,7 @@ export function ProjectNavigationItem({
         className="project-menu-trigger"
         aria-label={t('projectMenu', { name: project.name })}
         aria-haspopup="menu"
-        aria-expanded={!!menu}
+        aria-expanded={!!menuPosition}
         onClick={event => {
           const box = event.currentTarget.getBoundingClientRect();
           showMenu(box.left, box.bottom);
@@ -64,12 +64,17 @@ export function ProjectNavigationItem({
       >
         ⋯
       </button>
-      {menu && (
-        <div className="project-menu" ref={menuElement} role="menu" style={{ left: menu.x, top: menu.y }}>
+      {menuPosition && (
+        <div
+          className="project-menu"
+          ref={menuElement}
+          role="menu"
+          style={{ left: menuPosition.x, top: menuPosition.y }}
+        >
           <button
             role="menuitem"
             onClick={() => {
-              setMenu(undefined);
+              setMenuPosition(undefined);
               setAction('edit');
             }}
           >
@@ -78,7 +83,7 @@ export function ProjectNavigationItem({
           <button
             role="menuitem"
             onClick={() => {
-              setMenu(undefined);
+              setMenuPosition(undefined);
               setAction('delete');
             }}
           >
@@ -117,8 +122,8 @@ export function ProjectEditor({
   openBindingPane(): void;
 }) {
   const { t, localizeText, translate } = useLocalization();
-  const [original] = useState(project);
-  const running = project.residentPanels.filter(panel => panel.run?.state === RunState.running).length;
+  const [originalProject] = useState(project);
+  const runningCount = project.residentPanels.filter(panel => panel.run?.state === RunState.running).length;
   const [name, setName] = useState(project.name),
     [directoryInput, setDirectoryInput] = useState(project.directory);
   const pastedName = usePastedNameProblem();
@@ -126,24 +131,24 @@ export function ProjectEditor({
   const [busy, setBusy] = useState(false),
     [choosing, setChoosing] = useState(false),
     [error, setError] = useState('');
-  const checked = useInspectedDirectory(directoryInput, setError);
+  const inspectedDirectory = useInspectedDirectory(directoryInput, setError);
   const [result, setResult] = useState<ProjectEditResult>();
-  const repositoryPath = useId();
+  const repositoryPathId = useId();
   const boundRepository = project.repository;
   const directoryField = presentDirectoryField({
     input: directoryInput,
     touched: true,
-    checked,
-    editing: { projectId: project.id, directory: original.directory },
+    inspectedDirectory,
+    editedProject: { projectId: project.id, directory: originalProject.directory },
   });
-  const duplicate = directoryField.problem?.kind === 'duplicate' ? directoryField.problem : undefined;
+  const existingProjectId = directoryField.problem?.kind === 'duplicate' ? directoryField.problem.projectId : undefined;
   const nameProblem = pastedNameProblem ?? findProjectNameProblem(name);
   const nameError = nameProblem ? translate(toProjectNameMessage(nameProblem)) : '';
   const directoryError = directoryField.problem
     ? translate(toDirectoryProblemMessage(directoryField.problem, 'edit'))
     : '';
-  const changedDirectory = directoryField.changed;
-  const edited = name.trim() !== original.name || directoryInput !== original.directory;
+  const directoryChanged = directoryField.changed;
+  const edited = name.trim() !== originalProject.name || directoryInput !== originalProject.directory;
   const choices = useRequestResult<ForgeResult<RepositoryChoices> | undefined>(
     (boundRepository && directoryField.changed && directoryField.directory) || undefined,
     directory => window.workbench.fetchRepositoryChoices(project.id, directory),
@@ -151,7 +156,7 @@ export function ProjectEditor({
   );
   const originElsewhere = findOriginElsewhereThanBinding(boundRepository, choices);
   const canSave = !busy && !choosing && directoryField.canSave && !nameProblem;
-  async function save(restart: boolean) {
+  async function saveEdit(restart: boolean) {
     if (!canSave) return;
     setBusy(true);
     setError('');
@@ -208,7 +213,7 @@ export function ProjectEditor({
         <form
           onSubmit={event => {
             event.preventDefault();
-            if (!changedDirectory && edited) void save(false);
+            if (!directoryChanged && edited) void saveEdit(false);
           }}
         >
           <label htmlFor="edit-project-name">{t('projectName')}</label>
@@ -249,8 +254,8 @@ export function ProjectEditor({
               onClick={async () => {
                 setChoosing(true);
                 try {
-                  const selected = await window.workbench.chooseDirectory();
-                  if (selected !== null) setDirectoryInput(selected);
+                  const selectedDirectory = await window.workbench.chooseDirectory();
+                  if (selectedDirectory !== null) setDirectoryInput(selectedDirectory);
                 } catch (error) {
                   setError(toErrorMessage(error));
                 } finally {
@@ -264,12 +269,8 @@ export function ProjectEditor({
           {(directoryField.checking || directoryError) && (
             <div id="edit-project-directory-status" className="field-status" aria-live="polite">
               {directoryField.checking ? t('checkingDirectory') : <span className="error-text">{directoryError}</span>}
-              {duplicate && (
-                <button
-                  type="button"
-                  className="open-existing-project"
-                  onClick={() => openProject(duplicate.projectId)}
-                >
+              {existingProjectId && (
+                <button type="button" className="open-existing-project" onClick={() => openProject(existingProjectId)}>
                   {t('openExisting')}
                 </button>
               )}
@@ -278,7 +279,7 @@ export function ProjectEditor({
           <div className="repository-field">
             <span className="repository-label">{t('repository')}</span>
             <div className="repository-current">
-              <span className="repository-path" id={repositoryPath}>
+              <span className="repository-path" id={repositoryPathId}>
                 {boundRepository ? <b>{boundRepository.path}</b> : t('notBound')}
               </span>
               <span className="repository-current-actions">
@@ -287,23 +288,23 @@ export function ProjectEditor({
                   className="text-link"
                   disabled={busy}
                   onClick={openBindingPane}
-                  aria-describedby={repositoryPath}
+                  aria-describedby={repositoryPathId}
                 >
                   {t(boundRepository ? 'changeBindingInSidebar' : 'bindInSidebar', { forge: project.forge.name })}
                 </button>
               </span>
             </div>
           </div>
-          {changedDirectory && (
+          {directoryChanged && (
             <section className="save-impact" aria-label={t('afterSave')}>
               <b>{t('afterSave')}</b>
               <dl>
                 <dt>{t('directory')}</dt>
                 <dd>
                   <span className="project-path">
-                    {original.directory} → {directoryField.directory}
+                    {originalProject.directory} → {directoryField.directory}
                   </span>
-                  <p>{t('currentRuns', { count: running })}</p>
+                  <p>{t('currentRuns', { count: runningCount })}</p>
                   <p>
                     <strong>{t('changeAndRestart')}: </strong>
                     {t('restartImpact')}
@@ -337,14 +338,14 @@ export function ProjectEditor({
           )}
           <div className="project-dialog-actions">
             <button type="button" disabled={busy} onClick={close}>
-              {changedDirectory ? t('cancelChange') : t('cancel')}
+              {directoryChanged ? t('cancelChange') : t('cancel')}
             </button>
-            {changedDirectory ? (
+            {directoryChanged ? (
               <>
-                <button type="button" disabled={!canSave} onClick={() => void save(false)}>
+                <button type="button" disabled={!canSave} onClick={() => void saveEdit(false)}>
                   {t('changeWithoutRestart')}
                 </button>
-                <button className="primary" type="button" disabled={!canSave} onClick={() => void save(true)}>
+                <button className="primary" type="button" disabled={!canSave} onClick={() => void saveEdit(true)}>
                   {busy ? t('processing') : t('changeAndRestart')}
                 </button>
               </>
