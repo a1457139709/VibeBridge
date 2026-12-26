@@ -1,6 +1,6 @@
 # Processing status integration
 
-`ProcessingStatus`, exported by the [deep module](../app/packages/README.md) `app/packages/agent-status/`, owns, in the main process, run association, CLI event interpretation and the processing state each run displays. The terminal host remains the authority for process lifecycle. Status is never derived from terminal input, output, titles, liveness or silence.
+`ProcessingStatus`, exported by the [deep module](../app/packages/README.md) `app/packages/agent-status/`, owns, in the main process, report association, CLI event interpretation and the processing state observed for each launch. Run Supervision decides when that state is displayed: only while the run is running. The terminal host remains the authority for process lifecycle. Status is never derived from terminal input, output, titles, liveness or silence.
 
 The states themselves are a separate entry point, `processing-state.ts`, because the renderer shows them and cannot load `processing-status.ts`, which needs Node.
 
@@ -14,7 +14,7 @@ Every accepted visible transition publishes through the existing Workbench snaps
 
 ## Current session
 
-Each interpreter also reports the ID of the session its run is on now, following `/clear`, `/resume` and forks; it is undefined before the first session and after the current one ends. An Error leaves it unchanged. `ProcessingStatus` keeps it with the run's observation, so it disappears when the observation is released. A session change of a running run publishes a snapshot.
+Each interpreter also reports the ID of the session its run is on now, following `/clear`, `/resume` and forks; it is undefined before the first session and after the current one ends. An Error leaves it unchanged. `ProcessingStatus` keeps it with the run's observation, so it disappears when the observation is released. Every session change publishes a snapshot.
 
 Run Supervision answers one query from it, locating a session: the project and panel whose current run is on that session now, or none. Dispatch records store only session IDs and use this query to find a panel ([ADR 0003](adr/0003-dispatch-records-point-to-sessions.md)). A run can also hold pending dispatches: each is handed the run's session ID at once if the run is on a session, otherwise on the first report of one, and is dropped unpersisted if the run ends first, its holder told. A run can likewise be waited on until it first reports ready (at once if it has reported ready before, whatever it shows now); a dispatch that fills a new panel pastes its command then. Session IDs only locate panels; they are never used to resume a session.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
-import type { LaunchCommand, Run } from '../../../../shared/model';
+import type { LaunchCommand } from '../../../../shared/model';
 import type { StatusReportingType } from '../../../../shared/panel-types';
 import { testDirectory } from '../../../../../tests/support/directory';
 import { ProcessingStatus } from '../../processing-status';
@@ -34,12 +34,10 @@ export async function openObservation(context: TestContext) {
   let runs = 0;
   return async (panelType: StatusReportingType, defaults: Payload = {}) => {
     const id = `run-${++runs}`;
-    const run: Run = { id, projectId: 'project', panelId: id, state: 'running' };
     const { extraEnvironment } = await withIsolatedOpenCodeConfiguration(directory, () =>
       processing.observeRunAndPrepareLaunch(id, { panelType, command: { command: 'cli', args: [] }, directory }),
     );
     const credentials = JSON.parse(extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT);
-    processing.trackRunState(run);
     const report = async (payload: Payload) => {
       const response = await fetch(credentials.url, {
         method: 'POST',
@@ -47,11 +45,11 @@ export async function openObservation(context: TestContext) {
       });
       await response.text();
       assert.equal(response.status, 204, JSON.stringify(payload));
-      return processing.findProcessingState(run.id);
+      return processing.findProcessingState(id);
     };
     const reportAll = async (payloads: readonly Payload[]) => {
       for (const payload of payloads) await report(payload);
-      return processing.findProcessingState(run.id);
+      return processing.findProcessingState(id);
     };
     return Object.assign(report, { reportAll, session: () => processing.findSessionId(id) });
   };

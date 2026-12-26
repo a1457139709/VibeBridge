@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import type { Run } from '../../../shared/model';
 import { testDirectory } from '../../../../tests/support/directory';
 import { ProcessingStatus } from '../processing-status';
 
@@ -31,17 +30,13 @@ test('after the reporter shuts down, silence and liveness keep the run in Error'
           .once('error', reject)
           .end(body);
       });
-    const run: Run = { id: 'silent', projectId: 'project', panelId: 'panel', state: 'running' };
-    processing.trackRunState(run);
     assert.equal(await report({ type: 'agent_start', isIdle: false, hasPendingMessages: false }), 204);
-    assert.equal(processing.findProcessingState(run.id), 'busy');
+    assert.equal(processing.findProcessingState('silent'), 'busy');
     assert.equal(await report({ type: 'session_shutdown' }), 204);
-    assert.equal(processing.findProcessingState(run.id), 'error');
+    assert.equal(processing.findProcessingState('silent'), 'error');
     const published = changes;
     t.mock.timers.tick(24 * 60 * 60 * 1000);
-    assert.equal(processing.findProcessingState(run.id), 'error', 'silence does not restore Busy');
-    processing.trackRunState(run);
-    assert.equal(processing.findProcessingState(run.id), 'error', 'a running lifecycle fact does not restore Busy');
+    assert.equal(processing.findProcessingState('silent'), 'error', 'silence does not restore Busy');
     assert.equal(changes, published, 'nothing is published without a report');
   } finally {
     await processing.close();
@@ -60,15 +55,13 @@ test('a panel type without a status reporter launches unchanged and has no proce
       extraEnvironment: {},
     },
   );
-  const unreported: Run = { id: 'unreported', projectId: 'project', panelId: 'one', state: 'running' };
-  processing.trackRunState(unreported);
-  assert.equal(processing.findProcessingState(unreported.id), undefined);
+  assert.equal(processing.findProcessingState('unreported'), undefined);
   assert.equal(
-    processing.registerFirstSessionCallback(unreported.id, () => {}),
+    processing.registerFirstSessionCallback('unreported', () => {}),
     false,
   );
   assert.equal(
-    processing.registerFirstReadyCallback(unreported.id, () => {}),
+    processing.registerFirstReadyCallback('unreported', () => {}),
     false,
   );
 
@@ -80,10 +73,8 @@ test('a panel type without a status reporter launches unchanged and has no proce
   const statusContext = extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT;
   assert.ok(statusContext);
   const context = JSON.parse(statusContext);
-  const reported: Run = { id: 'reported', projectId: 'project', panelId: 'two', state: 'running' };
-  processing.trackRunState(reported);
   assert.equal(
-    processing.registerFirstReadyCallback(reported.id, () => {}),
+    processing.registerFirstReadyCallback('reported', () => {}),
     true,
   );
   const report = async (payload: Record<string, unknown>) => {
@@ -92,7 +83,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
     return response.status;
   };
   assert.equal(await report({ type: 'agent_start' }), 204);
-  assert.equal(processing.findProcessingState(reported.id), 'busy');
+  assert.equal(processing.findProcessingState('reported'), 'busy');
   assert.equal(await report({ observation: 'lost' }), 204);
-  assert.equal(processing.findProcessingState(reported.id), 'error');
+  assert.equal(processing.findProcessingState('reported'), 'error');
 });

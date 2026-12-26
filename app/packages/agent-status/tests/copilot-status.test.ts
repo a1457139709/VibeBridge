@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { ProcessingStatus } from '../processing-status';
-import type { Run } from '../../../shared/model';
 import type { ProcessingState } from '../processing-state';
 import { testDirectory } from '../../../../tests/support/directory';
 import { observeRun, prepareLaunch, type Payload } from './support/observation';
@@ -215,7 +214,5 @@ test('a Copilot launch whose plugin cannot be written starts with the original c
       extraEnvironment: {},
     },
   );
-  const run: Run = { id: 'unprepared', projectId: 'project', panelId: 'panel', state: 'running' };
-  processing.trackRunState(run);
-  assert.equal(processing.findProcessingState(run.id), 'error');
+  assert.equal(processing.findProcessingState('unprepared'), 'error');
 });

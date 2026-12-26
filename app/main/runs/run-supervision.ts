@@ -75,7 +75,7 @@ export class RunSupervision {
   toPanelView(panel: Panel): PanelView {
     const run = this.runs.find(run => run.panelId === panel.id);
     if (!run) return { ...panel };
-    const status = this.processingStatus.findProcessingState(run.id);
+    const status = run.state === RunState.running ? this.processingStatus.findProcessingState(run.id) : undefined;
     return status ? { ...panel, run, status } : { ...panel, run };
   }
   findPanelLocation(sessionId: string): PanelLocation | undefined {
@@ -103,7 +103,7 @@ export class RunSupervision {
   private acceptTerminalEvent(event: TerminalEvent) {
     if (event.kind === 'started') {
       if (!this.isExpectedRun(event.run)) return;
-      this.processingStatus.trackRunState(event.run);
+      if (!isLiveRun(event.run)) this.processingStatus.stopObservingRun(event.run.id);
       this.runs = this.runs.filter(run => run.panelId !== event.run.panelId).concat(event.run);
       this.callbacks.onRunsChanged();
     } else {
