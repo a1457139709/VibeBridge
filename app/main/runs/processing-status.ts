@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createServer, type Server } from 'node:http';
-import { RunState, type LaunchCommand, type Run } from '../../shared/model';
+import type { LaunchCommand } from '../../shared/model';
 import type { PanelType } from '../../shared/panel-types';
 import type { ProcessingState } from '../../shared/processing-status';
 import type { StatusAdapter, StatusInterpreter } from '../agent-status/adapter';
@@ -26,7 +26,6 @@ interface Observation {
   panelType: PanelType;
   token: string;
   accepting: boolean;
-  running: boolean;
   state?: ProcessingState;
   sessionId: string | undefined;
   interpreter?: StatusInterpreter;
@@ -64,7 +63,6 @@ export class ProcessingStatus {
         panelType,
         token: randomUUID(),
         accepting: true,
-        running: false,
         sessionWaits: [],
         reportedReady: false,
         readyWaits: [],
@@ -92,12 +90,6 @@ export class ProcessingStatus {
     }
   }
 
-  trackRunState(run: Run) {
-    const observation = this.observations.get(run.id);
-    if (!observation) return;
-    observation.running = run.state === RunState.running;
-    if (run.state === RunState.failed || run.state === RunState.stopped) this.stopObservingRun(run.id);
-  }
   stopAcceptingReports(runId: string) {
     const observation = this.observations.get(runId);
     if (observation) observation.accepting = false;
@@ -138,7 +130,7 @@ export class ProcessingStatus {
 
   findProcessingState(runId: string): ProcessingState | undefined {
     const observation = this.observations.get(runId);
-    if (!observation?.running) return undefined;
+    if (!observation) return undefined;
     return observation.state ?? 'error';
   }
 
@@ -210,7 +202,7 @@ export class ProcessingStatus {
       observation.state = state;
       visible = true;
     }
-    if (visible && observation.running) this.onStatusChanged();
+    if (visible) this.onStatusChanged();
     if (sessionId) for (const { handOver } of observation.sessionWaits.splice(0)) handOver(sessionId);
     if (state === 'ready') {
       observation.reportedReady = true;

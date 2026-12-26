@@ -6,7 +6,6 @@ import type { Payload } from '../app/main/agent-status/adapter';
 import { copilotStatusAdapter } from '../app/main/agent-status/copilot/status';
 import { statusAdapters } from '../app/main/agent-status/status-adapters';
 import { ProcessingStatus } from '../app/main/runs/processing-status';
-import type { Run } from '../app/shared/model';
 import type { ProcessingState } from '../app/shared/processing-status';
 import { observe } from './support/interpreter';
 
@@ -213,7 +212,5 @@ test('a Copilot launch whose plugin cannot be written starts with the original c
       extraEnvironment: {},
     },
   );
-  const run: Run = { id: 'unprepared', projectId: 'project', panelId: 'panel', state: 'running' };
-  processing.trackRunState(run);
-  assert.equal(processing.findProcessingState(run.id), 'error');
+  assert.equal(processing.findProcessingState('unprepared'), 'error');
 });

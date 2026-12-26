@@ -71,6 +71,29 @@ test("an unconfirmed launch stays starting and observed, then accepts the host's
   assert.equal(await f.report(id), 403);
 });
 
+test('a report accepted before the host confirms the start stays hidden until the run is running', async context => {
+  const f = await fixture(context);
+  f.terminal.answer = 'none';
+  const { run } = await f.start();
+  const [panel] = f.project.residentPanels;
+  assert.equal(await f.report(run.id, { hook_event_name: 'UserPromptSubmit', session_id: 'session' }), 204);
+  assert.equal(f.run(run.id)?.state, 'starting');
+  assert.equal(f.supervision.toPanelView(panel).status, undefined);
+  f.terminal.emitEvent({ kind: 'started', run: { ...run, state: 'running' } });
+  assert.equal(f.supervision.toPanelView(panel).status, 'busy');
+});
+
+test('a repeated start fact does not restore a lost processing state', async context => {
+  const f = await fixture(context);
+  const { run } = await f.start();
+  const [panel] = f.project.residentPanels;
+  assert.equal(await f.report(run.id, { hook_event_name: 'UserPromptSubmit', session_id: 'session' }), 204);
+  assert.equal(f.supervision.toPanelView(panel).status, 'busy');
+  assert.equal(await f.report(run.id, { observation: 'lost' }), 204);
+  f.terminal.emitEvent({ kind: 'started', run: { ...run, state: 'running' } });
+  assert.equal(f.supervision.toPanelView(panel).status, 'error');
+});
+
 test('a title spinner animating while busy publishes nothing until the session title changes', async context => {
   const f = await fixture(context);
   const { run } = await f.start();
