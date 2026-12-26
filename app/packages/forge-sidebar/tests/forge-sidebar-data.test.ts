@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ForgeSidebarData } from '../forge-sidebar-data';
+import type { ForgeSidebarData } from '../index';
 import type { ForgeResult, RepositoryChoices } from '../../../shared/forge/forge';
 import type { ShownRepositoryChoices } from '../../../shared/forge-sidebar/sidebar-data';
 import { openNoFilter } from '../../../../tests/support/bound-workbench';

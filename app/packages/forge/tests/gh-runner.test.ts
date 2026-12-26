@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { RepositoryReference } from '../../../shared/forge/forge';
-import { createForges } from '../forges';
+import { createForges } from '../index';
 import { testDirectory } from '../../../../tests/support/directory';
 
 const enterpriseRepository: RepositoryReference = {

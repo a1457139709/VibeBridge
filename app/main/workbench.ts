@@ -38,7 +38,7 @@ import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
 import { ProjectRepositories } from './projects/project-repositories';
-import { createForges, type Forges } from '../packages/forge/forges';
+import { createForges, type Forges } from '../packages/forge';
 import { Dispatches } from './dispatch/dispatches';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch/dispatch-storage';
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';

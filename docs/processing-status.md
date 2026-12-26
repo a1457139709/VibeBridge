@@ -2,7 +2,7 @@
 
 `ProcessingStatus`, exported by the [deep module](../app/packages/README.md) `app/packages/agent-status/`, owns, in the main process, report association, CLI event interpretation and the processing state observed for each launch. Run Supervision decides when that state is displayed: only while the run is running. The terminal host remains the authority for process lifecycle. Status is never derived from terminal input, output, titles, liveness or silence.
 
-The states themselves are a separate entry point, `processing-state.ts`, because the renderer shows them and cannot load `processing-status.ts`, which needs Node.
+The states themselves are a separate entry point, `processing-state.ts`, because the renderer shows them and cannot load `index.ts`, which needs Node.
 
 ## Lifecycle and publication
 

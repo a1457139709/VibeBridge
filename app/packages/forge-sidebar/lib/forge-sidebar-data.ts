@@ -43,7 +43,7 @@ import {
 } from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
-import type { Forges } from '../../forge/forges';
+import type { Forges } from '../../forge';
 import { LatestRequest, type RequestTicket } from '../../../shared/latest-request';
 
 interface SidebarProjects {

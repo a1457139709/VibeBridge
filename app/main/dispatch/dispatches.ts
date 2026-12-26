@@ -14,7 +14,7 @@ import type { SettingsByWorkflow } from '../../shared/settings/workflows';
 import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../../shared/model';
 import type { DispatchableType } from '../../shared/panel-types';
 import type { RunSupervision, PanelLocation } from '../runs/run-supervision';
-import type { SessionReceiver } from '../../packages/agent-status/processing-status';
+import type { SessionReceiver } from '../../packages/agent-status';
 import type { Database, StoredProject } from '../persistence/database';
 import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';
 import { toErrorMessage } from '../../shared/caught-error';
