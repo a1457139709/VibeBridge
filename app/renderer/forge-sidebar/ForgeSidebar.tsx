@@ -47,7 +47,9 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   const [changingBindingOf, setChangingBindingOf] = useState<string>();
   const [detailOpenIn, setDetailOpenIn] = useState<string>();
   const [width, setWidth] = useState(detailWidth.initial);
-  const [lastDispatchPanelsByCommand, setLastDispatchPanels] = useState<ReadonlyMap<string, DispatchPanel>>(new Map());
+  const [lastDispatchPanelsByCommand, setLastDispatchPanelsByCommand] = useState<ReadonlyMap<string, DispatchPanel>>(
+    new Map(),
+  );
   const listsActions = useRef<ForgeListsActions>(null);
   const [listsViews, setListsViews] = useState<ReadonlyMap<string, ListsView>>(new Map());
   const detailHost: DetailHost = {
@@ -134,7 +136,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
             locateShortcut: snapshot.settings.shortcuts.locateDispatchedPanel,
             report: host.report,
             rememberLastDispatchPanel: (command, dispatchPanel) =>
-              setLastDispatchPanels(panels => new Map(panels).set(command, dispatchPanel)),
+              setLastDispatchPanelsByCommand(panels => new Map(panels).set(command, dispatchPanel)),
           }}
         />
       );

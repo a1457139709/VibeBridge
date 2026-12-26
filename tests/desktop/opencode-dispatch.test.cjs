@@ -72,7 +72,7 @@ module.exports = {
     const recordedOn = (panelId, sessionId) =>
       until(
         () =>
-          evaluate(`window.workbench.fetchSnapshot().then(snapshot => snapshot.projects[0].dispatches
+          evaluate(`window.workbench.fetchSnapshot().then(snapshot => snapshot.projects[0].dispatchRecords
             .some(record => record.location?.panelId === ${JSON.stringify(panelId)} && record.sessionId === ${JSON.stringify(sessionId)}))`),
         `the dispatch to panel ${panelId} is recorded on session ${sessionId}`,
       );
