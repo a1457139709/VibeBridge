@@ -1,7 +1,10 @@
+const { builtinModules } = require('node:module');
+
 const PACKAGES_ROOT = 'app/packages';
 
 const R = PACKAGES_ROOT;
 const PACKAGE_INTERNALS = `^${R}/[^/]+/[^/]+/`;
+const NODE_BUILTINS = `^(node:)?(${builtinModules.map(name => name.replace(/^node:/, '')).join('|')})$`;
 
 module.exports = {
   forbidden: [
@@ -35,6 +38,14 @@ module.exports = {
       severity: 'error',
       from: { pathNot: `^${R}/[^/]+/tests/` },
       to: { path: `^${R}/[^/]+/tests/` },
+    },
+    {
+      name: 'renderer-without-node',
+      comment:
+        'The renderer runs in a page without Node: nothing it imports, directly or through other files, may reach a Node built-in, electron or node-pty. Move what the renderer needs to a file that does not need them.',
+      severity: 'error',
+      from: { path: '^app/renderer/' },
+      to: { path: [NODE_BUILTINS, '(^|/)node_modules/(electron|node-pty)/'], reachable: true },
     },
     {
       name: 'no-circular',

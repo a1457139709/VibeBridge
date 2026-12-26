@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
 import { testDirectory } from '../../../../tests/support/directory';
-import { ProcessingStatus } from '../processing-status';
+import { ProcessingStatus } from '../index';
 
 test('after the reporter shuts down, silence and liveness keep the run in Error', async t => {
   const directory = await testDirectory(t, 'run-observation');

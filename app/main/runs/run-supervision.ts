@@ -14,7 +14,7 @@ import {
   type WorkbenchEvent,
 } from '../../shared/model';
 import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
-import { ProcessingStatus, type SessionReceiver } from '../../packages/agent-status/processing-status';
+import { ProcessingStatus, type SessionReceiver } from '../../packages/agent-status';
 import type { TerminalClient } from './terminal-client';
 import { toErrorMessage } from '../../shared/caught-error';
 

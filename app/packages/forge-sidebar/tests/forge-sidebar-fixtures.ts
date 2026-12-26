@@ -1,6 +1,6 @@
 import { fromPartial } from '@total-typescript/shoehorn';
-import { ForgeSidebarData } from '../forge-sidebar-data';
-import type { Forge } from '../../forge/forges';
+import { ForgeSidebarData } from '../index';
+import type { Forge } from '../../forge';
 import type {
   ForgeResult,
   IssueDetail,

@@ -1,5 +1,5 @@
 import type { ListFilter, ListQuery } from '../../../shared/forge/forge';
-import { createForges } from '../forges';
+import { createForges } from '../index';
 import { answerGh, type GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import { boundRepository, toRepositoryReference } from '../../../../tests/support/fake-forge';
 

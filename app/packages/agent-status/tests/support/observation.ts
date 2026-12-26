@@ -3,7 +3,7 @@ import type { TestContext } from 'node:test';
 import type { LaunchCommand } from '../../../../shared/model';
 import type { StatusReportingType } from '../../../../shared/panel-types';
 import { testDirectory } from '../../../../../tests/support/directory';
-import { ProcessingStatus } from '../../processing-status';
+import { ProcessingStatus } from '../../index';
 import { withIsolatedOpenCodeConfiguration } from './opencode-configuration';
 
 export type Payload = Record<string, unknown>;
