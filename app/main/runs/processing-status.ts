@@ -29,7 +29,7 @@ interface Observation {
   running: boolean;
   state?: ProcessingState;
   sessionId: string | undefined;
-  interpreter: StatusInterpreter;
+  interpreter?: StatusInterpreter;
   sessionWaits: SessionWait[];
   reportedReady: boolean;
   readyWaits: (() => void)[];
@@ -70,9 +70,9 @@ export class ProcessingStatus {
         readyWaits: [],
         sessionId: undefined,
         cleanup: undefined,
-        interpreter: adapter.createInterpreter(),
       };
       this.observations.set(runId, observation);
+      observation.interpreter = adapter.createInterpreter();
       const url = await (this.endpointPromise ??= this.startReportServer());
       const preparedLaunch = await adapter.addStatusReporter({
         command,
@@ -136,9 +136,10 @@ export class ProcessingStatus {
     return true;
   }
 
-  findProcessingState(run: Run, panelType: PanelType): ProcessingState | undefined {
-    if (!this.adapters[panelType] || run.state !== RunState.running) return undefined;
-    return this.observations.get(run.id)?.state ?? 'error';
+  findProcessingState(runId: string): ProcessingState | undefined {
+    const observation = this.observations.get(runId);
+    if (!observation?.running) return undefined;
+    return observation.state ?? 'error';
   }
 
   private startReportServer(): Promise<string> {
@@ -173,7 +174,7 @@ export class ProcessingStatus {
         reject(error);
         for (const observation of this.observations.values()) {
           observation.state = 'error';
-          observation.interpreter.clearOutcomeState();
+          observation.interpreter?.clearOutcomeState();
         }
         this.onStatusChanged();
       });
@@ -192,6 +193,7 @@ export class ProcessingStatus {
     if (
       !credentials.success ||
       !observation?.accepting ||
+      !observation.interpreter ||
       credentials.data.token !== observation.token ||
       credentials.data.agent !== observation.panelType
     )
