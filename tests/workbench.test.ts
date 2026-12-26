@@ -9,7 +9,7 @@ import type { WorkbenchEvent } from '../app/shared/model';
 import { runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';
-import { cleanUpAfterFailure } from '../app/shared/caught-error';
+import { ignoreCleanupFailure } from '../app/shared/caught-error';
 import { buildPanelTypeRecord, panelTypes } from '../app/shared/panel-types';
 import { panelCounts } from './support/panel-counts';
 import {
@@ -32,19 +32,19 @@ test('project creation rejects incomplete allocation and invalid directories wit
     context,
     'workbench-project-validation',
   );
-  const draft = { name: 'Example', directory: dataDirectory, total: 3, counts: panelCounts({}) };
+  const draft = { name: 'Example', directory: dataDirectory, panelCount: 3, panelCountsByType: panelCounts({}) };
   await assert.rejects(workbench.createProject(draft), /assignmentInvalid/);
   await assert.rejects(
     workbench.createProject({
       ...draft,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
       directory: `${dataDirectory}/missing`,
     }),
     { message: encodeReference({ id: 'directoryInvalid' }) },
   );
   await assert.rejects(
-    workbench.createProject({ ...draft, name: ' ', total: 1, counts: panelCounts({ codex: 1 }) }),
+    workbench.createProject({ ...draft, name: ' ', panelCount: 1, panelCountsByType: panelCounts({ codex: 1 }) }),
     /nameRequired|nameControls/,
   );
   const settings = workbench.buildSnapshot().settings;
@@ -52,7 +52,7 @@ test('project creation rejects incomplete allocation and invalid directories wit
   await workbench.settings.save(settings);
   for (const name of ['Manual\u001bname', 'Manual\nname', 'Manual\u2028name']) {
     await assert.rejects(
-      workbench.createProject({ ...draft, name, total: 1, counts: panelCounts({ codex: 1 }) }),
+      workbench.createProject({ ...draft, name, panelCount: 1, panelCountsByType: panelCounts({ codex: 1 }) }),
       /nameControls/,
     );
   }
@@ -66,8 +66,8 @@ test('confirmed projects start one run per panel type in the selected directory 
   const { project } = await workbench.createProject({
     name: 'Every agent',
     directory: dataDirectory,
-    total: panelTypes.length,
-    counts: buildPanelTypeRecord(() => 1),
+    panelCount: panelTypes.length,
+    panelCountsByType: buildPanelTypeRecord(() => 1),
   });
   const terminal = f.terminal();
   assert.deepEqual(
@@ -81,8 +81,8 @@ test('confirmed projects start one run per panel type in the selected directory 
     runs.map(run => terminal.directoryOf(run.id)),
     runs.map(() => dataDirectory),
   );
-  await workbench.runs.sendInput(runs[1].id, 'unique-target');
-  await workbench.runs.resize(runs[1].id, { cols: 93, rows: 27 });
+  await workbench.supervision.sendInput(runs[1].id, 'unique-target');
+  await workbench.supervision.resizeRun(runs[1].id, { cols: 93, rows: 27 });
   assert.deepEqual(terminal.inputs, [{ runId: runs[1].id, data: 'unique-target' }]);
   assert.deepEqual(terminal.sizes, [{ runId: runs[1].id, size: { cols: 93, rows: 27 } }]);
   assert.deepEqual(await workbench.inspectDirectory(`${dataDirectory}/.`), {
@@ -93,8 +93,8 @@ test('confirmed projects start one run per panel type in the selected directory 
     workbench.createProject({
       name: 'Duplicate',
       directory: dataDirectory,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     }),
     { message: encodeReference({ id: 'duplicateCreate', values: { name: 'Every agent' } }) },
   );
@@ -118,8 +118,8 @@ test('a run that exits on its own is cleaned up so later input to it is rejected
     await workbench.createProject({
       name: 'Exiting',
       directory: dataDirectory,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     });
     const [run] = runsOf(workbench.buildSnapshot());
     const output = () =>
@@ -128,10 +128,10 @@ test('a run that exits on its own is cleaned up so later input to it is rejected
         .map(e => (e.kind === 'output' ? e.data : ''))
         .join('');
     await until(() => output().includes('READY:'));
-    await workbench.runs.sendInput(run.id, 'exit');
+    await workbench.supervision.sendInput(run.id, 'exit');
     await until(() => workbench.buildSnapshot().projects[0].residentPanels.length === 0);
     assert.equal(alive(pidOf(run)), false);
-    await assert.rejects(workbench.runs.sendInput(run.id, 'stale'), /runInvalid/);
+    await assert.rejects(workbench.supervision.sendInput(run.id, 'stale'), /runInvalid/);
   } finally {
     unsubscribe();
     await workbench.quit();
@@ -153,12 +153,12 @@ test('quit ends runs and their detached children without waiting for the force d
     await workbench.createProject({
       name: 'Persistent',
       directory: dataDirectory,
-      total: 2,
-      counts: panelCounts({ codex: 2 }),
+      panelCount: 2,
+      panelCountsByType: panelCounts({ codex: 2 }),
     });
     const oldRuns = runsOf(workbench.buildSnapshot());
     await until(() => events.some(e => e.kind === 'output' && e.data.includes('READY:')));
-    await workbench.runs.sendInput(oldRuns[0].id, 'child');
+    await workbench.supervision.sendInput(oldRuns[0].id, 'child');
     let childPid = 0;
     await until(() => {
       const output = events
@@ -174,7 +174,7 @@ test('quit ends runs and their detached children without waiting for the force d
     for (const pid of [...oldRuns.map(pidOf), childPid]) assert.throws(() => process.kill(pid, 0));
     const reopened = await Workbench.open(dataDirectory);
     try {
-      await assert.rejects(reopened.runs.sendInput(oldRuns[0].id, 'old-run'), /runInvalid/);
+      await assert.rejects(reopened.supervision.sendInput(oldRuns[0].id, 'old-run'), /runInvalid/);
     } finally {
       await reopened.quit();
     }
@@ -193,8 +193,8 @@ test('quit preserves the saved workspace, and reopening starts new runs for it',
   const { project } = await workbench.createProject({
     name: 'Persistent',
     directory: dataDirectory,
-    total: 2,
-    counts: panelCounts({ codex: 2 }),
+    panelCount: 2,
+    panelCountsByType: panelCounts({ codex: 2 }),
   });
   const oldRuns = runsOf(workbench.buildSnapshot());
   const layout = {
@@ -232,8 +232,8 @@ test('the panel limit counts resident and tray panels together, and a failed lau
   const { project, launches } = await workbench.createProject({
     name: 'Limit',
     directory: dataDirectory,
-    total: 8,
-    counts: panelCounts({ pi: 8 }),
+    panelCount: 8,
+    panelCountsByType: panelCounts({ pi: 8 }),
   });
   assert.ok(launches.every(launch => launch.outcome === 'started'));
   const trayPanels = [await workbench.addPanel(project.id, 'pi'), await workbench.addPanel(project.id, 'pi')];
@@ -280,7 +280,7 @@ test('damaged configuration is reported and preserved instead of being overwritt
     await assert.rejects(workbench.quit(), /settingsUnreadable/);
     assert.equal(await readFile(`${directory}/settings.json`, 'utf8'), damaged);
   } finally {
-    await cleanUpAfterFailure(workbench.quit());
+    await ignoreCleanupFailure(workbench.quit());
   }
 });
 

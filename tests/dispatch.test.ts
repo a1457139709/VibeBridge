@@ -13,7 +13,7 @@ import { createFakeTerminals, waitForSnapshot } from './support/fake-terminal';
 
 const paste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 const other = { id: 'R_other', path: 'octo/other' };
-const recordsIn = (snapshot: Snapshot) => snapshot.projects[0].dispatches;
+const recordsIn = (snapshot: Snapshot) => snapshot.projects[0].dispatchRecords;
 
 async function dispatching(context: test.TestContext) {
   const { forge, forges } = createFakeForges({
@@ -37,8 +37,8 @@ async function dispatching(context: test.TestContext) {
     } = await workbench.createProject({
       name: 'Dispatch',
       directory,
-      total: 1,
-      counts: panelCounts({ claude: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ claude: 1 }),
     });
     await bindListed(workbench, project.id, 'octo/tools');
     const startSession = (runId: string, session: string, source = 'startup') =>
@@ -48,7 +48,7 @@ async function dispatching(context: test.TestContext) {
     const records = () => recordsIn(workbench.buildSnapshot());
     const recorded = (count: number) => waitForSnapshot(workbench, snapshot => recordsIn(snapshot).length === count);
     const dispatch = (number: number) =>
-      workbench.dispatch(project.id, {
+      workbench.dispatchIssue(project.id, {
         issue: { number, title: `Issue ${number}` },
         workflowId: 'matt',
         commandId: 'implement',
@@ -56,7 +56,7 @@ async function dispatching(context: test.TestContext) {
         invertMethod: false,
       });
     const dispatchNew = async (number: number) => {
-      const { panelId } = await workbench.dispatch(project.id, {
+      const { panelId } = await workbench.dispatchIssue(project.id, {
         issue: { number, title: `Issue ${number}` },
         workflowId: 'matt',
         commandId: 'implement',
@@ -124,9 +124,9 @@ test('a dispatch made after its repository was renamed still shows under the bin
     await f.workbench.quit();
     reopened = await f.reopen();
     const [project] = reopened.buildSnapshot().projects;
-    assert.deepEqual(project.repository, { forge: 'github', host: 'github.com', ...boundRepository });
+    assert.deepEqual(project.repository, { forgeId: 'github', host: 'github.com', ...boundRepository });
     assert.deepEqual(
-      project.dispatches.map(record => record.issueNumber),
+      project.dispatchRecords.map(record => record.issueNumber),
       [7],
     );
   } finally {
@@ -141,14 +141,14 @@ test('a fill-only command is pasted after what the input holds without pressing 
     const { workflows } = f.workbench.buildSnapshot().settings;
     workflows.matt.commands['to-spec'] = { method: 'fill' };
     await f.workbench.settings.save({ workflows });
-    await f.workbench.dispatch(f.projectId, {
+    await f.workbench.dispatchIssue(f.projectId, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'to-spec',
       dispatchPanel: { kind: 'existing', panelId: f.run.panelId },
       invertMethod: false,
     });
-    await f.workbench.dispatch(f.projectId, {
+    await f.workbench.dispatchIssue(f.projectId, {
       issue: { number: 8, title: 'Issue 8' },
       workflowId: 'matt',
       commandId: 'triage',
@@ -179,7 +179,7 @@ test("inverting a dispatch inverts the command's dispatch method for that dispat
     workflows.matt.commands['to-spec'] = { method: 'fill' };
     await f.workbench.settings.save({ workflows });
     const toPanel = (commandId: string, number: number, invert: boolean) =>
-      f.workbench.dispatch(f.projectId, {
+      f.workbench.dispatchIssue(f.projectId, {
         issue: { number, title: `Issue ${number}` },
         workflowId: 'matt',
         commandId,
@@ -217,7 +217,7 @@ test('a record locates no panel once the panel switches session, and the panel a
 const located = (workbench: Workbench) =>
   workbench
     .buildSnapshot()
-    .projects[0].dispatches.map(record => [record.issueNumber, record.location?.panelId ?? null]);
+    .projects[0].dispatchRecords.map(record => [record.issueNumber, record.location?.panelId ?? null]);
 
 test('records stay after their panel closes and after the app reopens, where no panel is on their session', async context => {
   const f = await dispatching(context);
@@ -345,7 +345,7 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
     });
     f.terminal.missingCommands.add('/no-such-agent');
     await assert.rejects(
-      f.workbench.dispatch(f.projectId, {
+      f.workbench.dispatchIssue(f.projectId, {
         issue: { number: 7, title: 'Issue 7' },
         workflowId: 'matt',
         commandId: 'implement',
@@ -372,7 +372,7 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
     return text;
   };
   const dispatchNew = async (number: number, invert = false) => {
-    const { panelId } = await f.workbench.dispatch(project.id, {
+    const { panelId } = await f.workbench.dispatchIssue(project.id, {
       issue: { number, title: `Issue ${number}` },
       workflowId: 'matt',
       commandId: 'implement',

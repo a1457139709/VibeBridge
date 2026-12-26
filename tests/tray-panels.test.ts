@@ -76,13 +76,13 @@ test('deleting a project and quitting the Workbench both end tray panel processe
     const { project: kept } = await f.create('Kept', second);
     const quitting = (await f.workbench.addPanel(kept.id, 'codex')).launch.run;
     await until(() => [deleted, quitting].every(run => f.output(run.id).includes('READY:')));
-    await f.workbench.runs.sendInput(deleted.id, 'orphan');
+    await f.workbench.supervision.sendInput(deleted.id, 'orphan');
     await until(() => /ORPHAN:(\d+)/.test(f.output(deleted.id)));
     const orphan = Number(firstCapture(f.output(deleted.id), /ORPHAN:(\d+)/));
     await f.workbench.deleteProject(project.id);
     assert.equal(alive(pidOf(deleted)), false);
     assert.equal(alive(orphan), false);
-    await assert.rejects(f.workbench.runs.sendInput(deleted.id, 'stale'), /runInvalid/);
+    await assert.rejects(f.workbench.supervision.sendInput(deleted.id, 'stale'), /runInvalid/);
     await f.workbench.quit();
     assert.equal(alive(pidOf(quitting)), false);
   } finally {

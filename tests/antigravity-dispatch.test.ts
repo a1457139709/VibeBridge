@@ -30,13 +30,13 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
   } = await workbench.createProject({
     name: 'Antigravity dispatch',
     directory,
-    total: 1,
-    counts: panelCounts({ antigravity: 1 }),
+    panelCount: 1,
+    panelCountsByType: panelCounts({ antigravity: 1 }),
   });
   await bindListed(workbench, project.id, 'octo/tools');
   const terminal = f.terminal();
   const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
-    workbench.dispatch(project.id, {
+    workbench.dispatchIssue(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',
@@ -57,7 +57,7 @@ test('filling a new Antigravity panel, a dispatch method Antigravity does not de
   });
   const [project] = f.workbench.buildSnapshot().projects;
   assert.deepEqual(project.ephemeralPanels, []);
-  assert.deepEqual(project.dispatches, []);
+  assert.deepEqual(project.dispatchRecords, []);
   assert.equal(f.terminal.starts.length, 1);
 });
 
@@ -88,9 +88,9 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
     launches: [{ run }],
   } = await f.create();
   await bindListed(f.workbench, project.id, 'octo/tools');
-  const records = () => f.workbench.buildSnapshot().projects[0].dispatches;
+  const records = () => f.workbench.buildSnapshot().projects[0].dispatchRecords;
   const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
-    f.workbench.dispatch(project.id, {
+    f.workbench.dispatchIssue(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',

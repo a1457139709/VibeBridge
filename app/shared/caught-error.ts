@@ -6,7 +6,7 @@ export function findErrorCode(error: unknown): unknown {
   return error instanceof Error && 'code' in error ? error.code : undefined;
 }
 
-export async function cleanUpAfterFailure(cleanupPromise: Promise<unknown>): Promise<void> {
+export async function ignoreCleanupFailure(cleanupPromise: Promise<unknown>): Promise<void> {
   await cleanupPromise.then(
     () => undefined,
     () => undefined,

@@ -7,10 +7,10 @@ import {
   buildDefaultSettings,
   parseStoredSettings,
   settingsCategories,
-  findSettingsIssues,
+  findSettingsProblems,
   type SettingsSaveResult,
 } from '../../shared/settings/settings';
-import { cleanUpAfterFailure, findErrorCode, toErrorMessage } from '../../shared/caught-error';
+import { ignoreCleanupFailure, findErrorCode, toErrorMessage } from '../../shared/caught-error';
 import { SerialQueue } from '../../shared/serial-queue';
 
 export class SettingsFile {
@@ -41,8 +41,8 @@ export class SettingsFile {
     const patchedCategoryIds = settingsCategories
       .filter(category => category.keys.some(key => key in patch))
       .map(category => category.id);
-    const issues = findSettingsIssues(settings).filter(issue => patchedCategoryIds.includes(issue.category));
-    if (issues.length) return { ok: false, kind: 'validation', issues };
+    const problems = findSettingsProblems(settings).filter(problem => patchedCategoryIds.includes(problem.category));
+    if (problems.length) return { ok: false, kind: 'validation', problems };
     try {
       await this.write(settings);
       return { ok: true, settings };
@@ -60,7 +60,7 @@ export class SettingsFile {
         await writeFile(temporaryPath, contents, { mode: 0o600, flush: true });
         await rename(temporaryPath, join(this.directory, 'settings.json'));
       } catch (error) {
-        await cleanUpAfterFailure(rm(temporaryPath, { force: true }));
+        await ignoreCleanupFailure(rm(temporaryPath, { force: true }));
         throw new Error(encodeMessage('settingsWriteFailed'), { cause: error });
       }
     });

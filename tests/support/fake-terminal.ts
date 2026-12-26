@@ -7,7 +7,7 @@ import type { TestContext } from 'node:test';
 import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
 import { requireValue } from '../../app/renderer/common/required';
 
-type Start = Parameters<Terminal['start']>[0];
+type Start = Parameters<Terminal['startRun']>[0];
 type Answer = 'confirmed' | 'none';
 
 export class FakeTerminal implements Terminal {
@@ -34,7 +34,7 @@ export class FakeTerminal implements Terminal {
   private throwIfCrashed() {
     if (this.failure) throw this.failure;
   }
-  async start(value: Start): Promise<Run> {
+  async startRun(value: Start): Promise<Run> {
     this.throwIfCrashed();
     this.starts.push(value);
     if (this.answer === 'none') throw new Error(encodeMessage('terminalTimeout'));
@@ -49,7 +49,7 @@ export class FakeTerminal implements Terminal {
     this.emitEvent({ kind: 'started', run });
     return run;
   }
-  async stop(runId: string) {
+  async stopRun(runId: string) {
     this.throwIfCrashed();
     this.stops.push(runId);
     if (this.stopAnswer === 'none') throw new Error(encodeMessage('terminalTimeout'));
@@ -60,7 +60,7 @@ export class FakeTerminal implements Terminal {
     this.throwIfCrashed();
     this.inputs.push({ runId, data });
   }
-  async resize(runId: string, size: TerminalSize) {
+  async resizeRun(runId: string, size: TerminalSize) {
     this.throwIfCrashed();
     this.sizes.push({ runId, size });
   }

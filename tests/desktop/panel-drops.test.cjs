@@ -14,7 +14,7 @@ module.exports = {
     const projectDirectory = `${directory}/drops`;
     await mkdir(projectDirectory);
     await evaluate(
-      `window.workbench.createProject(${JSON.stringify({ name: 'Drop project', directory: projectDirectory, total: 3, counts: panelCounts({ codex: 1, claude: 1, pi: 1 }) })})`,
+      `window.workbench.createProject(${JSON.stringify({ name: 'Drop project', directory: projectDirectory, panelCount: 3, panelCountsByType: panelCounts({ codex: 1, claude: 1, pi: 1 }) })})`,
     );
     await click('Drop project');
     const project = () =>

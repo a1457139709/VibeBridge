@@ -88,10 +88,10 @@ async function renderWorkbench() {
     saveLayout: async (_project, layout) => {
       saves.push(layout);
     },
-    placeInLayout: async (_project, { panelId }) => {
+    placePanelInLayout: async (_project, { panelId }) => {
       otherChanges.push(`place ${panelId}`);
     },
-    moveToTray: async (_project, panelId) => {
+    movePanelToTray: async (_project, panelId) => {
       otherChanges.push(`move ${panelId}`);
     },
   });

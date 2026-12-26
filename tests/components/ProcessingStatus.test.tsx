@@ -111,7 +111,7 @@ test("navigation reads each panel view's state, exposes all five states to keybo
       locatePanel: (_project, panel) => located.push(panel),
       openSetup: () => {},
       toggleSettings: () => {},
-      widestOnResize: () => Infinity,
+      startRegionResize: () => Infinity,
       report: () => {},
     });
     return (

@@ -95,11 +95,11 @@ function renderWorkbench(resident = false) {
     activateProject: async () => {},
     saveSidebar: async () => {},
     saveLayout: async () => {},
-    placeInLayout: (...request) => {
+    placePanelInLayout: (...request) => {
       requests.push(request);
       return placed.promise;
     },
-    moveToTray: async (...request) => {
+    movePanelToTray: async (...request) => {
       moved.push(request);
       const [project] = snapshot.projects;
       const panel = requireValue(

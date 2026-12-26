@@ -15,7 +15,7 @@ module.exports = {
     };
     const createProject = (name, location) =>
       evaluate(
-        `window.workbench.createProject(${JSON.stringify({ name, directory: location, total: 1, counts: panelCounts({ copilot: 1 }) })})`,
+        `window.workbench.createProject(${JSON.stringify({ name, directory: location, panelCount: 1, panelCountsByType: panelCounts({ copilot: 1 }) })})`,
       );
     await startCollectingRunOutput(evaluate);
     const check = require('./support/status-display.cjs')({ evaluate, until });

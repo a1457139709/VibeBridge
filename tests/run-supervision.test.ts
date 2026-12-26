@@ -162,7 +162,7 @@ test('stopping a panel is a controlled stop, and released panels drop their runs
 test('a run whose panel stop failed still counts as exiting on its own when it later exits', async context => {
   const f = await fixture(context);
   const { run } = await f.start();
-  f.terminal.stop = async () => {
+  f.terminal.stopRun = async () => {
     throw new Error(encodeMessage('terminalTimeout'));
   };
   await assert.rejects(f.supervision.stopPanel(run.panelId), /terminalTimeout/);
@@ -210,7 +210,7 @@ test('a terminal host failure stops every run, releases observations and refuses
   assert.deepEqual([await f.report(run.id), await f.report(pending.id)], [403, 403]);
   assert.deepEqual(f.errors, ['host gone']);
   assert.deepEqual(await f.supervision.stopPanels(f.project.residentPanels), ['host gone']);
-  const late = await f.supervision.start(f.project, f.project.residentPanels[0], { command: 'agent', args: [] });
+  const late = await f.supervision.startRun(f.project, f.project.residentPanels[0], { command: 'agent', args: [] });
   assert.equal(late.outcome, 'unconfirmed');
   assert.equal(f.run(late.run.id)?.state, 'stopped', 'nothing will ever report a launch the failed host never ran');
 });

@@ -23,8 +23,8 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     const { project } = await workbench.createProject({
       name: 'Settings',
       directory,
-      total: 2,
-      counts: panelCounts({ codex: 2 }),
+      panelCount: 2,
+      panelCountsByType: panelCounts({ codex: 2 }),
     });
     const runs = runsOf(workbench.buildSnapshot());
     assert.equal(runs.length, 2);
@@ -54,8 +54,8 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     const next = await workbench.createProject({
       name: 'New layout',
       directory: nextDirectory,
-      total: 2,
-      counts: panelCounts({ claude: 2 }),
+      panelCount: 2,
+      panelCountsByType: panelCounts({ claude: 2 }),
     });
     assert.equal(next.project.layout && 'axis' in next.project.layout && next.project.layout.axis, 'column');
     await workbench.quit();
@@ -95,7 +95,7 @@ test('shortcut conflicts name the existing action and retain effective bindings 
     ] as const) {
       const result = await workbench.settings.save({ shortcuts: { ...shortcuts, ...patch } });
       assert.ok(!result.ok && result.kind === 'validation');
-      assert.match(result.issues.map(issue => issue.message).join('；'), message);
+      assert.match(result.problems.map(issue => issue.message).join('；'), message);
       assert.deepEqual(workbench.buildSnapshot().settings.shortcuts, shortcuts);
     }
     await workbench.settings.save({ shortcuts: original });

@@ -150,8 +150,8 @@ void app.whenReady().then(async () => {
   workbenchPromise = Workbench.open(app.getPath('userData'));
   void workbenchPromise.then(
     workbench => {
-      applyLanguage(workbench.settings.current.language);
-      nativeTheme.themeSource = workbench.settings.current.theme;
+      applyLanguage(workbench.settings.currentSettings.language);
+      nativeTheme.themeSource = workbench.settings.currentSettings.theme;
       workbench.settings.subscribe(change => {
         if (change.keys.includes('language')) applyLanguage(change.settings.language);
         if (change.keys.includes('theme')) nativeTheme.themeSource = change.settings.theme;
@@ -202,19 +202,19 @@ void app.whenReady().then(async () => {
     showForgeDetail: (workbench, id, item) => workbench.repositories.sidebar.showDetail(id, item),
     reportForgeRowResting: (workbench, id, item) => workbench.repositories.sidebar.scheduleDetailPrefetch(id, item),
     reportForgeItemChanged: (workbench, id, item) => workbench.repositories.sidebar.refetchChangedItem(id, item),
-    dispatch: (workbench, id, request) => workbench.dispatch(id, request),
+    dispatchIssue: (workbench, id, request) => workbench.dispatchIssue(id, request),
     performDirectAction: (workbench, id, action) => workbench.performDirectAction(id, action),
     activateProject: (workbench, id) => workbench.activateProject(id),
     addPanel: (workbench, project, panelType) => workbench.addPanel(project, panelType),
     closePanel: (workbench, project, panel) => workbench.closePanel(project, panel),
-    placeInLayout: (workbench, project, placement) => workbench.placeInLayout(project, placement),
-    moveToTray: (workbench, project, panel) => workbench.moveToTray(project, panel),
+    placePanelInLayout: (workbench, project, placement) => workbench.placePanelInLayout(project, placement),
+    movePanelToTray: (workbench, project, panel) => workbench.movePanelToTray(project, panel),
     saveLayout: (workbench, project, layout) => workbench.saveLayout(project, layout),
     saveSidebar: (workbench, sidebar, preferences) => workbench.saveSidebar(sidebar, preferences),
     saveSettings: (workbench, patch) => workbench.settings.save(patch),
-    checkCommand: (workbench, command) => workbench.runs.checkCommand(command),
-    sendInput: (workbench, run, data) => workbench.runs.sendInput(run, data),
-    resizeRun: (workbench, run, size) => workbench.runs.resize(run, size),
+    checkCommand: (workbench, command) => workbench.supervision.checkCommand(command),
+    sendInput: (workbench, run, data) => workbench.supervision.sendInput(run, data),
+    resizeRun: (workbench, run, size) => workbench.supervision.resizeRun(run, size),
     chooseDirectory: async () => {
       const { t } = createLocalization(language);
       const choice = await dialog.showOpenDialog(mainWindow, {
@@ -258,7 +258,7 @@ void app.whenReady().then(async () => {
     const acknowledged = desktopRequests.acknowledgeOutput.arguments.safeParse(args);
     if (!acknowledged.success) return;
     const [run, characters] = acknowledged.data;
-    void workbenchPromise.then(workbench => workbench.runs.acknowledgeOutput(run, characters));
+    void workbenchPromise.then(workbench => workbench.supervision.acknowledgeOutput(run, characters));
   });
   await mainWindow.loadURL(pageUrl);
 });

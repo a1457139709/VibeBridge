@@ -21,9 +21,9 @@ test('settings keys outside the current settings pass through, as reading settin
 for (const [request, args] of [
   ['saveSettings', [{ launchCommands: { codex: { command: 'codex', args: [] } } }]],
   ['saveSettings', [{ language: 'fr' }]],
-  ['createProject', [{ name: 'Tools', directory: '/tools', total: 1, counts: { codex: 1 } }]],
+  ['createProject', [{ name: 'Tools', directory: '/tools', panelCount: 1, panelCountsByType: { codex: 1 } }]],
   ['saveSidebar', ['toolbar', { visible: true, width: 240 }]],
-  ['placeInLayout', ['project-a', { panelId: 'panel-a', layout: null }]],
+  ['placePanelInLayout', ['project-a', { panelId: 'panel-a', layout: null }]],
   ['resizeRun', ['run-a', { cols: '80', rows: 24 }]],
   ['sendInput', ['run-a']],
   ['deleteProject', ['project-a', 'project-b']],
@@ -35,7 +35,7 @@ for (const [request, args] of [
 
 test('arguments the contract gives a request are read as sent', () => {
   const layout = { axis: 'row', ratio: 0.5, first: { panel: 'panel-a' }, second: { panel: 'panel-b' } };
-  assert.deepEqual(desktopRequests.placeInLayout.arguments.parse(['project-a', { panelId: 'panel-a', layout }]), [
+  assert.deepEqual(desktopRequests.placePanelInLayout.arguments.parse(['project-a', { panelId: 'panel-a', layout }]), [
     'project-a',
     { panelId: 'panel-a', layout },
   ]);

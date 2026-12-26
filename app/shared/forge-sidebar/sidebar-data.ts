@@ -30,8 +30,8 @@ export type ForgeListView = z.infer<typeof forgeListViewSchema>;
 export type FailedPage = Extract<ForgeResult<unknown>, { ok: false }>;
 export type LoadedList<Item> = ListPage<Item> & { filter: ListFilter; fetchedAt: string };
 export interface TabList<Item> {
-  loaded: LoadedList<Item> | null;
-  failed: FailedPage | null;
+  loadedList: LoadedList<Item> | null;
+  failedPage: FailedPage | null;
 }
 export type ForgeLists = { [T in ForgeListTab]: TabList<ForgeListItems[T]> } & { loading: boolean };
 
@@ -53,7 +53,7 @@ export const hasSameState = (row: ForgeListItems[ForgeListTab], detail: Detail) 
 export interface ShownDetail {
   item: DetailItem;
   result: DetailResult;
-  failed: ForgeError | null;
+  refetchError: ForgeError | null;
 }
 
 export type ForgeSidebarEvent =

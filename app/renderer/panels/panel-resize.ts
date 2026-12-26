@@ -32,7 +32,7 @@ export function createResizePreview({
   const listLeafPanelIds = (branch: Layout): string[] =>
     'panel' in branch ? [branch.panel] : [...listLeafPanelIds(branch.first), ...listLeafPanelIds(branch.second)];
   const measureMinimumRatio = (id: string, share: number) => {
-    const box = requireValue(layoutBoxes.panels.get(id), `panel ${id} in the layout`);
+    const box = requireValue(layoutBoxes.boxesByPanelId.get(id), `panel ${id} in the layout`);
     const slot = requireElement(canvas, `[data-panel-id="${id}"]`);
     const panel = requireElement(slot, '.panel-frame');
     const slotStyle = getComputedStyle(slot);

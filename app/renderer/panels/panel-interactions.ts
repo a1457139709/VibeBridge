@@ -17,8 +17,8 @@ export interface PanelGestureContext {
   showLayout(layout: Layout | null): void;
   holdShownLayout(baseLayoutKey: string | undefined): void;
   commitLayout(layout: Layout): void;
-  placeInLayout(panelId: string, layout: Layout): void;
-  moveToTray(panelId: string): void;
+  placePanelInLayout(panelId: string, layout: Layout): void;
+  movePanelToTray(panelId: string): void;
 }
 
 interface SavedState {
@@ -115,11 +115,11 @@ export function createPanelGestures() {
       cancel: () => {},
     };
     gesture.cancel = capturePointer(handle, event.pointerId, {
-      move(pointer) {
+      onMove(pointer) {
         if (hasAreaChanged(gesture)) gesture.cancel();
         else preview.move(pointer);
       },
-      finish(committed, release) {
+      onFinish(committed, release) {
         const next = committed && release && !hasAreaChanged(gesture) ? preview.finishMove(release) : undefined;
         activeGesture = undefined;
         if (gesture.frameRequestId !== undefined) cancelAnimationFrame(gesture.frameRequestId);
@@ -174,11 +174,11 @@ export function createPanelGestures() {
         grab,
         preview,
         commit: result => {
-          if (result.kind === 'tray') context.moveToTray(panelId);
+          if (result.kind === 'tray') context.movePanelToTray(panelId);
           else if (resident) {
             context.showLayout(result.layout);
             context.commitLayout(result.layout);
-          } else context.placeInLayout(panelId, result.layout);
+          } else context.placePanelInLayout(panelId, result.layout);
         },
       });
     },

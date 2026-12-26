@@ -8,7 +8,7 @@ import {
   type DispatchRequest,
 } from '../../shared/dispatch';
 import type { DispatchLocation, DispatchRecordView } from '../../shared/dispatch-record';
-import { buildDispatchInstruction } from '../../shared/dispatch-instruction';
+import { buildDispatchAvailability } from '../../shared/dispatch-instruction';
 import { DispatchMethod } from '../../shared/dispatch-method';
 import type { SettingsByWorkflow } from '../../shared/settings/workflows';
 import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../../shared/model';
@@ -65,7 +65,7 @@ interface DispatchesDependencies {
 interface DispatchingProject {
   projectId: string;
   repository: RepositoryReference;
-  issueUrl: (number: number) => string;
+  buildIssueUrl: (number: number) => string;
   projectPanelAccess: ProjectPanelAccess;
 }
 
@@ -77,7 +77,7 @@ export class Dispatches {
     this.records = await readDispatchRecords(this.dependencies.database, projects);
   }
 
-  attachDispatchRecords(projects: Omit<ProjectView, 'dispatches'>[]): ProjectView[] {
+  attachDispatchRecords(projects: Omit<ProjectView, 'dispatchRecords'>[]): ProjectView[] {
     const findOpenLocation = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
       const project = projects.find(project => project.id === projectId);
       const open = project && listProjectPanels(project).some(panel => panel.id === panelId);
@@ -95,7 +95,7 @@ export class Dispatches {
       sessionId,
       location: location ? findOpenLocation(location) : null,
     });
-    const buildProjectDispatchViews = (project: Omit<ProjectView, 'dispatches'>) =>
+    const buildProjectDispatchViews = (project: Omit<ProjectView, 'dispatchRecords'>) =>
       [
         ...this.records.map(record => ({
           record,
@@ -116,21 +116,21 @@ export class Dispatches {
         )
         .sort((a, b) => a.record.dispatchedAt.localeCompare(b.record.dispatchedAt))
         .map(({ buildView }) => buildView());
-    return projects.map(project => ({ ...project, dispatches: buildProjectDispatchViews(project) }));
+    return projects.map(project => ({ ...project, dispatchRecords: buildProjectDispatchViews(project) }));
   }
 
-  async dispatch(
-    { projectId, repository, issueUrl, projectPanelAccess }: DispatchingProject,
+  async dispatchIssue(
+    { projectId, repository, buildIssueUrl, projectPanelAccess }: DispatchingProject,
     request: DispatchRequest,
     workflows: SettingsByWorkflow,
   ) {
     const { issue, workflowId, commandId, dispatchPanel, invertMethod } = dispatchRequestSchema.parse(request);
     const resolvedPanel = resolveDispatchPanel(dispatchPanel, projectPanelAccess);
     const { panelType } = resolvedPanel;
-    const availability = buildDispatchInstruction(
+    const availability = buildDispatchAvailability(
       workflows,
       { workflowId, commandId, panelType, panelKind: resolvedPanel.kind, invertMethod },
-      { url: issueUrl(issue.number) },
+      { url: buildIssueUrl(issue.number) },
     );
     if (availability.kind === 'unavailable') throw new Error(encodeReference(availability.reason));
     const { skill, text, method } = availability.instruction;

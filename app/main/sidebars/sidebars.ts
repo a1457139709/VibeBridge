@@ -11,13 +11,13 @@ export class Sidebars {
   static async open(database: Database) {
     return new Sidebars(database, await readSidebarPreferences(database));
   }
-  get current(): Record<Sidebar, SidebarPreferences> {
+  get currentPreferences(): Record<Sidebar, SidebarPreferences> {
     return this.preferencesBySidebar;
   }
   async savePreferences(sidebar: Sidebar, preferences: SidebarPreferences) {
-    const { minWidth, invalidMessage } = sidebars[sidebar];
+    const { minWidth, invalidMessageId } = sidebars[sidebar];
     const parsed = sidebarPreferencesSchema.safeParse(preferences);
-    if (!parsed.success) throw new Error(encodeMessage(invalidMessage));
+    if (!parsed.success) throw new Error(encodeMessage(invalidMessageId));
     const validPreferences = { ...parsed.data, width: Math.max(minWidth, parsed.data.width) };
     await this.database.write([buildSaveSidebarStatement(sidebar, validPreferences)]);
     this.preferencesBySidebar[sidebar] = validPreferences;

@@ -8,7 +8,7 @@ import { findErrorCode } from '../shared/caught-error';
 
 const unusableCandidateErrorCodes = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOOP']);
 
-export class ExecutableNotFound extends Error {
+export class ExecutableNotFoundError extends Error {
   constructor() {
     super(encodeMessage('launchFailed'));
   }
@@ -53,5 +53,5 @@ export async function resolveExecutable(command: string, environment: { PATH?: s
       if (!unusableCandidateErrorCodes.has(findErrorCode(error))) throw error;
     }
   }
-  throw new ExecutableNotFound();
+  throw new ExecutableNotFoundError();
 }

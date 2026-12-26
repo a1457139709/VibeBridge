@@ -1,6 +1,6 @@
 import { type Panel, type Layout, Language } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
-import { dropIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
+import { dropPanelIntoLayout, buildLayoutBoxes, type Drop, type Side } from '../../shared/layout';
 import { createLocalization } from '../../shared/localization/localization';
 import { requireElement, requireValue } from '../common/required';
 
@@ -54,8 +54,8 @@ export function findDropAt({ canvas, residentBoxes, source }: DropScene, x: numb
   const { box } = target;
   const middle = (offset: number, size: number) => offset >= size / 3 && offset <= (size * 2) / 3;
   return middle(x - box.left, box.width) && middle(y - box.top, box.height)
-    ? { kind: 'swap', panel: target.id }
-    : { kind: 'split', panel: target.id, side: chooseNearestEdge(box, x, y).side };
+    ? { kind: 'swap', panelId: target.id }
+    : { kind: 'split', panelId: target.id, side: chooseNearestEdge(box, x, y).side };
 }
 
 export type DragResult = { kind: 'layout'; layout: Layout } | { kind: 'tray' };
@@ -148,7 +148,7 @@ export function createDragPreview({
   const createOutline = (label: string, box: { x: number; y: number; width: number; height: number }) =>
     createFigure(`panel-drop-preview ${source.type}`, label, box);
   const toPlacedBox = (result: Layout) => {
-    const box = requireValue(buildLayoutBoxes(result).panels.get(source.id), 'the dragged panel in the layout');
+    const box = requireValue(buildLayoutBoxes(result).boxesByPanelId.get(source.id), 'the dragged panel in the layout');
     return {
       x: area.x + box.x * area.width,
       y: area.y + box.y * area.height,
@@ -192,7 +192,7 @@ export function createDragPreview({
         target:
           panelTypeDefinitions[
             requireValue(
-              images.find(image => image.panel.id === drop.panel),
+              images.find(image => image.panel.id === drop.panelId),
               'the split target panel',
             ).panel.type
           ].name,
@@ -212,10 +212,10 @@ export function createDragPreview({
       next = { kind: 'tray' };
       preview = createOutline(t('trayPreview', { panelType: typeName }), requireValue(trayArea, 'the tray area'));
     } else {
-      const result = dropIntoLayout(originalLayout, source.id, drop);
+      const result = dropPanelIntoLayout(originalLayout, source.id, drop);
       if (JSON.stringify(result) === JSON.stringify(originalLayout)) return;
       next = { kind: 'layout', layout: result };
-      preview = drop.kind === 'swap' ? createSwapPreview(drop.panel, result) : createDropPreview(drop, result);
+      preview = drop.kind === 'swap' ? createSwapPreview(drop.panelId, result) : createDropPreview(drop, result);
     }
     document.body.append(preview);
   };

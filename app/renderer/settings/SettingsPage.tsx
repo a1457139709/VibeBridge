@@ -17,10 +17,10 @@ import {
   listDirtySettingsCategories,
   settingsCategories,
   findSettingsConflicts,
-  findSettingsIssues,
+  findSettingsProblems,
   buildSettingsPatch,
 } from '../../shared/settings/settings';
-import type { SettingsCategory, SettingsIssue } from '../../shared/settings/settings-issue';
+import type { SettingsCategory, SettingsProblem } from '../../shared/settings/settings-problem';
 
 export interface SettingsPageActions {
   requestLeave(): Promise<boolean>;
@@ -30,13 +30,13 @@ export interface SettingsPageActions {
 function SettingsEditor({
   settings,
   initialCategory = settingsCategories[0].id,
-  back,
+  leaveSettings,
   ref,
   report,
 }: {
   settings: Settings;
   initialCategory?: SettingsCategory | undefined;
-  back(): void;
+  leaveSettings(): void;
   ref: Ref<SettingsPageActions>;
   report: ReportNotice;
 }) {
@@ -48,12 +48,13 @@ function SettingsEditor({
   if (stored.snapshot !== settings) setStored({ snapshot: settings, saved: settings });
   const { saved } = stored;
   const { launchCommands, shortcuts } = draft;
-  const [submittedIssues, setSubmittedIssues] = useState<SettingsIssue[]>([]);
-  const issues = [...submittedIssues, ...findSettingsIssues(draft)];
-  const formatFieldError = (field: string) => localizeText(issues.find(issue => issue.field === field)?.message ?? '');
+  const [submittedProblems, setSubmittedProblems] = useState<SettingsProblem[]>([]);
+  const problems = [...submittedProblems, ...findSettingsProblems(draft)];
+  const formatFieldError = (field: string) =>
+    localizeText(problems.find(problem => problem.field === field)?.message ?? '');
   function changeDraft(patch: Partial<Settings>) {
     setDraft(previous => ({ ...previous, ...patch }));
-    setSubmittedIssues(previous => previous.filter(issue => !(issue.field.split('.')[0] in patch)));
+    setSubmittedProblems(previous => previous.filter(problem => !(problem.field.split('.')[0] in patch)));
   }
   const [launchCommandsRevision, setLaunchCommandsRevision] = useState(0);
   const [search, setSearch] = useState('');
@@ -72,7 +73,7 @@ function SettingsEditor({
   const dirtyCategories = listDirtySettingsCategories(draft, saved);
   const savedConflicts = findSettingsConflicts(saved);
   const conflictingCategories = settingsCategories
-    .filter(category => savedConflicts.some(issue => issue.category === category.id))
+    .filter(category => savedConflicts.some(problem => problem.category === category.id))
     .map(category => category.id);
   useImperativeHandle(ref, () => ({
     async requestLeave() {
@@ -107,27 +108,27 @@ function SettingsEditor({
     pending.current = true;
     setSaving(true);
     setError('');
-    let issueToFocus: SettingsIssue | undefined;
+    let problemToFocus: SettingsProblem | undefined;
     try {
       const patch = buildSettingsPatch(draft, categories);
       const result = await window.workbench.saveSettings(patch);
       if (result.ok) {
         setStored(previous => ({ ...previous, saved: result.settings }));
-        setSubmittedIssues([]);
+        setSubmittedProblems([]);
         report(createLocalization(result.settings.language).t('settingsSaved'), 'success');
         return true;
       }
       let message: string;
       if (result.kind === 'validation') {
-        setSubmittedIssues(result.issues);
-        const firstIssue = settingsCategories.flatMap(category =>
-          result.issues.filter(issue => issue.category === category.id),
+        setSubmittedProblems(result.problems);
+        const firstProblem = settingsCategories.flatMap(category =>
+          result.problems.filter(problem => problem.category === category.id),
         )[0];
-        message = firstIssue?.code === 'conflict' ? t('settingsConflict') : t('settingsInvalid');
-        if (firstIssue) {
-          setCurrentCategory(firstIssue.category);
+        message = firstProblem?.code === 'conflict' ? t('settingsConflict') : t('settingsInvalid');
+        if (firstProblem) {
+          setCurrentCategory(firstProblem.category);
           setSearch('');
-          issueToFocus = firstIssue;
+          problemToFocus = firstProblem;
         }
       } else message = localizeText(result.message);
       setError(message);
@@ -136,7 +137,7 @@ function SettingsEditor({
     } finally {
       pending.current = false;
       flushSync(() => setSaving(false));
-      if (issueToFocus) focusField(issueToFocus.field);
+      if (problemToFocus) focusField(problemToFocus.field);
     }
   }
   async function saveAndLeave(unsavedCategories: readonly SettingsCategory[]) {
@@ -152,7 +153,7 @@ function SettingsEditor({
   return (
     <div className="settings-page">
       <div className="settings-shell">
-        <button className="settings-back text-button" autoFocus disabled={saving} onClick={back}>
+        <button className="settings-back text-button" autoFocus disabled={saving} onClick={leaveSettings}>
           {t('back')}
         </button>
         <h1>{t('settings')}</h1>

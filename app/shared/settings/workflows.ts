@@ -9,7 +9,7 @@ export interface WorkflowCommand {
 }
 export interface Workflow {
   id: string;
-  name: MessageId;
+  nameMessageId: MessageId;
   enabledByDefault: boolean;
   commands: readonly WorkflowCommand[];
 }
@@ -18,7 +18,7 @@ const buildIssueCommand = (skill: string, args = '{url}') => ({ id: skill, skill
 
 const matt = {
   id: 'matt',
-  name: 'workflowMatt',
+  nameMessageId: 'workflowMatt',
   enabledByDefault: true,
   commands: [
     buildIssueCommand('grill-with-docs'),

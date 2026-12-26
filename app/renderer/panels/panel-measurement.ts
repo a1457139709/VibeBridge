@@ -1,5 +1,5 @@
 import { measureTerminalCell } from './terminals';
-import { requireClosest, requireElement } from '../common/required';
+import { requireClosestElement, requireElement } from '../common/required';
 
 function measurePanel(panel: HTMLElement) {
   const header = requireElement(panel, '.panel-header');
@@ -56,7 +56,7 @@ export function measurePanelMinimumSize(panel: HTMLElement) {
 }
 
 function applyCompactLayout(container: HTMLElement, runId?: string) {
-  const panel = requireClosest(container, '.panel-frame');
+  const panel = requireClosestElement(container, '.panel-frame');
   if (!panel.getClientRects().length) return;
   const cell = measureTerminalCell(runId);
   const terminalStyle = getComputedStyle(container);

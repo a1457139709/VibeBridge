@@ -4,7 +4,7 @@ import { RunSupervision } from '../../app/main/runs/run-supervision';
 import { FakeTerminal } from './fake-terminal';
 import type { LaunchCommand, Panel, Project, Run, WorkbenchEvent } from '../../app/shared/model';
 import { testDirectory } from './directory';
-import { cleanUpAfterFailure } from '../../app/shared/caught-error';
+import { ignoreCleanupFailure } from '../../app/shared/caught-error';
 
 export async function runSupervisionFixture(context: TestContext) {
   const directory = await testDirectory(context, 'run-supervision');
@@ -28,7 +28,7 @@ export async function runSupervisionFixture(context: TestContext) {
       createTerminal: (onEvent, onFailure) => (terminal = new FakeTerminal(onEvent, onFailure, () => onShutdown())),
     },
   );
-  context.after(() => cleanUpAfterFailure(supervision.shutdown()));
+  context.after(() => ignoreCleanupFailure(supervision.shutdown()));
   const project: Project = {
     id: 'project',
     name: 'Project',
@@ -53,7 +53,7 @@ export async function runSupervisionFixture(context: TestContext) {
       onShutdown = action;
     },
     async start(panel: Panel = project.residentPanels[0], launchCommand = command) {
-      const launch = await supervision.start(project, panel, launchCommand);
+      const launch = await supervision.startRun(project, panel, launchCommand);
       const statusContext = terminal.starts.find(start => start.id === launch.run.id)?.extraEnvironment
         .VIBEBRIDGE_STATUS_CONTEXT;
       if (statusContext) credentials.set(launch.run.id, JSON.parse(statusContext));

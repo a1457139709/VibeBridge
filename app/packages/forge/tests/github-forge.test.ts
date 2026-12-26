@@ -141,7 +141,7 @@ const calls: [string, (forge: Forge) => Promise<unknown>, string][] = [
   ['pull requests by number', forge => forge.fetchPullRequestsByNumber(gone, [4]), notResolved],
   ['an issue', forge => forge.fetchIssueDetail(gone, 3), notResolved],
   ['a pull request', forge => forge.fetchPullRequestDetail(gone, 4), notResolved],
-  ['a direct action', forge => forge.runDirectAction(gone, { kind: 'reopenIssue', number: 3 }), notFoundById],
+  ['a direct action', forge => forge.performDirectAction(gone, { kind: 'reopenIssue', number: 3 }), notFoundById],
 ];
 for (const [call, ask, detail] of calls) {
   test(`${call} of an inaccessible repository carries the signed-in account`, async () => {
@@ -261,17 +261,17 @@ test('closing an issue as completed or not planned and reopening it carry back t
     assert.ok(result.ok);
     return [result.value.state, result.value.closedAs];
   };
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closeIssue', number: 3, reason: 'completed' }), {
+  assert.deepEqual(await forge.performDirectAction(binding, { kind: 'closeIssue', number: 3, reason: 'completed' }), {
     ok: true,
     value: '✓ Closed issue octo/tools#3 (Issue 3)',
   });
   assert.deepEqual(await read(3), ['closed', 'completed']);
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closeIssue', number: 4, reason: 'notPlanned' }), {
+  assert.deepEqual(await forge.performDirectAction(binding, { kind: 'closeIssue', number: 4, reason: 'notPlanned' }), {
     ok: true,
     value: '✓ Closed issue octo/tools#4 (Issue 4)',
   });
   assert.deepEqual(await read(4), ['closed', 'notPlanned']);
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'reopenIssue', number: 3 }), {
+  assert.deepEqual(await forge.performDirectAction(binding, { kind: 'reopenIssue', number: 3 }), {
     ok: true,
     value: '✓ Reopened issue octo/tools#3 (Issue 3)',
   });
@@ -285,17 +285,17 @@ test('merging with a method, closing and reopening a pull request carry back the
     assert.ok(result.ok);
     return result.value.state;
   };
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'closePullRequest', number: 13 }), {
+  assert.deepEqual(await forge.performDirectAction(binding, { kind: 'closePullRequest', number: 13 }), {
     ok: true,
     value: '✓ Closed pull request octo/tools#13 (Change 13)',
   });
   assert.equal(await read(13), 'closed');
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'reopenPullRequest', number: 13 }), {
+  assert.deepEqual(await forge.performDirectAction(binding, { kind: 'reopenPullRequest', number: 13 }), {
     ok: true,
     value: '✓ Reopened pull request octo/tools#13 (Change 13)',
   });
   assert.equal(await read(13), 'open');
-  assert.deepEqual(await forge.runDirectAction(binding, { kind: 'merge', number: 12, method: 'squash' }), {
+  assert.deepEqual(await forge.performDirectAction(binding, { kind: 'merge', number: 12, method: 'squash' }), {
     ok: true,
     value: '✓ Squashed and merged pull request octo/tools#12 (Change 12)',
   });
@@ -314,7 +314,7 @@ test('a direct action gh refuses fails as transient with the gh text unchanged',
     ],
   };
   const failure = async (state: GhState, action: DirectAction) => {
-    const result = await createMemoryGithubForge(state).forge.runDirectAction(binding, action);
+    const result = await createMemoryGithubForge(state).forge.performDirectAction(binding, action);
     assert.ok(!result.ok);
     return result.error;
   };
@@ -386,10 +386,10 @@ test('issues read by number have the shape of their rows on a list page', async 
     createdAt: '2026-01-03T00:00:00Z',
     labels: [{ name: 'ui', color: '7057ff' }],
     openPrerequisites: [],
-    unlistedOpenPrerequisites: 0,
+    unlistedOpenPrerequisiteCount: 0,
     url: 'https://github.com/octo/tools/issues/3',
-    parent: null,
-    subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+    parentNumber: null,
+    subIssues: { closed: 0, total: 0, issues: [], unlistedCount: 0 },
   });
 });
 

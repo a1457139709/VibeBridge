@@ -1,6 +1,6 @@
 import { encodeMessage, toNestedMessage } from '../../shared/messages';
 import {
-  forgeErrorText,
+  toForgeErrorMessage,
   type DirectAction,
   type ForgeDescription,
   type ForgeResult,
@@ -23,7 +23,7 @@ interface ProjectRepositoriesDependencies {
   database: Database;
   requireProjectDirectory: (projectId: string) => string;
   enqueueProjectOperation: <T>(projectId: string, work: () => Promise<T>) => Promise<T>;
-  changed: () => void;
+  onChanged: () => void;
   emitSidebarEvent: (event: ForgeSidebarEvent) => void;
 }
 
@@ -34,8 +34,8 @@ export class ProjectRepositories {
     this.sidebar = new ForgeSidebarData(
       dependencies.forges,
       {
-        boundRepository: projectId => this.findBinding(projectId),
-        repositoryChoices: projectId => this.fetchRepositoryChoices(projectId),
+        findBoundRepository: projectId => this.findBinding(projectId),
+        fetchRepositoryChoices: projectId => this.fetchRepositoryChoices(projectId),
       },
       dependencies.emitSidebarEvent,
     );
@@ -47,7 +47,7 @@ export class ProjectRepositories {
     return this.bindingsByProject.get(projectId) ?? null;
   }
   private chooseForge(boundRepository: RepositoryReference | null) {
-    return this.dependencies.forges[boundRepository?.forge ?? defaultForgeId];
+    return this.dependencies.forges[boundRepository?.forgeId ?? defaultForgeId];
   }
   private requireBinding(projectId: string) {
     const repository = this.bindingsByProject.get(projectId);
@@ -71,7 +71,7 @@ export class ProjectRepositories {
     const forge = this.chooseForge(repository);
     const listing = await forge.fetchListedRepository(repository);
     if (!listing.ok) {
-      const reason = forgeErrorText(listing.error, forge.description.forge.cli);
+      const reason = toForgeErrorMessage(listing.error, forge.description.forge.cli);
       throw new Error(encodeMessage('bindListFailed', { reason: toNestedMessage(reason) }));
     }
     const listedRepository = listing.value;
@@ -79,16 +79,16 @@ export class ProjectRepositories {
     await this.dependencies.enqueueProjectOperation(projectId, async () => {
       await this.dependencies.database.write([buildSaveRepositoryBindingStatement(projectId, listedRepository)]);
       this.bindingsByProject.set(projectId, listedRepository);
-      this.sidebar.discardProject(projectId);
-      this.dependencies.changed();
+      this.sidebar.discardProjectData(projectId);
+      this.dependencies.onChanged();
     });
   }
   unbindRepository(projectId: string) {
     return this.dependencies.enqueueProjectOperation(projectId, async () => {
       await this.dependencies.database.write([buildDeleteRepositoryBindingStatement(projectId)]);
       this.bindingsByProject.delete(projectId);
-      this.sidebar.discardProject(projectId);
-      this.dependencies.changed();
+      this.sidebar.discardProjectData(projectId);
+      this.dependencies.onChanged();
     });
   }
   correctBindingPath(projectId: string) {
@@ -99,24 +99,24 @@ export class ProjectRepositories {
       if (currentRepository.path === boundRepository.path) return;
       await this.dependencies.database.write([buildSaveRepositoryBindingStatement(projectId, currentRepository)]);
       this.bindingsByProject.set(projectId, currentRepository);
-      this.dependencies.changed();
+      this.dependencies.onChanged();
     });
   }
-  async runDirectAction(projectId: string, action: DirectAction): Promise<ForgeResult<string>> {
+  async performDirectAction(projectId: string, action: DirectAction): Promise<ForgeResult<string>> {
     const repository = this.requireBinding(projectId);
-    return this.chooseForge(repository).runDirectAction(repository, action);
+    return this.chooseForge(repository).performDirectAction(repository, action);
   }
   requireDispatchRepository(projectId: string): {
     repository: RepositoryReference;
-    issueUrl: (number: number) => string;
+    buildIssueUrl: (number: number) => string;
   } {
     const boundRepository = this.requireBinding(projectId);
     const forge = this.chooseForge(boundRepository);
     const repository = forge.chooseCurrentRepository(boundRepository);
-    return { repository, issueUrl: number => forge.buildIssueUrl(repository, number) };
+    return { repository, buildIssueUrl: number => forge.buildIssueUrl(repository, number) };
   }
   discardProjectBinding(projectId: string) {
     this.bindingsByProject.delete(projectId);
-    this.sidebar.discardProject(projectId);
+    this.sidebar.discardProjectData(projectId);
   }
 }

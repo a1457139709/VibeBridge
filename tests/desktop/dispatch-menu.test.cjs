@@ -197,7 +197,7 @@ module.exports = {
       'a 480px window, where the targets hang from the bottom edge and slide under the still pointer',
     );
     for (const panelType of dispatchableTypes)
-      await evaluate(`window.workbench.dispatch(${JSON.stringify(project.id)}, {
+      await evaluate(`window.workbench.dispatchIssue(${JSON.stringify(project.id)}, {
         issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'tdd',
         dispatchPanel: { kind: 'new', panelType: ${JSON.stringify(panelType)} }, invertMethod: false })`);
     const records = named('section', t('dispatchRecords', { count: dispatchableTypes.length }));

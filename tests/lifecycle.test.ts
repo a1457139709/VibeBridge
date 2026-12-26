@@ -40,7 +40,7 @@ async function until(check: () => boolean) {
   }
 }
 
-test('a surviving terminal manager cleans all projects after main-process SIGKILL without harming an unrelated process', async () => {
+test('a surviving terminal host ends the runs of every project after main-process SIGKILL without harming an unrelated process', async () => {
   const directory = await mkdtemp(resolve('work/lifecycle-'));
   const main = fork(join(__dirname, 'workbench-process.cjs'), [directory], {
     stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
@@ -101,12 +101,12 @@ test('quit requests termination before forcing a refusing run, and keeps its pan
     const { project } = await workbench.createProject({
       name: 'Refusing run',
       directory,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     });
     const run = runsOf(workbench.buildSnapshot())[0];
     await until(() => output.includes('READY:'));
-    await workbench.runs.sendInput(run.id, 'resist stream');
+    await workbench.supervision.sendInput(run.id, 'resist stream');
     await until(() => output.length >= 128 * 1024);
     const started = Date.now();
     await workbench.quit();

@@ -50,14 +50,14 @@ export const summary = (number: number, extra: Partial<IssueSummary> = {}): Issu
   createdAt: new Date(Date.now() - 3 * 3600e3).toISOString(),
   labels: [],
   openPrerequisites: [],
-  unlistedOpenPrerequisites: 0,
+  unlistedOpenPrerequisiteCount: 0,
   ...extra,
 });
 export const issue = (number: number, extra: Partial<ListedIssue> = {}): ListedIssue => ({
   ...summary(number),
   url: `${testForgeUrl}/ada/alpha/issues/${number}`,
-  parent: null,
-  subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+  parentNumber: null,
+  subIssues: { closed: 0, total: 0, issues: [], unlistedCount: 0 },
   ...extra,
 });
 export const page = <Item = ListedIssue,>(

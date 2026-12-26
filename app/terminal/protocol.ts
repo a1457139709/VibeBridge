@@ -27,7 +27,7 @@ const processIdentitySchema: z.ZodType<ProcessIdentity> = z.object({
   pid: z.number(),
   parentPid: z.number(),
   startedAt: z.string(),
-  owner: z.string().exactOptional(),
+  ownerId: z.string().exactOptional(),
 });
 
 const runStartSchema = z.object({
@@ -47,7 +47,7 @@ const hostOperationSchema = z.discriminatedUnion('operation', [
   z.object({
     id: requestIdSchema,
     operation: z.literal('input'),
-    value: z.object({ runId: z.string(), data: z.string() }),
+    value: z.object({ runId: z.string(), input: z.string() }),
   }),
   z.object({
     id: requestIdSchema,
@@ -60,7 +60,10 @@ const hostOperationSchema = z.discriminatedUnion('operation', [
 export type HostOperation = z.infer<typeof hostOperationSchema>;
 export const hostRequestSchema = z.union([
   hostOperationSchema,
-  z.object({ operation: z.literal('output-consumed'), value: z.object({ runId: z.string(), characters: z.number() }) }),
+  z.object({
+    operation: z.literal('output-consumed'),
+    value: z.object({ runId: z.string(), characterCount: z.number() }),
+  }),
 ]);
 export type HostRequest = z.infer<typeof hostRequestSchema>;
 export const findRequestId = (value: unknown) => z.object({ id: requestIdSchema }).safeParse(value).data?.id;

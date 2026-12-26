@@ -32,7 +32,7 @@ const related = (number: number, extra: Partial<SubIssue> = {}): SubIssue => ({
   url: `${testForgeUrl}/ada/alpha/issues/${number}`,
   path: null,
   prerequisites: [],
-  unlistedOpenPrerequisites: 0,
+  unlistedOpenPrerequisiteCount: 0,
   ...extra,
 });
 const ownSubIssues = [related(10), related(11, { state: 'closed', closedAs: 'completed' })];
@@ -133,7 +133,7 @@ test("the current issue's sibling row offers dispatch by button and right click,
 
 test('⌘D on a focused sibling row opens that row’s Dispatch menu, and ⌘L locates its latest dispatch', async () => {
   const f = await opened(withSiblings, undefined, snapshot => {
-    snapshot.projects[0].dispatches = [record(12, { projectId: 'beta', panelId: 'beta-panel' })];
+    snapshot.projects[0].dispatchRecords = [record(12, { projectId: 'beta', panelId: 'beta-panel' })];
   });
   const activated: string[] = [];
   window.workbench.activateProject = async id => {

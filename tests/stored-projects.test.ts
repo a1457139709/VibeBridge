@@ -56,13 +56,18 @@ test('projects without panels and navigation that was never saved reopen as stor
     const launchCommands = workbench.buildSnapshot().settings.launchCommands;
     launchCommands.codex = { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] };
     await workbench.settings.save({ launchCommands });
-    await workbench.createProject({ name: 'Arranged', directory, total: 2, counts: panelCounts({ codex: 2 }) });
+    await workbench.createProject({
+      name: 'Arranged',
+      directory,
+      panelCount: 2,
+      panelCountsByType: panelCounts({ codex: 2 }),
+    });
     await mkdir(join(directory, 'empty'));
     const { project: empty } = await workbench.createProject({
       name: 'Empty',
       directory: join(directory, 'empty'),
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     });
     await workbench.closePanel(empty.id, empty.residentPanels[0].id);
     const stored = storedProjects(workbench.buildSnapshot());
@@ -92,7 +97,7 @@ test('stored panels and dispatch records read back with their panel types', asyn
       { id: 'panel-b', type: 'claude' },
     ]);
     assert.deepEqual(
-      stored.dispatches.map(record => [record.issueNumber, record.panelType, record.skill]),
+      stored.dispatchRecords.map(record => [record.issueNumber, record.panelType, record.skill]),
       [[7, 'pi', 'implement']],
     );
   } finally {
@@ -196,7 +201,7 @@ test('navigation preferences an earlier version stored in the workspace table ar
         name: stored.name,
         residentPanels: stored.residentPanels,
         repository: stored.repository,
-        dispatches: stored.dispatches.map(record => [record.issueNumber, record.skill]),
+        dispatches: stored.dispatchRecords.map(record => [record.issueNumber, record.skill]),
       },
       {
         navigation: { visible: true, width: 212 },
@@ -208,7 +213,7 @@ test('navigation preferences an earlier version stored in the workspace table ar
           { id: 'panel-b', type: 'claude' },
         ],
         repository: {
-          forge: 'github',
+          forgeId: 'github',
           host: 'github.com',
           id: '42',
           path: 'octo/tools',
@@ -262,7 +267,7 @@ test('a stored Repository Binding with a nested repository path reopens as store
   const workbench = await Workbench.open(directory);
   try {
     assert.deepEqual(workbench.buildSnapshot().projects[0].repository, {
-      forge: 'github',
+      forgeId: 'github',
       host: 'github.com',
       id: '42',
       path: 'group/sub/repo',
@@ -273,7 +278,7 @@ test('a stored Repository Binding with a nested repository path reopens as store
 });
 
 test('dispatch records an earlier version stored without their skill are dropped; the project and its binding stay', async context => {
-  const repository = { forge: 'github', host: 'github.com', id: '42', path: 'octo/tools' };
+  const repository = { forgeId: 'github', host: 'github.com', id: '42', path: 'octo/tools' };
   const { directory, file } = await storedWorkbench(context, 'stored-without-skill', database =>
     database.exec(`
     CREATE TABLE dispatches (project_id TEXT NOT NULL REFERENCES projects(id), forge TEXT NOT NULL, host TEXT NOT NULL,
@@ -286,7 +291,7 @@ test('dispatch records an earlier version stored without their skill are dropped
   const workbench = await Workbench.open(directory);
   try {
     const [stored] = workbench.buildSnapshot().projects;
-    assert.deepEqual([stored.name, stored.repository, stored.dispatches], [project.name, repository, []]);
+    assert.deepEqual([stored.name, stored.repository, stored.dispatchRecords], [project.name, repository, []]);
   } finally {
     await workbench.quit();
   }
@@ -310,7 +315,7 @@ test('dispatch records of a project an earlier version deleted are not read', as
   const workbench = await Workbench.open(directory);
   try {
     const [stored] = workbench.buildSnapshot().projects;
-    assert.deepEqual([stored.name, stored.dispatches], [project.name, []]);
+    assert.deepEqual([stored.name, stored.dispatchRecords], [project.name, []]);
   } finally {
     await workbench.quit();
   }
@@ -328,7 +333,7 @@ test('bindings and dispatches stored without the repository ID are dropped: the 
   let workbench = await Workbench.open(directory);
   try {
     const [stored] = workbench.buildSnapshot().projects;
-    assert.deepEqual([stored.name, stored.repository, stored.dispatches], [project.name, null, []]);
+    assert.deepEqual([stored.name, stored.repository, stored.dispatchRecords], [project.name, null, []]);
     await workbench.deleteProject(project.id);
     await workbench.quit();
     workbench = await Workbench.open(directory);

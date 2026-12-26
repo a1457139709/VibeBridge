@@ -38,7 +38,7 @@ export class TerminalClient {
   constructor(
     dataDirectory: string,
     onEvent: (event: TerminalEvent) => void,
-    onFailure: (message: string, stopped?: boolean) => void,
+    onFailure: (message: string, hostStopped?: boolean) => void,
   ) {
     const faultFile = join(dataDirectory, 'last-failure.json');
     this.child = fork(join(__dirname, 'terminal.cjs'), [], {
@@ -133,26 +133,26 @@ export class TerminalClient {
   private sendToHost(request: HostRequest, onSent: (error: Error | null) => void) {
     this.child.send(request, onSent);
   }
-  start(runStart: RunStart) {
+  startRun(runStart: RunStart) {
     return this.requestFromHost({ operation: 'start', value: runStart }, runSchema);
   }
   checkCommand(command: string) {
     return this.requestFromHost({ operation: 'check-command', value: command }, commandCheckSchema);
   }
   sendInput(runId: string, input: string) {
-    return this.requestFromHost({ operation: 'input', value: { runId, data: input } }, completionSchema);
+    return this.requestFromHost({ operation: 'input', value: { runId, input } }, completionSchema);
   }
-  resize(runId: string, size: TerminalSize) {
+  resizeRun(runId: string, size: TerminalSize) {
     return this.closing
       ? Promise.resolve()
       : this.requestFromHost({ operation: 'resize', value: { runId, ...size } }, completionSchema);
   }
-  stop(runId: string) {
+  stopRun(runId: string) {
     return this.requestFromHost({ operation: 'stop', value: { runId } }, completionSchema);
   }
   acknowledgeOutput(runId: string, characterCount: number) {
     if (!this.failure && this.child.connected) {
-      this.sendToHost({ operation: 'output-consumed', value: { runId, characters: characterCount } }, () => {});
+      this.sendToHost({ operation: 'output-consumed', value: { runId, characterCount } }, () => {});
     }
   }
   async shutdown() {

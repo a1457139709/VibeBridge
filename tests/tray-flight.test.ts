@@ -19,7 +19,7 @@ test('a tray panel flies between its card and the layout area while motion is no
   assert.equal(canFly(animatable), true);
 });
 
-test('with reduced motion a tray panel does not fly: it opens and collapses at once, and its card does not flash', () => {
+test('with reduced motion a tray panel does not fly', () => {
   prefersReducedMotion(true);
   assert.equal(canFly(animatable), false);
 });

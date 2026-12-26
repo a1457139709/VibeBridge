@@ -14,8 +14,8 @@ module.exports = {
       `window.workbench.createProject(${JSON.stringify({
         name: 'OpenCode plugin panels',
         directory,
-        total: 2,
-        counts: panelCounts({ opencode: 2 }),
+        panelCount: 2,
+        panelCountsByType: panelCounts({ opencode: 2 }),
       })})`,
     );
     await click(created.project.name);

@@ -30,7 +30,7 @@ test('language is a category draft until save, and ordinary save preserves other
         return { ok: true, settings: next };
       },
     });
-    return <SettingsPage settings={settings} ref={ref} back={() => {}} report={text => notices.push(text)} />;
+    return <SettingsPage settings={settings} ref={ref} leaveSettings={() => {}} report={text => notices.push(text)} />;
   }
   render(<Harness />);
   const user = userEvent.setup();
@@ -63,7 +63,7 @@ test('discard, restore defaults and cancel leave preserve the effective language
       return pending.promise;
     },
   });
-  render(<SettingsPage settings={saved} ref={ref} back={() => {}} report={() => {}} />);
+  render(<SettingsPage settings={saved} ref={ref} leaveSettings={() => {}} report={() => {}} />);
   const user = userEvent.setup();
   const language = screen.getByRole<HTMLSelectElement>('combobox', { name: zh('language') });
   assert.deepEqual(
@@ -127,7 +127,7 @@ test('validation keeps language drafts, translates command checks and conflicts,
           return {
             ok: false,
             kind: 'validation',
-            issues: [
+            problems: [
               {
                 category: 'launchCommands',
                 field: 'launchCommands.claude.command',
@@ -141,7 +141,7 @@ test('validation keeps language drafts, translates command checks and conflicts,
         return { ok: true, settings: effective };
       },
     });
-    return <SettingsPage settings={saved} ref={ref} back={() => {}} report={value => reports.push(value)} />;
+    return <SettingsPage settings={saved} ref={ref} leaveSettings={() => {}} report={value => reports.push(value)} />;
   }
   render(<Harness />);
   const user = userEvent.setup();

@@ -33,7 +33,7 @@ export class SettingsModule {
       return new SettingsModule(file, buildDefaultSettings(), toErrorMessage(error));
     }
   }
-  get current(): Settings {
+  get currentSettings(): Settings {
     return this.settings;
   }
   buildView() {

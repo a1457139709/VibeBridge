@@ -42,7 +42,7 @@ test('a read of a repository still at its bound path asks gh once, checking the 
 
 test('a direct action with no current path in memory locates the repository by its ID, then writes at that path', async () => {
   const { forge, asked } = githubForge(renamed);
-  assert.ok((await forge.runDirectAction(binding, closeIssue3)).ok);
+  assert.ok((await forge.performDirectAction(binding, closeIssue3)).ok);
   assert.deepEqual(asked(), [`api repositories/${binding.id}`, 'issue close --repo octo/tools-x']);
 });
 
@@ -50,7 +50,7 @@ test('a direct action after an accepted read writes at that path with one gh cal
   const { forge, asked } = githubForge(atToolsPath);
   await forge.fetchIssuePage(binding, firstPageQuery());
   asked();
-  assert.ok((await forge.runDirectAction(binding, closeIssue3)).ok);
+  assert.ok((await forge.performDirectAction(binding, closeIssue3)).ok);
   assert.deepEqual(asked(), ['issue close --repo octo/tools']);
 });
 
@@ -58,7 +58,7 @@ test('a direct action after a read located the renamed repository writes at its 
   const { forge, asked } = githubForge(renamed);
   await forge.fetchIssuePage(binding, firstPageQuery());
   asked();
-  assert.ok((await forge.runDirectAction(binding, closeIssue3)).ok);
+  assert.ok((await forge.performDirectAction(binding, closeIssue3)).ok);
   assert.deepEqual(asked(), ['issue close --repo octo/tools-x']);
 });
 
@@ -107,7 +107,7 @@ test('a deleted repository is inaccessible to reads and writes alike, and a writ
   const detail = await forge.fetchIssueDetail(binding, 3);
   assert.equal(!detail.ok && detail.error.kind, 'inaccessible');
   asked();
-  const written = await forge.runDirectAction(binding, { kind: 'reopenIssue', number: 3 });
+  const written = await forge.performDirectAction(binding, { kind: 'reopenIssue', number: 3 });
   assert.equal(!written.ok && written.error.kind === 'inaccessible' && written.error.account, 'octo');
   assert.deepEqual(asked(), [`api repositories/${binding.id}`, 'api user']);
 });

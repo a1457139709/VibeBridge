@@ -7,20 +7,26 @@ import { type ProjectView, type Snapshot, Coexistence, Sidebar } from '../../sha
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import { focusAfterUpdate } from '../common/focus';
 import { BindingChangePane, UnboundProjectPane } from './SidebarBinding';
-import { ForgeLists, defaultListsView, type DetailHost, type ForgeListsActions, type ListsView } from './ForgeLists';
+import {
+  ForgeListsPane,
+  defaultListsView,
+  type DetailHost,
+  type ForgeListsActions,
+  type ListsView,
+} from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
 import type { DispatchPanel } from '../../shared/dispatch';
 import { capturePointer } from '../common/pointer-capture';
 import { requireValue } from '../common/required';
 import type { ReportNotice } from '../common/Notices';
-import { clampRegionWidth, type WidestOnResize } from '../common/region-widths';
+import { clampRegionWidth, type RegionResizeStarter } from '../common/region-widths';
 import './forge-sidebar.css';
 
 interface Host {
   snapshot: Snapshot | undefined;
   project: ProjectView | undefined;
   locatePanel(projectId: string, panelId: string): void;
-  widestOnResize: WidestOnResize;
+  startRegionResize: RegionResizeStarter;
   report: ReportNotice;
 }
 
@@ -29,23 +35,19 @@ const detailWidth = { initial: 640, min: 420 };
 export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' | 'subscribe'> = window.workbench) {
   const { t } = useLocalization();
   const { snapshot, project } = host;
-  const {
-    preferences,
-    toggle: togglePreferences,
-    startResize,
-  } = useSidebarPreferences({
+  const { preferences, toggleVisibility, startResize } = useSidebarPreferences({
     sidebar: Sidebar.forgeSidebar,
     snapshot,
     api,
-    edge: -1,
-    widestOnResize: host.widestOnResize,
+    resizeDirection: -1,
+    startRegionResize: host.startRegionResize,
     report: host.report,
   });
   const sidebarElement = useRef<HTMLElement>(null);
   const [changingBindingOf, setChangingBindingOf] = useState<string>();
   const [detailOpenIn, setDetailOpenIn] = useState<string>();
   const [width, setWidth] = useState(detailWidth.initial);
-  const [lastDispatchPanels, setLastDispatchPanels] = useState<ReadonlyMap<string, DispatchPanel>>(new Map());
+  const [lastDispatchPanelsByCommand, setLastDispatchPanels] = useState<ReadonlyMap<string, DispatchPanel>>(new Map());
   const listsActions = useRef<ForgeListsActions>(null);
   const [listsViews, setListsViews] = useState<ReadonlyMap<string, ListsView>>(new Map());
   const detailHost: DetailHost = {
@@ -55,10 +57,10 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
       event.preventDefault();
       const startX = event.clientX,
         startWidth = requireValue(event.currentTarget.parentElement, 'the issue detail').getBoundingClientRect().width,
-        widest = host.widestOnResize('detail');
+        widest = host.startRegionResize('detail');
       capturePointer(event.currentTarget, event.pointerId, {
-        move: pointer => setWidth(clampRegionWidth(startWidth - (pointer.clientX - startX), detailWidth.min, widest)),
-        finish: () => {},
+        onMove: pointer => setWidth(clampRegionWidth(startWidth - (pointer.clientX - startX), detailWidth.min, widest)),
+        onFinish: () => {},
       });
     },
   };
@@ -73,7 +75,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     let opened = false;
     focusAfterUpdate(
       () => {
-        opened = togglePreferences();
+        opened = toggleVisibility();
       },
       () => (opening && opened ? sidebarElement.current : null),
     );
@@ -84,7 +86,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
     focusAfterUpdate(
       () => {
         setChangingBindingOf(key);
-        if (!preferences.visible) togglePreferences();
+        if (!preferences.visible) toggleVisibility();
       },
       () => (key ? null : sidebarElement.current),
     );
@@ -116,7 +118,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
       );
     if (project.repository && bindingKey)
       return (
-        <ForgeLists
+        <ForgeListsPane
           ref={listsActions}
           key={bindingKey}
           view={listsViews.get(bindingKey) ?? defaultListsView}
@@ -125,10 +127,10 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
           changeBinding={() => setChangingBindingOf(bindingKey)}
           detailHost={detailHost}
           dispatchHost={{
-            workflows: snapshot.settings.workflows,
+            settingsByWorkflow: snapshot.settings.workflows,
             openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
-            lastDispatchPanels,
-            locate: host.locatePanel,
+            lastDispatchPanelsByCommand,
+            locatePanel: host.locatePanel,
             locateShortcut: snapshot.settings.shortcuts.locateDispatchedPanel,
             report: host.report,
             rememberLastDispatchPanel: (command, dispatchPanel) =>
@@ -188,5 +190,5 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
 }
 
 const toBindingKey = ({ id, repository }: ProjectView) =>
-  repository ? `${id} ${repository.forge} ${repository.host} ${repository.id}` : undefined;
+  repository ? `${id} ${repository.forgeId} ${repository.host} ${repository.id}` : undefined;
 const toDirectoryKey = ({ id, directory }: ProjectView) => `${id} ${directory}`;

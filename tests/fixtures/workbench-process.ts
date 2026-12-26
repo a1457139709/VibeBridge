@@ -20,17 +20,22 @@ void (async () => {
   workbench.subscribe(event => {
     if (event.kind === 'output') output += event.data;
   });
-  await workbench.createProject({ name: 'First', directory, total: 2, counts: panelCounts({ codex: 2 }) });
+  await workbench.createProject({
+    name: 'First',
+    directory,
+    panelCount: 2,
+    panelCountsByType: panelCounts({ codex: 2 }),
+  });
   const second = resolve(directory, 'second');
   await mkdir(second);
   await workbench.createProject({
     name: 'Second',
     directory: second,
-    total: 1,
-    counts: panelCounts({ codex: 1 }),
+    panelCount: 1,
+    panelCountsByType: panelCounts({ codex: 1 }),
   });
   const run = runsOf(workbench.buildSnapshot())[0];
-  await workbench.runs.sendInput(run.id, 'host orphan');
+  await workbench.supervision.sendInput(run.id, 'host orphan');
   const deadline = Date.now() + 5000;
   while (!/ORPHAN:(\d+)/.test(output)) {
     if (Date.now() > deadline) throw new Error('Fixture did not create orphan');

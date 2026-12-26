@@ -26,13 +26,13 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
   } = await workbench.createProject({
     name: 'OpenCode dispatch',
     directory,
-    total: 1,
-    counts: panelCounts({ opencode: 1 }),
+    panelCount: 1,
+    panelCountsByType: panelCounts({ opencode: 1 }),
   });
   await bindListed(workbench, project.id, 'octo/tools');
   const terminal = f.terminal();
   const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
-    workbench.dispatch(project.id, {
+    workbench.dispatchIssue(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',
@@ -70,14 +70,14 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
     const text: string = JSON.parse(firstCapture(f.output(runId), /TYPED:([^\r\n]*)\r\n(?![\s\S]*TYPED:)/));
     return text;
   };
-  const records = () => f.workbench.buildSnapshot().projects[0].dispatches;
+  const records = () => f.workbench.buildSnapshot().projects[0].dispatchRecords;
   const enterSession = async (runId: string, sessionID: string) => {
     await f.send(runId, undefined, { session: { id: sessionID, title: 'Implement issue 7' } });
     await f.send(runId, undefined, { route: { type: 'session', sessionID } });
     await f.send(runId, { type: 'session.execution.started', data: { sessionID } });
   };
   const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
-    f.workbench.dispatch(project.id, {
+    f.workbench.dispatchIssue(project.id, {
       issue: { number: 7, title: 'Issue 7' },
       workflowId: 'matt',
       commandId: 'implement',

@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { toNestedMessage } from '../../shared/messages';
 import {
-  forgeErrorText,
+  toForgeErrorMessage,
   isSameRepository,
   type ForgePresentation,
   type RepositoryReference,
@@ -68,7 +68,7 @@ export function RepositoryList({
     else
       failureMessage = (
         <span role="alert">
-          {t('repositoryListFailed', { reason: toNestedMessage(forgeErrorText(error, forge.cli)) })}
+          {t('repositoryListFailed', { reason: toNestedMessage(toForgeErrorMessage(error, forge.cli)) })}
         </span>
       );
     return (

@@ -13,18 +13,18 @@ export function formatRelativeTime(iso: string, { t, language }: ReturnType<type
 export function RelativeTime({
   iso,
   className,
-  describe = time => time,
+  formatHint = time => time,
 }: {
   iso: string;
   className?: string | undefined;
-  describe?(time: string): string;
+  formatHint?(time: string): string;
 }) {
   const localization = useLocalization();
   return (
     <time
       className={className}
       dateTime={iso}
-      data-hint={describe(new Date(iso).toLocaleString(localization.language))}
+      data-hint={formatHint(new Date(iso).toLocaleString(localization.language))}
     >
       {formatRelativeTime(iso, localization)}
     </time>

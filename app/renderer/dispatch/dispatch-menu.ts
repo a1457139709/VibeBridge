@@ -2,7 +2,7 @@ import { listProjectPanels, type PanelView, type ProjectView } from '../../share
 import { dispatchableTypes, type DispatchableType } from '../../shared/panel-types';
 import { canReceiveDispatch, type DispatchPanel } from '../../shared/dispatch';
 import {
-  buildDispatchInstruction,
+  buildDispatchAvailability,
   listDispatchCommands,
   type DispatchAvailability,
   type DispatchCommand,
@@ -13,7 +13,7 @@ import type { IssueSummary } from '../../shared/forge/forge';
 export interface DispatchMenuState {
   project: Pick<ProjectView, 'residentPanels' | 'ephemeralPanels'>;
   settingsByWorkflow: SettingsByWorkflow;
-  lastDispatchPanels: ReadonlyMap<string, DispatchPanel>;
+  lastDispatchPanelsByCommand: ReadonlyMap<string, DispatchPanel>;
   expandedCommandKey: string | undefined;
   panelCursor: number | undefined;
   invertMethod: boolean;
@@ -31,7 +31,7 @@ export interface MenuDispatchPanel {
 
 export interface MenuCommand extends DispatchCommand {
   key: string;
-  workflowHeading: (typeof workflowsById)[WorkflowId]['name'] | undefined;
+  workflowHeading: (typeof workflowsById)[WorkflowId]['nameMessageId'] | undefined;
 }
 
 export interface DispatchMenuModel {
@@ -75,7 +75,7 @@ const listMenuCommands = (settings: SettingsByWorkflow, invertMethod: boolean): 
     key: buildCommandKey(item),
     workflowHeading:
       headed && commands.findIndex(other => other.workflowId === item.workflowId) === index
-        ? workflowsById[item.workflowId].name
+        ? workflowsById[item.workflowId].nameMessageId
         : undefined,
   }));
 };
@@ -96,7 +96,7 @@ export function presentDispatchMenu(state: DispatchMenuState): DispatchMenuModel
   const dispatchPanels = listDispatchPanels(state.project).map(entry => ({
     ...entry,
     key: buildDispatchPanelKey(entry.dispatchPanel),
-    availability: buildDispatchInstruction(
+    availability: buildDispatchAvailability(
       state.settingsByWorkflow,
       {
         workflowId: expandedCommand.workflowId,
@@ -108,7 +108,7 @@ export function presentDispatchMenu(state: DispatchMenuState): DispatchMenuModel
       previewedIssue,
     ),
   }));
-  const lastDispatchPanel = state.lastDispatchPanels.get(expandedCommand.key);
+  const lastDispatchPanel = state.lastDispatchPanelsByCommand.get(expandedCommand.key);
   const lastIndex = lastDispatchPanel
     ? dispatchPanels.findIndex(entry => entry.key === buildDispatchPanelKey(lastDispatchPanel))
     : -1;

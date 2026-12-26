@@ -10,7 +10,7 @@ export interface OtherRelationRows {
 }
 
 export function presentOtherRelationRows(
-  issue: Pick<IssueDetail, 'prerequisites' | 'prerequisiteTotal' | 'followUps' | 'followUpTotal'>,
+  issue: Pick<IssueDetail, 'prerequisites' | 'prerequisiteCount' | 'followUps' | 'followUpCount'>,
   { siblings, withPrerequisites }: { siblings: Pick<IssueReference, 'url'>[] | null; withPrerequisites: boolean },
 ): OtherRelationRows {
   if (!withPrerequisites) return { prerequisites: null, followUps: null };
@@ -22,7 +22,7 @@ export function presentOtherRelationRows(
     };
     return related.issues.length || related.unlistedCount ? related : null;
   };
-  const prerequisites = findShownRelated(issue.prerequisites, issue.prerequisiteTotal);
+  const prerequisites = findShownRelated(issue.prerequisites, issue.prerequisiteCount);
   const unresolvedCount =
     prerequisites?.issues.filter(prerequisite => prerequisite.state === ListState.open).length ?? 0;
   return {
@@ -31,6 +31,6 @@ export function presentOtherRelationRows(
       unresolvedCount,
       allResolved: !unresolvedCount && !prerequisites.unlistedCount,
     },
-    followUps: findShownRelated(issue.followUps, issue.followUpTotal),
+    followUps: findShownRelated(issue.followUps, issue.followUpCount),
   };
 }

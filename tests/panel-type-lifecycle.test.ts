@@ -20,8 +20,8 @@ test('every panel type is withdrawn when its command cannot start, leaves the tr
   const { project } = await workbench.createProject({
     name: 'Lifecycle',
     directory,
-    total: 1,
-    counts: panelCounts({ [panelTypes[0]]: 1 }),
+    panelCount: 1,
+    panelCountsByType: panelCounts({ [panelTypes[0]]: 1 }),
   });
   const terminal = f.terminal();
   terminal.missingCommands.add(missingCommand.command);
@@ -56,8 +56,8 @@ test('closing a panel of every type ends its process', async () => {
     const { project } = await workbench.createProject({
       name: 'Lifecycle',
       directory,
-      total: 1,
-      counts: panelCounts({ [panelTypes[0]]: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ [panelTypes[0]]: 1 }),
     });
     for (const type of panelTypes) {
       const toClose = await workbench.addPanel(project.id, type);

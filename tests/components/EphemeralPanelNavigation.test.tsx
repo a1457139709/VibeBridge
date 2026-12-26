@@ -92,7 +92,7 @@ function renderNavigation(language: 'en' | 'zh-CN', state = snapshot()) {
       locatePanel: (project, panelId) => located.push(`${project}/${panelId}`),
       openSetup: () => {},
       toggleSettings: () => {},
-      widestOnResize: () => Infinity,
+      startRegionResize: () => Infinity,
       report: () => {},
     });
     return navigation.sidebar;

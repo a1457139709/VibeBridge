@@ -67,7 +67,7 @@ test('category drafts survive switching, and ordinary save submits only the curr
 test('settings from a newer snapshot become the saved settings that drafts are compared with and discarded to', async () => {
   provideWorkbench({});
   const ref = createRef<SettingsPageActions>();
-  const props = { initialCategory: 'launchCommands' as const, ref, back: () => {}, report: () => {} };
+  const props = { initialCategory: 'launchCommands' as const, ref, leaveSettings: () => {}, report: () => {} };
   const settings = buildDefaultSettings();
   const { rerender } = render(<SettingsPage {...props} settings={settings} />);
   const user = userEvent.setup();
@@ -132,7 +132,7 @@ test('validation failure reveals field errors, retains every draft and blocks le
   const saveSettings = mock.fn(async (_patch: Partial<Settings>): Promise<SettingsSaveResult> => ({
     ok: false,
     kind: 'validation',
-    issues: [
+    problems: [
       {
         category: 'launchCommands',
         field: 'launchCommands.claude.command',
@@ -325,7 +325,7 @@ test('save and return during a settings conflict submits the conflicting categor
   const saveSettings = mock.fn(async (_patch: Partial<Settings>): Promise<SettingsSaveResult> => ({
     ok: false,
     kind: 'validation',
-    issues: [
+    problems: [
       {
         category: 'shortcuts',
         field: 'shortcuts.nextPanel',
@@ -357,7 +357,7 @@ test('save and return during a settings conflict submits the conflicting categor
   assert.equal(screen.getByRole('alert').textContent, t('settingsConflict'));
 });
 
-test('Agent settings list every panel type in definition order with its default command', () => {
+test('the launch commands list every panel type in definition order with its default command', () => {
   renderSettings();
   const headings = panelTypes.map(type =>
     screen.getByRole('heading', { level: 2, name: (name: string) => name.endsWith(panelTypeDefinitions[type].name) }),

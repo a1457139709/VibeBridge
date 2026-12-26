@@ -7,7 +7,7 @@ export interface ProcessIdentity {
   pid: number;
   parentPid: number;
   startedAt: string;
-  owner?: string | undefined;
+  ownerId?: string | undefined;
 }
 const runFile = promisify(execFile);
 function readUserId(): number {
@@ -31,20 +31,20 @@ export async function readProcessTable(includeOwners = false): Promise<ProcessId
   return stdout.split('\n').flatMap(line => {
     const match = line.trim().match(/^(\d+)\s+(\d+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]+\s+\d{4})\s+(\S+)(.*)$/);
     if (!match || match[4].includes('Z')) return [];
-    const owner = match[5].match(/(?:^|\s)VIBEBRIDGE_RUN_OWNER=([a-f0-9-]+:[a-f0-9-]+)(?:\s|$)/)?.[1];
-    return [{ pid: Number(match[1]), parentPid: Number(match[2]), startedAt: match[3], owner }];
+    const ownerId = match[5].match(/(?:^|\s)VIBEBRIDGE_RUN_OWNER=([a-f0-9-]+:[a-f0-9-]+)(?:\s|$)/)?.[1];
+    return [{ pid: Number(match[1]), parentPid: Number(match[2]), startedAt: match[3], ownerId }];
   });
 }
 
 export function collectOwnedProcessTree(
   table: ProcessIdentity[],
   knownProcesses: ProcessIdentity[],
-  owner?: string,
+  ownerId?: string,
 ): ProcessIdentity[] {
   const ownedProcesses = table.filter(
     row =>
       knownProcesses.some(p => p.pid === row.pid && p.startedAt === row.startedAt) ||
-      (owner && (row.owner === owner || row.owner?.startsWith(`${owner}:`))),
+      (ownerId && (row.ownerId === ownerId || row.ownerId?.startsWith(`${ownerId}:`))),
   );
   for (let previousCount = -1; previousCount !== ownedProcesses.length;) {
     previousCount = ownedProcesses.length;
@@ -57,11 +57,11 @@ export function collectOwnedProcessTree(
 
 export async function stopProcesses(
   knownProcesses: ProcessIdentity[],
-  owner?: string,
+  ownerId?: string,
   onForceKilled?: () => void,
 ): Promise<void> {
   const deadline = Date.now() + 2000;
-  let remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!owner), knownProcesses, owner);
+  let remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!ownerId), knownProcesses, ownerId);
   const signalProcesses = (processes: ProcessIdentity[], signal: NodeJS.Signals) => {
     for (const processInfo of [...processes].reverse()) {
       try {
@@ -74,7 +74,7 @@ export async function stopProcesses(
   signalProcesses(remainingProcesses, 'SIGTERM');
   while (remainingProcesses.length && Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, 40));
-    remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!owner), remainingProcesses, owner);
+    remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!ownerId), remainingProcesses, ownerId);
   }
   if (remainingProcesses.length) {
     signalProcesses(remainingProcesses, 'SIGKILL');
@@ -82,7 +82,7 @@ export async function stopProcesses(
     const forcedDeadline = Date.now() + 1000;
     while (remainingProcesses.length && Date.now() < forcedDeadline) {
       await new Promise(resolve => setTimeout(resolve, 40));
-      remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!owner), remainingProcesses, owner);
+      remainingProcesses = collectOwnedProcessTree(await readProcessTable(!!ownerId), remainingProcesses, ownerId);
     }
   }
   if (remainingProcesses.length) throw new Error(encodeMessage('processStopFailed'));
