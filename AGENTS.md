@@ -19,3 +19,7 @@ The five triage roles use their default label names. Before triage, read `docs/a
 ### Domain docs
 
 Single-context domain docs. Before exploring the codebase, read `docs/agents/domain.md`.
+
+### Packages
+
+Packages are deep modules: see [app/packages/README.md](./app/packages/README.md) before adding or importing one.

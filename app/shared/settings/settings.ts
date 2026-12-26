@@ -3,6 +3,7 @@ import { encodeMessage } from '../messages';
 import { languageSchema, type Settings, Language } from '../model';
 import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
+import type { FieldIssue, SettingsCategory, SettingsIssue } from './settings-issue';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
   buildDefaultShortcuts,
@@ -27,12 +28,6 @@ export const buildDefaultSettings = (): Settings => ({
   launchCommands: buildPanelTypeRecord(type => ({ command: panelTypeDefinitions[type].defaultCommand, args: [] })),
   workflows: buildDefaultSettingsByWorkflow(),
 });
-
-export interface FieldIssue {
-  field: string;
-  code: 'required' | 'invalid' | 'conflict';
-  message: string;
-}
 
 const buildCommandSchema = (type: PanelType) =>
   z
@@ -198,15 +193,11 @@ export const settingsCategories = [
     },
   },
 ] as const satisfies readonly {
-  id: string;
+  id: SettingsCategory;
   keys: readonly (keyof Settings)[];
   findConflicts?(settings: Settings): FieldIssue[];
 }[];
 
-export type SettingsCategory = (typeof settingsCategories)[number]['id'];
-export interface SettingsIssue extends FieldIssue {
-  category: SettingsCategory;
-}
 export type SettingsSaveResult =
   | { ok: true; settings: Settings }
   | { ok: false; kind: 'validation'; issues: SettingsIssue[] }

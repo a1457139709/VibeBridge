@@ -64,7 +64,7 @@ test('npm run check:static runs every static check and reports each one that fai
 test('npm run check:static runs every check script except the staged-size gate the commit hook runs first', async () => {
   const { scripts } = JSON.parse(await readFile('package.json', 'utf8'));
   const checkScripts = Object.keys(scripts).filter(
-    name => name.startsWith('check:') && !['check:static', 'check:staged-size'].includes(name),
+    name => /^(?:check|lint):/.test(name) && !['check:static', 'check:staged-size'].includes(name),
   );
 
   assert.deepEqual([...staticChecks].filter(name => name !== 'typecheck').sort(), checkScripts.sort());

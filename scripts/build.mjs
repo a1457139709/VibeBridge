@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { buildOpenCodeReporter } from './opencode-reporter.mjs';
+import { buildStatusReporters } from '../app/packages/agent-status/build-reporters.mjs';
 
 await build({
   entryPoints: {
@@ -7,10 +7,6 @@ await build({
     preload: 'app/main/preload.ts',
     terminal: 'app/terminal/host.ts',
     storage: 'app/main/persistence/storage-worker.ts',
-    'codex-reporter': 'app/main/agent-status/codex/reporter.ts',
-    'claude-reporter': 'app/main/agent-status/claude/reporter.ts',
-    'copilot-reporter': 'app/main/agent-status/copilot/reporter.ts',
-    'antigravity-reporter': 'app/main/agent-status/antigravity/reporter.ts',
   },
   outdir: 'dist',
   outExtension: { '.js': '.cjs' },
@@ -22,15 +18,4 @@ await build({
   sourcemap: true,
 });
 
-await build({
-  entryPoints: { 'pi-reporter': 'app/main/agent-status/pi/reporter.ts' },
-  outdir: 'dist',
-  outExtension: { '.js': '.mjs' },
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  target: 'node22',
-  sourcemap: true,
-});
-
-await buildOpenCodeReporter('dist', { target: 'node22', sourcemap: true });
+await buildStatusReporters('dist', { target: 'node22', sourcemap: true });

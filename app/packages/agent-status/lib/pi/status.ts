@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import { insertBeforeOptionsEnd } from '../../../shared/panel-types';
-import type { ProcessingState } from '../../../shared/processing-status';
+import { insertBeforeOptionsEnd } from '../../../../shared/panel-types';
+import type { ProcessingState } from '../../processing-state';
 import type { Outcome, Payload, StatusAdapter, StatusInterpreter } from '../adapter';
 
 interface Evidence {

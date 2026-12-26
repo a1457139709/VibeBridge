@@ -1,4 +1,4 @@
-import type { ProcessingState } from '../../../app/shared/processing-status';
+import type { ProcessingState } from '../../../app/packages/agent-status/processing-state';
 import { t } from './localization';
 
 export const summaryEntryName = (count: number, state: ProcessingState, translate = t) =>

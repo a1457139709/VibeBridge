@@ -2,7 +2,7 @@ import { useLocalization } from '../common/Localization';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { type PanelView } from '../../shared/model';
 import { panelTypeDefinitions } from '../../shared/panel-types';
-import { attentionStateSchema, type ProcessingState } from '../../shared/processing-status';
+import { attentionStateSchema, type ProcessingState } from '../../packages/agent-status/processing-state';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 import { useWindowEvent } from '../common/window-events';

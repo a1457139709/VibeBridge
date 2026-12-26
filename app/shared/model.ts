@@ -2,12 +2,11 @@ import { z } from 'zod';
 import { encodeMessage, type MessageId } from './messages';
 import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
-import type { ProcessingState } from './processing-status';
-import type { SettingsIssue } from './settings/settings';
+import type { ProcessingState } from '../packages/agent-status/processing-state';
+import type { SettingsIssue } from './settings/settings-issue';
 import type { SettingsByWorkflow } from './settings/workflows';
-import type { AppearanceSettings } from './settings/appearance';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
-import type { DispatchRecordView } from './dispatch';
+import type { DispatchRecordView } from './dispatch-record';
 import type { ForgeSidebarEvent } from './forge-sidebar/sidebar-data';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
@@ -54,6 +53,12 @@ export const Theme = themeSchema.enum;
 export const coexistenceSchema = z.enum(['squeeze', 'overlay']);
 export type Coexistence = z.infer<typeof coexistenceSchema>;
 export const Coexistence = coexistenceSchema.enum;
+export interface AppearanceSettings {
+  theme: Theme;
+  defaultLayout: DefaultLayout;
+  sidebarCoexistence: Coexistence;
+  detailCoexistence: Coexistence;
+}
 export interface Settings extends AppearanceSettings {
   language: Language;
   launchCommands: Record<PanelType, LaunchCommand>;

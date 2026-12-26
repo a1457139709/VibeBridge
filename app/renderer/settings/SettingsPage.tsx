@@ -19,9 +19,8 @@ import {
   findSettingsConflicts,
   findSettingsIssues,
   buildSettingsPatch,
-  type SettingsCategory,
-  type SettingsIssue,
 } from '../../shared/settings/settings';
+import type { SettingsCategory, SettingsIssue } from '../../shared/settings/settings-issue';
 
 export interface SettingsPageActions {
   requestLeave(): Promise<boolean>;

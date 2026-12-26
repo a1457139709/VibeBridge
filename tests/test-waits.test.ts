@@ -76,3 +76,14 @@ test('test wait checks allow polling inside until, frame stubs, timeouts that re
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
 });
+
+test("test wait checks cover a package's own tests, and leave its implementation alone", async context => {
+  const f = await fixture(context);
+  const wait = `await ${promise('resolve => setTimeout(resolve, 300)')};`;
+  await f.write('app/packages/agent-status/tests/fixed-wait.test.ts', wait);
+  await f.write('app/packages/agent-status/lib/delay.ts', wait);
+  const result = f.run();
+  assert.equal(result.status, 1, result.stderr);
+  assert.ok(result.stderr.includes('app/packages/agent-status/tests/fixed-wait.test.ts:1:'), result.stderr);
+  assert.ok(!result.stderr.includes('lib/delay.ts'), result.stderr);
+});

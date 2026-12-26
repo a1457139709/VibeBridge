@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { buildReporterCommand } from '../app/main/agent-status/adapter';
-import type { ReportingContext } from '../app/main/agent-status/reporter';
 import { fixture } from './support/cli-double';
+import { runReporter } from './support/reporter-process';
 
 async function capturingEndpoint() {
   const bodies: unknown[] = [];
@@ -28,20 +26,7 @@ async function capturingEndpoint() {
   };
 }
 
-function runReporter(event: string, input: string | Buffer, context: ReportingContext) {
-  return new Promise<{ code: number | null; output: string }>((resolve, reject) => {
-    const child = spawn('/bin/sh', ['-c', buildReporterCommand('copilot-reporter.cjs', event)], {
-      env: { ...process.env, VIBEBRIDGE_STATUS_CONTEXT: JSON.stringify(context) },
-    });
-    let output = '';
-    child.stdout.on('data', data => (output += data));
-    child.stderr.on('data', data => (output += data));
-    child.once('error', reject);
-    child.once('close', code => resolve({ code, output }));
-    child.stdin.on('error', () => {});
-    child.stdin.end(input);
-  });
-}
+const file = 'copilot-reporter.cjs';
 
 const hookInput = (fields: Record<string, unknown>) =>
   JSON.stringify({ sessionId: 'session', timestamp: 1796817969576, cwd: '/project', ...fields });
@@ -87,7 +72,7 @@ test('the Copilot reporter forwards the hook event and selected fields, never th
     ],
   ] as const;
   for (const [event, fields, forwarded] of cases) {
-    const result = await runReporter(event, hookInput(fields), endpoint.context);
+    const result = await runReporter({ file, event, input: hookInput(fields), context: endpoint.context });
     assert.deepEqual(result, { code: 0, output: '' }, event);
     assert.deepEqual(
       endpoint.bodies.pop(),
@@ -101,7 +86,7 @@ test('the Copilot reporter reports lost observation for invalid or oversized inp
   const endpoint = await capturingEndpoint();
   t.after(endpoint.close);
   for (const input of ['{', '[]', Buffer.alloc(9 * 1024 * 1024, ' ')]) {
-    const result = await runReporter('agentStop', input, endpoint.context);
+    const result = await runReporter({ file, event: 'agentStop', input, context: endpoint.context });
     assert.deepEqual(result, { code: 0, output: '' });
     assert.deepEqual(endpoint.bodies.pop(), {
       runId: 'run',
@@ -110,9 +95,11 @@ test('the Copilot reporter reports lost observation for invalid or oversized inp
       payload: { observation: 'lost' },
     });
   }
-  const unreachable = await runReporter('agentStop', hookInput({}), {
-    ...endpoint.context,
-    url: 'http://127.0.0.1:9/events',
+  const unreachable = await runReporter({
+    file,
+    event: 'agentStop',
+    input: hookInput({}),
+    context: { ...endpoint.context, url: 'http://127.0.0.1:9/events' },
   });
   assert.deepEqual(unreachable, { code: 0, output: '' });
 });
@@ -180,15 +167,4 @@ test('a Copilot panel follows the foreground session past sub-agent hooks, backg
   } finally {
     await f.close();
   }
-});
-
-test('a reporter command without hook arguments runs only the reporter file, as Claude and Codex hooks use it', () => {
-  assert.match(
-    buildReporterCommand('claude-reporter.cjs'),
-    /^ELECTRON_RUN_AS_NODE=1 '[^']+' '[^']+\/claude-reporter\.cjs'$/,
-  );
-  assert.match(
-    buildReporterCommand('copilot-reporter.cjs', 'agentStop'),
-    /^ELECTRON_RUN_AS_NODE=1 '[^']+' '[^']+\/copilot-reporter\.cjs' 'agentStop'$/,
-  );
 });
