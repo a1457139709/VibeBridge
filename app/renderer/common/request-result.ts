@@ -5,20 +5,20 @@ export function useRequestResult<Result>(
   request: (key: string, signal: AbortSignal) => Promise<Result>,
   recover: (error: unknown) => Result,
 ) {
-  const requested = useEffectEvent(request);
-  const recovered = useEffectEvent(recover);
-  const [settled, setSettled] = useState<{ key: string; result: Result }>();
+  const startRequest = useEffectEvent(request);
+  const recoverFromError = useEffectEvent(recover);
+  const [latestResult, setLatestResult] = useState<{ key: string; result: Result }>();
   useEffect(() => {
     if (key === undefined) return;
     const controller = new AbortController();
-    const settle = (result: () => Result) => {
-      if (!controller.signal.aborted) setSettled({ key, result: result() });
+    const storeResult = (produceResult: () => Result) => {
+      if (!controller.signal.aborted) setLatestResult({ key, result: produceResult() });
     };
-    void new Promise<Result>(resolve => resolve(requested(key, controller.signal))).then(
-      result => settle(() => result),
-      (error: unknown) => settle(() => recovered(error)),
+    void new Promise<Result>(resolve => resolve(startRequest(key, controller.signal))).then(
+      result => storeResult(() => result),
+      (error: unknown) => storeResult(() => recoverFromError(error)),
     );
     return () => controller.abort();
   }, [key]);
-  return settled && settled.key === key ? settled.result : undefined;
+  return latestResult && latestResult.key === key ? latestResult.result : undefined;
 }

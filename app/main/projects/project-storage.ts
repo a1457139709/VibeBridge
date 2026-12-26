@@ -27,8 +27,8 @@ async function readProject(database: Database, row: StoredRow): Promise<Project>
   const project = { id, name };
   const residentPanels = (
     await database.read('SELECT id, agent FROM panels WHERE project_id=? ORDER BY position', [id])
-  ).map((stored): Panel => {
-    const panel = parseStoredRow(panelRowSchema, stored, { database, table: 'panels', project });
+  ).map((panelRow): Panel => {
+    const panel = parseStoredRow(panelRowSchema, panelRow, { database, table: 'panels', project });
     return { id: panel.id, type: panel.agent };
   });
   let layout;
@@ -49,13 +49,13 @@ export async function readProjects(database: Database): Promise<Project[]> {
 
 export async function readActiveProjectId(database: Database): Promise<string | null> {
   const [workspace] = await database.read('SELECT active_project FROM workspace WHERE id=1');
-  const activeProject = z
+  const parsedActiveProjectId = z
     .string()
     .nullable()
     .safeParse(workspace?.active_project ?? null);
-  if (!activeProject.success)
+  if (!parsedActiveProjectId.success)
     throw new Error(encodeMessage('workspaceDataInvalid', { file: database.file, field: 'workspace.active_project' }));
-  return activeProject.data;
+  return parsedActiveProjectId.data;
 }
 
 export function buildDeleteProjectPanelsStatement(projectId: string): SqlStatement {

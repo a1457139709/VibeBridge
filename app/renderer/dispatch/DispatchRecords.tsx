@@ -45,8 +45,8 @@ function DispatchSkill({ record, host }: { record: DispatchRecordView; host: Dis
 }
 
 export function LatestDispatchSkill({ records, host }: { records: DispatchRecordView[]; host: DispatchRecordsHost }) {
-  const latest = records.at(-1);
-  return latest ? <DispatchSkill record={latest} host={host} /> : null;
+  const latestRecord = records.at(-1);
+  return latestRecord ? <DispatchSkill record={latestRecord} host={host} /> : null;
 }
 
 const shownSessionIdLength = 8;
@@ -74,7 +74,7 @@ export function DispatchRecords({ records, host }: { records: DispatchRecordView
   const { t } = useLocalization();
   const [open, setOpen] = useState(false);
   const heading = t('dispatchRecords', { count: records.length });
-  const shown = open ? records.toReversed() : records.slice(-1);
+  const shownRecords = open ? records.toReversed() : records.slice(-1);
   return (
     <section className="forge-box dispatch-records" aria-label={heading}>
       <header>
@@ -83,7 +83,7 @@ export function DispatchRecords({ records, host }: { records: DispatchRecordView
         </button>
       </header>
       <ul>
-        {shown.map(record => (
+        {shownRecords.map(record => (
           <li key={`${record.dispatchedAt} ${record.sessionId}`} className="dispatch-record">
             <span className="dispatch-record-when">
               <RelativeTime iso={record.dispatchedAt} />

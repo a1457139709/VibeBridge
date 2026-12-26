@@ -2,27 +2,27 @@ import { useEffect, useEffectEvent } from 'react';
 import type { Snapshot, WorkbenchEvent } from '../../shared/model';
 
 interface Connection {
-  onConnected(initial: Snapshot): void;
+  onConnected(initialSnapshot: Snapshot): void;
   onEventReceived(event: WorkbenchEvent): void;
   onFailed(error: unknown): void;
 }
 
 export function useMainProcessConnection(connection: Connection) {
-  const connected = useEffectEvent(connection.onConnected);
-  const received = useEffectEvent(connection.onEventReceived);
-  const failed = useEffectEvent(connection.onFailed);
+  const notifyConnected = useEffectEvent(connection.onConnected);
+  const notifyEventReceived = useEffectEvent(connection.onEventReceived);
+  const notifyFailed = useEffectEvent(connection.onFailed);
   useEffect(() => {
     let open = true;
     let unsubscribe = () => {};
     void window.workbench
       .fetchSnapshot()
-      .then(async initial => {
+      .then(async initialSnapshot => {
         if (!open) return;
-        connected(initial);
-        unsubscribe = window.workbench.subscribe(event => received(event));
+        notifyConnected(initialSnapshot);
+        unsubscribe = window.workbench.subscribe(event => notifyEventReceived(event));
         await window.workbench.reportRendererReady();
       })
-      .catch(error => failed(error));
+      .catch(error => notifyFailed(error));
     return () => {
       open = false;
       unsubscribe();
@@ -31,6 +31,6 @@ export function useMainProcessConnection(connection: Connection) {
 }
 
 export function useMainProcessEvents(listener: (event: WorkbenchEvent) => void) {
-  const received = useEffectEvent(listener);
-  useEffect(() => window.workbench.subscribe(event => received(event)), []);
+  const notifyEventReceived = useEffectEvent(listener);
+  useEffect(() => window.workbench.subscribe(event => notifyEventReceived(event)), []);
 }
