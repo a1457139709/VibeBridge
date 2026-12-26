@@ -1,17 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import type { StatusReportingType } from '../app/shared/panel-types';
-import type { Outcome, Payload, StatusAdapter } from '../app/main/agent-status/adapter';
-import { codexStatusAdapter } from '../app/main/agent-status/codex/status';
-import { claudeStatusAdapter } from '../app/main/agent-status/claude/status';
-import { piStatusAdapter } from '../app/main/agent-status/pi/status';
-import { openCodeStatusAdapter } from '../app/main/agent-status/opencode/status';
-import { copilotStatusAdapter } from '../app/main/agent-status/copilot/status';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { panelTypes, type StatusReportingType } from '../../../shared/panel-types';
+import { testDirectory } from '../../../../tests/support/directory';
+import { lostObservation, observeRun, openObservation, prepareLaunch, type Payload } from './support/observation';
+import { withIsolatedOpenCodeConfiguration } from './support/opencode-configuration';
 
 interface Contract {
-  adapter: StatusAdapter;
   configured: string[];
   unsafe: string[] | null;
   ready: Payload[];
@@ -42,7 +38,6 @@ type LaunchConfiguredType = Exclude<StatusReportingType, 'antigravity'>;
 
 const contracts: Record<LaunchConfiguredType, Contract> = {
   codex: {
-    adapter: codexStatusAdapter,
     configured: ['-c', 'hooks.Stop=[]'],
     unsafe: ['-c', 'hooks=1'],
     ready: [hook('SessionStart', { source: 'startup' })],
@@ -56,7 +51,6 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [hook('Unclassified')],
   },
   claude: {
-    adapter: claudeStatusAdapter,
     configured: ['--settings', 'settings.json'],
     unsafe: ['--settings', '[]'],
     ready: [hook('SessionStart', { source: 'startup' })],
@@ -67,7 +61,6 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [hook('Unclassified')],
   },
   pi: {
-    adapter: piStatusAdapter,
     configured: ['--extension', './mine.mjs'],
     unsafe: null,
     ready: [fact('session_start', { isIdle: true, sessionId: 'session' })],
@@ -82,7 +75,6 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [fact('unclassified')],
   },
   opencode: {
-    adapter: openCodeStatusAdapter,
     configured: ['--model', 'provider/model'],
     unsafe: null,
     ready: [{ type: 'session.current', currentSessionID: 'session', status: 'idle' }],
@@ -96,7 +88,6 @@ const contracts: Record<LaunchConfiguredType, Contract> = {
     unclassified: [reportedFact('unclassified')],
   },
   copilot: {
-    adapter: copilotStatusAdapter,
     configured: ['--plugin-dir', './mine'],
     unsafe: null,
     ready: [copilotReport('sessionStart', { source: 'new' })],
@@ -151,111 +142,103 @@ const progress = new Map<LaunchConfiguredType, (id: string) => Payload>([
   ['opencode', () => reportedFact('session.execution.started')],
 ]);
 
-function observe(adapter: StatusAdapter) {
-  const interpreter = adapter.createInterpreter();
-  const accept = (payload: Payload): Outcome => {
-    const outcome = interpreter.interpretFact(payload);
-    if (outcome === 'error') interpreter.clearOutcomeState();
-    return outcome;
-  };
-  return { interpreter, accept, feed: (facts: Payload[]) => facts.map(accept).at(-1) };
-}
+const launchConfiguredTypes = panelTypes.filter((type): type is LaunchConfiguredType => type in contracts);
 
-for (const [agent, contract] of Object.entries(contracts)) {
-  test(`${agent}: launch preparation keeps the user's arguments, rejects unsafe configuration and cleans up`, async () => {
-    const directory = await mkdtemp(resolve('work/agent-status-contract-'));
-    try {
-      const resources = join(directory, 'resources');
-      await writeFile(join(directory, 'settings.json'), '{}');
-      await mkdir(resources);
-      for (const before of [[], contract.configured]) {
-        const command = { command: 'cli', args: [...before, '--', 'literal --settings'] };
-        const prepared = await contract.adapter.addStatusReporter({
-          command,
+for (const agent of launchConfiguredTypes) {
+  const contract = contracts[agent];
+
+  test(`${agent}: launch preparation keeps the user's arguments, rejects unsafe configuration and cleans up`, async t => {
+    const directory = await testDirectory(t, 'agent-status-contract');
+    const resources = join(directory, 'resources');
+    await writeFile(join(directory, 'settings.json'), '{}');
+    await mkdir(resources);
+    const prepare = (args: string[]) =>
+      withIsolatedOpenCodeConfiguration(directory, () =>
+        prepareLaunch(t, {
+          panelType: agent,
+          command: { command: 'cli', args },
           directory,
           resourceDirectory: resources,
-        });
-        assert.equal(prepared.command.command, 'cli');
-        assert.deepEqual(prepared.command.args.slice(0, before.length), before);
-        assert.deepEqual(prepared.command.args.slice(-2), ['--', 'literal --settings']);
-        assert.notDeepEqual(
-          [prepared.command.args, prepared.extraEnvironment],
-          [command.args, undefined],
-          'the Status Reporter is added',
-        );
-        await prepared.cleanup?.();
-        await prepared.cleanup?.();
-        assert.deepEqual(await readdir(resources), [], 'no invocation resources remain');
-      }
-      if (contract.unsafe)
-        await assert.rejects(
-          contract.adapter.addStatusReporter({
-            command: { command: 'cli', args: contract.unsafe },
-            directory,
-            resourceDirectory: resources,
-          }),
-        );
-    } finally {
-      await rm(directory, { recursive: true, force: true });
+        }),
+      );
+    for (const before of [[], contract.configured]) {
+      const args = [...before, '--', 'literal --settings'];
+      const prepared = await prepare(args);
+      const { VIBEBRIDGE_STATUS_CONTEXT: credentials, ...reporterEnvironment } = prepared.extraEnvironment;
+      assert.ok(credentials, 'reporting credentials are issued');
+      assert.equal(prepared.command.command, 'cli');
+      assert.deepEqual(prepared.command.args.slice(0, before.length), before);
+      assert.deepEqual(prepared.command.args.slice(-2), ['--', 'literal --settings']);
+      assert.notDeepEqual([prepared.command.args, reporterEnvironment], [args, {}], 'the Status Reporter is added');
+      await prepared.release();
+      assert.deepEqual(await readdir(resources), [], 'no invocation resources remain');
+    }
+    if (contract.unsafe) {
+      const { command, extraEnvironment } = await prepare(contract.unsafe);
+      assert.deepEqual(command, { command: 'cli', args: contract.unsafe });
+      assert.deepEqual(extraEnvironment, {}, 'no reporting credentials are issued');
     }
   });
 
-  test(`${agent}: each sample reaches its state, auxiliary facts keep it and unclassified facts are Error`, () => {
-    for (const [sample, expected] of [
-      ['ready', 'ready'],
-      ['busy', 'busy'],
-      ['waiting', 'needs-input'],
-      ['done', 'done'],
-      ['auxiliary', 'keep'],
-      ['unclassified', 'error'],
+  test(`${agent}: each sample reaches its state, auxiliary facts keep it and unclassified facts are Error`, async t => {
+    const observe = await openObservation(t);
+    for (const [sample, facts, expected] of [
+      ['ready', contract.ready, 'ready'],
+      ['busy', contract.busy, 'busy'],
+      ['waiting', contract.waiting, 'needs-input'],
+      ['done', contract.done, 'done'],
+      ['auxiliary', contract.auxiliary, 'busy'],
+      ['unclassified', [...contract.ready, ...contract.unclassified], 'error'],
     ] as const) {
-      assert.equal(observe(contract.adapter).feed(contract[sample]), expected, sample);
+      const run = await observe(agent);
+      assert.equal(await run.reportAll(facts), expected, sample);
     }
   });
 
-  test(`${agent}: the ready sample reports its session ID, which discarding evidence keeps`, () => {
-    const run = observe(contract.adapter);
-    assert.equal(run.interpreter.findSessionId(), undefined);
-    run.feed(contract.ready);
-    assert.equal(run.interpreter.findSessionId(), 'session');
-    run.interpreter.clearOutcomeState();
-    assert.equal(run.interpreter.findSessionId(), 'session');
+  test(`${agent}: the ready sample reports its session ID, which lost observation keeps`, async t => {
+    const run = await observeRun(t, agent);
+    assert.equal(run.session(), undefined);
+    await run.reportAll(contract.ready);
+    assert.equal(run.session(), 'session');
+    assert.equal(await run(lostObservation), 'error');
+    assert.equal(run.session(), 'session');
   });
 
-  test(`${agent}: interpreters of two runs keep their sessions apart`, () => {
-    const reporting = observe(contract.adapter),
-      silent = observe(contract.adapter);
-    reporting.feed(contract.ready);
-    assert.equal(silent.interpreter.findSessionId(), undefined);
+  test(`${agent}: two runs keep their sessions apart`, async t => {
+    const observe = await openObservation(t);
+    const reporting = await observe(agent),
+      silent = await observe(agent);
+    await reporting.reportAll(contract.ready);
+    assert.equal(silent.session(), undefined);
   });
 }
 
 for (const [agent, { endSession, fromEndedSession }] of retirements) {
-  test(`${agent}: discarding evidence keeps an ended session retired`, () => {
-    const retired = observe(contracts[agent].adapter);
-    retired.feed(endSession);
-    retired.interpreter.clearOutcomeState();
-    assert.equal(retired.accept(fromEndedSession), 'discard');
+  test(`${agent}: lost observation keeps an ended session retired`, async t => {
+    const retired = await observeRun(t, agent);
+    await retired.reportAll([...endSession, lostObservation]);
+    assert.equal(await retired(fromEndedSession), 'error', 'a fact of the ended session establishes no state');
   });
 }
 
 for (const [agent, progressFact] of progress) {
   const contract = contracts[agent];
 
-  test(`${agent}: discarding evidence ends a wait`, () => {
-    const waiting = observe(contract.adapter);
-    waiting.feed(contract.waiting);
-    assert.equal(waiting.accept(progressFact('first')), 'needs-input', 'a wait outlives progress');
-    waiting.interpreter.clearOutcomeState();
-    assert.equal(waiting.accept(progressFact('second')), 'busy');
+  test(`${agent}: lost observation ends a wait`, async t => {
+    const waiting = await observeRun(t, agent);
+    await waiting.reportAll(contract.waiting);
+    assert.equal(await waiting(progressFact('first')), 'needs-input', 'a wait outlives progress');
+    await waiting(lostObservation);
+    assert.equal(await waiting(progressFact('second')), 'busy');
   });
 
-  test(`${agent}: interpreters of two runs keep their waits apart`, () => {
-    const first = observe(contract.adapter),
-      second = observe(contract.adapter);
-    first.feed(contract.waiting);
-    second.feed(contract.busy);
-    assert.equal(second.accept(progressFact('progress')), 'busy');
-    assert.equal(first.accept(progressFact('progress')), 'needs-input');
+  test(`${agent}: two runs keep their waits apart`, async t => {
+    const observe = await openObservation(t);
+    const first = await observe(agent),
+      second = await observe(agent);
+    await first.reportAll(contract.waiting);
+    await second.reportAll(contract.busy);
+    assert.equal(await second(progressFact('progress')), 'busy');
+    assert.equal(await first(progressFact('progress')), 'needs-input');
   });
 }

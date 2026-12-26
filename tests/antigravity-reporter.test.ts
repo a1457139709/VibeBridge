@@ -4,10 +4,11 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { buildReporterCommand } from '../app/main/agent-status/adapter';
-import type { ReportingContext } from '../app/main/agent-status/reporter';
 import { installAntigravityPlugin } from '../scripts/antigravity-plugin.mjs';
 import { fixture } from './support/cli-double';
+import { runReporter, type ReportingContext } from './support/reporter-process';
+
+const file = 'antigravity-reporter.cjs';
 
 async function capturingEndpoint() {
   const bodies: unknown[] = [];
@@ -100,8 +101,9 @@ test('the Antigravity reporter forwards the hook event and selected fields, neve
     ],
   ] as const;
   for (const [event, fields, forwarded] of cases) {
-    const result = await runHook({
-      command: buildReporterCommand('antigravity-reporter.cjs', event),
+    const result = await runReporter({
+      file,
+      event,
       input: hookInput(fields),
       context: endpoint.context,
     });
@@ -122,9 +124,8 @@ test('the Antigravity reporter forwards the hook event and selected fields, neve
 test('the Antigravity reporter reports lost observation for invalid or oversized input and still exits 0', async t => {
   const endpoint = await capturingEndpoint();
   t.after(endpoint.close);
-  const command = buildReporterCommand('antigravity-reporter.cjs', 'Stop');
   for (const input of ['{', '[]', Buffer.alloc(9 * 1024 * 1024, ' ')]) {
-    const result = await runHook({ command, input, context: endpoint.context });
+    const result = await runReporter({ file, event: 'Stop', input, context: endpoint.context });
     assert.deepEqual(result, { code: 0, output: '' });
     assert.deepEqual(endpoint.bodies.pop(), {
       runId: 'run',
@@ -133,8 +134,9 @@ test('the Antigravity reporter reports lost observation for invalid or oversized
       payload: { observation: 'lost' },
     });
   }
-  const unreachable = await runHook({
-    command,
+  const unreachable = await runReporter({
+    file,
+    event: 'Stop',
     input: hookInput({}),
     context: { ...endpoint.context, url: 'http://127.0.0.1:9/events' },
   });

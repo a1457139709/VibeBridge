@@ -24,7 +24,7 @@ import {
   DetailItemKind,
 } from '../../shared/forge-sidebar/sidebar-data';
 import type { ProjectView } from '../../shared/model';
-import { findLatestLocatableRecord } from '../../shared/dispatch';
+import { findLatestLocatableRecord } from '../../shared/dispatch-record';
 import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
 import { toErrorMessage } from '../../shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';

@@ -8,7 +8,7 @@ import { ProjectSummary, type ProjectSummaryActions } from '../../app/renderer/w
 import { Localization } from '../../app/renderer/common/Localization';
 import { buildDefaultSettings } from '../../app/shared/settings/settings';
 import type { PanelView, Snapshot, WorkbenchEvent } from '../../app/shared/model';
-import type { ProcessingState } from '../../app/shared/processing-status';
+import type { ProcessingState } from '../../app/packages/agent-status/processing-state';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';

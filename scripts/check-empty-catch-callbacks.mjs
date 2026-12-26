@@ -8,7 +8,7 @@ const allowed = new Map([
     "Without the login shell's PATH the Forge CLI is looked up on the inherited PATH, and a CLI missing there is reported as not installed.",
   ],
   [
-    'app/main/agent-status/reporter.ts',
+    'app/packages/agent-status/lib/reporter.ts',
     "A hook reporter always exits successfully, so a report it cannot send never fails the Agent's hook.",
   ],
   [

@@ -1,6 +1,6 @@
 import { dirname, relative } from 'node:path';
 import ts from '@typescript/typescript6';
-import { isPackageTest } from './source-files.mjs';
+import { isTestPath } from './source-files.mjs';
 
 const failures = [];
 
@@ -13,8 +13,8 @@ function createProgramFromTsconfig() {
 
 const listAppSources = program =>
   program.getSourceFiles().filter(source => {
-    const file = relative(process.cwd(), source.fileName);
-    return !source.isDeclarationFile && file.startsWith('app/') && !isPackageTest(file);
+    const path = relative(process.cwd(), source.fileName);
+    return !source.isDeclarationFile && path.startsWith('app/') && !isTestPath(path);
   });
 
 const isZodEnumCall = node =>

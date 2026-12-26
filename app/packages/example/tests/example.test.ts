@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatInitials } from '../index';
+import { toSlug } from '../index';
 
-test('initials take the first letter of each word, whatever separates the words', () => {
-  assert.equal(formatInitials(' deep  module-example_package '), 'DMEP');
+test('a title becomes one lowercase slug, with punctuation and spaces between words as single dashes', () => {
+  assert.equal(toSlug('  Deep modules: a Small interface! '), 'deep-modules-a-small-interface');
 });

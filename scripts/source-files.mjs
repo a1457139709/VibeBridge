@@ -21,13 +21,12 @@ async function listFiles(directory, pattern, skippedDirectories) {
   return files;
 }
 
-export const isPackageTest = file => /^app\/packages\/[^/]+\/tests\//.test(toForwardSlashes(file));
+export const isTestPath = path => /^(?:tests|app\/packages\/[^/]+\/tests)\//.test(path);
 
-export const listPackageTests = async pattern =>
-  (await listFiles('app/packages', pattern, ['fixtures'])).filter(isPackageTest);
-
-export const listTests = async pattern =>
-  [...(await listFiles('tests', pattern, ['fixtures'])), ...(await listPackageTests(pattern))].sort();
+export async function listTests(pattern) {
+  const roots = await Promise.all(['tests', 'app/packages'].map(root => listFiles(root, pattern, ['fixtures'])));
+  return roots.flat().filter(isTestPath).sort();
+}
 
 export async function listSources(roots, pattern) {
   const listed = await Promise.all(roots.map(root => listFiles(root, pattern, ['node_modules', 'dist'])));

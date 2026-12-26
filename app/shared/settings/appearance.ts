@@ -1,14 +1,15 @@
 import { z } from 'zod';
 import { encodeMessage } from '../messages';
-import { coexistenceSchema, defaultLayoutSchema, themeSchema, Coexistence, DefaultLayout, Theme } from '../model';
+import {
+  coexistenceSchema,
+  defaultLayoutSchema,
+  themeSchema,
+  type AppearanceSettings,
+  Coexistence,
+  DefaultLayout,
+  Theme,
+} from '../model';
 import { catchWhenReading } from './schema-fields';
-
-export interface AppearanceSettings {
-  theme: Theme;
-  defaultLayout: DefaultLayout;
-  sidebarCoexistence: Coexistence;
-  detailCoexistence: Coexistence;
-}
 
 export const buildDefaultAppearanceSettings = (): AppearanceSettings => ({
   theme: Theme.system,

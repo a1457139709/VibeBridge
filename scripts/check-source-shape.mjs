@@ -4,7 +4,7 @@ import { ratchetBaseline } from './ratchet.mjs';
 import {
   toLineNumber,
   groupLinesByFile,
-  isPackageTest,
+  isTestPath,
   listSources,
   createSyntaxProgram,
   readSource,
@@ -131,7 +131,7 @@ function findShallowFunctions(checker, source) {
 }
 
 async function checkShallowFunctions() {
-  const files = (await listSources(['app'], /\.tsx?$/)).filter(file => !isPackageTest(file));
+  const files = (await listSources(['app'], /\.tsx?$/)).filter(file => !isTestPath(file));
   const program = createSyntaxProgram(files);
   const checker = program.getTypeChecker();
   const found = files.flatMap(file => {

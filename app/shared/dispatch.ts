@@ -23,19 +23,3 @@ export type DispatchablePanel = PanelView & { type: DispatchableType; run: Run }
 
 export const canReceiveDispatch = (panel: PanelView): panel is DispatchablePanel =>
   isLiveRun(panel.run) && isDispatchableType(panel.type);
-
-export interface DispatchLocation {
-  projectId: string;
-  panelId: string;
-}
-
-export interface DispatchRecordView {
-  issueNumber: number;
-  dispatchedAt: string;
-  panelType: DispatchableType;
-  skill: string;
-  sessionId?: string | undefined;
-  location: DispatchLocation | null;
-}
-
-export const findLatestLocatableRecord = (records: DispatchRecordView[]) => records.findLast(record => record.location);

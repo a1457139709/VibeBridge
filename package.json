@@ -23,7 +23,7 @@
     "check:conditional-spreads": "node scripts/check-conditional-spreads.mjs",
     "check:value-literals": "node scripts/check-value-literals.mjs",
     "check:lint": "node scripts/check-lint.mjs",
-    "lint:boundaries": "depcruise app tests",
+    "lint:boundaries": "depcruise app scripts tests",
     "prepare:runtime": "node scripts/prepare.mjs",
     "check:static": "node scripts/check-static.mjs",
     "check": "npm run check:static && npm test && npm run test:components",
