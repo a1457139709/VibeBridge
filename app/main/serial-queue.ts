@@ -1,17 +1,17 @@
-const ignoreOutcome = (result: Promise<unknown>): Promise<void> =>
-  result.then(
+const ignoreOutcome = (promise: Promise<unknown>): Promise<void> =>
+  promise.then(
     () => undefined,
     () => undefined,
   );
 
 export class SerialQueue {
-  private tail: Promise<void> = Promise.resolve();
+  private tailPromise: Promise<void> = Promise.resolve();
   enqueue<T>(action: () => Promise<T>): Promise<T> {
-    const result = this.tail.then(action);
-    this.tail = ignoreOutcome(result);
-    return result;
+    const actionPromise = this.tailPromise.then(action);
+    this.tailPromise = ignoreOutcome(actionPromise);
+    return actionPromise;
   }
   waitUntilDrained(): Promise<void> {
-    return this.tail;
+    return this.tailPromise;
   }
 }

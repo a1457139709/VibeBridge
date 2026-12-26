@@ -19,7 +19,7 @@ export interface SettingsChange {
 export class SettingsModule {
   private listeners = new Set<(change: SettingsChange) => void>();
   private saves = new SerialQueue();
-  private writingBack?: Promise<void>;
+  private writeBackPromise?: Promise<void>;
   private constructor(
     private file: SettingsFile,
     private settings: Settings,
@@ -46,7 +46,7 @@ export class SettingsModule {
     };
   }
   save(patch: Partial<Settings>): Promise<SettingsSaveResult> {
-    if (this.writingBack)
+    if (this.writeBackPromise)
       return Promise.resolve({ ok: false, kind: 'unavailable', message: encodeMessage('settingsUnavailable') });
     const update = structuredClone(patch);
     return this.saves.enqueue(async () => {
@@ -56,16 +56,16 @@ export class SettingsModule {
     });
   }
   writeBackAndRefuseSaves(): Promise<void> {
-    this.writingBack ??= this.saves.waitUntilDrained().then(() => this.file.writeUnchecked(this.settings));
-    return this.writingBack;
+    this.writeBackPromise ??= this.saves.waitUntilDrained().then(() => this.file.writeUnchecked(this.settings));
+    return this.writeBackPromise;
   }
-  private replaceSettingsAndNotify(next: Settings) {
-    const previous = this.settings;
-    this.settings = next;
+  private replaceSettingsAndNotify(nextSettings: Settings) {
+    const previousSettings = this.settings;
+    this.settings = nextSettings;
     const keys = settingsCategories
       .flatMap(category => category.keys)
-      .filter(key => !isDeepStrictEqual(previous[key], next[key]));
+      .filter(key => !isDeepStrictEqual(previousSettings[key], nextSettings[key]));
     if (!keys.length) return;
-    for (const listener of this.listeners) listener({ keys, settings: next });
+    for (const listener of this.listeners) listener({ keys, settings: nextSettings });
   }
 }

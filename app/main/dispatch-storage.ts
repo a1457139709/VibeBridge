@@ -30,15 +30,15 @@ const dispatchRowSchema = z.object({
 
 export async function readDispatchRecords(database: Database, projects: StoredProject[]): Promise<DispatchRecord[]> {
   const rows = await database.read('SELECT * FROM dispatches_with_skill ORDER BY rowid');
-  return rows.flatMap(stored => {
-    const project = projects.find(({ id }) => id === stored.project_id);
+  return rows.flatMap(storedRow => {
+    const project = projects.find(({ id }) => id === storedRow.project_id);
     if (!project) return [];
-    const row = parseStoredRow(dispatchRowSchema, stored, { database, table: 'dispatches_with_skill', project });
+    const row = parseStoredRow(dispatchRowSchema, storedRow, { database, table: 'dispatches_with_skill', project });
     return [
       {
         projectId: project.id,
         repository: toRepositoryReference(row),
-        issue: row.issue,
+        issueNumber: row.issue,
         dispatchedAt: row.dispatched_at,
         panelType: row.agent,
         skill: row.skill,
@@ -59,7 +59,7 @@ export function buildAppendDispatchRecordStatement(record: DispatchRecord): SqlS
       host,
       repositoryId,
       path,
-      record.issue,
+      record.issueNumber,
       record.dispatchedAt,
       record.panelType,
       record.skill,

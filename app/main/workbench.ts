@@ -135,8 +135,8 @@ export class Workbench {
     this.dispatches = new Dispatches({
       database,
       supervision: this.runs,
-      changed: () => this.publishSnapshot(),
-      report: message => this.reportError(message),
+      onChanged: () => this.publishSnapshot(),
+      reportError: message => this.reportError(message),
     });
   }
   static async open(dataDirectory: string, dependencies: Partial<WorkbenchDependencies> = {}) {

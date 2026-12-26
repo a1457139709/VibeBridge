@@ -11,13 +11,13 @@ export const sidebarPreferencesFormat: StorageFormat = {
   droppedColumns: [{ table: 'workspace', column: 'navigation' }],
 };
 
-const sidebarTables: Record<Sidebar, string> = {
+const tablesBySidebar: Record<Sidebar, string> = {
   navigation: 'project_navigation',
   forgeSidebar: 'forge_sidebar',
 };
 
 async function readSidebar(database: Database, sidebar: Sidebar): Promise<SidebarPreferences> {
-  const table = sidebarTables[sidebar];
+  const table = tablesBySidebar[sidebar];
   const [row] = await database.read(`SELECT preferences FROM ${table} WHERE id=1`);
   if (!row) return sidebars[sidebar].defaults;
   try {
@@ -36,7 +36,7 @@ export async function readSidebarPreferences(database: Database): Promise<Record
 
 export function buildSaveSidebarStatement(sidebar: Sidebar, preferences: SidebarPreferences): SqlStatement {
   return {
-    sql: `INSERT INTO ${sidebarTables[sidebar]} VALUES (1,?) ON CONFLICT(id) DO UPDATE SET preferences=excluded.preferences`,
+    sql: `INSERT INTO ${tablesBySidebar[sidebar]} VALUES (1,?) ON CONFLICT(id) DO UPDATE SET preferences=excluded.preferences`,
     parameters: [JSON.stringify(preferences)],
   };
 }
