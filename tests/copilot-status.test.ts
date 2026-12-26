@@ -215,5 +215,5 @@ test('a Copilot launch whose plugin cannot be written starts with the original c
   );
   const run: Run = { id: 'unprepared', projectId: 'project', panelId: 'panel', state: 'running' };
   processing.trackRunState(run);
-  assert.equal(processing.findProcessingState(run, 'copilot'), 'error');
+  assert.equal(processing.findProcessingState(run.id), 'error');
 });

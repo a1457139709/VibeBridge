@@ -78,7 +78,7 @@ export class RunSupervision {
   toPanelView(panel: Panel): PanelView {
     const run = this.runs.find(run => run.panelId === panel.id);
     if (!run) return { ...panel };
-    const status = this.processingStatus.findProcessingState(run, panel.type);
+    const status = this.processingStatus.findProcessingState(run.id);
     return status ? { ...panel, run, status } : { ...panel, run };
   }
   findPanelLocation(sessionId: string): PanelLocation | undefined {

@@ -182,5 +182,5 @@ test('an Antigravity launch hands its hooks the reporting context and shows Erro
   assert.equal(context.runId, 'launch');
   const run = { id: 'launch', projectId: 'project', panelId: 'panel', state: 'running' } as const;
   processing.trackRunState(run);
-  assert.equal(processing.findProcessingState(run, 'antigravity'), 'error');
+  assert.equal(processing.findProcessingState(run.id), 'error');
 });
