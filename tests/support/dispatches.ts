@@ -6,8 +6,8 @@ import { Dispatches, type DispatchRepository, type RunAccess } from '../../app/m
 import { dispatchRecordsFormat } from '../../app/main/dispatch/dispatch-storage';
 import { Database } from '#packages/persistence/index';
 import { RunState, type PanelView, type Run } from '#shared/model';
-import type { DispatchableType } from '#shared/panel-types';
-import type { DispatchRequest } from '#shared/dispatch';
+import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
+import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
 import { buildDefaultSettings } from '#shared/settings/settings';
 import { requireValue } from '../../app/renderer/common/required';
 import { testDirectory } from './directory';

@@ -1,4 +1,4 @@
-import type { DispatchableType } from './panel-types';
+import type { DispatchableType } from './dispatch-declarations';
 
 export interface DispatchLocation {
   projectId: string;

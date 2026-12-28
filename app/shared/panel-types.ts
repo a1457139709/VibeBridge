@@ -1,24 +1,12 @@
 import { z } from 'zod';
-import { DispatchMethod } from './dispatch-method';
-
-export interface DispatchDeclaration {
-  buildSkillInvocation(skill: string, args: string): string;
-  initialInstructionOption?: string | undefined;
-  methods: { new: readonly DispatchMethod[]; existing: readonly DispatchMethod[] };
-}
 
 interface PanelTypeDefinition {
   name: string;
   defaultCommand: string;
   parseTitle(raw: string): string | undefined;
   reportsStatus?: true;
-  dispatch?: DispatchDeclaration;
+  initialInstructionOption?: string;
 }
-
-const submitOrFillAnywhere = {
-  new: [DispatchMethod.submit, DispatchMethod.fill],
-  existing: [DispatchMethod.submit, DispatchMethod.fill],
-} as const;
 
 const claudeDefinition = {
   name: 'Claude Code',
@@ -28,10 +16,6 @@ const claudeDefinition = {
     return !title || title === 'Claude Code' ? undefined : title;
   },
   reportsStatus: true,
-  dispatch: {
-    buildSkillInvocation: (skill, args) => `/${skill} ${args}`,
-    methods: submitOrFillAnywhere,
-  },
 } as const satisfies PanelTypeDefinition;
 
 const codexDefinition = {
@@ -45,10 +29,6 @@ const codexDefinition = {
     return title;
   },
   reportsStatus: true,
-  dispatch: {
-    buildSkillInvocation: (skill, args) => `$${skill} ${args}`,
-    methods: submitOrFillAnywhere,
-  },
 } as const satisfies PanelTypeDefinition;
 
 const piDefinition = {
@@ -66,10 +46,6 @@ const piDefinition = {
     return title || undefined;
   },
   reportsStatus: true,
-  dispatch: {
-    buildSkillInvocation: (skill, args) => `/skill:${skill} ${args}`,
-    methods: submitOrFillAnywhere,
-  },
 } as const satisfies PanelTypeDefinition;
 
 const openCodeDefinition = {
@@ -82,11 +58,7 @@ const openCodeDefinition = {
     return !stripped || (!prefixed && stripped === 'OpenCode') ? undefined : stripped;
   },
   reportsStatus: true,
-  dispatch: {
-    buildSkillInvocation: (skill, args) => `@${skill} ${args}`,
-    initialInstructionOption: '--prompt',
-    methods: submitOrFillAnywhere,
-  },
+  initialInstructionOption: '--prompt',
 } as const satisfies PanelTypeDefinition;
 
 const copilotDefinition = {
@@ -98,11 +70,7 @@ const copilotDefinition = {
     return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() || undefined : undefined;
   },
   reportsStatus: true,
-  dispatch: {
-    buildSkillInvocation: (skill, args) => `/${skill} ${args}`,
-    initialInstructionOption: '-i',
-    methods: { new: [DispatchMethod.submit], existing: [DispatchMethod.submit, DispatchMethod.fill] },
-  },
+  initialInstructionOption: '-i',
 } as const satisfies PanelTypeDefinition;
 
 const antigravityDefinition = {
@@ -110,11 +78,7 @@ const antigravityDefinition = {
   defaultCommand: 'agy',
   parseTitle: () => undefined,
   reportsStatus: true,
-  dispatch: {
-    buildSkillInvocation: (skill, args) => `/${skill} ${args}`,
-    initialInstructionOption: '-i',
-    methods: { new: [DispatchMethod.submit], existing: [DispatchMethod.submit, DispatchMethod.fill] },
-  },
+  initialInstructionOption: '-i',
 } as const satisfies PanelTypeDefinition;
 
 const terminalDefinition = {
@@ -138,20 +102,11 @@ export type PanelType = keyof Definitions;
 export type StatusReportingType = {
   [Type in PanelType]: Definitions[Type] extends { reportsStatus: true } ? Type : never;
 }[PanelType];
-export type DispatchableType = {
-  [Type in PanelType]: Definitions[Type] extends { dispatch: DispatchDeclaration } ? Type : never;
-}[PanelType];
 
 const isPanelType = (key: string): key is PanelType => Object.hasOwn(panelTypeDefinitions, key);
 export const panelTypes = Object.keys(panelTypeDefinitions).filter(isPanelType);
 export const panelTypeSchema = z.enum(panelTypes);
 export const PanelType = panelTypeSchema.enum;
-
-export const isDispatchableType = (type: PanelType): type is DispatchableType =>
-  'dispatch' in panelTypeDefinitions[type];
-export const dispatchableTypes = panelTypes.filter(isDispatchableType);
-export const dispatchableTypeSchema = z.enum(dispatchableTypes);
-export const DispatchableType = dispatchableTypeSchema.enum;
 
 export const insertArgumentsBeforeOptionsEnd = (args: string[], insertedArgs: string[]) => {
   const endIndex = args.includes('--') ? args.indexOf('--') : args.length;
@@ -165,7 +120,7 @@ export const buildLaunchArguments = (
 ) => {
   if (initialInstruction === undefined) return configuredArgs;
   const definition: PanelTypeDefinition = panelTypeDefinitions[type];
-  const option = definition.dispatch?.initialInstructionOption;
+  const option = definition.initialInstructionOption;
   if (option === undefined) return [...configuredArgs, initialInstruction];
   return insertArgumentsBeforeOptionsEnd(configuredArgs, [option, initialInstruction]);
 };

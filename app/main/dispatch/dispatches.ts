@@ -6,13 +6,13 @@ import {
   type DispatchablePanel,
   type DispatchPanel,
   type DispatchRequest,
-} from '#shared/dispatch';
-import type { DispatchLocation, DispatchRecordView } from '#shared/dispatch-record';
-import { buildDispatchAvailability } from '#shared/dispatch-instruction';
-import { DispatchMethod } from '#shared/dispatch-method';
-import type { SettingsByWorkflow } from '#shared/settings/workflows';
+} from '#shared/dispatch/dispatch-request';
+import type { DispatchLocation, DispatchRecordView } from '#shared/dispatch/dispatch-record';
+import { buildDispatchAvailability } from '#shared/dispatch/dispatch-instruction';
+import { DispatchMethod } from '#shared/dispatch/dispatch-method';
+import type { SettingsByWorkflow } from '#shared/dispatch/workflows';
 import type { PanelCreation, PanelView } from '#shared/model';
-import type { DispatchableType } from '#shared/panel-types';
+import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
 import type { Database } from '#packages/persistence/index';
 import type { StoredProject } from '../projects/project-data';
 import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';

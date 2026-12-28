@@ -1,13 +1,13 @@
 import { listProjectPanels, type PanelView, type ProjectView } from '#shared/model';
-import { dispatchableTypes, type DispatchableType } from '#shared/panel-types';
-import { canReceiveDispatch, type DispatchPanel } from '#shared/dispatch';
+import { dispatchableTypes, type DispatchableType } from '#shared/dispatch/dispatch-declarations';
+import { canReceiveDispatch, type DispatchPanel } from '#shared/dispatch/dispatch-request';
 import {
   buildDispatchAvailability,
   listDispatchCommands,
   type DispatchAvailability,
   type DispatchCommand,
-} from '#shared/dispatch-instruction';
-import { workflowsById, type SettingsByWorkflow, type WorkflowId } from '#shared/settings/workflows';
+} from '#shared/dispatch/dispatch-instruction';
+import { workflowsById, type SettingsByWorkflow, type WorkflowId } from '#shared/dispatch/workflows';
 import type { IssueSummary } from '#packages/forge/domain';
 
 export interface DispatchMenuState {
