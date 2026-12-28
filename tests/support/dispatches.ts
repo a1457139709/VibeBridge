@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, type RunAccess } from '../../app/main/dispatch/dispatches';
 import { dispatchRecordsFormat } from '../../app/main/dispatch/dispatch-storage';
 import { Database } from '#packages/persistence/index';
-import { RunState, type LaunchResult, type PanelView, type Run } from '#shared/model';
+import { RunState, type InputAcceptance, type LaunchResult, type PanelView, type Run } from '#shared/model';
 import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
 import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
 import { buildDefaultSettings } from '#shared/settings/settings';
@@ -62,18 +62,18 @@ export class InMemoryRuns implements RunAccess {
   async reportReady(runId: string) {
     const observedRun = this.requireObservedRun(runId);
     observedRun.reportedReady = true;
-    await this.endReadyWaits(observedRun, true);
+    await this.endReadyReportWaits(observedRun, true);
   }
   async endRun(runId: string) {
     const observedRun = this.requireObservedRun(runId);
     this.observedRunsById.delete(runId);
     for (const endWait of observedRun.sessionWaits) endWait(undefined);
-    await this.endReadyWaits(observedRun, false);
+    await this.endReadyReportWaits(observedRun, false);
   }
   loseReadyReports(runId: string) {
     this.requireObservedRun(runId).canReportReady = false;
   }
-  private async endReadyWaits({ heldInputs }: ObservedRun, reportedReady: boolean) {
+  private async endReadyReportWaits({ heldInputs }: ObservedRun, reportedReady: boolean) {
     const endedInputs = heldInputs.splice(0);
     for (const { endWait } of endedInputs) endWait(reportedReady);
     await Promise.allSettled(endedInputs.map(({ completionPromise }) => completionPromise));
@@ -88,12 +88,15 @@ export class InMemoryRuns implements RunAccess {
     inputs.push(input);
     if (sessionIdStartedByInput) this.reportSession(runId, sessionIdStartedByInput);
   }
+  findSessionId(runId: string) {
+    return this.observedRunsById.get(runId)?.sessionId;
+  }
   async waitForFirstSession(runId: string) {
     const observedRun = this.observedRunsById.get(runId);
     if (!observedRun || observedRun.sessionId) return observedRun?.sessionId;
     return new Promise<string | undefined>(resolve => observedRun.sessionWaits.push(resolve));
   }
-  sendInputOnFirstReady(runId: string, input: string): ReturnType<RunAccess['sendInputOnFirstReady']> {
+  sendInputOnFirstReadyReport(runId: string, input: string): InputAcceptance {
     const observedRun = this.observedRunsById.get(runId);
     if (!observedRun?.canReportReady) return { kind: 'refused' };
     if (observedRun.reportedReady) return { kind: 'accepted', completionPromise: this.sendInput(runId, input) };
@@ -113,7 +116,7 @@ export interface FakeProject {
   panels: (PanelView & { run: Run })[];
 }
 
-export async function dispatchesFixture(context: TestContext) {
+export async function createDispatchesFixture(context: TestContext) {
   const database = await Database.open(join(await testDirectory(context, 'dispatches'), 'projects.sqlite'), [
     dispatchRecordsFormat,
   ]);
@@ -194,10 +197,10 @@ export async function dispatchesFixture(context: TestContext) {
     project,
     otherProject,
     errors,
-    changeCount: () => changeCount,
+    countChanges: () => changeCount,
     openPanel,
-    onPanelLaunched(action: (run: Run) => Promise<void>) {
-      onPanelLaunched = action;
+    setPanelLaunchedCallback(callback: (run: Run) => Promise<void>) {
+      onPanelLaunched = callback;
     },
     failLaunches() {
       buildLaunch = (run, panelType) => ({ outcome: 'failed', run, panelType });

@@ -3,6 +3,7 @@ import { encodeMessage, toNestedMessage } from '#shared/messages';
 import {
   isLiveRun,
   RunState,
+  type InputAcceptance,
   type LaunchCommand,
   type LaunchResult,
   type Panel,
@@ -84,19 +85,20 @@ export class RunSupervision {
     );
     return run && { projectId: run.projectId, panelId: run.panelId };
   }
+  findSessionId(runId: string) {
+    return this.processingStatus.findSessionId(runId);
+  }
   async waitForFirstSession(runId: string): Promise<string | undefined> {
     const run = this.runs.find(run => run.id === runId);
     return run && this.isCurrentRun(run) ? this.processingStatus.waitForFirstSession(runId) : undefined;
   }
-  sendInputOnFirstReady(
-    runId: string,
-    input: string,
-  ): { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> } {
+  sendInputOnFirstReadyReport(runId: string, input: string): InputAcceptance {
     const run = this.runs.find(run => run.id === runId);
-    const readyPromise = run && this.isCurrentRun(run) ? this.processingStatus.waitForFirstReady(runId) : undefined;
-    if (!readyPromise) return { kind: 'refused' };
+    const firstReadyReportPromise =
+      run && this.isCurrentRun(run) ? this.processingStatus.waitForFirstReadyReport(runId) : undefined;
+    if (!firstReadyReportPromise) return { kind: 'refused' };
     const sendInputIfReady = async () => {
-      if (await readyPromise) await this.sendInput(runId, input);
+      if (await firstReadyReportPromise) await this.sendInput(runId, input);
     };
     return { kind: 'accepted', completionPromise: sendInputIfReady() };
   }

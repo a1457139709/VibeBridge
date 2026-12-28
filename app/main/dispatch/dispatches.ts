@@ -11,7 +11,7 @@ import type { DispatchLocation, DispatchRecordView } from '#shared/dispatch/disp
 import { buildDispatchAvailability } from '#shared/dispatch/dispatch-instruction';
 import { DispatchMethod } from '#shared/dispatch/dispatch-method';
 import type { SettingsByWorkflow } from '#shared/dispatch/workflows';
-import type { PanelCreation, PanelView } from '#shared/model';
+import type { InputAcceptance, PanelCreation, PanelView } from '#shared/model';
 import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
 import type { Database } from '#packages/persistence/index';
 import type { StoredProject } from '../projects/project-data';
@@ -27,11 +27,9 @@ const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 export interface RunAccess {
   findPanelLocation(sessionId: string): DispatchLocation | undefined;
   sendInput(runId: string, input: string): Promise<void>;
+  findSessionId(runId: string): string | undefined;
   waitForFirstSession(runId: string): Promise<string | undefined>;
-  sendInputOnFirstReady(
-    runId: string,
-    input: string,
-  ): { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> };
+  sendInputOnFirstReadyReport(runId: string, input: string): InputAcceptance;
 }
 
 export interface ProjectPanelAccess {
@@ -146,18 +144,19 @@ export class Dispatches {
     if (launch.outcome === 'failed') throw new Error(encodeMessage('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.reportError(launch.reason);
     const runId = launch.run.id;
-    if (method === DispatchMethod.fill) this.fillOnFirstReady(runId, recordDraft.text);
-    const pendingDispatch: PendingDispatch = { panelId: panel.id, recordDraft };
-    this.pendingDispatches.push(pendingDispatch);
-    void this.resolvePendingDispatch(pendingDispatch, this.dependencies.runs.waitForFirstSession(runId));
+    if (method === DispatchMethod.fill) this.fillInstructionOnFirstReadyReport(runId, recordDraft.text);
+    void this.recordDispatchOnFirstSession(
+      { panelId: panel.id, recordDraft },
+      this.dependencies.runs.waitForFirstSession(runId),
+    );
     this.dependencies.onChanged();
     return panel.id;
   }
 
-  private fillOnFirstReady(runId: string, text: string) {
-    const fill = this.dependencies.runs.sendInputOnFirstReady(runId, toBracketedPaste(text));
-    if (fill.kind === 'refused') throw new Error(encodeMessage('dispatchNotFilled'));
-    fill.completionPromise.catch(error => this.dependencies.reportError(toErrorMessage(error)));
+  private fillInstructionOnFirstReadyReport(runId: string, text: string) {
+    const acceptance = this.dependencies.runs.sendInputOnFirstReadyReport(runId, toBracketedPaste(text));
+    if (acceptance.kind === 'refused') throw new Error(encodeMessage('dispatchNotFilled'));
+    acceptance.completionPromise.catch(error => this.dependencies.reportError(toErrorMessage(error)));
   }
 
   private async dispatchToExistingPanel(panel: DispatchablePanel, content: DispatchContent, method: DispatchMethod) {
@@ -165,20 +164,20 @@ export class Dispatches {
     const firstSessionPromise = this.dependencies.runs.waitForFirstSession(run.id);
     await this.dependencies.runs.sendInput(run.id, toBracketedPaste(content.text));
     if (method === DispatchMethod.submit) await this.dependencies.runs.sendInput(run.id, '\r');
-    const recordDraft = stampDispatchTime(content);
-    const pendingDispatch: PendingDispatch = { panelId: panel.id, recordDraft };
-    this.pendingDispatches.push(pendingDispatch);
-    const resolutionPromise = this.resolvePendingDispatch(pendingDispatch, firstSessionPromise);
-    const knownSessionId = await Promise.race([firstSessionPromise, undefined]);
-    if (knownSessionId) await resolutionPromise;
+    const recordingPromise = this.recordDispatchOnFirstSession(
+      { panelId: panel.id, recordDraft: stampDispatchTime(content) },
+      firstSessionPromise,
+    );
+    if (this.dependencies.runs.findSessionId(run.id)) await recordingPromise;
     else this.dependencies.onChanged();
     return panel.id;
   }
 
-  private async resolvePendingDispatch(
+  private async recordDispatchOnFirstSession(
     pendingDispatch: PendingDispatch,
     firstSessionPromise: Promise<string | undefined>,
   ) {
+    this.pendingDispatches.push(pendingDispatch);
     const sessionId = await firstSessionPromise;
     const record = sessionId ? await this.saveRecord({ ...pendingDispatch.recordDraft, sessionId }) : undefined;
     this.pendingDispatches = this.pendingDispatches.filter(item => item !== pendingDispatch);

@@ -206,16 +206,16 @@ for (const { change, changeBinding, expected } of [
   });
 }
 
-test("a dispatch target carries the repository's current path and links issues at it", async context => {
+test("dispatching uses the repository's current path and links issues at it", async context => {
   const f = await projectRepositories(context, tools);
   f.forge.repositories = renamed;
   await f.filterShownFromCache();
-  const target = f.repositories.findDispatchRepository(f.projectId);
-  assert.deepEqual(target?.repository, github('octo/tools-x', '7001'));
-  assert.equal(target?.buildIssueUrl(3), 'https://github.com/octo/tools-x/issues/3');
+  const dispatchRepository = f.repositories.findDispatchRepository(f.projectId);
+  assert.deepEqual(dispatchRepository?.repository, github('octo/tools-x', '7001'));
+  assert.equal(dispatchRepository?.buildIssueUrl(3), 'https://github.com/octo/tools-x/issues/3');
 });
 
-test('an unbound project has no dispatch target and no direct actions', async context => {
+test('an unbound project has no repository to dispatch from and no direct actions', async context => {
   const f = await projectRepositories(context, null);
   assert.equal(f.repositories.findDispatchRepository(f.projectId), null);
   await assert.rejects(

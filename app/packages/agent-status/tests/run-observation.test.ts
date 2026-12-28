@@ -58,7 +58,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
   );
   assert.equal(processing.findProcessingState('unreported'), undefined);
   assert.equal(await processing.waitForFirstSession('unreported'), undefined);
-  assert.equal(processing.waitForFirstReady('unreported'), undefined);
+  assert.equal(processing.waitForFirstReadyReport('unreported'), undefined);
 
   const { extraEnvironment } = await processing.observeRunAndPrepareLaunch('reported', {
     panelType: 'pi',
@@ -68,7 +68,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
   const statusContext = extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT;
   assert.ok(statusContext);
   const context = JSON.parse(statusContext);
-  const firstReady = processing.waitForFirstReady('reported');
+  const firstReadyReportPromise = processing.waitForFirstReadyReport('reported');
   const report = async (payload: Record<string, unknown>) => {
     const response = await fetch(context.url, { method: 'POST', body: JSON.stringify({ ...context, payload }) });
     await response.text();
@@ -79,10 +79,10 @@ test('a panel type without a status reporter launches unchanged and has no proce
   assert.equal(await report({ observation: 'lost' }), 204);
   assert.equal(processing.findProcessingState('reported'), 'error');
   processing.stopObservingRun('reported');
-  assert.equal(await firstReady, false);
+  assert.equal(await firstReadyReportPromise, false);
 });
 
-test('a run whose status reporter could not be prepared cannot be waited on to become ready', async t => {
+test('a run whose status reporter could not be prepared has no first session or ready report to wait for', async t => {
   const directory = await testDirectory(t, 'run-observation');
   const processing = new ProcessingStatus(() => {}, join(directory, 'missing'));
   t.after(() => processing.close());
@@ -91,5 +91,23 @@ test('a run whose status reporter could not be prepared cannot be waited on to b
     await processing.observeRunAndPrepareLaunch('unprepared', { panelType: 'copilot', command, directory }),
     { command, extraEnvironment: {} },
   );
-  assert.equal(processing.waitForFirstReady('unprepared'), undefined);
+  assert.equal(processing.waitForFirstReadyReport('unprepared'), undefined);
+  assert.equal(await processing.waitForFirstSession('unprepared'), undefined);
+});
+
+test('waits for a first session or ready report end without one once the run no longer accepts reports', async t => {
+  const directory = await testDirectory(t, 'run-observation');
+  const processing = new ProcessingStatus(() => {}, directory);
+  t.after(() => processing.close());
+  await processing.observeRunAndPrepareLaunch('stopping', {
+    panelType: 'pi',
+    command: { command: 'pi', args: [] },
+    directory,
+  });
+  const firstSessionPromise = processing.waitForFirstSession('stopping');
+  const firstReadyReportPromise = processing.waitForFirstReadyReport('stopping');
+  processing.stopAcceptingReports('stopping');
+  assert.equal(await firstSessionPromise, undefined);
+  assert.equal(await firstReadyReportPromise, false);
+  assert.equal(await processing.waitForFirstSession('stopping'), undefined);
 });

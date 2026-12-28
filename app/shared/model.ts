@@ -82,6 +82,7 @@ export type LaunchResult =
   | { outcome: 'started'; run: Run; panelType: PanelType }
   | { outcome: 'failed'; run: Run; panelType: PanelType }
   | { outcome: 'unconfirmed'; run: Run; panelType: PanelType; reason: string };
+export type InputAcceptance = { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> };
 export interface ProjectCreation {
   project: Project;
   launches: LaunchResult[];

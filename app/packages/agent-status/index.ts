@@ -25,7 +25,7 @@ interface Observation {
   interpreter?: StatusInterpreter;
   sessionWaits: ((sessionId: string | undefined) => void)[];
   reportedReady: boolean;
-  readyWaits: ((reportedReady: boolean) => void)[];
+  readyReportWaits: ((reportedReady: boolean) => void)[];
   cleanup: (() => Promise<void>) | undefined;
 }
 
@@ -58,7 +58,7 @@ export class ProcessingStatus {
         accepting: true,
         sessionWaits: [],
         reportedReady: false,
-        readyWaits: [],
+        readyReportWaits: [],
         sessionId: undefined,
         cleanup: undefined,
       };
@@ -86,13 +86,15 @@ export class ProcessingStatus {
 
   stopAcceptingReports(runId: string) {
     const observation = this.observations.get(runId);
-    if (observation) observation.accepting = false;
+    if (!observation) return;
+    observation.accepting = false;
+    for (const endWait of observation.sessionWaits.splice(0)) endWait(undefined);
+    for (const endWait of observation.readyReportWaits.splice(0)) endWait(false);
   }
   stopObservingRun(runId: string) {
+    this.stopAcceptingReports(runId);
     const observation = this.observations.get(runId);
     this.observations.delete(runId);
-    for (const endWait of observation?.sessionWaits.splice(0) ?? []) endWait(undefined);
-    for (const endWait of observation?.readyWaits.splice(0) ?? []) endWait(false);
     if (observation?.cleanup) {
       const cleanupPromise = observation.cleanup();
       this.cleanupPromises.add(cleanupPromise);
@@ -109,16 +111,16 @@ export class ProcessingStatus {
 
   async waitForFirstSession(runId: string): Promise<string | undefined> {
     const observation = this.observations.get(runId);
-    if (!observation || observation.sessionId) return observation?.sessionId;
+    if (!observation?.accepting || observation.sessionId) return observation?.sessionId;
     return new Promise(resolve => observation.sessionWaits.push(resolve));
   }
 
-  waitForFirstReady(runId: string): Promise<boolean> | undefined {
+  waitForFirstReadyReport(runId: string): Promise<boolean> | undefined {
     const observation = this.observations.get(runId);
     if (!observation) return undefined;
     if (observation.reportedReady) return Promise.resolve(true);
     if (!observation.accepting) return undefined;
-    return new Promise(resolve => observation.readyWaits.push(resolve));
+    return new Promise(resolve => observation.readyReportWaits.push(resolve));
   }
 
   findProcessingState(runId: string): ProcessingState | undefined {
@@ -199,7 +201,7 @@ export class ProcessingStatus {
     if (sessionId) for (const endWait of observation.sessionWaits.splice(0)) endWait(sessionId);
     if (state === 'ready') {
       observation.reportedReady = true;
-      for (const endWait of observation.readyWaits.splice(0)) endWait(true);
+      for (const endWait of observation.readyReportWaits.splice(0)) endWait(true);
     }
     return 204;
   }
