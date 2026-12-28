@@ -168,12 +168,14 @@ export const buildListPageQuery = (
   }
 }`;
 
-const buildItemsByNumberQuery = (itemField: string, fields: string, numbers: number[]) =>
+type ItemField = 'issue' | 'pullRequest';
+
+const buildItemsByNumberQuery = (itemField: ItemField, fields: string, numbers: number[]) =>
   `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${repositoryIdentityFields}
     ${numbers.map(number => `n${number}: ${itemField}(number: ${number}) { ${fields} }`).join('\n    ')} } }`;
 
 interface ByNumberRequest<Node extends z.ZodType> {
-  itemField: string;
+  itemField: ItemField;
   fields: string;
   node: Node;
   numbers: number[];
