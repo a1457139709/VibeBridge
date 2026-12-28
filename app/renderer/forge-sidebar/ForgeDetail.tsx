@@ -10,8 +10,8 @@ import {
   type ForgeResult,
   type IssueDetail,
   type RepositoryReference,
-} from '../../shared/forge/forge';
-import { isIssueDetail, type DetailItem, type ShownDetail } from '../../shared/forge-sidebar/sidebar-data';
+} from '../../packages/forge/domain';
+import { isIssueDetail, type DetailItem, type ShownDetail } from '../../packages/forge-sidebar/protocol';
 import type { ProjectView } from '../../shared/model';
 import { findLinkedItem } from './ForgeDisplay';
 import { idleActionState, type Actions, type ActionState } from './DirectActions';

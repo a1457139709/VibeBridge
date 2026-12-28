@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { RepositoryReference } from '../../../shared/forge/forge';
+import type { RepositoryReference } from '../domain';
 import { createForges } from '../index';
 import { testDirectory } from '../../../../tests/support/directory';
 

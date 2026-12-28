@@ -1,4 +1,4 @@
-import type { DetailItem, DetailResult } from '../../../shared/forge-sidebar/sidebar-data';
+import type { DetailItem, DetailResult } from '../protocol';
 
 const cachedDetailCount = 50;
 

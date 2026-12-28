@@ -5,7 +5,7 @@ import {
   type ListFilter,
   ListState,
   listStateSchema,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/domain';
 import { Label } from './ForgeDisplay';
 import { usePopover } from '../common/popover';
 

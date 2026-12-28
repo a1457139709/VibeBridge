@@ -1,4 +1,4 @@
-import { ForgeId } from '../../shared/forge/forge';
+import { ForgeId } from './domain';
 import type { Forge } from './lib/forge';
 import { createGithubForge } from './lib/github/forge';
 import { createGhRunner, type GhRunner } from './lib/github/gh-runner';

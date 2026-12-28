@@ -1,6 +1,11 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
-import { type IssueDetail, type IssueReference, type RepositoryReference, ListState } from '../../shared/forge/forge';
+import {
+  type IssueDetail,
+  type IssueReference,
+  type RepositoryReference,
+  ListState,
+} from '../../packages/forge/domain';
 import type { ProjectView } from '../../shared/model';
 import type { DispatchRecordView } from '../../shared/dispatch-record';
 import { IssueActions, type Actions } from './DirectActions';
@@ -10,7 +15,7 @@ import { SubIssueList, type RelatedDispatch } from './SubIssueList';
 import { OtherRelations } from './OtherRelations';
 import { IssueIcon, toIssueDisplayState, issueStates, Label, findLinkedItem, Post } from './ForgeDisplay';
 import { RelativeTime } from '../common/RelativeTime';
-import type { DetailItem } from '../../shared/forge-sidebar/sidebar-data';
+import type { DetailItem } from '../../packages/forge-sidebar/protocol';
 
 interface DocumentProps {
   project: ProjectView & { repository: RepositoryReference };

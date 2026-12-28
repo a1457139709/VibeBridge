@@ -1,12 +1,6 @@
 import { parseJsonText } from '../../../../shared/json-text';
 import { z } from 'zod';
-import {
-  ListState,
-  type ForgeError,
-  type ForgeResult,
-  type ListFilter,
-  type ListQuery,
-} from '../../../../shared/forge/forge';
+import { ListState, type ForgeError, type ForgeResult, type ListFilter, type ListQuery } from '../../domain';
 import { labelSchema } from './fields';
 import type { GhProcessOutcome, GhRunner } from './gh-runner';
 
@@ -174,12 +168,12 @@ export const buildListPageQuery = (
   }
 }`;
 
-const buildItemsByNumberQuery = (item: 'issue' | 'pullRequest', fields: string, numbers: number[]) =>
+const buildItemsByNumberQuery = (itemField: string, fields: string, numbers: number[]) =>
   `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${repositoryIdentityFields}
-    ${numbers.map(number => `n${number}: ${item}(number: ${number}) { ${fields} }`).join('\n    ')} } }`;
+    ${numbers.map(number => `n${number}: ${itemField}(number: ${number}) { ${fields} }`).join('\n    ')} } }`;
 
 interface ByNumberRequest<Node extends z.ZodType> {
-  item: 'issue' | 'pullRequest';
+  itemField: string;
   fields: string;
   node: Node;
   numbers: number[];
@@ -194,11 +188,11 @@ interface ListPageRequest<T> {
 
 export async function fetchItemsByNumber<Node extends z.ZodType>(
   { gh, path }: RepositoryAt,
-  { item, fields, node, numbers }: ByNumberRequest<Node>,
+  { itemField, fields, node, numbers }: ByNumberRequest<Node>,
 ) {
   const [owner, name] = path.split('/');
   const { repository } = await fetchGraphqlAllowingMissing(gh, {
-    query: buildItemsByNumberQuery(item, fields, numbers),
+    query: buildItemsByNumberQuery(itemField, fields, numbers),
     variables: { owner, name },
     schema: z.object({ repository: z.object(repositoryIdentitySchema).catchall(node.nullable()) }),
   });

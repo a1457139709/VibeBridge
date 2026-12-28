@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isIssueDetail } from '../app/shared/forge-sidebar/sidebar-data';
-import type { ForgeLists } from '../app/shared/forge-sidebar/sidebar-data';
-import type { DirectAction } from '../app/shared/forge/forge';
+import { isIssueDetail } from '../app/packages/forge-sidebar/protocol';
+import type { ForgeLists } from '../app/packages/forge-sidebar/protocol';
+import type { DirectAction } from '../app/packages/forge/domain';
 import {
   boundToFakeForge,
   issueDetail,

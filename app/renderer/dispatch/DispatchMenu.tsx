@@ -10,7 +10,7 @@ import { dispatchableTypes, panelTypeDefinitions } from '../../shared/panel-type
 import { DispatchMethod, dispatchMethodLabels } from '../../shared/dispatch-method';
 import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
 import { formatShortcut } from '../../shared/settings/shortcuts';
-import type { IssueSummary } from '../../shared/forge/forge';
+import type { IssueSummary } from '../../packages/forge/domain';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { toErrorMessage } from '../../shared/caught-error';
 import { presentDispatchMenu, type DispatchMenuState } from './dispatch-menu';

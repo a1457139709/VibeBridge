@@ -6,8 +6,8 @@ import {
   isSameRepository,
   type ForgePresentation,
   type RepositoryReference,
-} from '../../shared/forge/forge';
-import type { ShownRepositoryChoices } from '../../shared/forge-sidebar/sidebar-data';
+} from '../../packages/forge/domain';
+import type { ShownRepositoryChoices } from '../../packages/forge-sidebar/protocol';
 import './repository-list.css';
 
 interface Props {

@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
-import { type IssueReference, type SubIssue, type SubIssueProgress, ListState } from '../../shared/forge/forge';
+import { type IssueReference, type SubIssue, type SubIssueProgress, ListState } from '../../packages/forge/domain';
 import { PrerequisiteMark, IssueIcon, MoreOnForge, SubIssueProgressBar } from './ForgeDisplay';
 import { presentSubIssueRows, toSubIssueKey, type SubIssueRelation } from './sub-issue-rows';
 import './sub-issue-list.css';

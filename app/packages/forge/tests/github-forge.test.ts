@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { DirectAction, ForgeError } from '../../../shared/forge/forge';
+import type { DirectAction, ForgeError } from '../domain';
 import { createForges, type Forge } from '../index';
 import type { GhIssue, GhPullRequest, GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import { createMemoryGh, createMemoryGithubForge, firstPageQuery, githubRepository, type GhRunner } from './memory-gh';

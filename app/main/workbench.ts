@@ -36,7 +36,7 @@ import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from './runs/terminal-client';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
-import { type DirectAction, type RepositoryReference } from '../shared/forge/forge';
+import { type DirectAction, type RepositoryReference } from '../packages/forge/domain';
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from '../packages/forge';
 import { Dispatches } from './dispatch/dispatches';

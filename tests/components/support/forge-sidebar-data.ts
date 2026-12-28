@@ -10,8 +10,8 @@ import type {
   PullRequestSummary,
   RepositoryChoices,
   RepositoryReference,
-} from '../../../app/shared/forge/forge';
-import type { ForgeSidebarEvent } from '../../../app/shared/forge-sidebar/sidebar-data';
+} from '../../../app/packages/forge/domain';
+import type { ForgeSidebarEvent } from '../../../app/packages/forge-sidebar/protocol';
 import type { WorkbenchEvent } from '../../../app/shared/model';
 import type { Forge, Forges } from '../../../app/packages/forge';
 import { ForgeSidebarData } from '../../../app/packages/forge-sidebar';

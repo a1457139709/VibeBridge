@@ -7,7 +7,7 @@ import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeCapabilitiesWith, testForgeUrl } from './support/forge';
 import { descriptionParts } from './support/elements';
 import { nameIncluding } from './support/accessible-names';
-import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../app/shared/forge/forge';
+import type { ForgeCapabilities, IssueDetail, PullRequestReference } from '../../app/packages/forge/domain';
 import type { RelationRowName } from '../../app/renderer/forge-sidebar/OtherRelations';
 import {
   detail,

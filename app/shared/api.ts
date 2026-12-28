@@ -16,8 +16,13 @@ import { panelTypeSchema } from './panel-types';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
 import { dispatchRequestSchema } from './dispatch';
 import type { DispatchMethod } from './dispatch-method';
-import { directActionSchema, repositoryReferenceSchema, type ForgeResult, type RepositoryChoices } from './forge/forge';
-import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from './forge-sidebar/sidebar-data';
+import {
+  directActionSchema,
+  repositoryReferenceSchema,
+  type ForgeResult,
+  type RepositoryChoices,
+} from '../packages/forge/domain';
+import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from '../packages/forge-sidebar/protocol';
 
 interface Reply<Result> {
   readonly expected: true;

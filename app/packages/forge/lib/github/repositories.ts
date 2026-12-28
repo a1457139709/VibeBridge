@@ -1,4 +1,4 @@
-import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../../../../shared/forge/forge';
+import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../../domain';
 import { encodeMessage } from '../../../../shared/messages';
 import {
   accountQuery,

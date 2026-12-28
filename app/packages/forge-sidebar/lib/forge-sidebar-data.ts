@@ -9,7 +9,7 @@ import {
   type ListQuery,
   type RepositoryChoices,
   type RepositoryReference,
-} from '../../../shared/forge/forge';
+} from '../../forge/domain';
 import {
   DetailItemKind,
   ForgeListTab,
@@ -30,7 +30,7 @@ import {
   type ShownDetail,
   type ShownRepositoryChoices,
   type TabList,
-} from '../../../shared/forge-sidebar/sidebar-data';
+} from '../protocol';
 import { DetailCache } from './detail-cache';
 import {
   createEmptyLists,

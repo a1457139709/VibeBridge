@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { DispatchRequest } from '../../../app/shared/dispatch';
 import type { DispatchRecordView } from '../../../app/shared/dispatch-record';
-import type { IssueDetail } from '../../../app/shared/forge/forge';
+import type { IssueDetail } from '../../../app/packages/forge/domain';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
 import { shownTextParts } from './elements';

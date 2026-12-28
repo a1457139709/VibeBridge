@@ -14,7 +14,7 @@ import {
   type ListFilter,
   type RepositoryReference,
   ListState,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/domain';
 import {
   forgeListTabSchema,
   isSameItem,
@@ -22,7 +22,7 @@ import {
   ForgeListTab,
   type ForgeLists as ListsData,
   DetailItemKind,
-} from '../../shared/forge-sidebar/sidebar-data';
+} from '../../packages/forge-sidebar/protocol';
 import type { ProjectView } from '../../shared/model';
 import { findLatestLocatableRecord } from '../../shared/dispatch-record';
 import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
