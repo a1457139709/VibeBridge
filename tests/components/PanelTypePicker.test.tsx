@@ -5,11 +5,11 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { PanelTypePicker } from '../../app/renderer/workspace/PanelTypePicker';
 import { Localization } from '../../app/renderer/common/Localization';
-import { encodeMessage } from '../../app/shared/messages';
-import { panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
-import { createLocalization } from '../../app/shared/localization/localization';
+import { encodeMessage } from '#shared/messages';
+import { panelTypeDefinitions, panelTypes } from '#shared/panel-types';
+import { createLocalization } from '#shared/localization/localization';
 import { t } from './support/localization';
-import type { PanelCreation } from '../../app/shared/model';
+import type { PanelCreation } from '#shared/model';
 import { provideWorkbench } from './support/workbench';
 
 afterEach(cleanup);

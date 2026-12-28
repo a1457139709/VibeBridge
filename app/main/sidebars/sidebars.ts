@@ -1,5 +1,5 @@
-import { encodeMessage } from '../../shared/messages';
-import { sidebars, sidebarPreferencesSchema, type Sidebar, type SidebarPreferences } from '../../shared/model';
+import { encodeMessage } from '#shared/messages';
+import { sidebars, sidebarPreferencesSchema, type Sidebar, type SidebarPreferences } from '#shared/model';
 import type { Database } from '../persistence/database';
 import { buildSaveSidebarStatement, readSidebarPreferences } from './sidebar-storage';
 

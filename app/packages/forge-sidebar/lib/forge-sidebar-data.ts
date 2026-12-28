@@ -9,7 +9,7 @@ import {
   type ListQuery,
   type RepositoryChoices,
   type RepositoryReference,
-} from '../../forge/domain';
+} from '#packages/forge/domain';
 import {
   DetailItemKind,
   ForgeListTab,
@@ -43,8 +43,8 @@ import {
 } from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
-import type { Forges } from '../../forge';
-import { LatestRequest, type RequestTicket } from '../../../shared/latest-request';
+import type { Forges } from '#packages/forge/index';
+import { LatestRequest, type RequestTicket } from '#shared/latest-request';
 
 interface SidebarProjects {
   findBoundRepository(projectId: string): RepositoryReference | null;

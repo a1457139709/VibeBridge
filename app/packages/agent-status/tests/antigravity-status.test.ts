@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { ProcessingStatus } from '../index';
 import type { ProcessingState } from '../processing-state';
-import { testDirectory } from '../../../../tests/support/directory';
+import { testDirectory } from '#test-support/directory';
 import { observeRun, type Payload } from './support/observation';
 
 async function started(t: TestContext) {

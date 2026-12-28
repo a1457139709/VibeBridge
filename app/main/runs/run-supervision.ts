@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import {
   isLiveRun,
   RunState,
@@ -12,11 +12,11 @@ import {
   type TerminalEvent,
   type TerminalSize,
   type WorkbenchEvent,
-} from '../../shared/model';
-import { panelTypeDefinitions, type PanelType } from '../../shared/panel-types';
-import { ProcessingStatus, type SessionReceiver } from '../../packages/agent-status';
+} from '#shared/model';
+import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
+import { ProcessingStatus, type SessionReceiver } from '#packages/agent-status/index';
 import type { TerminalClient } from './terminal-client';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '#shared/caught-error';
 
 export type Terminal = Pick<
   TerminalClient,

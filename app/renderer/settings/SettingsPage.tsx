@@ -1,10 +1,10 @@
 import { Localization, useLocalization } from '../common/Localization';
-import { createLocalization } from '../../shared/localization/localization';
-import { encodeMessage } from '../../shared/messages';
+import { createLocalization } from '#shared/localization/localization';
+import { encodeMessage } from '#shared/messages';
 import { flushSync } from 'react-dom';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import type { Settings } from '../../shared/model';
-import type { ShortcutAction } from '../../shared/settings/shortcuts';
+import type { Settings } from '#shared/model';
+import type { ShortcutAction } from '#shared/settings/shortcuts';
 import type { ReportNotice } from '../common/Notices';
 import { showModalWhileAttached } from '../common/modal-dialog';
 import { LaunchCommandSettings } from './LaunchCommandSettings';
@@ -19,8 +19,8 @@ import {
   findSettingsConflicts,
   findSettingsProblems,
   buildSettingsPatch,
-} from '../../shared/settings/settings';
-import type { SettingsCategory, SettingsProblem } from '../../shared/settings/settings-problem';
+} from '#shared/settings/settings';
+import type { SettingsCategory, SettingsProblem } from '#shared/settings/settings-problem';
 
 export interface SettingsPageActions {
   requestLeave(): Promise<boolean>;

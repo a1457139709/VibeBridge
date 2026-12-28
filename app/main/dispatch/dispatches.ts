@@ -1,23 +1,23 @@
-import { encodeReference, encodeMessage } from '../../shared/messages';
-import { isSameRepository, type RepositoryReference } from '../../packages/forge/domain';
+import { encodeReference, encodeMessage } from '#shared/messages';
+import { isSameRepository, type RepositoryReference } from '#packages/forge/domain';
 import {
   canReceiveDispatch,
   dispatchRequestSchema,
   type DispatchablePanel,
   type DispatchPanel,
   type DispatchRequest,
-} from '../../shared/dispatch';
-import type { DispatchLocation, DispatchRecordView } from '../../shared/dispatch-record';
-import { buildDispatchAvailability } from '../../shared/dispatch-instruction';
-import { DispatchMethod } from '../../shared/dispatch-method';
-import type { SettingsByWorkflow } from '../../shared/settings/workflows';
-import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '../../shared/model';
-import type { DispatchableType } from '../../shared/panel-types';
+} from '#shared/dispatch';
+import type { DispatchLocation, DispatchRecordView } from '#shared/dispatch-record';
+import { buildDispatchAvailability } from '#shared/dispatch-instruction';
+import { DispatchMethod } from '#shared/dispatch-method';
+import type { SettingsByWorkflow } from '#shared/settings/workflows';
+import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '#shared/model';
+import type { DispatchableType } from '#shared/panel-types';
 import type { RunSupervision, PanelLocation } from '../runs/run-supervision';
-import type { SessionReceiver } from '../../packages/agent-status';
+import type { SessionReceiver } from '#packages/agent-status/index';
 import type { Database, StoredProject } from '../persistence/database';
 import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '#shared/caught-error';
 
 type ResolvedDispatchPanel =
   | { kind: 'new'; panelType: DispatchableType }

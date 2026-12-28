@@ -4,8 +4,8 @@ import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
 import { Timeout } from '../common/timer';
-import { toNestedMessage } from '../../shared/messages';
-import { DispatchMethod } from '../../shared/dispatch-method';
+import { toNestedMessage } from '#shared/messages';
+import { DispatchMethod } from '#shared/dispatch-method';
 import {
   toForgeErrorMessage,
   type ForgeError,
@@ -14,7 +14,7 @@ import {
   type ListFilter,
   type RepositoryReference,
   ListState,
-} from '../../packages/forge/domain';
+} from '#packages/forge/domain';
 import {
   forgeListTabSchema,
   isSameItem,
@@ -22,11 +22,11 @@ import {
   ForgeListTab,
   type ForgeLists as ListsData,
   DetailItemKind,
-} from '../../packages/forge-sidebar/protocol';
-import type { ProjectView } from '../../shared/model';
-import { findLatestLocatableRecord } from '../../shared/dispatch-record';
-import type { IssueShortcutAction } from '../../shared/settings/shortcuts';
-import { toErrorMessage } from '../../shared/caught-error';
+} from '#packages/forge-sidebar/protocol';
+import type { ProjectView } from '#shared/model';
+import { findLatestLocatableRecord } from '#shared/dispatch-record';
+import type { IssueShortcutAction } from '#shared/settings/shortcuts';
+import { toErrorMessage } from '#shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';
 import { findRelatedIssueRow } from './SubIssueList';

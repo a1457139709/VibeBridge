@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import {
   toForgeErrorMessage,
   type DirectAction,
@@ -6,11 +6,11 @@ import {
   type ForgeResult,
   type RepositoryChoices,
   type RepositoryReference,
-} from '../../packages/forge/domain';
-import type { ForgeSidebarEvent } from '../../packages/forge-sidebar/protocol';
-import { ForgeSidebarData } from '../../packages/forge-sidebar';
-import { defaultForgeId, type Forges } from '../../packages/forge';
-import { readOriginUrl } from '../../packages/forge/origin';
+} from '#packages/forge/domain';
+import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
+import { ForgeSidebarData } from '#packages/forge-sidebar/index';
+import { defaultForgeId, type Forges } from '#packages/forge/index';
+import { readOriginUrl } from '#packages/forge/origin';
 import type { Database, StoredProject } from '../persistence/database';
 import {
   buildDeleteRepositoryBindingStatement,

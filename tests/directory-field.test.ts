@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentDirectoryField, type DirectoryCheck } from '../app/renderer/projects/directory-field';
-import { toDirectoryProblemMessage, type DirectoryCheckProblem } from '../app/shared/directory-problem';
+import { toDirectoryProblemMessage, type DirectoryCheckProblem } from '#shared/directory-problem';
 
 const resolved: DirectoryCheck = { ok: true, directory: '/real/moved', name: 'moved' };
 const editedProject = { projectId: 'edited', directory: '/real/original' };

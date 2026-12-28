@@ -1,8 +1,8 @@
 import { useState, type ClipboardEvent } from 'react';
 import { wait } from '../common/timer';
 import { useRequestResult } from '../common/request-result';
-import { hasControlCharacters, type ProjectNameProblem } from '../../shared/project-name';
-import { toErrorMessage } from '../../shared/caught-error';
+import { hasControlCharacters, type ProjectNameProblem } from '#shared/project-name';
+import { toErrorMessage } from '#shared/caught-error';
 import type { DirectoryCheck } from './directory-field';
 
 const inspectionDelayMs = 180;

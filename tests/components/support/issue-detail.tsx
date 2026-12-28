@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
-import { buildDefaultSettings } from '../../../app/shared/settings/settings';
-import type { ProjectView, Settings, Snapshot, WorkbenchEvent } from '../../../app/shared/model';
+import { buildDefaultSettings } from '#shared/settings/settings';
+import type { ProjectView, Settings, Snapshot, WorkbenchEvent } from '#shared/model';
 import type {
   ForgeCapabilities,
   IssueDetail,
@@ -12,7 +12,7 @@ import type {
   ListedIssue,
   RelatedIssue,
   SubIssue,
-} from '../../../app/packages/forge/domain';
+} from '#packages/forge/domain';
 import { deferred, provideWorkbench } from './workbench';
 import { forgeSidebarData } from './forge-sidebar-data';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';

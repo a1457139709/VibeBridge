@@ -1,11 +1,11 @@
-import { encodeMessage, toNestedMessage } from '../shared/messages';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { createTitleParser } from './titles';
 import * as pty from 'node-pty';
-import { type Run, type TerminalEvent, RunState } from '../shared/model';
+import { type Run, type TerminalEvent, RunState } from '#shared/model';
 import { readLoginEnvironment, resolveExecutable } from './environment';
 import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
 import { recordFailure } from './failure';
-import { toErrorMessage } from '../shared/caught-error';
+import { toErrorMessage } from '#shared/caught-error';
 import { hostRequestSchema, findRequestId, type HostOperation, type HostReport } from './protocol';
 
 interface ManagedRun {

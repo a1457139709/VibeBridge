@@ -1,4 +1,4 @@
-import { encodeMessage } from '../../shared/messages';
+import { encodeMessage } from '#shared/messages';
 import { parentPort, workerData } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
 import {
@@ -10,7 +10,7 @@ import {
   type StorageRequest,
   type StoredRow,
 } from './storage-protocol';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '#shared/caught-error';
 
 const { file } = storageWorkerDataSchema.parse(workerData);
 const database = new DatabaseSync(file);

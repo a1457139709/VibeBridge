@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPartial } from '@total-typescript/shoehorn';
-import type { PullRequestDetail } from '../../forge/domain';
+import type { PullRequestDetail } from '#packages/forge/domain';
 import type { ForgeSidebarPresence } from '../protocol';
-import { openNoFilter } from '../../../../tests/support/bound-workbench';
-import { lastOf } from '../../../../tests/support/expected';
-import { pullRequest } from '../../../../tests/support/pull-requests';
+import { openNoFilter } from '#test-support/bound-workbench';
+import { lastOf } from '#test-support/expected';
+import { pullRequest } from '#test-support/pull-requests';
 import {
   answersTakenIn,
   byNumber,

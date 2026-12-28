@@ -5,7 +5,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { testForge, testForgeRepository } from './support/forge';
-import type { ForgeResult, RepositoryChoices } from '../../app/packages/forge/domain';
+import type { ForgeResult, RepositoryChoices } from '#packages/forge/domain';
 import {
   bug,
   failed,

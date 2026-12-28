@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { type GhPullRequest, type GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import type { ListFilter } from '../domain';
 import { accountWithBoundRepository, createMemoryGithubForge, firstPageQuery } from './memory-gh';
-import { binding, onDay } from '../../../../tests/support/fake-forge';
+import { binding, onDay } from '#test-support/fake-forge';
 
 async function fetchPullRequestPage(state: GhState, filter: Partial<ListFilter> = {}) {
   const page = await createMemoryGithubForge(state).forge.fetchPullRequestPage(binding, firstPageQuery(filter));

@@ -1,9 +1,9 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
-import { encodeMessage } from '../../shared/messages';
-import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
+import { encodeMessage } from '#shared/messages';
+import { panelTypes, panelTypeDefinitions } from '#shared/panel-types';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '#shared/caught-error';
 import { showModalWhileAttached } from '../common/modal-dialog';
 
 export function PanelTypePicker({

@@ -1,15 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  buildDispatchAvailability,
-  listDispatchCommands,
-  type DispatchChoice,
-} from '../app/shared/dispatch-instruction';
-import { buildDefaultSettingsByWorkflow, workflowsById } from '../app/shared/settings/workflows';
-import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '../app/shared/panel-types';
-import { dispatchMethodSchema, type DispatchMethod } from '../app/shared/dispatch-method';
-import { dispatchPanelSchema, type DispatchPanelKind } from '../app/shared/dispatch';
-import { encodeMessage, toNestedMessage } from '../app/shared/messages';
+import { buildDispatchAvailability, listDispatchCommands, type DispatchChoice } from '#shared/dispatch-instruction';
+import { buildDefaultSettingsByWorkflow, workflowsById } from '#shared/settings/workflows';
+import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '#shared/panel-types';
+import { dispatchMethodSchema, type DispatchMethod } from '#shared/dispatch-method';
+import { dispatchPanelSchema, type DispatchPanelKind } from '#shared/dispatch';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 
 const url = 'https://github.com/acme/app/issues/7';
 const issue = { url };

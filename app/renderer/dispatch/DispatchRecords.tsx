@@ -3,10 +3,10 @@ import { useLocalization } from '../common/Localization';
 import type { ReportNotice } from '../common/Notices';
 import { RelativeTime, formatRelativeTime } from '../common/RelativeTime';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import { panelTypeDefinitions } from '../../shared/panel-types';
-import { formatShortcut } from '../../shared/settings/shortcuts';
-import type { DispatchRecordView } from '../../shared/dispatch-record';
-import { toErrorMessage } from '../../shared/caught-error';
+import { panelTypeDefinitions } from '#shared/panel-types';
+import { formatShortcut } from '#shared/settings/shortcuts';
+import type { DispatchRecordView } from '#shared/dispatch-record';
+import { toErrorMessage } from '#shared/caught-error';
 import './dispatch.css';
 
 export interface DispatchRecordsHost {

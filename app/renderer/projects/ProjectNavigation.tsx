@@ -1,8 +1,8 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
-import type { DesktopAPI } from '../../shared/api';
-import { listProjectPanels, type PanelView, type ProjectView, type Snapshot, Sidebar } from '../../shared/model';
-import { attentionStateSchema } from '../../packages/agent-status/processing-state';
+import type { DesktopAPI } from '#shared/api';
+import { listProjectPanels, type PanelView, type ProjectView, type Snapshot, Sidebar } from '#shared/model';
+import { attentionStateSchema } from '#packages/agent-status/processing-state';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { findInputPanelId, type PanelLocation } from '../panels/panel-location';
 import { formatSessionTitle } from '../panels/panel-title';

@@ -1,9 +1,4 @@
-import {
-  type PrerequisiteReference,
-  type RelatedPrerequisite,
-  type SubIssue,
-  ListState,
-} from '../../packages/forge/domain';
+import { type PrerequisiteReference, type RelatedPrerequisite, type SubIssue, ListState } from '#packages/forge/domain';
 
 export type SubIssueRelation = 'highlighted' | 'prerequisiteOfHighlighted' | 'followUpOfHighlighted' | 'unrelated';
 

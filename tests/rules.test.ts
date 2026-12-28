@@ -1,7 +1,7 @@
-import { encodeMessage } from '../app/shared/messages';
+import { encodeMessage } from '#shared/messages';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../app/shared/project-name';
+import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '#shared/project-name';
 import {
   arrangePanels,
   listAssignedPanelTypes,
@@ -9,14 +9,14 @@ import {
   validateProjectDraft,
   type Layout,
   type ProjectDraft,
-} from '../app/shared/model';
-import { buildLayoutBoxes } from '../app/shared/layout';
+} from '#shared/model';
+import { buildLayoutBoxes } from '#shared/layout';
 import {
   buildDefaultShortcuts,
   findShortcutConflicts,
   toShortcutBinding,
   findShortcutFormatError,
-} from '../app/shared/settings/shortcuts';
+} from '#shared/settings/shortcuts';
 import { panelCounts } from './support/panel-counts';
 
 test('project names reject controls and clean only automatic directory names', () => {

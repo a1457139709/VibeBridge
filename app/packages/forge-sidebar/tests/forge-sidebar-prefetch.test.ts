@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { boundToFakeForge, issueDetail } from '../../../../tests/support/bound-workbench';
-import { listedIssue } from '../../../../tests/support/fake-forge';
+import { boundToFakeForge, issueDetail } from '#test-support/bound-workbench';
+import { listedIssue } from '#test-support/fake-forge';
 import { byNumber, detail, detailTitle, forge, issue, shownIssues, sidebarData } from './forge-sidebar-fixtures';
-import { lastOf } from '../../../../tests/support/expected';
+import { lastOf } from '#test-support/expected';
 
 const three = { kind: 'issue', number: 3 } as const;
 

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
-import { buildDefaultShortcuts, formatShortcut } from '../../app/shared/settings/shortcuts';
-import { dispatchableTypes } from '../../app/shared/panel-types';
+import { buildDefaultShortcuts, formatShortcut } from '#shared/settings/shortcuts';
+import { dispatchableTypes } from '#shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {

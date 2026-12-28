@@ -1,7 +1,7 @@
-import { encodeReference, encodeMessage, toNestedMessage } from '../shared/messages';
-import { toDirectoryProblemMessage } from '../shared/directory-problem';
-import { validateProjectName } from '../shared/project-name';
-import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '../shared/model';
+import { encodeReference, encodeMessage, toNestedMessage } from '#shared/messages';
+import { toDirectoryProblemMessage } from '#shared/directory-problem';
+import { validateProjectName } from '#shared/project-name';
+import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '#shared/model';
 import { randomUUID } from 'node:crypto';
 import {
   type Sidebar,
@@ -17,8 +17,8 @@ import {
   type PanelCreation,
   type Snapshot,
   type WorkbenchEvent,
-} from '../shared/model';
-import type { PanelType } from '../shared/panel-types';
+} from '#shared/model';
+import type { PanelType } from '#shared/panel-types';
 import { join } from 'node:path';
 import { Database } from './persistence/database';
 import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
@@ -36,16 +36,16 @@ import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from './runs/terminal-client';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
-import { type DirectAction, type RepositoryReference } from '../packages/forge/domain';
+import { type DirectAction, type RepositoryReference } from '#packages/forge/domain';
 import { ProjectRepositories } from './projects/project-repositories';
-import { createForges, type Forges } from '../packages/forge';
+import { createForges, type Forges } from '#packages/forge/index';
 import { Dispatches } from './dispatch/dispatches';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch/dispatch-storage';
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
 import { Sidebars } from './sidebars/sidebars';
-import type { DispatchRequest } from '../shared/dispatch';
-import { ignoreCleanupFailure, toErrorMessage } from '../shared/caught-error';
-import { SerialQueue } from '../shared/serial-queue';
+import type { DispatchRequest } from '#shared/dispatch';
+import { ignoreCleanupFailure, toErrorMessage } from '#shared/caught-error';
+import { SerialQueue } from '#shared/serial-queue';
 
 export class WorkbenchOpenError extends Error {
   constructor(

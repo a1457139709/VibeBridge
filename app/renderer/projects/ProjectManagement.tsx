@@ -1,13 +1,13 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { type Project, type ProjectEditResult, type ProjectView, RunState } from '../../shared/model';
-import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../packages/forge/domain';
-import { toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
+import { type Project, type ProjectEditResult, type ProjectView, RunState } from '#shared/model';
+import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '#packages/forge/domain';
+import { toProjectNameMessage, findProjectNameProblem } from '#shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { toDirectoryProblemMessage } from '../../shared/directory-problem';
+import { toDirectoryProblemMessage } from '#shared/directory-problem';
 import { LaunchResults } from './LaunchResults';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toErrorMessage } from '#shared/caught-error';
 import { useDismissal } from '../common/popover';
 import { focusAfterUpdate } from '../common/focus';
 import { useRequestResult } from '../common/request-result';

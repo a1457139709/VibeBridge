@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { testDirectory } from '../../../../tests/support/directory';
+import { testDirectory } from '#test-support/directory';
 import { observeRun, prepareLaunch, type Payload } from './support/observation';
 
 async function started(t: TestContext) {

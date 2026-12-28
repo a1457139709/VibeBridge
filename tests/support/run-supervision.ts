@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { RunSupervision } from '../../app/main/runs/run-supervision';
 import { FakeTerminal } from './fake-terminal';
-import type { LaunchCommand, Panel, Project, Run, WorkbenchEvent } from '../../app/shared/model';
+import type { LaunchCommand, Panel, Project, Run, WorkbenchEvent } from '#shared/model';
 import { testDirectory } from './directory';
-import { ignoreCleanupFailure } from '../../app/shared/caught-error';
+import { ignoreCleanupFailure } from '#shared/caught-error';
 
 export async function runSupervisionFixture(context: TestContext) {
   const directory = await testDirectory(context, 'run-supervision');

@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import { languageSchema, type Settings } from '../../shared/model';
+import { languageSchema, type Settings } from '#shared/model';
 
 export function GeneralSettings({
   language,

@@ -1,6 +1,6 @@
 import { fromPartial } from '@total-typescript/shoehorn';
 import { ForgeSidebarData } from '../index';
-import type { Forge } from '../../forge';
+import type { Forge } from '#packages/forge/index';
 import type {
   ForgeResult,
   IssueDetail,
@@ -8,10 +8,10 @@ import type {
   ListQuery,
   ListedIssue,
   RepositoryReference,
-} from '../../forge/domain';
+} from '#packages/forge/domain';
 import type { DetailItem, ForgeLists, ForgeSidebarEvent, ShownDetail } from '../protocol';
-import { openNoFilter } from '../../../../tests/support/bound-workbench';
-import { lastOf } from '../../../../tests/support/expected';
+import { openNoFilter } from '#test-support/bound-workbench';
+import { lastOf } from '#test-support/expected';
 
 export const forge = { name: 'GitHub', cli: 'gh', installUrl: 'https://cli.github.com', loginCommand: 'gh auth login' };
 export const issue = (number: number): ListedIssue => ({

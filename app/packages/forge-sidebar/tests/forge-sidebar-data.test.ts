@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ForgeSidebarData } from '../index';
-import type { ForgeResult, RepositoryChoices } from '../../forge/domain';
+import type { ForgeResult, RepositoryChoices } from '#packages/forge/domain';
 import type { ShownRepositoryChoices } from '../protocol';
-import { openNoFilter } from '../../../../tests/support/bound-workbench';
+import { openNoFilter } from '#test-support/bound-workbench';
 import { boundTo, detail, forge, numbers, page, sidebarData } from './forge-sidebar-fixtures';
-import { lastOf } from '../../../../tests/support/expected';
+import { lastOf } from '#test-support/expected';
 
 test('only the latest request settles the lists: an answer for a filter no longer shown is dropped', async () => {
   const { data, reads, lists } = sidebarData();

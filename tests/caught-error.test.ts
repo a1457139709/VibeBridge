@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ignoreCleanupFailure, findErrorCode, toErrorMessage } from '../app/shared/caught-error';
+import { ignoreCleanupFailure, findErrorCode, toErrorMessage } from '#shared/caught-error';
 
 test('an Error is shown by its message', () => {
   assert.equal(toErrorMessage(new Error('disk is full')), 'disk is full');

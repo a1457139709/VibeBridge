@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import type { ProcessingState } from '../processing-state';
-import { testDirectory } from '../../../../tests/support/directory';
+import { testDirectory } from '#test-support/directory';
 import { observeRun, prepareLaunch, type Payload } from './support/observation';
 import { withIsolatedOpenCodeConfiguration } from './support/opencode-configuration';
 

@@ -1,5 +1,5 @@
 import { ForgeId, type RepositoryChoices, type RepositoryReference } from '../../domain';
-import { encodeMessage } from '../../../../shared/messages';
+import { encodeMessage } from '#shared/messages';
 import {
   accountQuery,
   createHostGh,

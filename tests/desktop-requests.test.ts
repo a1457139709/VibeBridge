@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { desktopRequests } from '../app/shared/api';
-import { buildDefaultSettings } from '../app/shared/settings/settings';
+import { desktopRequests } from '#shared/api';
+import { buildDefaultSettings } from '#shared/settings/settings';
 
 test('settings whose values a save rejects still reach the save, which reports each field', () => {
   const { launchCommands, shortcuts } = buildDefaultSettings();

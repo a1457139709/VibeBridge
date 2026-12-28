@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import {
   arrangePanels,
   removePanelFromLayout,
@@ -16,8 +16,8 @@ import {
   type PanelView,
   type Project,
   type Settings,
-} from '../../shared/model';
-import { buildLaunchArguments, panelTypes, type PanelType } from '../../shared/panel-types';
+} from '#shared/model';
+import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-types';
 import type { Database } from '../persistence/database';
 import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../runs/run-supervision';

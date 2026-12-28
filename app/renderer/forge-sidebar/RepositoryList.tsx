@@ -1,13 +1,13 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
-import { toNestedMessage } from '../../shared/messages';
+import { toNestedMessage } from '#shared/messages';
 import {
   toForgeErrorMessage,
   isSameRepository,
   type ForgePresentation,
   type RepositoryReference,
-} from '../../packages/forge/domain';
-import type { ShownRepositoryChoices } from '../../packages/forge-sidebar/protocol';
+} from '#packages/forge/domain';
+import type { ShownRepositoryChoices } from '#packages/forge-sidebar/protocol';
 import './repository-list.css';
 
 interface Props {

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catalogsByLanguage, createLocalization } from '../app/shared/localization/localization';
-import { encodeReference, type MessageId, type MessageReference, type MessageValues } from '../app/shared/messages';
-import { languageSchema } from '../app/shared/model';
+import { catalogsByLanguage, createLocalization } from '#shared/localization/localization';
+import { encodeReference, type MessageId, type MessageReference, type MessageValues } from '#shared/messages';
+import { languageSchema } from '#shared/model';
 
 const placeholders = (text: string) => [...new Set(Array.from(text.matchAll(/\{(\w+)\}/g), match => match[1]))].sort();
 
