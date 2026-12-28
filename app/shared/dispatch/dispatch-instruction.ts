@@ -1,14 +1,16 @@
-import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from './messages';
-import { panelTypeDefinitions, type DispatchableType } from './panel-types';
+import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '../messages';
+import { panelTypeDefinitions } from '../panel-types';
+import { dispatchDeclarations, type DispatchableType } from './dispatch-declarations';
 import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
-import type { DispatchPanelKind } from './dispatch';
+import type { DispatchPanelKind } from './dispatch-request';
 import {
+  buildCommandArguments,
   workflows,
   type SettingsByWorkflow,
   type WorkflowCommand,
   type WorkflowId,
   type WorkflowSettings,
-} from './settings/workflows';
+} from './workflows';
 
 export interface DispatchChoice {
   workflowId: string;
@@ -51,10 +53,8 @@ const chooseDispatchMethod = (settings: WorkflowSettings, commandId: string, inv
   return invertMethod ? invertDispatchMethod(configuredMethod) : configuredMethod;
 };
 
-const buildInstructionText = (panelType: DispatchableType, command: WorkflowCommand, issue: DispatchedIssue) => {
-  const args = command.args.replaceAll('{url}', () => issue.url);
-  return panelTypeDefinitions[panelType].dispatch.buildSkillInvocation(command.skill, args);
-};
+const buildInstructionText = (panelType: DispatchableType, command: WorkflowCommand, issue: DispatchedIssue) =>
+  dispatchDeclarations[panelType].buildSkillInvocation(command.skill, buildCommandArguments(command, issue.url));
 
 const buildMethodUnsupportedReason = (
   panelType: DispatchableType,
@@ -91,7 +91,7 @@ export function buildDispatchAvailability(
   );
   if (!listedCommand) return { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
   const { command, method } = listedCommand;
-  const declaredMethods: readonly DispatchMethod[] = panelTypeDefinitions[panelType].dispatch.methods[panelKind];
+  const declaredMethods: readonly DispatchMethod[] = dispatchDeclarations[panelType].methods[panelKind];
   if (!declaredMethods.includes(method))
     return { kind: 'unavailable', reason: buildMethodUnsupportedReason(panelType, panelKind, method) };
   return {

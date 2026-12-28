@@ -43,7 +43,7 @@ import { Dispatches } from './dispatch/dispatches';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch/dispatch-storage';
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
 import { Sidebars } from './sidebars/sidebars';
-import type { DispatchRequest } from '#shared/dispatch';
+import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
 import { ignoreCleanupFailure, toErrorMessage } from '#shared/caught-error';
 import { SerialQueue } from '#shared/serial-queue';
 
