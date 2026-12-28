@@ -23,7 +23,8 @@ interface ObservedRun {
   run: Run;
   sessionId?: string;
   reportedReady: boolean;
-  sessionWaits: { onFirstSession: (sessionId: string) => void; onReleased: (() => void) | undefined }[];
+  sessionIdStartedByInput?: string;
+  sessionWaits: ((sessionId: string | undefined) => void)[];
   readyWaits: (() => void)[];
   inputs: string[];
 }
@@ -44,7 +45,10 @@ export class InMemoryRuns implements RunAccess {
   reportSession(runId: string, sessionId: string) {
     const observedRun = this.requireObservedRun(runId);
     observedRun.sessionId = sessionId;
-    for (const { onFirstSession } of observedRun.sessionWaits.splice(0)) onFirstSession(sessionId);
+    for (const endWait of observedRun.sessionWaits.splice(0)) endWait(sessionId);
+  }
+  startSessionOnInput(runId: string, sessionId: string) {
+    this.requireObservedRun(runId).sessionIdStartedByInput = sessionId;
   }
   reportReady(runId: string) {
     const observedRun = this.requireObservedRun(runId);
@@ -54,21 +58,21 @@ export class InMemoryRuns implements RunAccess {
   endRun(runId: string) {
     const { sessionWaits } = this.requireObservedRun(runId);
     this.observedRunsById.delete(runId);
-    for (const { onReleased } of sessionWaits) onReleased?.();
+    for (const endWait of sessionWaits) endWait(undefined);
   }
   findPanelLocation(sessionId: string) {
     const observedRun = [...this.observedRunsById.values()].find(item => item.sessionId === sessionId);
     return observedRun && { projectId: observedRun.run.projectId, panelId: observedRun.run.panelId };
   }
   async sendInput(runId: string, input: string) {
-    this.requireObservedRun(runId).inputs.push(input);
+    const { inputs, sessionIdStartedByInput } = this.requireObservedRun(runId);
+    inputs.push(input);
+    if (sessionIdStartedByInput) this.reportSession(runId, sessionIdStartedByInput);
   }
-  registerFirstSessionCallback(runId: string, onFirstSession: (sessionId: string) => void, onReleased?: () => void) {
+  async waitForFirstSession(runId: string) {
     const observedRun = this.observedRunsById.get(runId);
-    if (!observedRun) return false;
-    if (observedRun.sessionId) onFirstSession(observedRun.sessionId);
-    else observedRun.sessionWaits.push({ onFirstSession, onReleased });
-    return true;
+    if (!observedRun || observedRun.sessionId) return observedRun?.sessionId;
+    return new Promise<string | undefined>(resolve => observedRun.sessionWaits.push(resolve));
   }
   registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
     const observedRun = this.observedRunsById.get(runId);
