@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
+import { join } from 'node:path';
 import { testDirectory } from '#test-support/directory';
 import { ProcessingStatus } from '../index';
 
@@ -60,10 +61,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
     processing.registerFirstSessionCallback('unreported', () => {}),
     false,
   );
-  assert.equal(
-    processing.registerFirstReadyCallback('unreported', () => {}),
-    false,
-  );
+  assert.equal(processing.waitForFirstReady('unreported'), undefined);
 
   const { extraEnvironment } = await processing.observeRunAndPrepareLaunch('reported', {
     panelType: 'pi',
@@ -73,10 +71,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
   const statusContext = extraEnvironment.VIBEBRIDGE_STATUS_CONTEXT;
   assert.ok(statusContext);
   const context = JSON.parse(statusContext);
-  assert.equal(
-    processing.registerFirstReadyCallback('reported', () => {}),
-    true,
-  );
+  const firstReady = processing.waitForFirstReady('reported');
   const report = async (payload: Record<string, unknown>) => {
     const response = await fetch(context.url, { method: 'POST', body: JSON.stringify({ ...context, payload }) });
     await response.text();
@@ -86,4 +81,18 @@ test('a panel type without a status reporter launches unchanged and has no proce
   assert.equal(processing.findProcessingState('reported'), 'busy');
   assert.equal(await report({ observation: 'lost' }), 204);
   assert.equal(processing.findProcessingState('reported'), 'error');
+  processing.stopObservingRun('reported');
+  assert.equal(await firstReady, false);
+});
+
+test('a run whose status reporter could not be prepared cannot be waited on to become ready', async t => {
+  const directory = await testDirectory(t, 'run-observation');
+  const processing = new ProcessingStatus(() => {}, join(directory, 'missing'));
+  t.after(() => processing.close());
+  const command = { command: 'copilot', args: [] };
+  assert.deepEqual(
+    await processing.observeRunAndPrepareLaunch('unprepared', { panelType: 'copilot', command, directory }),
+    { command, extraEnvironment: {} },
+  );
+  assert.equal(processing.waitForFirstReady('unprepared'), undefined);
 });

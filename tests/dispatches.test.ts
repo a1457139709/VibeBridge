@@ -47,6 +47,56 @@ test('a dispatch to a new panel opens it in the project with the instruction, an
   assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[7, { projectId: f.project.id, panelId }]]);
 });
 
+const filledInstruction = toPastedInput('/implement https://github.com/octo/tools/issues/7');
+
+test('filling a new panel sends the instruction on its first ready report, without pressing Enter', async context => {
+  const f = await dispatchesFixture(context);
+  const result = await f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest());
+  const [panel] = f.project.panels;
+  assert.deepEqual(result, { method: 'fill', panelId: panel.id });
+  assert.equal(f.findInitialInstruction(panel.run.id), undefined);
+  assert.equal(f.runs.readInput(panel.run.id), '');
+  await f.runs.reportReady(panel.run.id);
+  await f.runs.reportReady(panel.run.id);
+  assert.equal(f.runs.readInput(panel.run.id), filledInstruction);
+  assert.deepEqual(f.errors, []);
+});
+
+test('filling a new panel that has already reported ready sends the instruction directly', async context => {
+  const f = await dispatchesFixture(context);
+  f.onPanelLaunched(run => f.runs.reportReady(run.id));
+  await f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest());
+  assert.equal(f.runs.readInput(f.project.panels[0].run.id), filledInstruction);
+});
+
+test('filling a new panel that can no longer report ready fails, keeps the panel and leaves no dispatch', async context => {
+  const f = await dispatchesFixture(context);
+  f.onPanelLaunched(run => f.runs.endRun(run.id));
+  await assert.rejects(f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest()), {
+    message: encodeMessage('dispatchNotFilled'),
+  });
+  assert.equal(f.project.panels.length, 1);
+  assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
+  assert.deepEqual((await f.reopenDispatches()).buildDispatchRecordViews(f.project.id), []);
+});
+
+test('a new panel whose run ends before it is ready reports nothing and leaves no dispatch', async context => {
+  const f = await dispatchesFixture(context);
+  await f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest());
+  await f.runs.endRun(f.project.panels[0].run.id);
+  assert.deepEqual(f.errors, []);
+  assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
+  assert.deepEqual((await f.reopenDispatches()).buildDispatchRecordViews(f.project.id), []);
+});
+
+test('a failure to send the instruction after the new panel is ready is reported as an error', async context => {
+  const f = await dispatchesFixture(context);
+  await f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest());
+  f.runs.inputFailure = new Error('input refused');
+  await f.runs.reportReady(f.project.panels[0].run.id);
+  assert.deepEqual(f.errors, ['input refused']);
+});
+
 test('after the project is rebound, dispatches use the new repository and only its records show', async context => {
   const f = await dispatchedToSession(context);
   const firstRepository = f.project.repository;

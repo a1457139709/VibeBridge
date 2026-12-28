@@ -24,15 +24,16 @@ interface ObservedRun {
   sessionId?: string;
   reportedReady: boolean;
   sessionWaits: { onFirstSession: (sessionId: string) => void; onReleased: (() => void) | undefined }[];
-  readyWaits: (() => void)[];
+  heldInputs: { finishWait: (reportedReady: boolean) => void; completionPromise: Promise<void> }[];
   inputs: string[];
 }
 
 export class InMemoryRuns implements RunAccess {
+  inputFailure?: Error;
   private observedRunsById = new Map<string, ObservedRun>();
   startRun(projectId: string, panelId: string): Run {
     const run: Run = { id: randomUUID(), projectId, panelId, state: RunState.running };
-    this.observedRunsById.set(run.id, { run, reportedReady: false, sessionWaits: [], readyWaits: [], inputs: [] });
+    this.observedRunsById.set(run.id, { run, reportedReady: false, sessionWaits: [], heldInputs: [], inputs: [] });
     return run;
   }
   private requireObservedRun(runId: string) {
@@ -46,21 +47,28 @@ export class InMemoryRuns implements RunAccess {
     observedRun.sessionId = sessionId;
     for (const { onFirstSession } of observedRun.sessionWaits.splice(0)) onFirstSession(sessionId);
   }
-  reportReady(runId: string) {
+  async reportReady(runId: string) {
     const observedRun = this.requireObservedRun(runId);
     observedRun.reportedReady = true;
-    for (const onFirstReady of observedRun.readyWaits.splice(0)) onFirstReady();
+    await this.finishReadyWaits(observedRun, true);
   }
-  endRun(runId: string) {
-    const { sessionWaits } = this.requireObservedRun(runId);
+  async endRun(runId: string) {
+    const observedRun = this.requireObservedRun(runId);
     this.observedRunsById.delete(runId);
-    for (const { onReleased } of sessionWaits) onReleased?.();
+    for (const { onReleased } of observedRun.sessionWaits) onReleased?.();
+    await this.finishReadyWaits(observedRun, false);
+  }
+  private async finishReadyWaits({ heldInputs }: ObservedRun, reportedReady: boolean) {
+    const finished = heldInputs.splice(0);
+    for (const { finishWait } of finished) finishWait(reportedReady);
+    await Promise.allSettled(finished.map(({ completionPromise }) => completionPromise));
   }
   findPanelLocation(sessionId: string) {
     const observedRun = [...this.observedRunsById.values()].find(item => item.sessionId === sessionId);
     return observedRun && { projectId: observedRun.run.projectId, panelId: observedRun.run.panelId };
   }
   async sendInput(runId: string, input: string) {
+    if (this.inputFailure) throw this.inputFailure;
     this.requireObservedRun(runId).inputs.push(input);
   }
   registerFirstSessionCallback(runId: string, onFirstSession: (sessionId: string) => void, onReleased?: () => void) {
@@ -70,12 +78,16 @@ export class InMemoryRuns implements RunAccess {
     else observedRun.sessionWaits.push({ onFirstSession, onReleased });
     return true;
   }
-  registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
+  sendInputOnFirstReady(runId: string, input: string): ReturnType<RunAccess['sendInputOnFirstReady']> {
     const observedRun = this.observedRunsById.get(runId);
-    if (!observedRun) return false;
-    if (observedRun.reportedReady) onFirstReady();
-    else observedRun.readyWaits.push(onFirstReady);
-    return true;
+    if (!observedRun) return { kind: 'refused' };
+    if (observedRun.reportedReady) return { kind: 'accepted', completionPromise: this.sendInput(runId, input) };
+    let finishWait: (reportedReady: boolean) => void = () => {};
+    const completionPromise = new Promise<boolean>(resolve => {
+      finishWait = resolve;
+    }).then(reportedReady => (reportedReady ? this.sendInput(runId, input) : undefined));
+    observedRun.heldInputs.push({ finishWait, completionPromise });
+    return { kind: 'accepted', completionPromise };
   }
 }
 
@@ -103,6 +115,7 @@ export async function dispatchesFixture(context: TestContext) {
   const initialInstructionsByRun = new Map<string, string | undefined>();
   let workflows = buildDefaultSettings().workflows;
   let changeCount = 0;
+  let onPanelLaunched = async (_run: Run) => {};
 
   const openPanel = ({ id: projectId, panels }: FakeProject, type: DispatchableType = 'claude') => {
     const panelId = randomUUID();
@@ -128,6 +141,7 @@ export async function dispatchesFixture(context: TestContext) {
         addPanel: async (projectId, panelType, initialInstruction) => {
           const { run, ...panel } = openPanel(requireProject(projectId), panelType);
           initialInstructionsByRun.set(run.id, initialInstruction);
+          await onPanelLaunched(run);
           return { panel, launch: { outcome: 'started', run, panelType } };
         },
         isPanelOpen: panelId => requireLoadedProjects().some(({ panels }) => panels.some(({ id }) => id === panelId)),
@@ -154,6 +168,9 @@ export async function dispatchesFixture(context: TestContext) {
     errors,
     changeCount: () => changeCount,
     openPanel,
+    onPanelLaunched(action: (run: Run) => Promise<void>) {
+      onPanelLaunched = action;
+    },
     removePanel(panelId: string) {
       for (const { panels } of projects) {
         const index = panels.findIndex(({ id }) => id === panelId);
@@ -173,6 +190,13 @@ export async function dispatchesFixture(context: TestContext) {
       commandId: 'implement',
       dispatchPanel: { kind: 'existing', panelId },
       invertMethod: false,
+    }),
+    buildFillNewPanelRequest: (): DispatchRequest => ({
+      issue: { number: 7, title: 'Issue 7' },
+      workflowId: 'matt',
+      commandId: 'implement',
+      dispatchPanel: { kind: 'new', panelType: 'claude' },
+      invertMethod: true,
     }),
   };
 }

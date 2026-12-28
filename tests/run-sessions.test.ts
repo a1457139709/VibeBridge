@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { RunSupervision } from '../app/main/runs/run-supervision';
+import type { Run } from '#shared/model';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
+
+type SupervisionFixture = Awaited<ReturnType<typeof fixture>>;
 
 test('locating a session finds the panel whose run is on it now, following session switches', async context => {
   const f = await fixture(context);
@@ -125,57 +129,79 @@ test('a terminal host failure drops pending dispatches', async context => {
   assert.deepEqual(handed, []);
 });
 
-test("what waits for a run's first ready report runs on it, once, or at once when the run has reported ready before", async context => {
+const requireReadyWait = (result: ReturnType<RunSupervision['sendInputOnFirstReady']>) => {
+  assert.ok(result.kind === 'accepted', 'the run can still report ready');
+  return result.completionPromise;
+};
+
+test("input held for a run's first ready report is sent on it, once, and directly when the run has reported ready before", async context => {
   const f = await fixture(context);
   const { run } = await f.start();
-  const readied: string[] = [];
-  assert.equal(
-    f.supervision.registerFirstReadyCallback(run.id, () => {
-      readied.push('first');
-    }),
-    true,
-  );
+  const held = requireReadyWait(f.supervision.sendInputOnFirstReady(run.id, 'held'));
   await f.report(run.id, { hook_event_name: 'UserPromptSubmit' });
-  assert.equal(readied.length, 0, 'a busy report is not ready');
+  assert.deepEqual(f.terminal.inputsOf(run.id), [], 'a busy report is not ready');
   await f.enter(run.id, 'session');
+  await held;
   await f.enter(run.id, 'session');
-  assert.deepEqual(readied, ['first']);
-  assert.equal(
-    f.supervision.registerFirstReadyCallback(run.id, () => {
-      readied.push('now');
-    }),
-    true,
-  );
+  assert.deepEqual(f.terminal.inputsOf(run.id), ['held']);
   await f.report(run.id, { hook_event_name: 'UserPromptSubmit' });
-  assert.equal(
-    f.supervision.registerFirstReadyCallback(run.id, () => {
-      readied.push('busy since');
-    }),
-    true,
-  );
-  assert.deepEqual(readied, ['first', 'now', 'busy since']);
+  await requireReadyWait(f.supervision.sendInputOnFirstReady(run.id, 'busy since'));
+  assert.deepEqual(f.terminal.inputsOf(run.id), ['held', 'busy since']);
 });
 
-test("waiting for a run's first ready report is dropped when the run ends first, and refused for a run that cannot report", async context => {
+for (const { ending, endRun } of [
+  {
+    ending: 'its run exits',
+    endRun: async (f: SupervisionFixture, run: Run) => f.terminal.emitEvent({ kind: 'exit', runId: run.id }),
+  },
+  { ending: 'its panel is stopped', endRun: (f: SupervisionFixture, run: Run) => f.supervision.stopPanel(run.panelId) },
+  {
+    ending: 'its panel is discarded',
+    endRun: async (f: SupervisionFixture, run: Run) => f.supervision.discardPanelRuns([run.panelId]),
+  },
+  { ending: 'the terminal host fails', endRun: async (f: SupervisionFixture) => f.terminal.crash('host gone') },
+  { ending: 'supervision shuts down', endRun: (f: SupervisionFixture) => f.supervision.shutdown() },
+])
+  test(`input held for a first ready report is never sent once ${ending}, and further input is refused`, async context => {
+    const f = await fixture(context);
+    const { run } = await f.start();
+    const held = requireReadyWait(f.supervision.sendInputOnFirstReady(run.id, 'held'));
+    await endRun(f, run);
+    await held;
+    assert.deepEqual(f.supervision.sendInputOnFirstReady(run.id, 'late'), { kind: 'refused' });
+    assert.deepEqual(f.terminal.inputsOf(run.id), []);
+  });
+
+test('input held for a first ready report is never sent once another run takes over the panel', async context => {
   const f = await fixture(context);
-  const readied: string[] = [];
-  const { run } = await f.start();
-  assert.equal(
-    f.supervision.registerFirstReadyCallback(run.id, () => readied.push('ended')),
-    true,
-  );
-  f.terminal.emitEvent({ kind: 'exit', runId: run.id });
-  assert.equal(
-    f.supervision.registerFirstReadyCallback(run.id, () => readied.push('late')),
-    false,
-  );
+  f.terminal.answer = 'none';
+  const { run: unconfirmed } = await f.start();
+  const held = requireReadyWait(f.supervision.sendInputOnFirstReady(unconfirmed.id, 'held'));
+  f.terminal.answer = 'running';
+  const { run: next } = await f.start();
+  await held;
+  await f.enter(next.id, 'next');
+  assert.deepEqual(f.terminal.inputs, []);
+});
+
+test('input for the first ready report is refused for a run that failed to launch, is unknown or has no status reporter', async context => {
+  const f = await fixture(context);
+  const { run: terminalRun } = await f.start({ id: 'one', type: 'terminal' });
   f.terminal.answer = 'failed';
-  const { run: failed } = await f.start();
-  assert.equal(
-    f.supervision.registerFirstReadyCallback(failed.id, () => readied.push('failed')),
-    false,
-  );
-  assert.deepEqual(readied, []);
+  const { run: failed } = await f.start(f.project.residentPanels[1]);
+  for (const runId of [terminalRun.id, failed.id, 'unknown'])
+    assert.deepEqual(f.supervision.sendInputOnFirstReady(runId, 'text'), { kind: 'refused' });
+  assert.deepEqual(f.terminal.inputs, []);
+});
+
+test('a failure to send held input reaches whoever holds it', async context => {
+  const f = await fixture(context);
+  const { run } = await f.start();
+  const held = requireReadyWait(f.supervision.sendInputOnFirstReady(run.id, 'held'));
+  f.terminal.inputFailure = new Error('input refused');
+  const rejection = assert.rejects(held, { message: 'input refused' });
+  await f.enter(run.id, 'session');
+  await rejection;
 });
 
 test('a pending dispatch tells its holder when it is dropped', async context => {

@@ -18,6 +18,7 @@ export class FakeTerminal implements Terminal {
   answer: 'running' | 'failed' | 'none' = 'running';
   stopAnswer: Answer = 'confirmed';
   missingCommands = new Set<string>();
+  inputFailure?: Error;
   private failure?: Error;
   constructor(
     private onEvent: (event: TerminalEvent) => void,
@@ -58,6 +59,7 @@ export class FakeTerminal implements Terminal {
   }
   async sendInput(runId: string, data: string) {
     this.throwIfCrashed();
+    if (this.inputFailure) throw this.inputFailure;
     this.inputs.push({ runId, data });
   }
   async resizeRun(runId: string, size: TerminalSize) {

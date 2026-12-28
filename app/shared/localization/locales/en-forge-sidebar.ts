@@ -199,6 +199,7 @@ export const englishForgeSidebar = {
   ephemeralPanel: 'Ephemeral',
   dispatchCommandUnavailable: 'This command is not in an enabled workflow',
   dispatchPanelUnavailable: 'The target panel has no running Agent',
+  dispatchNotFilled: 'The instruction was not filled in: the new panel can no longer report that it is ready',
   dispatchMethodUnsupported:
     '{panelType} does not support {method} to {target}. Choose another dispatch method or another target.',
   dispatchToNewPanel: 'a new panel',

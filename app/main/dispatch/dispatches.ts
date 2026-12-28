@@ -32,7 +32,10 @@ export interface RunAccess {
     onFirstSession: (sessionId: string) => void,
     onReleased?: () => void,
   ): boolean;
-  registerFirstReadyCallback(runId: string, onFirstReady: () => void): boolean;
+  sendInputOnFirstReady(
+    runId: string,
+    input: string,
+  ): { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> };
 }
 
 export interface ProjectPanelAccess {
@@ -147,6 +150,7 @@ export class Dispatches {
     if (launch.outcome === 'failed') throw new Error(encodeMessage('launchFailed'));
     if (launch.outcome === 'unconfirmed') this.dependencies.reportError(launch.reason);
     const runId = launch.run.id;
+    if (method === DispatchMethod.fill) this.fillOnFirstReady(runId, recordDraft.text);
     const pendingDispatch: PendingDispatch = { panelId: panel.id, recordDraft };
     this.pendingDispatches.push(pendingDispatch);
     const dropPendingDispatch = () => {
@@ -160,16 +164,14 @@ export class Dispatches {
       )
     )
       dropPendingDispatch();
-    if (method === DispatchMethod.fill)
-      this.dependencies.runs.registerFirstReadyCallback(
-        runId,
-        () =>
-          void this.dependencies.runs
-            .sendInput(runId, toBracketedPaste(recordDraft.text))
-            .catch(error => this.dependencies.reportError(toErrorMessage(error))),
-      );
     this.dependencies.onChanged();
     return panel.id;
+  }
+
+  private fillOnFirstReady(runId: string, text: string) {
+    const fill = this.dependencies.runs.sendInputOnFirstReady(runId, toBracketedPaste(text));
+    if (fill.kind === 'refused') throw new Error(encodeMessage('dispatchNotFilled'));
+    fill.completionPromise.catch(error => this.dependencies.reportError(toErrorMessage(error)));
   }
 
   private async dispatchToExistingPanel(panel: DispatchablePanel, content: DispatchContent, method: DispatchMethod) {

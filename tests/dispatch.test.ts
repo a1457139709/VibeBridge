@@ -361,6 +361,42 @@ test('a new panel whose Agent fails to launch is withdrawn, fails the dispatch a
   }
 });
 
+test('while a filled new panel is not ready yet, other projects, closing the panel, deleting the project and quitting all go on', async context => {
+  const f = await dispatching(context);
+  try {
+    const fillNewPanel = (projectId: string) =>
+      f.workbench.dispatchIssue(projectId, {
+        issue: { number: 7, title: 'Issue 7' },
+        workflowId: 'matt',
+        commandId: 'implement',
+        dispatchPanel: { kind: 'new', panelType: 'claude' },
+        invertMethod: true,
+      });
+    const { panelId } = await fillNewPanel(f.projectId);
+    const { project: otherProject } = await f.workbench.createProject({
+      name: 'Other',
+      directory: await testDirectory(context, 'dispatch-other'),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ claude: 1 }),
+    });
+    await f.workbench.closePanel(f.projectId, panelId);
+    assert.deepEqual(f.workbench.buildSnapshot().projects[0].ephemeralPanels, []);
+    assert.deepEqual(f.records(), []);
+    await fillNewPanel(f.projectId);
+    await f.workbench.deleteProject(f.projectId);
+    assert.deepEqual(
+      f.workbench.buildSnapshot().projects.map(({ id }) => id),
+      [otherProject.id],
+    );
+    await bindListed(f.workbench, otherProject.id, 'octo/tools');
+    await fillNewPanel(otherProject.id);
+    await f.workbench.quit();
+    assert.deepEqual(f.workbench.buildSnapshot().errors, []);
+  } finally {
+    await f.close();
+  }
+});
+
 async function dispatchingThroughTheHost(context: test.TestContext) {
   const { forges } = createFakeForges({ issues: [listedIssue(7)] });
   const f = await fixture('claude', ['--raw-input', '--late-session'], { forges });

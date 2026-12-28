@@ -32,7 +32,7 @@ interface Observation {
   interpreter?: StatusInterpreter;
   sessionWaits: SessionWait[];
   reportedReady: boolean;
-  readyWaits: (() => void)[];
+  readyWaits: ((reportedReady: boolean) => void)[];
   cleanup: (() => Promise<void>) | undefined;
 }
 
@@ -86,6 +86,7 @@ export class ProcessingStatus {
         },
       };
     } catch {
+      this.stopAcceptingReports(runId);
       return { command, extraEnvironment: {} };
     }
   }
@@ -98,6 +99,7 @@ export class ProcessingStatus {
     const observation = this.observations.get(runId);
     this.observations.delete(runId);
     for (const wait of observation?.sessionWaits.splice(0) ?? []) wait.onReleased?.();
+    for (const resolveWait of observation?.readyWaits.splice(0) ?? []) resolveWait(false);
     if (observation?.cleanup) {
       const cleanupPromise = observation.cleanup();
       this.cleanupPromises.add(cleanupPromise);
@@ -120,12 +122,12 @@ export class ProcessingStatus {
     return true;
   }
 
-  registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
+  waitForFirstReady(runId: string): Promise<boolean> | undefined {
     const observation = this.observations.get(runId);
-    if (!observation) return false;
-    if (observation.reportedReady) onFirstReady();
-    else observation.readyWaits.push(onFirstReady);
-    return true;
+    if (!observation) return undefined;
+    if (observation.reportedReady) return Promise.resolve(true);
+    if (!observation.accepting) return undefined;
+    return new Promise(resolve => observation.readyWaits.push(resolve));
   }
 
   findProcessingState(runId: string): ProcessingState | undefined {
@@ -206,7 +208,7 @@ export class ProcessingStatus {
     if (sessionId) for (const { onFirstSession } of observation.sessionWaits.splice(0)) onFirstSession(sessionId);
     if (state === 'ready') {
       observation.reportedReady = true;
-      for (const ready of observation.readyWaits.splice(0)) ready();
+      for (const resolveWait of observation.readyWaits.splice(0)) resolveWait(true);
     }
     return 204;
   }
