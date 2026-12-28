@@ -14,6 +14,12 @@ A change that replaces a design removes the old one and moves every caller to th
 
 Each behaviour has one code path. Names, layering, and module boundaries follow the current design, even when that means renaming or moving existing code.
 
+### One home per piece of knowledge
+
+DRY is about **knowledge**, not code: each fact or decision has one home, and code that only looks alike stays separate. Two pieces of code share a definition when they have the same **reason to change**.
+
+For each definition a change shares or merges, a reviewer names what would make each user change it. Different answers mean each user writes its own, even when the text is identical: `'issue'` is a kind of detail item in the Forge sidebar and a GraphQL field name in the GitHub adapter. The same answer in two places is one piece of knowledge written twice: give it one home.
+
 ### No compatibility layers
 
 Remove anything that exists only for an old design: compatibility shims, alias exports, deprecated paths, dual reads or writes, fallbacks for inputs the current design no longer produces.

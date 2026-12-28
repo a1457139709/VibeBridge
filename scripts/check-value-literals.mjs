@@ -17,6 +17,35 @@ const listAppSources = program =>
     return !source.isDeclarationFile && path.startsWith('app/') && !isTestPath(path);
   });
 
+const findPackage = path => /^app\/packages\/([^/]+)\//.exec(relative(process.cwd(), path))?.[1];
+
+function listImportsByPackage(checker, sources) {
+  const importsByPackage = new Map();
+  for (const source of sources) {
+    const importer = findPackage(source.fileName);
+    if (!importer) continue;
+    const imports = importsByPackage.get(importer) ?? new Set([importer]);
+    importsByPackage.set(importer, imports);
+    for (const { moduleSpecifier } of source.statements.filter(ts.isImportDeclaration)) {
+      const importedFile = checker.getSymbolAtLocation(moduleSpecifier)?.valueDeclaration?.getSourceFile();
+      const importedPackage = importedFile && findPackage(importedFile.fileName);
+      if (importedPackage) imports.add(importedPackage);
+    }
+  }
+  return importsByPackage;
+}
+
+function listSetsBySource(checker, sources, valueSets) {
+  const importsByPackage = listImportsByPackage(checker, sources);
+  return new Map(
+    sources.map(source => {
+      const imports = importsByPackage.get(findPackage(source.fileName));
+      const isReachable = owner => !imports || !owner || imports.has(owner);
+      return [source, valueSets.filter(set => set.file !== source.fileName && isReachable(findPackage(set.file)))];
+    }),
+  );
+}
+
 const isZodEnumCall = node =>
   ts.isCallExpression(node) &&
   ts.isPropertyAccessExpression(node.expression) &&
@@ -212,7 +241,6 @@ function findMatchingValueSet(valueSets, literal, type) {
   const members = listStringMembers(type);
   return valueSets.find(
     set =>
-      set.file !== literal.getSourceFile().fileName &&
       set.values.has(literal.text) &&
       set.values.size === members.size &&
       [...set.values].every(value => members.has(value)),
@@ -224,8 +252,8 @@ function toPosition(source, node) {
   return { file: relative(process.cwd(), source.fileName), line: line + 1, column: character + 1 };
 }
 
-function checkLiterals(checker, sources, valueSets) {
-  for (const source of sources) {
+function checkLiterals(checker, setsBySource) {
+  for (const [source, valueSets] of setsBySource) {
     const visit = node => {
       if (ts.isStringLiteralLike(node)) {
         const type = findReferenceType(checker, node);
@@ -247,11 +275,7 @@ function checkLiterals(checker, sources, valueSets) {
 function findListedSetReplacement(valueSets, array) {
   const values = unwrapExpression(array.expression).elements.map(element => element.text);
   const set = valueSets.find(
-    set =>
-      set.schema &&
-      set.file !== array.getSourceFile().fileName &&
-      set.values.size === values.length &&
-      values.every(value => set.values.has(value)),
+    set => set.schema && set.values.size === values.length && values.every(value => set.values.has(value)),
   );
   if (!set) return undefined;
   return values.every((value, index) => [...set.values][index] === value)
@@ -265,16 +289,12 @@ function findMappedValueSet(valueSets, object) {
     .map(property => property.initializer.text);
   const values = new Set(literals);
   return valueSets.find(
-    set =>
-      set.schema &&
-      set.file !== object.getSourceFile().fileName &&
-      set.values.size === values.size &&
-      [...set.values].every(value => values.has(value)),
+    set => set.schema && set.values.size === values.size && [...set.values].every(value => values.has(value)),
   );
 }
 
-function checkMappedSets(sources, valueSets) {
-  for (const source of sources) {
+function checkMappedSets(setsBySource) {
+  for (const [source, valueSets] of setsBySource) {
     const visit = node => {
       const set = isStringConstObject(node) && findMappedValueSet(valueSets, node);
       if (set) {
@@ -326,8 +346,8 @@ function checkTypeOnlySets(checker, sources, valueSets) {
   }
 }
 
-function checkListedSets(sources, valueSets) {
-  for (const source of sources) {
+function checkListedSets(setsBySource) {
+  for (const [source, valueSets] of setsBySource) {
     const visit = node => {
       const listed = isStringConstArray(node) && findListedSetReplacement(valueSets, node);
       if (listed) {
@@ -376,7 +396,8 @@ and a field that needs its own error, z.enum(dispatchMethodSchema.options, { err
   },
   {
     rule: 'value literals',
-    reason: 'A value of a fixed set is written through its named constant outside the module that defines it:',
+    reason:
+      'A value of a fixed set is written through its named constant outside the module that defines it; a package answers only for its own sets, those of packages it imports, and those outside app/packages:',
     fix: `Import the constant and write DispatchMethod.fill. Keys of a Record<DispatchMethod, …> mapping and kind tags of a discriminated union keep their literals.`,
   },
   {
@@ -424,9 +445,10 @@ try {
   const sources = listAppSources(program);
   const valueSets = checkDefinitions(checker, sources);
   checkTypeOnlySets(checker, sources, valueSets);
-  checkLiterals(checker, sources, valueSets);
-  checkListedSets(sources, valueSets);
-  checkMappedSets(sources, valueSets);
+  const setsBySource = listSetsBySource(checker, sources, valueSets);
+  checkLiterals(checker, setsBySource);
+  checkListedSets(setsBySource);
+  checkMappedSets(setsBySource);
   checkExportedArrays(checker, sources);
   if (failures.length) {
     reportFailures();

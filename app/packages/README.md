@@ -21,7 +21,7 @@ To start a package, copy `example/` and rename its test file: unit test file nam
 
 **Tests use the entry points.** Files in `tests/` import any package's entry points and their own fixtures, never a package's internals, not even their own. Only package tests may import from a `tests/` folder; a helper that tests outside packages also need lives in the root `tests/support/`. `npm test` runs every `tests/*.test.ts` here; component tests (`*.test.tsx`) run only from the root `tests/components/`.
 
-**No cycles.** No dependency cycles, inside packages or anywhere else in `app`, `scripts` and `tests`. Type imports count: a type two files both need goes in a file below them.
+**No cycles.** No dependency cycles, inside packages or anywhere else in `app`, `scripts` and `tests`. Type imports count: a type two files both need goes in a file below them when both mean the same thing by it; otherwise each declares its own.
 
 **No Node in the renderer.** Nothing `app/renderer` imports, directly or through other files, reaches a Node built-in, `electron` or `node-pty`. Type imports count. When the renderer needs part of a package whose `index.ts` needs Node, that part is an entry point of its own, like `agent-status/processing-state.ts`.
 

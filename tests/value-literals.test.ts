@@ -377,3 +377,37 @@ test('the value literal check rejects a const mapping whose values are exactly a
   );
   for (const line of [2, 3]) assert.doesNotMatch(result.stderr, new RegExp(`^app/main/github\\.ts:${line}:`, 'm'));
 });
+
+const dispatchMethodLookalikes = [
+  "type ItemField = 'submit' | 'fill';",
+  "export const itemField: ItemField = 'fill';",
+  "export const fields = (['submit', 'fill'] as const).map(field => field);",
+  "export const fieldByName = { SUBMIT: 'submit', FILL: 'fill' } as const;",
+].join('\n');
+
+test('the value literal check passes values a package shares by coincidence with a set of a package it does not import', async context => {
+  const f = await fixture(context);
+  await f.write('app/packages/dispatch/methods.ts', dispatchMethodModule);
+  await f.write('app/packages/forge/lib/fields.ts', dispatchMethodLookalikes);
+
+  const result = f.run();
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('the value literal check rejects values of a set from the same package and from a package imported anywhere in the package', async context => {
+  const f = await fixture(context);
+  await f.write('app/packages/dispatch/methods.ts', dispatchMethodModule);
+  await f.write('app/packages/dispatch/lib/fields.ts', dispatchMethodLookalikes);
+  await f.write('app/packages/forge/lib/fields.ts', dispatchMethodLookalikes);
+  await f.write(
+    'app/packages/forge/index.ts',
+    "import type { DispatchMethod } from '../dispatch/methods';\nexport const isMethod = (method: DispatchMethod | null) => method !== null;",
+  );
+
+  const result = f.run();
+
+  assert.equal(result.status, 1, result.stderr);
+  for (const file of ['app/packages/dispatch/lib/fields.ts', 'app/packages/forge/lib/fields.ts'])
+    for (const line of [2, 3, 4]) assert.match(result.stderr, new RegExp(`^${file}:${line}:`, 'm'));
+});
