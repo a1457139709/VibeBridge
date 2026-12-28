@@ -15,7 +15,8 @@ import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView
 import type { DispatchableType } from '#shared/panel-types';
 import type { RunSupervision, PanelLocation } from '../runs/run-supervision';
 import type { SessionReceiver } from '#packages/agent-status/index';
-import type { Database, StoredProject } from '../persistence/database';
+import type { Database } from '#packages/persistence/index';
+import type { StoredProject } from '../projects/project-data';
 import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';
 import { toErrorMessage } from '#shared/caught-error';
 

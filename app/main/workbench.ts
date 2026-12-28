@@ -20,7 +20,7 @@ import {
 } from '#shared/model';
 import type { PanelType } from '#shared/panel-types';
 import { join } from 'node:path';
-import { Database } from './persistence/database';
+import { Database } from '#packages/persistence/index';
 import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
 import {
   buildSaveActiveProjectStatement,

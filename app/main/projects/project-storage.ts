@@ -2,14 +2,8 @@ import { encodeMessage } from '#shared/messages';
 import { z } from 'zod';
 import { parseLayout, type Panel, type Project } from '#shared/model';
 import { panelTypeSchema } from '#shared/panel-types';
-import {
-  createProjectDataError,
-  parseStoredRow,
-  type Database,
-  type SqlStatement,
-  type StorageFormat,
-  type StoredRow,
-} from '../persistence/database';
+import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
+import { createProjectDataError, parseProjectDataRow } from './project-data';
 
 export const projectsFormat: StorageFormat = {
   definition: `
@@ -21,14 +15,14 @@ export const projectsFormat: StorageFormat = {
 const projectRowSchema = z.object({ id: z.string(), name: z.string(), directory: z.string(), layout: z.unknown() });
 const panelRowSchema = z.object({ id: z.string(), agent: panelTypeSchema });
 
-async function readProject(database: Database, row: StoredRow): Promise<Project> {
+async function readProject(database: Database, row: Record<string, unknown>): Promise<Project> {
   const source = { database, table: 'projects', project: { id: String(row.id), name: String(row.name) } };
-  const { id, name, directory, layout: storedLayout } = parseStoredRow(projectRowSchema, row, source);
+  const { id, name, directory, layout: storedLayout } = parseProjectDataRow(projectRowSchema, row, source);
   const project = { id, name };
   const residentPanels = (
     await database.read('SELECT id, agent FROM panels WHERE project_id=? ORDER BY position', [id])
   ).map((panelRow): Panel => {
-    const panel = parseStoredRow(panelRowSchema, panelRow, { database, table: 'panels', project });
+    const panel = parseProjectDataRow(panelRowSchema, panelRow, { database, table: 'panels', project });
     return { id: panel.id, type: panel.agent };
   });
   let layout;
