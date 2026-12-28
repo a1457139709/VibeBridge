@@ -23,8 +23,10 @@ interface ObservedRun {
   run: Run;
   sessionId?: string;
   reportedReady: boolean;
-  sessionWaits: { onFirstSession: (sessionId: string) => void; onReleased: (() => void) | undefined }[];
-  heldInputs: { finishWait: (reportedReady: boolean) => void; completionPromise: Promise<void> }[];
+  canReportReady: boolean;
+  sessionIdStartedByInput?: string;
+  sessionWaits: ((sessionId: string | undefined) => void)[];
+  heldInputs: { endWait: (reportedReady: boolean) => void; completionPromise: Promise<void> }[];
   inputs: string[];
 }
 
@@ -33,7 +35,14 @@ export class InMemoryRuns implements RunAccess {
   private observedRunsById = new Map<string, ObservedRun>();
   startRun(projectId: string, panelId: string): Run {
     const run: Run = { id: randomUUID(), projectId, panelId, state: RunState.running };
-    this.observedRunsById.set(run.id, { run, reportedReady: false, sessionWaits: [], heldInputs: [], inputs: [] });
+    this.observedRunsById.set(run.id, {
+      run,
+      reportedReady: false,
+      canReportReady: true,
+      sessionWaits: [],
+      heldInputs: [],
+      inputs: [],
+    });
     return run;
   }
   private requireObservedRun(runId: string) {
@@ -45,23 +54,29 @@ export class InMemoryRuns implements RunAccess {
   reportSession(runId: string, sessionId: string) {
     const observedRun = this.requireObservedRun(runId);
     observedRun.sessionId = sessionId;
-    for (const { onFirstSession } of observedRun.sessionWaits.splice(0)) onFirstSession(sessionId);
+    for (const endWait of observedRun.sessionWaits.splice(0)) endWait(sessionId);
+  }
+  startSessionOnInput(runId: string, sessionId: string) {
+    this.requireObservedRun(runId).sessionIdStartedByInput = sessionId;
   }
   async reportReady(runId: string) {
     const observedRun = this.requireObservedRun(runId);
     observedRun.reportedReady = true;
-    await this.finishReadyWaits(observedRun, true);
+    await this.endReadyWaits(observedRun, true);
   }
   async endRun(runId: string) {
     const observedRun = this.requireObservedRun(runId);
     this.observedRunsById.delete(runId);
-    for (const { onReleased } of observedRun.sessionWaits) onReleased?.();
-    await this.finishReadyWaits(observedRun, false);
+    for (const endWait of observedRun.sessionWaits) endWait(undefined);
+    await this.endReadyWaits(observedRun, false);
   }
-  private async finishReadyWaits({ heldInputs }: ObservedRun, reportedReady: boolean) {
-    const finished = heldInputs.splice(0);
-    for (const { finishWait } of finished) finishWait(reportedReady);
-    await Promise.allSettled(finished.map(({ completionPromise }) => completionPromise));
+  loseReadyReports(runId: string) {
+    this.requireObservedRun(runId).canReportReady = false;
+  }
+  private async endReadyWaits({ heldInputs }: ObservedRun, reportedReady: boolean) {
+    const endedInputs = heldInputs.splice(0);
+    for (const { endWait } of endedInputs) endWait(reportedReady);
+    await Promise.allSettled(endedInputs.map(({ completionPromise }) => completionPromise));
   }
   findPanelLocation(sessionId: string) {
     const observedRun = [...this.observedRunsById.values()].find(item => item.sessionId === sessionId);
@@ -69,24 +84,24 @@ export class InMemoryRuns implements RunAccess {
   }
   async sendInput(runId: string, input: string) {
     if (this.inputFailure) throw this.inputFailure;
-    this.requireObservedRun(runId).inputs.push(input);
+    const { inputs, sessionIdStartedByInput } = this.requireObservedRun(runId);
+    inputs.push(input);
+    if (sessionIdStartedByInput) this.reportSession(runId, sessionIdStartedByInput);
   }
-  registerFirstSessionCallback(runId: string, onFirstSession: (sessionId: string) => void, onReleased?: () => void) {
+  async waitForFirstSession(runId: string) {
     const observedRun = this.observedRunsById.get(runId);
-    if (!observedRun) return false;
-    if (observedRun.sessionId) onFirstSession(observedRun.sessionId);
-    else observedRun.sessionWaits.push({ onFirstSession, onReleased });
-    return true;
+    if (!observedRun || observedRun.sessionId) return observedRun?.sessionId;
+    return new Promise<string | undefined>(resolve => observedRun.sessionWaits.push(resolve));
   }
   sendInputOnFirstReady(runId: string, input: string): ReturnType<RunAccess['sendInputOnFirstReady']> {
     const observedRun = this.observedRunsById.get(runId);
-    if (!observedRun) return { kind: 'refused' };
+    if (!observedRun?.canReportReady) return { kind: 'refused' };
     if (observedRun.reportedReady) return { kind: 'accepted', completionPromise: this.sendInput(runId, input) };
-    let finishWait: (reportedReady: boolean) => void = () => {};
+    let endWait: (reportedReady: boolean) => void = () => {};
     const completionPromise = new Promise<boolean>(resolve => {
-      finishWait = resolve;
+      endWait = resolve;
     }).then(reportedReady => (reportedReady ? this.sendInput(runId, input) : undefined));
-    observedRun.heldInputs.push({ finishWait, completionPromise });
+    observedRun.heldInputs.push({ endWait, completionPromise });
     return { kind: 'accepted', completionPromise };
   }
 }

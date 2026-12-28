@@ -57,10 +57,7 @@ test('a panel type without a status reporter launches unchanged and has no proce
     },
   );
   assert.equal(processing.findProcessingState('unreported'), undefined);
-  assert.equal(
-    processing.registerFirstSessionCallback('unreported', () => {}),
-    false,
-  );
+  assert.equal(await processing.waitForFirstSession('unreported'), undefined);
   assert.equal(processing.waitForFirstReady('unreported'), undefined);
 
   const { extraEnvironment } = await processing.observeRunAndPrepareLaunch('reported', {

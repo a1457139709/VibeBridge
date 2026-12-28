@@ -14,7 +14,7 @@ import {
   type WorkbenchEvent,
 } from '#shared/model';
 import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
-import { ProcessingStatus, type SessionReceiver } from '#packages/agent-status/index';
+import { ProcessingStatus } from '#packages/agent-status/index';
 import type { TerminalClient } from './terminal-client';
 import { toErrorMessage } from '#shared/caught-error';
 
@@ -84,13 +84,9 @@ export class RunSupervision {
     );
     return run && { projectId: run.projectId, panelId: run.panelId };
   }
-  registerFirstSessionCallback(runId: string, onFirstSession: SessionReceiver, onReleased?: () => void) {
+  async waitForFirstSession(runId: string): Promise<string | undefined> {
     const run = this.runs.find(run => run.id === runId);
-    return (
-      !!run &&
-      this.isCurrentRun(run) &&
-      this.processingStatus.registerFirstSessionCallback(runId, onFirstSession, onReleased)
-    );
+    return run && this.isCurrentRun(run) ? this.processingStatus.waitForFirstSession(runId) : undefined;
   }
   sendInputOnFirstReady(
     runId: string,

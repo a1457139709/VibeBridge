@@ -27,11 +27,7 @@ const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 export interface RunAccess {
   findPanelLocation(sessionId: string): DispatchLocation | undefined;
   sendInput(runId: string, input: string): Promise<void>;
-  registerFirstSessionCallback(
-    runId: string,
-    onFirstSession: (sessionId: string) => void,
-    onReleased?: () => void,
-  ): boolean;
+  waitForFirstSession(runId: string): Promise<string | undefined>;
   sendInputOnFirstReady(
     runId: string,
     input: string,
@@ -153,17 +149,7 @@ export class Dispatches {
     if (method === DispatchMethod.fill) this.fillOnFirstReady(runId, recordDraft.text);
     const pendingDispatch: PendingDispatch = { panelId: panel.id, recordDraft };
     this.pendingDispatches.push(pendingDispatch);
-    const dropPendingDispatch = () => {
-      this.pendingDispatches = this.pendingDispatches.filter(item => item !== pendingDispatch);
-    };
-    if (
-      !this.dependencies.runs.registerFirstSessionCallback(
-        runId,
-        sessionId => void this.recordDispatch({ ...recordDraft, sessionId }, dropPendingDispatch),
-        dropPendingDispatch,
-      )
-    )
-      dropPendingDispatch();
+    void this.resolvePendingDispatch(pendingDispatch, this.dependencies.runs.waitForFirstSession(runId));
     this.dependencies.onChanged();
     return panel.id;
   }
@@ -176,31 +162,38 @@ export class Dispatches {
 
   private async dispatchToExistingPanel(panel: DispatchablePanel, content: DispatchContent, method: DispatchMethod) {
     const run = panel.run;
-    let knownSessionId: string | undefined;
-    let onSessionKnown = (sessionId: string) => {
-      knownSessionId = sessionId;
-    };
-    if (!this.dependencies.runs.registerFirstSessionCallback(run.id, sessionId => onSessionKnown(sessionId)))
-      throw new Error(encodeMessage('dispatchPanelUnavailable'));
+    const firstSessionPromise = this.dependencies.runs.waitForFirstSession(run.id);
     await this.dependencies.runs.sendInput(run.id, toBracketedPaste(content.text));
     if (method === DispatchMethod.submit) await this.dependencies.runs.sendInput(run.id, '\r');
     const recordDraft = stampDispatchTime(content);
-    if (knownSessionId) await this.recordDispatch({ ...recordDraft, sessionId: knownSessionId });
-    else onSessionKnown = sessionId => void this.recordDispatch({ ...recordDraft, sessionId });
+    const pendingDispatch: PendingDispatch = { panelId: panel.id, recordDraft };
+    this.pendingDispatches.push(pendingDispatch);
+    const resolutionPromise = this.resolvePendingDispatch(pendingDispatch, firstSessionPromise);
+    const knownSessionId = await Promise.race([firstSessionPromise, undefined]);
+    if (knownSessionId) await resolutionPromise;
+    else this.dependencies.onChanged();
     return panel.id;
   }
 
-  private async recordDispatch(record: DispatchRecord, onSaveFinished?: () => void) {
-    let stored = true;
+  private async resolvePendingDispatch(
+    pendingDispatch: PendingDispatch,
+    firstSessionPromise: Promise<string | undefined>,
+  ) {
+    const sessionId = await firstSessionPromise;
+    const record = sessionId ? await this.saveRecord({ ...pendingDispatch.recordDraft, sessionId }) : undefined;
+    this.pendingDispatches = this.pendingDispatches.filter(item => item !== pendingDispatch);
+    if (record) this.records.push(record);
+    this.dependencies.onChanged();
+  }
+
+  private async saveRecord(record: DispatchRecord) {
     try {
       await this.dependencies.database.write([buildAppendDispatchRecordStatement(record)]);
+      return record;
     } catch (error) {
-      stored = false;
       this.dependencies.reportError(toErrorMessage(error));
+      return undefined;
     }
-    onSaveFinished?.();
-    if (stored) this.records.push(record);
-    this.dependencies.onChanged();
   }
 
   discardProjectDispatches(projectId: string) {

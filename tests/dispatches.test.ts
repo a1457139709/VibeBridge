@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Dispatches } from '../app/main/dispatch/dispatches';
 import { encodeMessage } from '#shared/messages';
+import type { DispatchPanel } from '#shared/dispatch/dispatch-request';
+import { RunState } from '#shared/model';
 import { buildFakeRepository, dispatchesFixture, toPastedInput } from './support/dispatches';
+import { until } from './support/until';
 
 const listLocatedIssues = (dispatches: Dispatches, projectId: string) =>
   dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, location }) => [issueNumber, location]);
@@ -80,12 +83,26 @@ test('filling a new panel that can no longer report ready fails, keeps the panel
   assert.deepEqual((await f.reopenDispatches()).buildDispatchRecordViews(f.project.id), []);
 });
 
+test('a refused fill of a new panel leaves no dispatch even when a session appears in the panel later', async context => {
+  const f = await dispatchesFixture(context);
+  f.onPanelLaunched(async run => f.runs.loseReadyReports(run.id));
+  await assert.rejects(f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest()), {
+    message: encodeMessage('dispatchNotFilled'),
+  });
+  const [panel] = f.project.panels;
+  f.runs.reportSession(panel.run.id, 'later');
+  await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id, 8));
+  const location = { projectId: f.project.id, panelId: panel.id };
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[8, location]]);
+  assert.deepEqual(listLocatedIssues(await f.reopenDispatches(), f.project.id), [[8, location]]);
+});
+
 test('a new panel whose run ends before it is ready reports nothing and leaves no dispatch', async context => {
   const f = await dispatchesFixture(context);
   await f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest());
   await f.runs.endRun(f.project.panels[0].run.id);
+  await until(() => f.dispatches.buildDispatchRecordViews(f.project.id).length === 0);
   assert.deepEqual(f.errors, []);
-  assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
   assert.deepEqual((await f.reopenDispatches()).buildDispatchRecordViews(f.project.id), []);
 });
 
@@ -181,4 +198,78 @@ test("discarding a project's dispatches drops its records and pending dispatches
   assert.deepEqual(listLocatedIssues(f.dispatches, f.otherProject.id), [
     [9, { projectId: f.otherProject.id, panelId: otherPanel.id }],
   ]);
+});
+
+const listRecordedSessions = (dispatches: Dispatches, projectId: string) =>
+  dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, sessionId }) => [issueNumber, sessionId]);
+
+type DispatchesFixture = Awaited<ReturnType<typeof dispatchesFixture>>;
+
+const dispatchPanelCases: { name: string; chooseDispatchPanel: (f: DispatchesFixture) => DispatchPanel }[] = [
+  {
+    name: 'an existing',
+    chooseDispatchPanel: f => ({ kind: 'existing', panelId: f.openPanel(f.project).id }),
+  },
+  { name: 'a new', chooseDispatchPanel: () => ({ kind: 'new', panelType: 'claude' }) },
+];
+
+async function dispatchedBeforeFirstSession(
+  context: test.TestContext,
+  chooseDispatchPanel: (f: DispatchesFixture) => DispatchPanel,
+) {
+  const f = await dispatchesFixture(context);
+  const { panelId } = await f.dispatches.dispatchIssue(f.project.id, {
+    ...f.buildRequest(''),
+    dispatchPanel: chooseDispatchPanel(f),
+  });
+  const panel = f.project.panels.find(({ id }) => id === panelId);
+  assert.ok(panel, 'the dispatch went to a panel of the project');
+  return { ...f, panel };
+}
+
+for (const { name, chooseDispatchPanel } of dispatchPanelCases) {
+  test(`a dispatch to ${name} panel without a session locates it while it waits, then becomes one record on its first session`, async context => {
+    const f = await dispatchedBeforeFirstSession(context, chooseDispatchPanel);
+    assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [[7, undefined]]);
+    assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [
+      [7, { projectId: f.project.id, panelId: f.panel.id }],
+    ]);
+    assert.deepEqual(
+      (await f.reopenDispatches()).buildDispatchRecordViews(f.project.id),
+      [],
+      'nothing is saved before the session appears',
+    );
+    f.runs.reportSession(f.panel.run.id, 'first');
+    await until(() => f.dispatches.buildDispatchRecordViews(f.project.id).some(({ sessionId }) => sessionId));
+    assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [[7, 'first']]);
+    assert.deepEqual(listRecordedSessions(await f.reopenDispatches(), f.project.id), [[7, 'first']]);
+  });
+
+  test(`a dispatch waiting on ${name} panel is removed and published when the run ends without a session, leaving no record`, async context => {
+    const f = await dispatchedBeforeFirstSession(context, chooseDispatchPanel);
+    const changeCount = f.changeCount();
+    await f.runs.endRun(f.panel.run.id);
+    await until(() => f.changeCount() > changeCount);
+    assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
+    assert.deepEqual((await f.reopenDispatches()).buildDispatchRecordViews(f.project.id), []);
+  });
+}
+
+test('a session that starts while the dispatch is being typed takes its one record', async context => {
+  const f = await dispatchesFixture(context);
+  const panel = f.openPanel(f.project);
+  f.runs.startSessionOnInput(panel.run.id, 'started-by-input');
+  await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id));
+  assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [[7, 'started-by-input']]);
+});
+
+test('a dispatch to an existing panel whose run has stopped is refused before anything is typed', async context => {
+  const f = await dispatchesFixture(context);
+  const panel = f.openPanel(f.project);
+  panel.run.state = RunState.stopped;
+  await assert.rejects(f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id)), {
+    message: encodeMessage('dispatchPanelUnavailable'),
+  });
+  assert.equal(f.runs.readInput(panel.run.id), '');
+  assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
 });
