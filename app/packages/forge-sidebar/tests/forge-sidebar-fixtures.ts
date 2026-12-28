@@ -8,13 +8,8 @@ import type {
   ListQuery,
   ListedIssue,
   RepositoryReference,
-} from '../../../shared/forge/forge';
-import type {
-  DetailItem,
-  ForgeLists,
-  ForgeSidebarEvent,
-  ShownDetail,
-} from '../../../shared/forge-sidebar/sidebar-data';
+} from '../../forge/domain';
+import type { DetailItem, ForgeLists, ForgeSidebarEvent, ShownDetail } from '../protocol';
 import { openNoFilter } from '../../../../tests/support/bound-workbench';
 import { lastOf } from '../../../../tests/support/expected';
 

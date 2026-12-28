@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ForgeSidebarPresence } from '../../../shared/forge-sidebar/sidebar-data';
+import type { ForgeSidebarPresence } from '../protocol';
 import { openNoFilter } from '../../../../tests/support/bound-workbench';
 import { lastOf } from '../../../../tests/support/expected';
 import {

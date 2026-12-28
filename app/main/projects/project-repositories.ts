@@ -6,8 +6,8 @@ import {
   type ForgeResult,
   type RepositoryChoices,
   type RepositoryReference,
-} from '../../shared/forge/forge';
-import type { ForgeSidebarEvent } from '../../shared/forge-sidebar/sidebar-data';
+} from '../../packages/forge/domain';
+import type { ForgeSidebarEvent } from '../../packages/forge-sidebar/protocol';
 import { ForgeSidebarData } from '../../packages/forge-sidebar';
 import { defaultForgeId, type Forges } from '../../packages/forge';
 import { readOriginUrl } from '../../packages/forge/origin';

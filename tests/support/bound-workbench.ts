@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import type { ForgeResult, IssueDetail, ListFilter, PullRequestDetail } from '../../app/shared/forge/forge';
+import type { ForgeResult, IssueDetail, ListFilter, PullRequestDetail } from '../../app/packages/forge/domain';
 import {
   isIssueDetail,
   type DetailItem,
   type DetailResult,
   type ForgeLists,
   type ForgeListView,
-} from '../../app/shared/forge-sidebar/sidebar-data';
+} from '../../app/packages/forge-sidebar/protocol';
 import type { Workbench } from '../../app/main/workbench';
 import { interactiveWorkbench } from './interactive-workbench';
 import { createFakeForges, type FakeForgeContent } from './fake-forge';

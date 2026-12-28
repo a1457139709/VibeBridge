@@ -8,8 +8,7 @@ import {
   type PullRequestDetail,
   type PullRequestSummary,
   type TimelineEntry,
-} from '../../../../shared/forge/forge';
-import { DetailItemKind } from '../../../../shared/forge-sidebar/sidebar-data';
+} from '../../domain';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,
@@ -82,7 +81,7 @@ export async function fetchPullRequestPage(at: RepositoryAt, query: ListQuery) {
 
 export async function fetchPullRequestsByNumber(at: RepositoryAt, numbers: number[]) {
   const response = await fetchItemsByNumber(at, {
-    item: DetailItemKind.pullRequest,
+    itemField: 'pullRequest',
     fields: listedPullRequestFields,
     node: listedPullRequestSchema,
     numbers,

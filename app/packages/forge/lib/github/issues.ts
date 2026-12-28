@@ -8,8 +8,7 @@ import {
   type ListQuery,
   type RelatedIssue,
   type SubIssue,
-} from '../../../../shared/forge/forge';
-import { DetailItemKind } from '../../../../shared/forge-sidebar/sidebar-data';
+} from '../../domain';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,
@@ -121,7 +120,7 @@ export async function fetchIssuePage(at: RepositoryAt, query: ListQuery) {
 
 export async function fetchIssuesByNumber(at: RepositoryAt, numbers: number[]) {
   const response = await fetchItemsByNumber(at, {
-    item: DetailItemKind.issue,
+    itemField: 'issue',
     fields: listedIssueFields,
     node: listedIssueSchema,
     numbers,

@@ -4,7 +4,7 @@ import { type GhIssue } from '../../../../tests/fixtures/fake-github.cjs';
 import { accountWithBoundRepository, createMemoryGithubForge } from './memory-gh';
 import { boundToFakeForge, issueDetail, pullRequestDetail } from '../../../../tests/support/bound-workbench';
 import { binding, forgeErrors, listedIssue, pullRequestSummary, onDay } from '../../../../tests/support/fake-forge';
-import type { PullRequestReference } from '../../../shared/forge/forge';
+import type { PullRequestReference } from '../domain';
 
 const issueUrl = (n: number) => `https://github.com/octo/tools/issues/${n}`;
 const bug = { name: 'bug', color: 'd73a4a' };

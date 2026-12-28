@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhIssue, type GhState } from '../../../../tests/fixtures/fake-github.cjs';
-import type { ListFilter } from '../../../shared/forge/forge';
+import type { ListFilter } from '../domain';
 import { accountWithBoundRepository, createMemoryGithubForge, firstPageQuery } from './memory-gh';
 import { boundToFakeForge, openNoFilter, showList, shownLists } from '../../../../tests/support/bound-workbench';
 import { binding, forgeErrors, listedIssue, onDay } from '../../../../tests/support/fake-forge';

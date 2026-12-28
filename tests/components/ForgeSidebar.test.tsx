@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/packages/forge/domain';
 import { toNestedMessage, encodeMessage } from '../../app/shared/messages';
 import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeRepository } from './support/forge';

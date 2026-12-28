@@ -8,7 +8,7 @@ import type {
   PullRequestDetail,
   RepositoryReference,
   ReviewVerdict,
-} from '../../shared/forge/forge';
+} from '../../packages/forge/domain';
 import type { ProjectView } from '../../shared/model';
 import { ActionFailure, PullRequestActions, ReopenPullRequestButton, type Actions } from './DirectActions';
 import {
@@ -22,7 +22,7 @@ import {
   formatWithElements,
 } from './ForgeDisplay';
 import { RelativeTime } from '../common/RelativeTime';
-import { type DetailItem, DetailItemKind } from '../../shared/forge-sidebar/sidebar-data';
+import { type DetailItem, DetailItemKind } from '../../packages/forge-sidebar/protocol';
 import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
 import type { Translate } from '../../shared/localization/localization';
 import './pull-request-detail.css';

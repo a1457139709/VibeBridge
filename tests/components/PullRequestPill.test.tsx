@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
-import type { PullRequestState } from '../../app/shared/forge/forge';
+import type { PullRequestState } from '../../app/packages/forge/domain';
 import { PullRequestPill } from '../../app/renderer/forge-sidebar/ForgeDisplay';
 import { selectElement } from './support/elements';
 

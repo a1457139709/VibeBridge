@@ -6,7 +6,7 @@ import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
 import type { ProjectEditRequest, ProjectView } from '../../app/shared/model';
-import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices, RepositoryReference } from '../../app/packages/forge/domain';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeRepository, testForgeView } from './support/forge';
 import { t } from './support/localization';

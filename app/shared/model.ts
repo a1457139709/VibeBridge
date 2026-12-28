@@ -5,9 +5,9 @@ import { validateProjectName } from './project-name';
 import type { ProcessingState } from '../packages/agent-status/processing-state';
 import type { SettingsProblem } from './settings/settings-problem';
 import type { SettingsByWorkflow } from './settings/workflows';
-import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
+import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from '../packages/forge/domain';
 import type { DispatchRecordView } from './dispatch-record';
-import type { ForgeSidebarEvent } from './forge-sidebar/sidebar-data';
+import type { ForgeSidebarEvent } from '../packages/forge-sidebar/protocol';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
 export interface ProjectDraft {

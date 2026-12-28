@@ -12,7 +12,7 @@ import type {
   ListedIssue,
   RelatedIssue,
   SubIssue,
-} from '../../../app/shared/forge/forge';
+} from '../../../app/packages/forge/domain';
 import { deferred, provideWorkbench } from './workbench';
 import { forgeSidebarData } from './forge-sidebar-data';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';

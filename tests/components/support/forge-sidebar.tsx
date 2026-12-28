@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
 import { buildDefaultSettings } from '../../../app/shared/settings/settings';
 import type { SidebarPreferences, ProjectView, Snapshot, WorkbenchEvent } from '../../../app/shared/model';
-import type { ForgeResult, RepositoryChoices } from '../../../app/shared/forge/forge';
+import type { ForgeResult, RepositoryChoices } from '../../../app/packages/forge/domain';
 import type { DesktopAPI } from '../../../app/shared/api';
 import { provideWorkbench } from './workbench';
 import { forgeSidebarData, type ForgeAnswers } from './forge-sidebar-data';

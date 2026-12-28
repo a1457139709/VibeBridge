@@ -1,4 +1,4 @@
-import type { RepositoryReference } from '../../shared/forge/forge';
+import type { RepositoryReference } from '../../packages/forge/domain';
 import type { Database, SqlStatement, StorageFormat, StoredProject } from '../persistence/database';
 import { parseStoredRow } from '../persistence/database';
 import { storedRepositorySchema, toRepositoryReference } from '../../packages/forge/stored-repository';

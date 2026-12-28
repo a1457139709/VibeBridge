@@ -14,7 +14,7 @@ import type {
   IssueSummary,
   ListedIssue,
   PullRequestSummary,
-} from '../../../app/shared/forge/forge';
+} from '../../../app/packages/forge/domain';
 import { deferred, provideWorkbench } from './workbench';
 import { testForgeCapabilities, testForge, testForgeUrl, testForgeView, testForgeRepository } from './forge';
 import { stubLayoutApis } from './no-layout';

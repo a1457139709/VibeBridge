@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { type Project, type ProjectEditResult, type ProjectView, RunState } from '../../shared/model';
-import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../shared/forge/forge';
+import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '../../packages/forge/domain';
 import { toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';

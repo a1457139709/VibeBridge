@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPartial } from '@total-typescript/shoehorn';
-import type { PullRequestDetail } from '../../../shared/forge/forge';
-import type { ForgeSidebarPresence } from '../../../shared/forge-sidebar/sidebar-data';
+import type { PullRequestDetail } from '../../forge/domain';
+import type { ForgeSidebarPresence } from '../protocol';
 import { openNoFilter } from '../../../../tests/support/bound-workbench';
 import { lastOf } from '../../../../tests/support/expected';
 import { pullRequest } from '../../../../tests/support/pull-requests';

@@ -1,6 +1,6 @@
 import { LatestRequest } from '../../../shared/latest-request';
-import { isSameFilter, type ForgeResult, type ListFilter, type ListPage } from '../../../shared/forge/forge';
-import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../../../shared/forge-sidebar/sidebar-data';
+import { isSameFilter, type ForgeResult, type ListFilter, type ListPage } from '../../forge/domain';
+import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../protocol';
 
 export interface CachedLists {
   view: ForgeListView;

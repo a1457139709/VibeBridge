@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ForgeSidebarData } from '../index';
-import type { ForgeResult, RepositoryChoices } from '../../../shared/forge/forge';
-import type { ShownRepositoryChoices } from '../../../shared/forge-sidebar/sidebar-data';
+import type { ForgeResult, RepositoryChoices } from '../../forge/domain';
+import type { ShownRepositoryChoices } from '../protocol';
 import { openNoFilter } from '../../../../tests/support/bound-workbench';
 import { boundTo, detail, forge, numbers, page, sidebarData } from './forge-sidebar-fixtures';
 import { lastOf } from '../../../../tests/support/expected';

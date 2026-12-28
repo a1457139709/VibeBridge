@@ -13,7 +13,7 @@ import {
   type PullRequestDetail,
   type PullRequestSummary,
   type RepositoryReference,
-} from '../../app/shared/forge/forge';
+} from '../../app/packages/forge/domain';
 
 export const forgeRequests = [
   'fetchRepositoryChoices',
