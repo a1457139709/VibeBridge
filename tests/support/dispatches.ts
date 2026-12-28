@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import type { TestContext } from 'node:test';
+import { randomUUID } from 'node:crypto';
+import { Dispatches, type DispatchRepository, type RunAccess } from '../../app/main/dispatch/dispatches';
+import { dispatchRecordsFormat } from '../../app/main/dispatch/dispatch-storage';
+import { Database } from '#packages/persistence/index';
+import { RunState, type PanelView, type Run } from '#shared/model';
+import type { DispatchableType } from '#shared/panel-types';
+import type { DispatchRequest } from '#shared/dispatch';
+import { buildDefaultSettings } from '#shared/settings/settings';
+import { requireValue } from '../../app/renderer/common/required';
+import { testDirectory } from './directory';
+
+export const toPastedInput = (text: string) => `\x1b[200~${text}\x1b[201~`;
+
+export const buildFakeRepository = (path: string): DispatchRepository => ({
+  repository: { forgeId: 'github', host: 'github.com', id: `R_${path}`, path },
+  buildIssueUrl: number => `https://github.com/${path}/issues/${number}`,
+});
+
+interface ObservedRun {
+  run: Run;
+  sessionId?: string;
+  reportedReady: boolean;
+  sessionWaits: { onFirstSession: (sessionId: string) => void; onReleased: (() => void) | undefined }[];
+  readyWaits: (() => void)[];
+  inputs: string[];
+}
+
+export class InMemoryRuns implements RunAccess {
+  private observedRunsById = new Map<string, ObservedRun>();
+  startRun(projectId: string, panelId: string): Run {
+    const run: Run = { id: randomUUID(), projectId, panelId, state: RunState.running };
+    this.observedRunsById.set(run.id, { run, reportedReady: false, sessionWaits: [], readyWaits: [], inputs: [] });
+    return run;
+  }
+  private requireObservedRun(runId: string) {
+    return requireValue(this.observedRunsById.get(runId), `the live run ${runId}`);
+  }
+  readInput(runId: string) {
+    return this.requireObservedRun(runId).inputs.join('');
+  }
+  reportSession(runId: string, sessionId: string) {
+    const observedRun = this.requireObservedRun(runId);
+    observedRun.sessionId = sessionId;
+    for (const { onFirstSession } of observedRun.sessionWaits.splice(0)) onFirstSession(sessionId);
+  }
+  reportReady(runId: string) {
+    const observedRun = this.requireObservedRun(runId);
+    observedRun.reportedReady = true;
+    for (const onFirstReady of observedRun.readyWaits.splice(0)) onFirstReady();
+  }
+  endRun(runId: string) {
+    const { sessionWaits } = this.requireObservedRun(runId);
+    this.observedRunsById.delete(runId);
+    for (const { onReleased } of sessionWaits) onReleased?.();
+  }
+  findPanelLocation(sessionId: string) {
+    const observedRun = [...this.observedRunsById.values()].find(item => item.sessionId === sessionId);
+    return observedRun && { projectId: observedRun.run.projectId, panelId: observedRun.run.panelId };
+  }
+  async sendInput(runId: string, input: string) {
+    this.requireObservedRun(runId).inputs.push(input);
+  }
+  registerFirstSessionCallback(runId: string, onFirstSession: (sessionId: string) => void, onReleased?: () => void) {
+    const observedRun = this.observedRunsById.get(runId);
+    if (!observedRun) return false;
+    if (observedRun.sessionId) onFirstSession(observedRun.sessionId);
+    else observedRun.sessionWaits.push({ onFirstSession, onReleased });
+    return true;
+  }
+  registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
+    const observedRun = this.observedRunsById.get(runId);
+    if (!observedRun) return false;
+    if (observedRun.reportedReady) onFirstReady();
+    else observedRun.readyWaits.push(onFirstReady);
+    return true;
+  }
+}
+
+export interface FakeProject {
+  id: string;
+  name: string;
+  repository: DispatchRepository | null;
+  panels: (PanelView & { run: Run })[];
+}
+
+export async function dispatchesFixture(context: TestContext) {
+  const database = await Database.open(join(await testDirectory(context, 'dispatches'), 'projects.sqlite'), [
+    dispatchRecordsFormat,
+  ]);
+  context.after(() => database.close());
+  const runs = new InMemoryRuns();
+  const projects: FakeProject[] = ['project', 'other-project'].map(id => ({
+    id,
+    name: id,
+    repository: buildFakeRepository('octo/tools'),
+    panels: [],
+  }));
+  const [project, otherProject] = projects;
+  const errors: string[] = [];
+  const initialInstructionsByRun = new Map<string, string | undefined>();
+  let workflows = buildDefaultSettings().workflows;
+  let changeCount = 0;
+
+  const openPanel = ({ id: projectId, panels }: FakeProject, type: DispatchableType = 'claude') => {
+    const panelId = randomUUID();
+    const panel = { id: panelId, type, run: runs.startRun(projectId, panelId) };
+    panels.push(panel);
+    return panel;
+  };
+
+  const openDispatches = async () => {
+    let loadedProjects: FakeProject[] | undefined;
+    const requireLoadedProjects = () => requireValue(loadedProjects, 'the projects, which load after the records');
+    const requireProject = (projectId: string) =>
+      requireValue(
+        requireLoadedProjects().find(({ id }) => id === projectId),
+        projectId,
+      );
+    const dispatches = new Dispatches({
+      database,
+      runs,
+      findRepository: projectId => requireProject(projectId).repository,
+      projectPanels: {
+        findPanel: (projectId, panelId) => requireProject(projectId).panels.find(({ id }) => id === panelId),
+        addPanel: async (projectId, panelType, initialInstruction) => {
+          const { run, ...panel } = openPanel(requireProject(projectId), panelType);
+          initialInstructionsByRun.set(run.id, initialInstruction);
+          return { panel, launch: { outcome: 'started', run, panelType } };
+        },
+        isPanelOpen: panelId => requireLoadedProjects().some(({ panels }) => panels.some(({ id }) => id === panelId)),
+      },
+      readWorkflowSettings: () => {
+        requireLoadedProjects();
+        return workflows;
+      },
+      onChanged: () => changeCount++,
+      reportError: message => errors.push(message),
+    });
+    await dispatches.restoreRecords(projects);
+    loadedProjects = projects;
+    return dispatches;
+  };
+
+  return {
+    dispatches: await openDispatches(),
+    reopenDispatches: openDispatches,
+    database,
+    runs,
+    project,
+    otherProject,
+    errors,
+    changeCount: () => changeCount,
+    openPanel,
+    removePanel(panelId: string) {
+      for (const { panels } of projects) {
+        const index = panels.findIndex(({ id }) => id === panelId);
+        if (index >= 0) panels.splice(index, 1);
+      }
+    },
+    findInitialInstruction: (runId: string) => initialInstructionsByRun.get(runId),
+    setCommandMethod(commandId: string, method: 'submit' | 'fill') {
+      workflows = structuredClone(workflows);
+      const command = workflows.matt.commands[commandId];
+      assert.ok(command, `the matt workflow has the command ${commandId}`);
+      command.method = method;
+    },
+    buildRequest: (panelId: string, issueNumber = 7): DispatchRequest => ({
+      issue: { number: issueNumber, title: `Issue ${issueNumber}` },
+      workflowId: 'matt',
+      commandId: 'implement',
+      dispatchPanel: { kind: 'existing', panelId },
+      invertMethod: false,
+    }),
+  };
+}

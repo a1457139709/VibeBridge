@@ -11,10 +11,8 @@ import type { DispatchLocation, DispatchRecordView } from '#shared/dispatch-reco
 import { buildDispatchAvailability } from '#shared/dispatch-instruction';
 import { DispatchMethod } from '#shared/dispatch-method';
 import type { SettingsByWorkflow } from '#shared/settings/workflows';
-import { listProjectPanels, type PanelCreation, type PanelView, type ProjectView } from '#shared/model';
+import type { PanelCreation, PanelView } from '#shared/model';
 import type { DispatchableType } from '#shared/panel-types';
-import type { RunSupervision, PanelLocation } from '../runs/run-supervision';
-import type { SessionReceiver } from '#packages/agent-status/index';
 import type { Database } from '#packages/persistence/index';
 import type { StoredProject } from '../projects/project-data';
 import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';
@@ -24,22 +22,32 @@ type ResolvedDispatchPanel =
   | { kind: 'new'; panelType: DispatchableType }
   | { kind: 'existing'; panelType: DispatchableType; panel: DispatchablePanel };
 
-function resolveDispatchPanel(
-  dispatchPanel: DispatchPanel,
-  projectPanelAccess: ProjectPanelAccess,
-): ResolvedDispatchPanel {
-  if (dispatchPanel.kind === 'new') return dispatchPanel;
-  const panel = projectPanelAccess.findPanel(dispatchPanel.panelId);
-  if (!panel) throw new Error(encodeMessage('panelMissing'));
-  if (!canReceiveDispatch(panel)) throw new Error(encodeMessage('dispatchPanelUnavailable'));
-  return { kind: 'existing', panelType: panel.type, panel };
-}
-
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
+export interface RunAccess {
+  findPanelLocation(sessionId: string): DispatchLocation | undefined;
+  sendInput(runId: string, input: string): Promise<void>;
+  registerFirstSessionCallback(
+    runId: string,
+    onFirstSession: (sessionId: string) => void,
+    onReleased?: () => void,
+  ): boolean;
+  registerFirstReadyCallback(runId: string, onFirstReady: () => void): boolean;
+}
+
 export interface ProjectPanelAccess {
-  findPanel(panelId: string): PanelView | undefined;
-  addPanel(panelType: DispatchableType, initialInstruction: string | undefined): Promise<PanelCreation>;
+  findPanel(projectId: string, panelId: string): PanelView | undefined;
+  addPanel(
+    projectId: string,
+    panelType: DispatchableType,
+    initialInstruction: string | undefined,
+  ): Promise<PanelCreation>;
+  isPanelOpen(panelId: string): boolean;
+}
+
+export interface DispatchRepository {
+  repository: RepositoryReference;
+  buildIssueUrl: (issueNumber: number) => string;
 }
 
 type DispatchContent = Omit<DispatchRecord, 'sessionId' | 'dispatchedAt'>;
@@ -58,16 +66,12 @@ interface PendingDispatch {
 
 interface DispatchesDependencies {
   database: Database;
-  supervision: RunSupervision;
+  runs: RunAccess;
+  projectPanels: ProjectPanelAccess;
+  findRepository: (projectId: string) => DispatchRepository | null;
+  readWorkflowSettings: () => SettingsByWorkflow;
   onChanged: () => void;
   reportError: (message: string) => void;
-}
-
-interface DispatchingProject {
-  projectId: string;
-  repository: RepositoryReference;
-  buildIssueUrl: (number: number) => string;
-  projectPanelAccess: ProjectPanelAccess;
 }
 
 export class Dispatches {
@@ -78,58 +82,48 @@ export class Dispatches {
     this.records = await readDispatchRecords(this.dependencies.database, projects);
   }
 
-  attachDispatchRecords(projects: Omit<ProjectView, 'dispatchRecords'>[]): ProjectView[] {
-    const findOpenLocation = ({ projectId, panelId }: PanelLocation): DispatchLocation | null => {
-      const project = projects.find(project => project.id === projectId);
-      const open = project && listProjectPanels(project).some(panel => panel.id === panelId);
-      return open ? { projectId, panelId } : null;
-    };
-    const toDispatchRecordView = (
-      { issueNumber, dispatchedAt, panelType, skill }: DispatchRecordDraft,
-      sessionId: string | undefined,
-      location: PanelLocation | undefined,
-    ): DispatchRecordView => ({
-      issueNumber,
-      dispatchedAt,
-      panelType,
-      skill,
-      sessionId,
-      location: location ? findOpenLocation(location) : null,
-    });
-    const buildProjectDispatchViews = (project: Omit<ProjectView, 'dispatchRecords'>) =>
-      [
-        ...this.records.map(record => ({
-          record,
-          buildView: () =>
-            toDispatchRecordView(
-              record,
-              record.sessionId,
-              this.dependencies.supervision.findPanelLocation(record.sessionId),
-            ),
-        })),
-        ...this.pendingDispatches.map(({ panelId, recordDraft }) => ({
-          record: recordDraft,
-          buildView: () => toDispatchRecordView(recordDraft, undefined, { projectId: recordDraft.projectId, panelId }),
-        })),
-      ]
-        .filter(
-          ({ record }) => record.projectId === project.id && isSameRepository(record.repository, project.repository),
-        )
-        .sort((a, b) => a.record.dispatchedAt.localeCompare(b.record.dispatchedAt))
-        .map(({ buildView }) => buildView());
-    return projects.map(project => ({ ...project, dispatchRecords: buildProjectDispatchViews(project) }));
+  buildDispatchRecordViews(projectId: string): DispatchRecordView[] {
+    const repository = this.dependencies.findRepository(projectId)?.repository;
+    if (!repository) return [];
+    const isShown = (record: DispatchRecordDraft) =>
+      record.projectId === projectId && isSameRepository(record.repository, repository);
+    const recordViews = this.records
+      .filter(isShown)
+      .map(record =>
+        this.toDispatchRecordView(record, record.sessionId, this.dependencies.runs.findPanelLocation(record.sessionId)),
+      );
+    const pendingViews = this.pendingDispatches
+      .filter(({ recordDraft }) => isShown(recordDraft))
+      .map(({ panelId, recordDraft }) => this.toDispatchRecordView(recordDraft, undefined, { projectId, panelId }));
+    return [...recordViews, ...pendingViews].sort((a, b) => a.dispatchedAt.localeCompare(b.dispatchedAt));
   }
 
-  async dispatchIssue(
-    { projectId, repository, buildIssueUrl, projectPanelAccess }: DispatchingProject,
-    request: DispatchRequest,
-    workflows: SettingsByWorkflow,
-  ) {
+  private toDispatchRecordView(
+    { issueNumber, dispatchedAt, panelType, skill }: DispatchRecordDraft,
+    sessionId: string | undefined,
+    location: DispatchLocation | undefined,
+  ): DispatchRecordView {
+    const isOpen = !!location && this.dependencies.projectPanels.isPanelOpen(location.panelId);
+    return { issueNumber, dispatchedAt, panelType, skill, sessionId, location: isOpen ? location : null };
+  }
+
+  private resolveDispatchPanel(projectId: string, dispatchPanel: DispatchPanel): ResolvedDispatchPanel {
+    if (dispatchPanel.kind === 'new') return dispatchPanel;
+    const panel = this.dependencies.projectPanels.findPanel(projectId, dispatchPanel.panelId);
+    if (!panel) throw new Error(encodeMessage('panelMissing'));
+    if (!canReceiveDispatch(panel)) throw new Error(encodeMessage('dispatchPanelUnavailable'));
+    return { kind: 'existing', panelType: panel.type, panel };
+  }
+
+  async dispatchIssue(projectId: string, request: DispatchRequest) {
+    const dispatchRepository = this.dependencies.findRepository(projectId);
+    if (!dispatchRepository) throw new Error(encodeMessage('noRepositoryBound'));
+    const { repository, buildIssueUrl } = dispatchRepository;
     const { issue, workflowId, commandId, dispatchPanel, invertMethod } = dispatchRequestSchema.parse(request);
-    const resolvedPanel = resolveDispatchPanel(dispatchPanel, projectPanelAccess);
+    const resolvedPanel = this.resolveDispatchPanel(projectId, dispatchPanel);
     const { panelType } = resolvedPanel;
     const availability = buildDispatchAvailability(
-      workflows,
+      this.dependencies.readWorkflowSettings(),
       { workflowId, commandId, panelType, panelKind: resolvedPanel.kind, invertMethod },
       { url: buildIssueUrl(issue.number) },
     );
@@ -139,17 +133,14 @@ export class Dispatches {
     const panelId =
       resolvedPanel.kind === 'existing'
         ? await this.dispatchToExistingPanel(resolvedPanel.panel, content, method)
-        : await this.dispatchToNewPanel(content, method, projectPanelAccess);
+        : await this.dispatchToNewPanel(content, method);
     return { method, panelId };
   }
 
-  private async dispatchToNewPanel(
-    content: DispatchContent,
-    method: DispatchMethod,
-    projectPanelAccess: ProjectPanelAccess,
-  ) {
+  private async dispatchToNewPanel(content: DispatchContent, method: DispatchMethod) {
     const recordDraft = stampDispatchTime(content);
-    const { panel, launch } = await projectPanelAccess.addPanel(
+    const { panel, launch } = await this.dependencies.projectPanels.addPanel(
+      recordDraft.projectId,
       recordDraft.panelType,
       method === DispatchMethod.submit ? recordDraft.text : undefined,
     );
@@ -162,7 +153,7 @@ export class Dispatches {
       this.pendingDispatches = this.pendingDispatches.filter(item => item !== pendingDispatch);
     };
     if (
-      !this.dependencies.supervision.registerFirstSessionCallback(
+      !this.dependencies.runs.registerFirstSessionCallback(
         runId,
         sessionId => void this.recordDispatch({ ...recordDraft, sessionId }, dropPendingDispatch),
         dropPendingDispatch,
@@ -170,10 +161,10 @@ export class Dispatches {
     )
       dropPendingDispatch();
     if (method === DispatchMethod.fill)
-      this.dependencies.supervision.registerFirstReadyCallback(
+      this.dependencies.runs.registerFirstReadyCallback(
         runId,
         () =>
-          void this.dependencies.supervision
+          void this.dependencies.runs
             .sendInput(runId, toBracketedPaste(recordDraft.text))
             .catch(error => this.dependencies.reportError(toErrorMessage(error))),
       );
@@ -184,13 +175,13 @@ export class Dispatches {
   private async dispatchToExistingPanel(panel: DispatchablePanel, content: DispatchContent, method: DispatchMethod) {
     const run = panel.run;
     let knownSessionId: string | undefined;
-    let onSessionKnown: SessionReceiver = sessionId => {
+    let onSessionKnown = (sessionId: string) => {
       knownSessionId = sessionId;
     };
-    if (!this.dependencies.supervision.registerFirstSessionCallback(run.id, sessionId => onSessionKnown(sessionId)))
+    if (!this.dependencies.runs.registerFirstSessionCallback(run.id, sessionId => onSessionKnown(sessionId)))
       throw new Error(encodeMessage('dispatchPanelUnavailable'));
-    await this.dependencies.supervision.sendInput(run.id, toBracketedPaste(content.text));
-    if (method === DispatchMethod.submit) await this.dependencies.supervision.sendInput(run.id, '\r');
+    await this.dependencies.runs.sendInput(run.id, toBracketedPaste(content.text));
+    if (method === DispatchMethod.submit) await this.dependencies.runs.sendInput(run.id, '\r');
     const recordDraft = stampDispatchTime(content);
     if (knownSessionId) await this.recordDispatch({ ...recordDraft, sessionId: knownSessionId });
     else onSessionKnown = sessionId => void this.recordDispatch({ ...recordDraft, sessionId });

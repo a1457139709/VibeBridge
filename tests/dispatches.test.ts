@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Dispatches } from '../app/main/dispatch/dispatches';
+import { encodeMessage } from '#shared/messages';
+import { buildFakeRepository, dispatchesFixture, toPastedInput } from './support/dispatches';
+
+const listLocatedIssues = (dispatches: Dispatches, projectId: string) =>
+  dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, location }) => [issueNumber, location]);
+
+async function dispatchedToSession(context: test.TestContext) {
+  const f = await dispatchesFixture(context);
+  const panel = f.openPanel(f.project);
+  f.runs.reportSession(panel.run.id, 'session');
+  const result = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id));
+  const location = { projectId: f.project.id, panelId: panel.id };
+  return { ...f, panel, result, location };
+}
+
+test("a dispatch to an existing panel types the project's issue link into its run and is recorded on its session", async context => {
+  const f = await dispatchedToSession(context);
+  assert.deepEqual(f.result, { method: 'submit', panelId: f.panel.id });
+  assert.equal(
+    f.runs.readInput(f.panel.run.id),
+    `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r`,
+  );
+  const [{ dispatchedAt, ...record }, ...others] = f.dispatches.buildDispatchRecordViews(f.project.id);
+  assert.ok(!Number.isNaN(Date.parse(dispatchedAt)));
+  assert.deepEqual(record, {
+    issueNumber: 7,
+    panelType: 'claude',
+    skill: 'implement',
+    sessionId: 'session',
+    location: f.location,
+  });
+  assert.deepEqual(others, []);
+});
+
+test('a dispatch to a new panel opens it in the project with the instruction, and is located there before a session appears', async context => {
+  const f = await dispatchesFixture(context);
+  const { panelId } = await f.dispatches.dispatchIssue(f.project.id, {
+    ...f.buildRequest(''),
+    dispatchPanel: { kind: 'new', panelType: 'codex' },
+  });
+  const [panel] = f.project.panels;
+  assert.equal(panel.id, panelId);
+  assert.equal(f.findInitialInstruction(panel.run.id), '$implement https://github.com/octo/tools/issues/7');
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[7, { projectId: f.project.id, panelId }]]);
+});
+
+test('after the project is rebound, dispatches use the new repository and only its records show', async context => {
+  const f = await dispatchedToSession(context);
+  const firstRepository = f.project.repository;
+  f.project.repository = buildFakeRepository('octo/other');
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), []);
+  await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(f.panel.id, 8));
+  assert.equal(
+    f.runs.readInput(f.panel.run.id),
+    `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r${toPastedInput('/implement https://github.com/octo/other/issues/8')}\r`,
+  );
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[8, f.location]]);
+  f.project.repository = firstRepository;
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[7, f.location]]);
+});
+
+test('without a repository a dispatch is refused before anything is typed, and no records show', async context => {
+  const f = await dispatchedToSession(context);
+  const typed = f.runs.readInput(f.panel.run.id);
+  f.project.repository = null;
+  await assert.rejects(f.dispatches.dispatchIssue(f.project.id, f.buildRequest(f.panel.id, 8)), {
+    message: encodeMessage('noRepositoryBound'),
+  });
+  assert.equal(f.runs.readInput(f.panel.run.id), typed);
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), []);
+});
+
+test('a dispatch uses the workflow settings current when it is made', async context => {
+  const f = await dispatchedToSession(context);
+  f.setCommandMethod('implement', 'fill');
+  const { method } = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(f.panel.id, 8));
+  assert.equal(method, 'fill');
+  assert.equal(
+    f.runs.readInput(f.panel.run.id),
+    `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r${toPastedInput('/implement https://github.com/octo/tools/issues/8')}`,
+  );
+});
+
+test("a panel of another project is not found in the dispatching project's panels", async context => {
+  const f = await dispatchesFixture(context);
+  const panel = f.openPanel(f.otherProject);
+  await assert.rejects(f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id)), {
+    message: encodeMessage('panelMissing'),
+  });
+  assert.equal(f.runs.readInput(panel.run.id), '');
+});
+
+test("a record locates the panel its session is open in, even in another project, and stays its own project's", async context => {
+  const f = await dispatchedToSession(context);
+  f.runs.reportSession(f.panel.run.id, 'cleared');
+  const otherPanel = f.openPanel(f.otherProject);
+  f.runs.reportSession(otherPanel.run.id, 'session');
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [
+    [7, { projectId: f.otherProject.id, panelId: otherPanel.id }],
+  ]);
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.otherProject.id), []);
+});
+
+test('a record stays but locates no panel once its panel is removed', async context => {
+  const f = await dispatchedToSession(context);
+  f.removePanel(f.panel.id);
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[7, null]]);
+});
+
+test('saved records are restored before the projects load, and show once they have', async context => {
+  const f = await dispatchedToSession(context);
+  const saved = f.dispatches.buildDispatchRecordViews(f.project.id);
+  const reopened = await f.reopenDispatches();
+  assert.deepEqual(reopened.buildDispatchRecordViews(f.project.id), saved);
+});
+
+test("discarding a project's dispatches drops its records and pending dispatches and keeps other projects'", async context => {
+  const f = await dispatchedToSession(context);
+  await f.dispatches.dispatchIssue(f.project.id, {
+    ...f.buildRequest('', 8),
+    dispatchPanel: { kind: 'new', panelType: 'claude' },
+  });
+  const otherPanel = f.openPanel(f.otherProject);
+  f.runs.reportSession(otherPanel.run.id, 'other-session');
+  await f.dispatches.dispatchIssue(f.otherProject.id, f.buildRequest(otherPanel.id, 9));
+  f.dispatches.discardProjectDispatches(f.project.id);
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), []);
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.otherProject.id), [
+    [9, { projectId: f.otherProject.id, panelId: otherPanel.id }],
+  ]);
+});
