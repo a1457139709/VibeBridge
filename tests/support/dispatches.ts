@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, type RunAccess } from '../../app/main/dispatch/dispatches';
 import { dispatchRecordsFormat } from '../../app/main/dispatch/dispatch-storage';
 import { Database } from '#packages/persistence/index';
-import { RunState, type PanelView, type Run } from '#shared/model';
+import { RunState, type LaunchResult, type PanelView, type Run } from '#shared/model';
 import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
 import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
 import { buildDefaultSettings } from '#shared/settings/settings';
@@ -131,6 +131,7 @@ export async function dispatchesFixture(context: TestContext) {
   let workflows = buildDefaultSettings().workflows;
   let changeCount = 0;
   let onPanelLaunched = async (_run: Run) => {};
+  let buildLaunch = (run: Run, panelType: DispatchableType): LaunchResult => ({ outcome: 'started', run, panelType });
 
   const openPanel = ({ id: projectId, panels }: FakeProject, type: DispatchableType = 'claude') => {
     const panelId = randomUUID();
@@ -157,7 +158,7 @@ export async function dispatchesFixture(context: TestContext) {
           const { run, ...panel } = openPanel(requireProject(projectId), panelType);
           initialInstructionsByRun.set(run.id, initialInstruction);
           await onPanelLaunched(run);
-          return { panel, launch: { outcome: 'started', run, panelType } };
+          return { panel, launch: buildLaunch(run, panelType) };
         },
         isPanelOpen: panelId => requireLoadedProjects().some(({ panels }) => panels.some(({ id }) => id === panelId)),
       },
@@ -173,6 +174,18 @@ export async function dispatchesFixture(context: TestContext) {
     return dispatches;
   };
 
+  const buildRequest = (panelId: string, issueNumber = 7): DispatchRequest => ({
+    issue: { number: issueNumber, title: `Issue ${issueNumber}` },
+    workflowId: 'matt',
+    commandId: 'implement',
+    dispatchPanel: { kind: 'existing', panelId },
+    invertMethod: false,
+  });
+  const buildNewPanelRequest = (issueNumber = 7): DispatchRequest => ({
+    ...buildRequest('', issueNumber),
+    dispatchPanel: { kind: 'new', panelType: 'claude' },
+  });
+
   return {
     dispatches: await openDispatches(),
     reopenDispatches: openDispatches,
@@ -186,6 +199,19 @@ export async function dispatchesFixture(context: TestContext) {
     onPanelLaunched(action: (run: Run) => Promise<void>) {
       onPanelLaunched = action;
     },
+    failLaunches() {
+      buildLaunch = (run, panelType) => ({ outcome: 'failed', run, panelType });
+    },
+    leaveLaunchesUnconfirmed(reason: string) {
+      buildLaunch = (run, panelType) => ({ outcome: 'unconfirmed', run, panelType, reason });
+    },
+    refuseRecordSaves: (reason: string) =>
+      database.write([
+        {
+          sql: `CREATE TRIGGER refuse_records BEFORE INSERT ON dispatches_with_skill BEGIN SELECT RAISE(ABORT, '${reason}'); END`,
+          parameters: [],
+        },
+      ]),
     removePanel(panelId: string) {
       for (const { panels } of projects) {
         const index = panels.findIndex(({ id }) => id === panelId);
@@ -199,19 +225,8 @@ export async function dispatchesFixture(context: TestContext) {
       assert.ok(command, `the matt workflow has the command ${commandId}`);
       command.method = method;
     },
-    buildRequest: (panelId: string, issueNumber = 7): DispatchRequest => ({
-      issue: { number: issueNumber, title: `Issue ${issueNumber}` },
-      workflowId: 'matt',
-      commandId: 'implement',
-      dispatchPanel: { kind: 'existing', panelId },
-      invertMethod: false,
-    }),
-    buildFillNewPanelRequest: (): DispatchRequest => ({
-      issue: { number: 7, title: 'Issue 7' },
-      workflowId: 'matt',
-      commandId: 'implement',
-      dispatchPanel: { kind: 'new', panelType: 'claude' },
-      invertMethod: true,
-    }),
+    buildRequest,
+    buildNewPanelRequest,
+    buildFillNewPanelRequest: (): DispatchRequest => ({ ...buildNewPanelRequest(), invertMethod: true }),
   };
 }

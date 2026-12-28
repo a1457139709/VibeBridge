@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Dispatches } from '../app/main/dispatch/dispatches';
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import type { DispatchPanel } from '#shared/dispatch/dispatch-request';
 import { RunState } from '#shared/model';
 import { buildFakeRepository, dispatchesFixture, toPastedInput } from './support/dispatches';
@@ -9,6 +9,9 @@ import { until } from './support/until';
 
 const listLocatedIssues = (dispatches: Dispatches, projectId: string) =>
   dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, location }) => [issueNumber, location]);
+
+const listRecordedSessions = (dispatches: Dispatches, projectId: string) =>
+  dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, sessionId }) => [issueNumber, sessionId]);
 
 async function dispatchedToSession(context: test.TestContext) {
   const f = await dispatchesFixture(context);
@@ -47,6 +50,7 @@ test('a dispatch to a new panel opens it in the project with the instruction, an
   const [panel] = f.project.panels;
   assert.equal(panel.id, panelId);
   assert.equal(f.findInitialInstruction(panel.run.id), '$implement https://github.com/octo/tools/issues/7');
+  assert.equal(f.runs.readInput(panel.run.id), '', 'nothing is typed into a panel launched with the instruction');
   assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[7, { projectId: f.project.id, panelId }]]);
 });
 
@@ -114,6 +118,67 @@ test('a failure to send the instruction after the new panel is ready is reported
   assert.deepEqual(f.errors, ['input refused']);
 });
 
+test('a new panel that fails to launch fails the dispatch and leaves no dispatch', async context => {
+  const f = await dispatchesFixture(context);
+  f.failLaunches();
+  await assert.rejects(f.dispatches.dispatchIssue(f.project.id, f.buildNewPanelRequest()), {
+    message: encodeMessage('launchFailed'),
+  });
+  assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
+  assert.deepEqual((await f.reopenDispatches()).buildDispatchRecordViews(f.project.id), []);
+});
+
+test('a new panel whose launch is unconfirmed reports the reason, and its dispatch still waits for the first session', async context => {
+  const f = await dispatchesFixture(context);
+  const reason = encodeMessage('launchUnconfirmed', { reason: toNestedMessage(encodeMessage('terminalTimeout')) });
+  f.leaveLaunchesUnconfirmed(reason);
+  const result = await f.dispatches.dispatchIssue(f.project.id, f.buildNewPanelRequest());
+  const [panel] = f.project.panels;
+  assert.deepEqual(result, { method: 'submit', panelId: panel.id });
+  assert.deepEqual(f.errors, [reason]);
+  assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [[7, undefined]]);
+  f.runs.reportSession(panel.run.id, 'late');
+  await until(() => f.dispatches.buildDispatchRecordViews(f.project.id).some(({ sessionId }) => sessionId));
+  assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [[7, 'late']]);
+});
+
+test('a failure to type into an existing panel fails the dispatch and leaves no record', async context => {
+  const f = await dispatchesFixture(context);
+  const panel = f.openPanel(f.project);
+  f.runs.reportSession(panel.run.id, 'session');
+  f.runs.inputFailure = new Error('input refused');
+  await assert.rejects(f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id)), {
+    message: 'input refused',
+  });
+  assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
+});
+
+const refusedSave = encodeMessage('projectStorageFailed', { reason: toNestedMessage('record refused') });
+
+test('a dispatch typed into an existing panel still succeeds when its record cannot be saved, and the error is reported', async context => {
+  const f = await dispatchesFixture(context);
+  const panel = f.openPanel(f.project);
+  f.runs.reportSession(panel.run.id, 'session');
+  await f.refuseRecordSaves('record refused');
+  const result = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id));
+  assert.deepEqual(result, { method: 'submit', panelId: panel.id });
+  assert.equal(
+    f.runs.readInput(panel.run.id),
+    `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r`,
+  );
+  assert.deepEqual(f.errors, [refusedSave]);
+  assert.deepEqual(f.dispatches.buildDispatchRecordViews(f.project.id), []);
+});
+
+test('a waiting dispatch whose record cannot be saved on the first session reports the error and stops waiting', async context => {
+  const f = await dispatchesFixture(context);
+  await f.refuseRecordSaves('record refused');
+  await f.dispatches.dispatchIssue(f.project.id, f.buildNewPanelRequest());
+  f.runs.reportSession(f.project.panels[0].run.id, 'first');
+  await until(() => f.dispatches.buildDispatchRecordViews(f.project.id).length === 0);
+  assert.deepEqual(f.errors, [refusedSave]);
+});
+
 test('after the project is rebound, dispatches use the new repository and only its records show', async context => {
   const f = await dispatchedToSession(context);
   const firstRepository = f.project.repository;
@@ -151,6 +216,23 @@ test('a dispatch uses the workflow settings current when it is made', async cont
   );
 });
 
+test('inverting a dispatch to an existing panel fills after what the input holds without pressing Enter, for that dispatch only', async context => {
+  const f = await dispatchesFixture(context);
+  const panel = f.openPanel(f.project);
+  f.runs.reportSession(panel.run.id, 'session');
+  const inverted = await f.dispatches.dispatchIssue(f.project.id, { ...f.buildRequest(panel.id), invertMethod: true });
+  const next = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id, 8));
+  assert.deepEqual([inverted.method, next.method], ['fill', 'submit']);
+  assert.equal(
+    f.runs.readInput(panel.run.id),
+    `${filledInstruction}${toPastedInput('/implement https://github.com/octo/tools/issues/8')}\r`,
+  );
+  assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [
+    [7, 'session'],
+    [8, 'session'],
+  ]);
+});
+
 test("a panel of another project is not found in the dispatching project's panels", async context => {
   const f = await dispatchesFixture(context);
   const panel = f.openPanel(f.otherProject);
@@ -171,6 +253,28 @@ test("a record locates the panel its session is open in, even in another project
   assert.deepEqual(listLocatedIssues(f.dispatches, f.otherProject.id), []);
 });
 
+test('a record locates no panel once its panel switches session, and the panel again when it resumes that session', async context => {
+  const f = await dispatchedToSession(context);
+  f.runs.reportSession(f.panel.run.id, 'cleared');
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[7, null]]);
+  f.runs.reportSession(f.panel.run.id, 'session');
+  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [[7, f.location]]);
+});
+
+test('dispatches show in the order they were made, waiting or recorded', async context => {
+  const f = await dispatchesFixture(context);
+  context.mock.timers.enable({ apis: ['Date'] });
+  await f.dispatches.dispatchIssue(f.project.id, f.buildNewPanelRequest());
+  context.mock.timers.tick(1);
+  const panel = f.openPanel(f.project);
+  f.runs.reportSession(panel.run.id, 'session');
+  await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id, 8));
+  assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [
+    [7, undefined],
+    [8, 'session'],
+  ]);
+});
+
 test('a record stays but locates no panel once its panel is removed', async context => {
   const f = await dispatchedToSession(context);
   f.removePanel(f.panel.id);
@@ -186,10 +290,7 @@ test('saved records are restored before the projects load, and show once they ha
 
 test("discarding a project's dispatches drops its records and pending dispatches and keeps other projects'", async context => {
   const f = await dispatchedToSession(context);
-  await f.dispatches.dispatchIssue(f.project.id, {
-    ...f.buildRequest('', 8),
-    dispatchPanel: { kind: 'new', panelType: 'claude' },
-  });
+  await f.dispatches.dispatchIssue(f.project.id, f.buildNewPanelRequest(8));
   const otherPanel = f.openPanel(f.otherProject);
   f.runs.reportSession(otherPanel.run.id, 'other-session');
   await f.dispatches.dispatchIssue(f.otherProject.id, f.buildRequest(otherPanel.id, 9));
@@ -199,9 +300,6 @@ test("discarding a project's dispatches drops its records and pending dispatches
     [9, { projectId: f.otherProject.id, panelId: otherPanel.id }],
   ]);
 });
-
-const listRecordedSessions = (dispatches: Dispatches, projectId: string) =>
-  dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, sessionId }) => [issueNumber, sessionId]);
 
 type DispatchesFixture = Awaited<ReturnType<typeof dispatchesFixture>>;
 
@@ -230,10 +328,16 @@ async function dispatchedBeforeFirstSession(
 for (const { name, chooseDispatchPanel } of dispatchPanelCases) {
   test(`a dispatch to ${name} panel without a session locates it while it waits, then becomes one record on its first session`, async context => {
     const f = await dispatchedBeforeFirstSession(context, chooseDispatchPanel);
-    assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [[7, undefined]]);
-    assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), [
-      [7, { projectId: f.project.id, panelId: f.panel.id }],
-    ]);
+    const [{ dispatchedAt, ...waiting }, ...others] = f.dispatches.buildDispatchRecordViews(f.project.id);
+    assert.ok(!Number.isNaN(Date.parse(dispatchedAt)));
+    assert.deepEqual(waiting, {
+      issueNumber: 7,
+      panelType: 'claude',
+      skill: 'implement',
+      sessionId: undefined,
+      location: { projectId: f.project.id, panelId: f.panel.id },
+    });
+    assert.deepEqual(others, []);
     assert.deepEqual(
       (await f.reopenDispatches()).buildDispatchRecordViews(f.project.id),
       [],
