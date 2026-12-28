@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { RepositoryReference } from '#packages/forge/domain';
 import { dispatchableTypeSchema, type DispatchableType } from '#shared/panel-types';
-import type { Database, SqlStatement, StorageFormat, StoredProject } from '../persistence/database';
-import { parseStoredRow } from '../persistence/database';
+import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
+import { parseProjectDataRow, type StoredProject } from '../projects/project-data';
 import { storedRepositorySchema, toRepositoryReference } from '#packages/forge/stored-repository';
 
 export interface DispatchRecord {
@@ -44,7 +44,11 @@ export async function readDispatchRecords(database: Database, projects: StoredPr
   return rows.flatMap(storedRow => {
     const project = projects.find(({ id }) => id === storedRow.project_id);
     if (!project) return [];
-    const row = parseStoredRow(dispatchRowSchema, storedRow, { database, table: 'dispatches_with_skill', project });
+    const row = parseProjectDataRow(dispatchRowSchema, storedRow, {
+      database,
+      table: 'dispatches_with_skill',
+      project,
+    });
     return [
       {
         projectId: project.id,

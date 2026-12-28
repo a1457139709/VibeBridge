@@ -18,7 +18,7 @@ import {
   type Settings,
 } from '#shared/model';
 import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-types';
-import type { Database } from '../persistence/database';
+import type { Database } from '#packages/persistence/index';
 import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../runs/run-supervision';
 import type { ProjectPanelAccess } from '../dispatch/dispatches';

@@ -11,12 +11,11 @@ import {
   type SqlStatement,
   type StorageMessage,
   type StorageRequest,
-  type StoredRow,
-} from './storage-protocol';
+} from './lib/storage-protocol';
 
-export type { SqlParameter, SqlStatement, StoredRow };
+export type { SqlStatement };
 
-export interface StoredColumn {
+interface StoredColumn {
   table: string;
   column: string;
 }
@@ -24,32 +23,6 @@ export interface StoredColumn {
 export interface StorageFormat {
   definition: string;
   droppedColumns?: StoredColumn[];
-}
-
-export interface StoredProject {
-  id: string;
-  name: string;
-}
-
-export interface RowSource {
-  database: Pick<Database, 'file'>;
-  table: string;
-  project: StoredProject;
-}
-
-export function createProjectDataError(file: string, project: StoredProject, field: string) {
-  return new Error(encodeMessage('projectDataInvalid', { file, field, id: project.id, name: project.name }));
-}
-
-export function parseStoredRow<Row>(
-  schema: z.ZodType<Row>,
-  storedRow: StoredRow,
-  { database, table, project }: RowSource,
-) {
-  const parsedRow = schema.safeParse(storedRow);
-  if (!parsedRow.success)
-    throw createProjectDataError(database.file, project, `${table}.${String(parsedRow.error.issues[0]?.path[0])}`);
-  return parsedRow.data;
 }
 
 interface PendingRequest {

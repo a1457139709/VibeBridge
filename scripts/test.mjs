@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { buildStatusReporters } from '../app/packages/agent-status/build-reporters.mjs';
+import { buildStorageWorker } from '../app/packages/persistence/build-worker.mjs';
 import { listTests } from './source-files.mjs';
 
 const files = process.argv.slice(2);
@@ -25,7 +26,6 @@ try {
   });
   await build({
     entryPoints: {
-      storage: 'app/main/persistence/storage-worker.ts',
       terminal: 'app/terminal/host.ts',
       'workbench-process': 'tests/fixtures/workbench-process.ts',
     },
@@ -40,6 +40,7 @@ try {
     'node_modules/electron/dist',
     (await readFile('node_modules/electron/path.txt', 'utf8')).trim(),
   );
+  await buildStorageWorker(directory);
   await buildStatusReporters(directory);
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
   const result = spawnSync(binary, ['--test', ...names.map(name => resolve(directory, `${name}.cjs`))], {
