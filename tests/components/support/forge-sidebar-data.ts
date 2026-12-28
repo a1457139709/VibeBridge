@@ -52,8 +52,8 @@ export function forgeSidebarData(
   const data = new ForgeSidebarData(
     fromPartial<Forges>({ [testForgeId]: fromPartial<Forge>(forge) }),
     {
-      boundRepository: projectId => testForgeRepository(`octo/${projectId}`, projectId),
-      repositoryChoices: projectId =>
+      findBoundRepository: projectId => testForgeRepository(`octo/${projectId}`, projectId),
+      fetchRepositoryChoices: projectId =>
         answered('repositoryChoices', answers.repositoryChoices?.(projectId, directoryOf(projectId))),
     },
     event => queueMicrotask(() => emit(event)),

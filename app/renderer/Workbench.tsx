@@ -6,15 +6,15 @@ import type {} from '../shared/api';
 import { buildDefaultProjectDraft, Language, type Snapshot } from '../shared/model';
 import { useProjectNavigation } from './projects/ProjectNavigation';
 import { useForgeSidebar } from './forge-sidebar/ForgeSidebar';
-import { fitRegions, useWindowWidth, type Region, type WidestOnResize } from './common/region-widths';
-import { Setup } from './projects/Setup';
+import { fitRegions, useWindowWidth, type Region, type RegionResizeStarter } from './common/region-widths';
+import { ProjectSetup } from './projects/ProjectSetup';
 import { Workspace, type WorkspaceActions } from './workspace/Workspace';
 import { usePanelLocation } from './panels/panel-location';
 import { Notices, useNotices } from './common/Notices';
 import { SettingsPage, type SettingsPageActions } from './settings/SettingsPage';
-import { SettingsConflictDialog } from './settings/SettingsConflict';
+import { SettingsConflictDialog } from './settings/SettingsConflictDialog';
 import { shortcutActionSchema, toShortcutBinding, ShortcutAction } from '../shared/settings/shortcuts';
-import type { SettingsCategory } from '../shared/settings/settings-issue';
+import type { SettingsCategory } from '../shared/settings/settings-problem';
 import { configureTerminals, reconcileTerminals, applyTerminalEvent, setTerminalLanguage } from './panels/terminals';
 import { toErrorMessage } from '../shared/caught-error';
 import { createAppearanceApplier } from './appearance';
@@ -52,7 +52,7 @@ function WorkbenchView({
   const workspace = useRef<WorkspaceActions>(null);
   const { notices, report, dismiss } = useNotices();
   const location = usePanelLocation({
-    snapshot: snapshot,
+    snapshot,
     activateProject: id => window.workbench.activateProject(id),
     showWorkbench: () => setSetupOpen(false),
     report,
@@ -129,32 +129,32 @@ function WorkbenchView({
     navigate(() => location.locatePanel(projectId, panelId, runId));
   const windowWidth = useWindowWidth();
   const [lastResizedRegion, setLastResizedRegion] = useState<Region>('navigation');
-  const widestOnResize: WidestOnResize = region => {
+  const startRegionResize: RegionResizeStarter = region => {
     setLastResizedRegion(region);
-    return regionFits[region].widest;
+    return regionFits[region].maxWidth;
   };
   const navigation = useProjectNavigation({
-    snapshot: snapshot,
+    snapshot,
     page: chooseNavigationPage(settingsOpen, setupOpen),
-    view: location.view,
-    openProject: openProject,
+    view: location.resolveView,
+    openProject,
     openBindingPane: project =>
       navigate(() => {
         if (snapshot?.activeProjectId !== project.id) location.openProject(project.id);
         forgeSidebar.openBindingPane(project);
       }),
     locatePanel,
-    openSetup: openSetup,
+    openSetup,
     toggleSettings,
-    widestOnResize,
+    startRegionResize,
     report,
   });
   const activeProject = snapshot?.projects.find(project => project.id === snapshot.activeProjectId);
   const forgeSidebar = useForgeSidebar({
-    snapshot: snapshot,
+    snapshot,
     project: setupOpen ? undefined : activeProject,
     locatePanel,
-    widestOnResize,
+    startRegionResize,
     report,
   });
   const regionFits = fitRegions(
@@ -210,7 +210,7 @@ function WorkbenchView({
   if (!snapshot) workbenchPage = <div className="empty">{t('opening')}</div>;
   else if (setupOpen)
     workbenchPage = (
-      <Setup
+      <ProjectSetup
         defaultLayout={snapshot.settings.defaultLayout}
         draft={draft}
         changeDraft={setDraft}
@@ -277,7 +277,7 @@ function WorkbenchView({
               settings={snapshot.settings}
               initialCategory={initialSettingsCategory}
               report={report}
-              back={() => void leaveSettings()}
+              leaveSettings={() => void leaveSettings()}
             />
           )}
         </main>

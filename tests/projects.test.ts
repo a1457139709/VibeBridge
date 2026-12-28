@@ -24,7 +24,7 @@ test('projects keep independent runs in their own directories and input reaches 
   const secondDirectory = resolve(directory, 'second');
   await mkdir(secondDirectory);
   const create = (name: string, path: string) =>
-    workbench.createProject({ name, directory: path, total: 1, counts: panelCounts({ codex: 1 }) });
+    workbench.createProject({ name, directory: path, panelCount: 1, panelCountsByType: panelCounts({ codex: 1 }) });
   const { project: first } = await create('First', directory);
   const { project: second } = await create('Second', secondDirectory);
   const terminal = f.terminal();
@@ -37,9 +37,9 @@ test('projects keep independent runs in their own directories and input reaches 
   assert.equal(terminal.directoryOf(firstRun.id), directory);
   assert.equal(terminal.directoryOf(secondRun.id), secondDirectory);
   await workbench.activateProject(first.id);
-  await workbench.runs.sendInput(firstRun.id, 'later');
+  await workbench.supervision.sendInput(firstRun.id, 'later');
   await workbench.activateProject(second.id);
-  await workbench.runs.sendInput(secondRun.id, 'second-only');
+  await workbench.supervision.sendInput(secondRun.id, 'second-only');
   assert.deepEqual(terminal.inputsOf(firstRun.id), ['later']);
   assert.deepEqual(terminal.inputsOf(secondRun.id), ['second-only']);
   await Promise.all([
@@ -78,7 +78,7 @@ test("projects share a terminal host that keeps delivering a background project'
     const secondDirectory = resolve(directory, 'second');
     await mkdir(secondDirectory);
     const create = (name: string, path: string) =>
-      workbench.createProject({ name, directory: path, total: 1, counts: panelCounts({ codex: 1 }) });
+      workbench.createProject({ name, directory: path, panelCount: 1, panelCountsByType: panelCounts({ codex: 1 }) });
     const { project: first } = await create('First', directory);
     const { project: second } = await create('Second', secondDirectory);
     const runs = runsOf(workbench.buildSnapshot());
@@ -88,16 +88,16 @@ test("projects share a terminal host that keeps delivering a background project'
     await until(
       () => output(firstRun.id).includes(`:${directory}`) && output(secondRun.id).includes(`:${secondDirectory}`),
     );
-    for (const run of runs) await workbench.runs.sendInput(run.id, 'host');
+    for (const run of runs) await workbench.supervision.sendInput(run.id, 'host');
     await until(() => runs.every(run => /HOST:(\d+)/.test(output(run.id))));
     assert.equal(firstCapture(output(firstRun.id), /HOST:(\d+)/), firstCapture(output(secondRun.id), /HOST:(\d+)/));
     await workbench.activateProject(first.id);
-    await workbench.runs.sendInput(firstRun.id, 'later');
+    await workbench.supervision.sendInput(firstRun.id, 'later');
     await workbench.activateProject(second.id);
     await until(() => output(firstRun.id).includes('BACKGROUND:completed'));
     await workbench.closePanel(first.id, first.residentPanels[0].id);
     assert.throws(() => process.kill(pidOf(firstRun), 0));
-    await workbench.runs.sendInput(secondRun.id, 'still-running');
+    await workbench.supervision.sendInput(secondRun.id, 'still-running');
     await until(() => output(secondRun.id).includes('INPUT:still-running'));
   } finally {
     await workbench.quit();

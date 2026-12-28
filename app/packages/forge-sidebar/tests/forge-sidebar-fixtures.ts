@@ -28,9 +28,9 @@ export const issue = (number: number): ListedIssue => ({
   url: `https://github.com/octo/tools/issues/${number}`,
   labels: [],
   openPrerequisites: [],
-  unlistedOpenPrerequisites: 0,
-  parent: null,
-  subIssues: { closed: 0, total: 0, issues: [], unlisted: 0 },
+  unlistedOpenPrerequisiteCount: 0,
+  parentNumber: null,
+  subIssues: { closed: 0, total: 0, issues: [], unlistedCount: 0 },
 });
 export const detail = (
   number: number,
@@ -60,7 +60,7 @@ export const byNumber = (items: ListedIssue[]): ForgeResult<ListedIssue[]> => ({
 export const answersTakenIn = () => new Promise<void>(resolve => setImmediate(resolve));
 
 export const boundTo = (projectId: string): RepositoryReference => ({
-  forge: 'github',
+  forgeId: 'github',
   host: 'github.com',
   id: `R_${projectId}`,
   path: `octo/${projectId}`,
@@ -111,8 +111,8 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
   const data = new ForgeSidebarData(
     { github: fromPartial<Forge>(forge) },
     {
-      boundRepository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
-      repositoryChoices: projectId => {
+      findBoundRepository: projectId => (unbound.includes(projectId) ? null : boundTo(projectId)),
+      fetchRepositoryChoices: projectId => {
         if (deleted.includes(projectId)) throw new Error(`Project ${projectId} was deleted.`);
         return read(boundTo(projectId));
       },
@@ -136,7 +136,7 @@ export function sidebarData({ unbound = [], deleted = [] }: { unbound?: string[]
     )?.detail;
   return { data, reads, readNumber, events, lists, choices, shownDetail };
 }
-export const numbers = (lists: ForgeLists | undefined) => lists?.issues.loaded?.items.map(item => item.number);
+export const numbers = (lists: ForgeLists | undefined) => lists?.issues.loadedList?.items.map(item => item.number);
 export const detailTitle = (shown: ShownDetail | undefined) =>
   shown?.result.ok ? shown.result.value.title : undefined;
 

@@ -12,13 +12,13 @@ before(stubSidebarApis);
 
 const tree = () =>
   page([
-    issue(14, { parent: 50 }),
-    issue(12, { parent: 10 }),
+    issue(14, { parentNumber: 50 }),
+    issue(12, { parentNumber: 10 }),
     issue(10, {
       subIssues: {
         closed: 1,
         total: 3,
-        unlisted: 0,
+        unlistedCount: 0,
         issues: [summary(12), summary(11, { state: 'closed', closedAs: 'completed' }), summary(13, { labels: [bug] })],
       },
     }),
@@ -96,9 +96,9 @@ test('an issue blocked by more open issues than the forge listed counts the rest
     page([
       issue(9, {
         openPrerequisites: [{ path: null, number: 143, title: 'Sidebar shell' }],
-        unlistedOpenPrerequisites: 2,
+        unlistedOpenPrerequisiteCount: 2,
       }),
-      issue(8, { unlistedOpenPrerequisites: 1 }),
+      issue(8, { unlistedOpenPrerequisiteCount: 1 }),
     ]),
   );
   const twoMore = t('morePrerequisites', { count: 2 });
@@ -118,12 +118,12 @@ test('an expanded parent whose sub-issues the forge cut short says how many more
         subIssues: {
           closed: 0,
           total: 55,
-          unlisted: 5,
+          unlistedCount: 5,
           issues: Array.from({ length: 50 }, (_, index) => summary(100 + index)),
         },
       }),
-      issue(200, { parent: 10 }),
-      issue(9, { subIssues: { closed: 0, total: 3, unlisted: 0, issues: [summary(5)] } }),
+      issue(200, { parentNumber: 10 }),
+      issue(9, { subIssues: { closed: 0, total: 3, unlistedCount: 0, issues: [summary(5)] } }),
     ]),
   );
   for (const expand of await within(forgeSidebar()).findAllByRole('button', { name: t('showSubIssues') }))
@@ -148,9 +148,9 @@ test('a parent shows the progress button only when the list holds sub-issues to 
   const { user, request } = renderWorkbench();
   (await request(1)).answer(
     page([
-      issue(30, { subIssues: { closed: 0, total: 4, unlisted: 0, issues: [] } }),
-      issue(21, { parent: 20 }),
-      issue(20, { subIssues: { closed: 0, total: 0, unlisted: 0, issues: [] } }),
+      issue(30, { subIssues: { closed: 0, total: 4, unlistedCount: 0, issues: [] } }),
+      issue(21, { parentNumber: 20 }),
+      issue(20, { subIssues: { closed: 0, total: 0, unlistedCount: 0, issues: [] } }),
     ]),
   );
   await waitFor(() => assert.deepEqual(rows(), ['Issue 30', 'Issue 20']));
@@ -197,7 +197,7 @@ test('listing closed issues, an expanded parent shows its closed sub-issues and 
         subIssues: {
           closed: 1,
           total: 3,
-          unlisted: 0,
+          unlistedCount: 0,
           issues: [summary(12), summary(13, { state: 'closed', closedAs: 'completed' }), summary(11)],
         },
       }),
@@ -210,11 +210,11 @@ test('listing closed issues, an expanded parent shows its closed sub-issues and 
 
 test('an issue whose parent arrives with Load more moves under it', async () => {
   const { user, request } = renderWorkbench();
-  (await request(1)).answer(page([issue(12, { parent: 10 })], 'next'));
+  (await request(1)).answer(page([issue(12, { parentNumber: 10 })], 'next'));
   await waitFor(() => assert.deepEqual(rows(), ['Issue 12']));
   await user.click(within(forgeSidebar()).getByRole('button', { name: t('loadMore') }));
   (await request(2)).answer(
-    page([issue(10, { subIssues: { closed: 0, total: 1, unlisted: 0, issues: [summary(12)] } })]),
+    page([issue(10, { subIssues: { closed: 0, total: 1, unlistedCount: 0, issues: [summary(12)] } })]),
   );
   await waitFor(() => assert.deepEqual(rows(), ['Issue 10']));
 });

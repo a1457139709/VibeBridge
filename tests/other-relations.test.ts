@@ -18,12 +18,12 @@ const elsewhere = (number: number) =>
 const relations = (
   prerequisites: RelatedIssue[],
   followUps: RelatedIssue[],
-  totals: Partial<Pick<IssueDetail, 'prerequisiteTotal' | 'followUpTotal'>> = {},
+  totals: Partial<Pick<IssueDetail, 'prerequisiteCount' | 'followUpCount'>> = {},
 ) => ({
   prerequisites,
-  prerequisiteTotal: prerequisites.length,
+  prerequisiteCount: prerequisites.length,
   followUps,
-  followUpTotal: followUps.length,
+  followUpCount: followUps.length,
   ...totals,
 });
 
@@ -73,7 +73,7 @@ test('issues already in the shown sibling list are left out, and a row left empt
 
 test('relations past those the forge listed are counted from its totals, even when the sibling list holds every listed one, and prerequisites left unlisted are not called resolved', () => {
   const shown = presentOtherRelationRows(
-    relations([issue(4)], [issue(6), issue(7)], { prerequisiteTotal: 3, followUpTotal: 52 }),
+    relations([issue(4)], [issue(6), issue(7)], { prerequisiteCount: 3, followUpCount: 52 }),
     { siblings: [issue(4), issue(6)], withPrerequisites: true },
   );
   assert.deepEqual(shown, {

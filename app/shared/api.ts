@@ -30,8 +30,8 @@ const idSchema = z.string();
 const projectDraftSchema = z.object({
   name: z.string(),
   directory: z.string(),
-  total: z.number(),
-  counts: z.record(panelTypeSchema, z.number()),
+  panelCount: z.number(),
+  panelCountsByType: z.record(panelTypeSchema, z.number()),
 });
 const projectEditRequestSchema = z.object({
   edit: z.object({ name: z.string(), directory: z.string() }),
@@ -62,7 +62,7 @@ const requestDefinitions = {
   reportForgeRowResting: { arguments: z.tuple([idSchema, detailItemSchema.nullable()]), reply: buildReply<void>() },
   reportForgeItemChanged: { arguments: z.tuple([idSchema, detailItemSchema]), reply: buildReply<void>() },
   performDirectAction: { arguments: z.tuple([idSchema, directActionSchema]), reply: buildReply<ForgeResult<string>>() },
-  dispatch: {
+  dispatchIssue: {
     arguments: z.tuple([idSchema, dispatchRequestSchema]),
     reply: buildReply<{ method: DispatchMethod; panelId: string }>(),
   },
@@ -70,8 +70,8 @@ const requestDefinitions = {
   activateProject: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
   addPanel: { arguments: z.tuple([idSchema, panelTypeSchema]), reply: buildReply<PanelCreation>() },
   closePanel: { arguments: z.tuple([idSchema, idSchema]), reply: buildReply<void>() },
-  placeInLayout: { arguments: z.tuple([idSchema, panelPlacementSchema]), reply: buildReply<void>() },
-  moveToTray: { arguments: z.tuple([idSchema, idSchema]), reply: buildReply<void>() },
+  placePanelInLayout: { arguments: z.tuple([idSchema, panelPlacementSchema]), reply: buildReply<void>() },
+  movePanelToTray: { arguments: z.tuple([idSchema, idSchema]), reply: buildReply<void>() },
   saveLayout: { arguments: z.tuple([idSchema, layoutSchema.nullable()]), reply: buildReply<void>() },
   saveSidebar: { arguments: z.tuple([sidebarSchema, sidebarPreferencesSchema]), reply: buildReply<void>() },
   saveSettings: { arguments: z.tuple([settingsPatchSchema]), reply: buildReply<SettingsSaveResult>() },

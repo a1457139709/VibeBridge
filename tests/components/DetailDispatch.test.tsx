@@ -104,7 +104,7 @@ const line = (item: HTMLElement) =>
 test("unfolded Dispatch records list all the issue's dispatches newest first, one line each: when, the Agent type, the skill and the session ID", async () => {
   const located = aged(2, { projectId: 'beta', panelId: 'beta-panel' }, { skill: grillMe, sessionId: 'ccccdddd-1111' });
   const f = await opened(detail(9), snapshot => {
-    snapshot.projects[0].dispatches = [
+    snapshot.projects[0].dispatchRecords = [
       aged(50, null, { panelType: 'claude', skill: toSpec, sessionId: 'aaaabbbb-1111-2222-3333-444455556666' }),
       located,
       withoutSession(aged(1, { projectId: 'alpha', panelId: 'tray' }, { skill: tdd })),
@@ -142,7 +142,7 @@ test("unfolded Dispatch records list all the issue's dispatches newest first, on
 test("clicking a record's session ID copies the full ID and says so briefly, whether or not a panel is on it", async () => {
   const sessionId = 'aaaabbbb-1111-2222-3333-444455556666';
   const f = await opened(detail(9), snapshot => {
-    snapshot.projects[0].dispatches = [aged(50, null, { sessionId })];
+    snapshot.projects[0].dispatchRecords = [aged(50, null, { sessionId })];
   });
   const copied: string[] = [];
   Object.defineProperty(navigator, 'clipboard', {
@@ -166,7 +166,7 @@ test('an issue with no dispatches has no Dispatch records', async () => {
 for (const issue of [detail(9), detail(9, { state: 'closed', closedAs: 'completed' })])
   test(`${issue.state} issue's Dispatch records start folded to the latest dispatch and unfold to all of them`, async () => {
     const f = await opened(issue, snapshot => {
-      snapshot.projects[0].dispatches = [
+      snapshot.projects[0].dispatchRecords = [
         aged(5, null, { skill: toSpec }),
         withoutSession(aged(1, null, { skill: tdd })),
       ];
@@ -183,7 +183,7 @@ for (const issue of [detail(9), detail(9, { state: 'closed', closedAs: 'complete
 test('turning a workflow off leaves the records of its dispatches showing', async () => {
   await opened(detail(9), snapshot => {
     snapshot.settings.workflows.matt.enabled = false;
-    snapshot.projects[0].dispatches = [record(9, null)];
+    snapshot.projects[0].dispatchRecords = [record(9, null)];
   });
   assert.equal(within(records(1)).getAllByRole('listitem').length, 1);
 });

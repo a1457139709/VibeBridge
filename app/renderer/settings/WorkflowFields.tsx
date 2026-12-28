@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import type { workflows, WorkflowSettings } from '../../shared/settings/workflows';
-import { dispatchMethodLabels, dispatchMethodSchema } from '../../shared/dispatch-method';
+import { dispatchMethodMessageIds, dispatchMethodSchema } from '../../shared/dispatch-method';
 import './workflow-settings.css';
 
 export function WorkflowFields({
@@ -15,7 +15,7 @@ export function WorkflowFields({
 }) {
   const { t } = useLocalization();
   const [expanded, setExpanded] = useState(true);
-  const name = t(workflow.name);
+  const name = t(workflow.nameMessageId);
   return (
     <section className="workflow-settings">
       <div className="workflow-heading">
@@ -83,7 +83,7 @@ export function WorkflowFields({
                             })
                           }
                         />
-                        <span>{t(dispatchMethodLabels[method])}</span>
+                        <span>{t(dispatchMethodMessageIds[method])}</span>
                       </label>
                     ))}
                   </span>

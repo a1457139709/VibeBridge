@@ -7,7 +7,7 @@ import { createForges } from '../index';
 import { testDirectory } from '../../../../tests/support/directory';
 
 const enterpriseRepository: RepositoryReference = {
-  forge: 'github',
+  forgeId: 'github',
   host: 'ghe.example.com',
   id: '7001',
   path: 'octo/tools',
@@ -38,7 +38,7 @@ printf '%s|%s|%s|%s|%s' "$MARKER" "$GH_HOST" "$GH_PROMPT_DISABLED" "$GH_NO_UPDAT
 echo warned >&2`,
   );
   const { github } = createForges({ PATH: bin, MARKER: 'given' });
-  assert.deepEqual(await github.runDirectAction(enterpriseRepository, { kind: 'reopenIssue', number: 3 }), {
+  assert.deepEqual(await github.performDirectAction(enterpriseRepository, { kind: 'reopenIssue', number: 3 }), {
     ok: true,
     value: 'given|ghe.example.com|1|1|issue reopen 3 --repo octo/tools\nwarned',
   });

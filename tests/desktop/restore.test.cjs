@@ -31,7 +31,7 @@ module.exports = {
     const otherDirectory = `${directory}/other`;
     await mkdir(otherDirectory);
     await evaluate(
-      `window.workbench.createProject(${JSON.stringify({ name: 'Other project', directory: otherDirectory, total: 1, counts: panelCounts({ claude: 1 }) })})`,
+      `window.workbench.createProject(${JSON.stringify({ name: 'Other project', directory: otherDirectory, panelCount: 1, panelCountsByType: panelCounts({ claude: 1 }) })})`,
     );
     await click('Saved project');
     await until(

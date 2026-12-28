@@ -243,7 +243,7 @@ test('a binding changed elsewhere while the change-binding page shows returns th
   assert.equal(within(forgeSidebar()).queryByRole('button', { name: t('bindingBack') }), null);
 });
 
-test('Unbind states what unbinding does before its own Unbind carries it out, Cancel steps back, and it works without gh', async () => {
+test('Unbind states what unbinding does before its own Unbind carries it out, Cancel steps back, and it works without the forge CLI', async () => {
   const { user, calls } = await changeBindingPage(async () => ({
     ok: false,
     error: { kind: 'notInstalled' },

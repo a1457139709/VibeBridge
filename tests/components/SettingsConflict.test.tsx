@@ -4,7 +4,7 @@ import test, { afterEach, mock } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Localization } from '../../app/renderer/common/Localization';
-import { SettingsConflictDialog } from '../../app/renderer/settings/SettingsConflict';
+import { SettingsConflictDialog } from '../../app/renderer/settings/SettingsConflictDialog';
 import { provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
 

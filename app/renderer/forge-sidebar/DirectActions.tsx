@@ -176,7 +176,7 @@ export function PullRequestActions({
   return (
     <div className="forge-merge-actions">
       <div className="forge-merge-buttons">
-        {capabilities.mergeQueue && pullRequest.mergeOptions.queue ? (
+        {capabilities.mergeQueue && pullRequest.mergeOptions.queueEnabled ? (
           <span className="forge-merge-why">
             <button className="forge-btn" disabled aria-describedby={mergeNoteId}>
               {t('mergeButton')}

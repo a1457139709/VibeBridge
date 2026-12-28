@@ -31,12 +31,12 @@ test('a failure after rows keeps them beside it, and the next page that loads cl
   reads[1].answer({ ok: false, error: { kind: 'transient', detail: 'HTTP 502' } });
   await refreshed;
   assert.deepEqual(numbers(lists()), [1]);
-  assert.deepEqual(lists()?.issues.failed?.error, { kind: 'transient', detail: 'HTTP 502' });
+  assert.deepEqual(lists()?.issues.failedPage?.error, { kind: 'transient', detail: 'HTTP 502' });
   const again = data.refetchListAndOpenDetail('alpha');
   reads[2].answer(page([2]));
   await again;
   assert.deepEqual(numbers(lists()), [2]);
-  assert.equal(lists()?.issues.failed, null);
+  assert.equal(lists()?.issues.failedPage, null);
 });
 
 test('an unbound project gets no lists or detail and the forge is asked nothing', async () => {
@@ -82,7 +82,7 @@ test('Load more continues the filter of the rows shown, and the cache holds rows
   reads[2].answer(page([]));
   await pullRequests;
   assert.deepEqual(numbers(lists()), [9, 8], 'the issues tab keeps its rows while another tab shows');
-  assert.deepEqual(lists()?.pullRequests.loaded?.items, []);
+  assert.deepEqual(lists()?.pullRequests.loadedList?.items, []);
 });
 
 test("Load more keeps the first page's labels, and a refresh takes the labels of its own first page", async () => {
@@ -97,11 +97,11 @@ test("Load more keeps the first page's labels, and a refresh takes the labels of
   const more = data.fetchNextPage('alpha');
   reads[1].answer(labelled([8], null, 'first page of labels only'));
   await more;
-  assert.deepEqual(lists()?.issues.loaded?.labels, [{ name: 'every label', color: 'ededed' }]);
+  assert.deepEqual(lists()?.issues.loadedList?.labels, [{ name: 'every label', color: 'ededed' }]);
   const refreshed = data.refetchListAndOpenDetail('alpha');
   reads[2].answer(labelled([9], null, 'read again'));
   await refreshed;
-  assert.deepEqual(lists()?.issues.loaded?.labels, [{ name: 'read again', color: 'ededed' }]);
+  assert.deepEqual(lists()?.issues.loadedList?.labels, [{ name: 'read again', color: 'ededed' }]);
 });
 
 test('the repositories a project can bind are read once per call, only the latest read settles, and a failed read carries its reason', async () => {
@@ -129,7 +129,7 @@ test('forgetting a project, as a binding change does, drops its lists and choice
   const { data, reads, events } = sidebarData();
   const shown = data.showList('alpha', { tab: 'issues', filter: openNoFilter });
   const choices = data.showRepositoryChoices('alpha');
-  data.discardProject('alpha');
+  data.discardProjectData('alpha');
   const count = events.length;
   reads[0].answer(page([1]));
   reads[1].answer({ ok: true, value: { account: 'octo', repositories: [], origin: null } });
@@ -153,7 +153,7 @@ test('the detail pushes the answer for the item declared, and only the latest de
   assert.deepEqual(shownDetail(), {
     item: { kind: 'pullRequest', number: 12 },
     result: { ok: false, error: { kind: 'transient', detail: 'gh exited' } },
-    failed: null,
+    refetchError: null,
   });
   const closed = data.showDetail('alpha', { kind: 'issue', number: 4 });
   await data.showDetail('alpha', null);
@@ -191,7 +191,7 @@ test('a refresh reloads the first page and the open detail', async () => {
 test('hiding the lists or forgetting the project drops the detail with its answer still on its way', async () => {
   const drops = {
     hidden: (data: ForgeSidebarData) => data.reportPresence({ visible: false, foreground: true, projectId: 'alpha' }),
-    forgotten: (data: ForgeSidebarData) => data.discardProject('alpha'),
+    forgotten: (data: ForgeSidebarData) => data.discardProjectData('alpha'),
   };
   for (const [name, drop] of Object.entries(drops)) {
     const { data, reads, events } = sidebarData();
@@ -231,7 +231,7 @@ test('a refresh reloads every page from the first through the one holding the la
   await refreshed;
   assert.equal(reads.length, 5, 'no page after the one shown is read');
   assert.deepEqual(numbers(lists()), [1, 2, 4], 'issue 3 no longer matches, and the rows after the page shown go');
-  assert.equal(lists()?.issues.loaded?.nextCursor, 'p3', 'Load more continues after the pages reloaded');
+  assert.equal(lists()?.issues.loadedList?.nextCursor, 'p3', 'Load more continues after the pages reloaded');
   assert.equal(lists()?.loading, false);
 });
 
@@ -293,7 +293,7 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
   await failing;
   assert.deepEqual(
     shownDetail(),
-    { item, result: { ok: false, error: failure }, failed: null },
+    { item, result: { ok: false, error: failure }, refetchError: null },
     'nothing is cached to show',
   );
   const opened = data.showDetail('alpha', item);
@@ -310,12 +310,16 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
     await settled;
     assert.deepEqual(
       shownDetail(),
-      { item, result: detail(3, 'Before'), failed: failure },
+      { item, result: detail(3, 'Before'), refetchError: failure },
       `after a failed ${reread} the shown answer stays, and may be stale`,
     );
   }
   const updated = data.refetchListAndOpenDetail('alpha');
   lastOf(reads).answer(detail(3, 'After'));
   await updated;
-  assert.deepEqual(shownDetail(), { item, result: detail(3, 'After'), failed: null }, 'the next answer clears it');
+  assert.deepEqual(
+    shownDetail(),
+    { item, result: detail(3, 'After'), refetchError: null },
+    'the next answer clears it',
+  );
 });

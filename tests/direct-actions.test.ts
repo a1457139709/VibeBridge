@@ -56,7 +56,7 @@ test('a direct action reported on an issue reloads its detail, and its row shows
   try {
     const listed = await showList(f.workbench, f.projectId);
     assert.deepEqual(
-      listed.issues.loaded?.items.map(row => row.number),
+      listed.issues.loadedList?.items.map(row => row.number),
       [4, 3],
     );
     await issueDetail(f.workbench, f.projectId, 3);
@@ -73,7 +73,7 @@ test('a direct action reported on an issue reloads its detail, and its row shows
       },
     });
     assert.deepEqual(
-      lists?.issues.loaded?.items.map(row => [row.number, row.state]),
+      lists?.issues.loadedList?.items.map(row => [row.number, row.state]),
       [
         [4, 'open'],
         [3, 'closed'],
@@ -130,7 +130,7 @@ for (const error of forgeErrors)
   test(`a direct action the forge fails as ${error.kind} comes back as that failure, unchanged`, async () => {
     const f = await boundToFakeForge(`direct-actions-${error.kind}`, { issues: [listedIssue(3)] });
     try {
-      f.forge.fail(error, 'runDirectAction');
+      f.forge.fail(error, 'performDirectAction');
       assert.deepEqual(await f.workbench.performDirectAction(f.projectId, { kind: 'reopenIssue', number: 3 }), {
         ok: false,
         error,

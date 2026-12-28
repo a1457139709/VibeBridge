@@ -20,8 +20,8 @@ const links = { issuePrefix: `${repositoryUrl}/issues/`, pullRequestPrefix: `${r
 export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): IssueDetail => {
   const {
     openPrerequisites: _,
-    unlistedOpenPrerequisites: __,
-    parent: ___,
+    unlistedOpenPrerequisiteCount: __,
+    parentNumber: ___,
     subIssues: ____,
     ...summary
   } = listedIssue(number, { title: titles.issue });
@@ -37,9 +37,9 @@ export const issueDetail = (number: number, extra: Partial<IssueDetail> = {}): I
     subIssues: [],
     subIssueProgress: { closed: 0, total: 0 },
     prerequisites: [],
-    prerequisiteTotal: 0,
+    prerequisiteCount: 0,
     followUps: [],
-    followUpTotal: 0,
+    followUpCount: 0,
     closingPullRequests: [],
     links,
     canWrite: true,
@@ -56,13 +56,13 @@ export const pullDetail = (number: number, extra: Partial<PullRequestDetail> = {
     base: 'main',
     body: '',
     timeline: [],
-    earlierEntries: 0,
+    earlierEntryCount: 0,
     closingIssues: [],
     links,
     reviewDecision: null,
-    checks: { state: null, counts: [], total: 0, url: `${repositoryUrl}/pull/${number}/checks`, listed: [] },
+    checks: { state: null, counts: [], total: 0, url: `${repositoryUrl}/pull/${number}/checks`, listedChecks: [] },
     mergeState: 'clean',
-    mergeOptions: { methods: ['merge', 'squash', 'rebase'], defaultMethod: 'merge', queue: false },
+    mergeOptions: { methods: ['merge', 'squash', 'rebase'], defaultMethod: 'merge', queueEnabled: false },
     canWrite: true,
     ...extra,
   };

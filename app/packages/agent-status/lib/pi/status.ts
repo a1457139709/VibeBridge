@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { insertBeforeOptionsEnd } from '../../../../shared/panel-types';
+import { insertArgumentsBeforeOptionsEnd } from '../../../../shared/panel-types';
 import type { ProcessingState } from '../../processing-state';
 import type { Outcome, Payload, StatusAdapter, StatusInterpreter } from '../adapter';
 
@@ -127,7 +127,7 @@ export const piStatusAdapter: StatusAdapter = {
     return {
       command: {
         ...command,
-        args: insertBeforeOptionsEnd(command.args, ['--extension', join(__dirname, 'pi-reporter.mjs')]),
+        args: insertArgumentsBeforeOptionsEnd(command.args, ['--extension', join(__dirname, 'pi-reporter.mjs')]),
       },
     };
   },

@@ -20,11 +20,11 @@ import { toErrorMessage } from '../../shared/caught-error';
 
 export type Terminal = Pick<
   TerminalClient,
-  'start' | 'checkCommand' | 'sendInput' | 'resize' | 'stop' | 'acknowledgeOutput' | 'shutdown'
+  'startRun' | 'checkCommand' | 'sendInput' | 'resizeRun' | 'stopRun' | 'acknowledgeOutput' | 'shutdown'
 >;
 export type TerminalFactory = (
   onEvent: (event: TerminalEvent) => void,
-  onFailure: (message: string, stopped?: boolean) => void,
+  onFailure: (message: string, hostStopped?: boolean) => void,
 ) => Terminal;
 
 interface SupervisionDependencies {
@@ -84,10 +84,12 @@ export class RunSupervision {
     );
     return run && { projectId: run.projectId, panelId: run.panelId };
   }
-  registerFirstSessionCallback(runId: string, handOver: SessionReceiver, onReleased?: () => void) {
+  registerFirstSessionCallback(runId: string, onFirstSession: SessionReceiver, onReleased?: () => void) {
     const run = this.runs.find(run => run.id === runId);
     return (
-      !!run && this.isCurrentRun(run) && this.processingStatus.registerFirstSessionCallback(runId, handOver, onReleased)
+      !!run &&
+      this.isCurrentRun(run) &&
+      this.processingStatus.registerFirstSessionCallback(runId, onFirstSession, onReleased)
     );
   }
   registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
@@ -134,7 +136,7 @@ export class RunSupervision {
     }
     this.callbacks.onTerminalEvent(event);
   }
-  async start(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
+  async startRun(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
     const runId = randomUUID();
     this.expectedRunsByPanel.set(panel.id, { runId, panelType: panel.type });
     try {
@@ -143,7 +145,7 @@ export class RunSupervision {
         command,
         directory: project.directory,
       });
-      const run = await this.terminal.start({
+      const run = await this.terminal.startRun({
         id: runId,
         panelId: panel.id,
         projectId: project.id,
@@ -175,7 +177,7 @@ export class RunSupervision {
     for (const run of this.runs.filter(run => panelIds.includes(run.panelId) && isLiveRun(run))) {
       this.controlledStopRunIds.add(run.id);
       try {
-        await this.terminal.stop(run.id);
+        await this.terminal.stopRun(run.id);
       } catch (error) {
         failures.push(
           encodeMessage('panelFailure', {
@@ -192,7 +194,7 @@ export class RunSupervision {
     if (!run) return;
     this.controlledStopRunIds.add(run.id);
     try {
-      await this.terminal.stop(run.id);
+      await this.terminal.stopRun(run.id);
     } catch (error) {
       this.controlledStopRunIds.delete(run.id);
       throw error;
@@ -206,8 +208,8 @@ export class RunSupervision {
   sendInput(runId: string, input: string) {
     return this.terminal.sendInput(runId, input);
   }
-  resize(runId: string, size: TerminalSize) {
-    return this.terminal.resize(runId, size);
+  resizeRun(runId: string, size: TerminalSize) {
+    return this.terminal.resizeRun(runId, size);
   }
   acknowledgeOutput(runId: string, characterCount: number) {
     this.terminal.acknowledgeOutput(runId, characterCount);

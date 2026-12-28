@@ -75,7 +75,7 @@ test('Keyboard shortcuts lists expanding the ephemeral panel at Command+J, with 
   assert.equal(saveSettings.mock.calls[0].arguments[0].shortcuts?.expandPanel, 'Command+Shift+E');
 });
 
-test("Workflows sits between Agent and Appearance, and saves the workflow switch and each command's dispatch method", async () => {
+test("Workflows sits between Launch commands and Appearance, and saves the workflow switch and each command's dispatch method", async () => {
   const saved = buildDefaultSettings();
   const saveSettings = mock.fn(async (patch: Partial<Settings>) => ({
     ok: true as const,

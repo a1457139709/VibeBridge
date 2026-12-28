@@ -43,8 +43,13 @@ export async function interactiveWorkbench(scope: string, dependencies: Partial<
         .filter(e => e.kind === 'output' && e.runId === id)
         .map(e => (e.kind === 'output' ? e.data : ''))
         .join(''),
-    create: (name: string, path = directory, total = 1) =>
-      workbench.createProject({ name, directory: path, total, counts: panelCounts({ codex: total }) }),
+    create: (name: string, path = directory, panelCount = 1) =>
+      workbench.createProject({
+        name,
+        directory: path,
+        panelCount,
+        panelCountsByType: panelCounts({ codex: panelCount }),
+      }),
     close: async () => {
       await workbench.quit();
       await rm(directory, { recursive: true, force: true });

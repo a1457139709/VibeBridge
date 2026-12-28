@@ -35,7 +35,7 @@ export function measureCheckDuration({
 }
 
 export const countUnlistedChecks = ({ checks }: Pick<PullRequestDetail, 'checks'>) =>
-  Math.max(0, checks.total - checks.listed.length);
+  Math.max(0, checks.total - checks.listedChecks.length);
 
 interface MergeContext {
   t: Translate;

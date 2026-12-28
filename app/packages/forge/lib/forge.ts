@@ -33,5 +33,5 @@ export interface Forge {
   ): Promise<ForgeResult<PullRequestSummary[]>>;
   fetchIssueDetail(repository: RepositoryReference, number: number): Promise<ForgeResult<IssueDetail>>;
   fetchPullRequestDetail(repository: RepositoryReference, number: number): Promise<ForgeResult<PullRequestDetail>>;
-  runDirectAction(repository: RepositoryReference, action: DirectAction): Promise<ForgeResult<string>>;
+  performDirectAction(repository: RepositoryReference, action: DirectAction): Promise<ForgeResult<string>>;
 }

@@ -83,7 +83,7 @@ function toIssueSummary(issue: z.infer<typeof issueSchema>, path: string): Issue
     openPrerequisites: issue.blockedBy.nodes
       .filter(prerequisite => prerequisite.state === GithubIssueState.OPEN)
       .map(prerequisite => toPrerequisiteReference(prerequisite, path)),
-    unlistedOpenPrerequisites: countUnlistedOpenPrerequisites(
+    unlistedOpenPrerequisiteCount: countUnlistedOpenPrerequisites(
       issue.blockedBy.nodes,
       issue.issueDependenciesSummary.blockedBy,
     ),
@@ -94,14 +94,14 @@ function toListedIssue(issue: z.infer<typeof listedIssueSchema>, path: string): 
   return {
     ...toIssueSummary(issue, path),
     url: issue.url,
-    parent: issue.parent && isSamePath(issue.parent.repository.nameWithOwner, path) ? issue.parent.number : null,
+    parentNumber: issue.parent && isSamePath(issue.parent.repository.nameWithOwner, path) ? issue.parent.number : null,
     subIssues: {
       closed: issue.subIssuesSummary.completed,
       total: issue.subIssuesSummary.total,
       issues: issue.subIssues.nodes
         .filter(child => isSamePath(child.repository.nameWithOwner, path))
         .map(child => toIssueSummary(child, path)),
-      unlisted: Math.max(0, issue.subIssuesSummary.total - issue.subIssues.nodes.length),
+      unlistedCount: Math.max(0, issue.subIssuesSummary.total - issue.subIssues.nodes.length),
     },
   };
 }
@@ -243,7 +243,7 @@ function toSubIssue(subIssue: z.infer<typeof subIssueSchema>, path: string): Sub
       ...toPrerequisiteReference(prerequisite, path),
       state: toIssueState(prerequisite.state),
     })),
-    unlistedOpenPrerequisites: countUnlistedOpenPrerequisites(
+    unlistedOpenPrerequisiteCount: countUnlistedOpenPrerequisites(
       subIssue.blockedBy.nodes,
       subIssue.issueDependenciesSummary.blockedBy,
     ),
@@ -287,9 +287,9 @@ export async function fetchIssueDetail(
       subIssues: issue.subIssues.nodes.map(sub => toSubIssue(sub, path)),
       subIssueProgress: { closed: issue.subIssuesSummary.completed, total: issue.subIssuesSummary.total },
       prerequisites: issue.blockedBy.nodes.map(related => toRelatedIssue(related, path)),
-      prerequisiteTotal: issue.issueDependenciesSummary.totalBlockedBy,
+      prerequisiteCount: issue.issueDependenciesSummary.totalBlockedBy,
       followUps: issue.blocking.nodes.map(related => toRelatedIssue(related, path)),
-      followUpTotal: issue.issueDependenciesSummary.totalBlocking,
+      followUpCount: issue.issueDependenciesSummary.totalBlocking,
       closingPullRequests: issue.closedByPullRequestsReferences.nodes.map(pull => ({
         number: pull.number,
         title: pull.title,

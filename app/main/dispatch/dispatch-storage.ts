@@ -61,12 +61,12 @@ export async function readDispatchRecords(database: Database, projects: StoredPr
 }
 
 export function buildAppendDispatchRecordStatement(record: DispatchRecord): SqlStatement {
-  const { forge, host, id: repositoryId, path } = record.repository;
+  const { forgeId, host, id: repositoryId, path } = record.repository;
   return {
     sql: 'INSERT INTO dispatches_with_skill VALUES (?,?,?,?,?,?,?,?,?,?,?)',
     parameters: [
       record.projectId,
-      forge,
+      forgeId,
       host,
       repositoryId,
       path,

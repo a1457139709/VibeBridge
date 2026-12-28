@@ -9,7 +9,7 @@ import { encodeMessage } from '../../app/shared/messages';
 import { Localization } from '../../app/renderer/common/Localization';
 import { Notices, useNotices } from '../../app/renderer/common/Notices';
 import { SettingsPage } from '../../app/renderer/settings/SettingsPage';
-import { Setup } from '../../app/renderer/projects/Setup';
+import { ProjectSetup } from '../../app/renderer/projects/ProjectSetup';
 import { provideWorkbench } from './support/workbench';
 import { createLocalization } from '../../app/shared/localization/localization';
 import { t } from './support/localization';
@@ -37,7 +37,7 @@ test('switching language preserves project input and old notice identity and exp
     });
     return (
       <Localization language={settings.language}>
-        <Setup
+        <ProjectSetup
           draft={draft}
           changeDraft={setDraft}
           defaultLayout="auto"
@@ -47,7 +47,7 @@ test('switching language preserves project input and old notice identity and exp
           report={report}
           openLaunchCommands={() => {}}
         />
-        <SettingsPage settings={settings} ref={null} back={() => {}} report={report} />
+        <SettingsPage settings={settings} ref={null} leaveSettings={() => {}} report={report} />
         <Notices notices={notices} dismiss={dismiss} />
       </Localization>
     );

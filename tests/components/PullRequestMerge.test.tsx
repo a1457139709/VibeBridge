@@ -115,7 +115,7 @@ test("the checks show the forge's overall state and every count, then each check
 });
 
 test('a check state the sidebar does not know shows its raw value in the neutral group', async () => {
-  const unrecognized = (raw: string): CheckState => ({ outcome: 'unrecognized', raw, tone: 'neutral' });
+  const unrecognized = (rawState: string): CheckState => ({ outcome: 'unrecognized', rawState, tone: 'neutral' });
   await openPullRequest(
     detail(12, {
       checks: checks([check('unit tests', unrecognized('SUPERSEDED'))], {
@@ -237,7 +237,9 @@ test('with one merge method declared, the merge control uses it without offering
   assert.equal(within(mergeArea()).queryByRole('button', { name: t('chooseMergeMethod') }), null);
 });
 
-const queuedPullRequest = detail(12, { mergeOptions: { methods: ['squash'], defaultMethod: 'squash', queue: true } });
+const queuedPullRequest = detail(12, {
+  mergeOptions: { methods: ['squash'], defaultMethod: 'squash', queueEnabled: true },
+});
 const openOnForge = () =>
   within(mergeArea()).queryByRole('link', { name: t('openOnForge', { forge: testForge.name }) });
 

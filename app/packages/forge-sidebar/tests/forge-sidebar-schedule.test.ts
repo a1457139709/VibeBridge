@@ -89,7 +89,7 @@ test('an update reported while one runs joins it: no read is asked twice, and th
   await answersTakenIn();
   reads[3].answer(byNumber([{ ...issue(2), title: 'Updated' }]));
   await Promise.all([updating, joined]);
-  assert.equal(lists()?.issues.loaded?.items[1].title, 'Updated');
+  assert.equal(lists()?.issues.loadedList?.items[1].title, 'Updated');
   t.mock.timers.tick(updateIntervalMs);
   assert.equal(reads.length, count + 3, 'the next scheduled update asks again');
 });
@@ -184,7 +184,7 @@ test('a background update asks the first page, the rendered rows by number and t
   reads[3].answer(page([4, 3], 'next'));
   await updated;
   assert.deepEqual(numbers(lists()), [4, 3, 2, 1]);
-  assert.equal(lists()?.issues.loaded?.items[2].state, 'closed');
+  assert.equal(lists()?.issues.loadedList?.items[2].state, 'closed');
 });
 
 test('a failed read of the rendered rows shows beside the rows once the first page answered, and is not retried', async () => {
@@ -200,7 +200,7 @@ test('a failed read of the rendered rows shows beside the rows once the first pa
   reads[1].answer(page([2, 1]));
   await updated;
   assert.deepEqual(numbers(lists()), [2, 1], 'the rows stay');
-  assert.deepEqual(lists()?.issues.failed?.error, failure, 'the data may be stale');
+  assert.deepEqual(lists()?.issues.failedPage?.error, failure, 'the data may be stale');
   await answersTakenIn();
   assert.equal(reads.length, 3, 'nothing retries the failed read');
 });

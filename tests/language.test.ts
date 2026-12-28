@@ -42,7 +42,7 @@ test('a rejected whole settings submission retains the saved language and report
     assert.deepEqual(workbench.buildSnapshot().settings, before);
     for (const language of languageSchema.options) {
       assert.equal(
-        createLocalization(language).localizeText(result.issues[0].message),
+        createLocalization(language).localizeText(result.problems[0].message),
         createLocalization(language).t('commandRequired'),
       );
     }

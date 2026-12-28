@@ -3,7 +3,7 @@ import { encodeMessage } from '../messages';
 import { languageSchema, type Settings, Language } from '../model';
 import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
 import { buildDefaultSettingsByWorkflow, workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
-import type { FieldIssue, SettingsCategory, SettingsIssue } from './settings-issue';
+import type { FieldProblem, SettingsCategory, SettingsProblem } from './settings-problem';
 import { defaultDispatchMethod, dispatchMethodSchema } from '../dispatch-method';
 import {
   buildDefaultShortcuts,
@@ -182,7 +182,7 @@ export const settingsCategories = [
   {
     id: 'shortcuts',
     keys: ['shortcuts'],
-    findConflicts(settings: Settings): FieldIssue[] {
+    findConflicts(settings: Settings): FieldProblem[] {
       return findShortcutConflicts(settings.shortcuts).flatMap(conflict =>
         conflict.actions.map(action => ({
           field: `shortcuts.${action}`,
@@ -195,12 +195,12 @@ export const settingsCategories = [
 ] as const satisfies readonly {
   id: SettingsCategory;
   keys: readonly (keyof Settings)[];
-  findConflicts?(settings: Settings): FieldIssue[];
+  findConflicts?(settings: Settings): FieldProblem[];
 }[];
 
 export type SettingsSaveResult =
   | { ok: true; settings: Settings }
-  | { ok: false; kind: 'validation'; issues: SettingsIssue[] }
+  | { ok: false; kind: 'validation'; problems: SettingsProblem[] }
   | { ok: false; kind: 'storage' | 'unavailable'; message: string };
 
 function toSettingsCategory(key: PropertyKey): SettingsCategory {
@@ -209,29 +209,29 @@ function toSettingsCategory(key: PropertyKey): SettingsCategory {
   return category.id;
 }
 
-export function findSettingsConflicts(settings: Settings): SettingsIssue[] {
+export function findSettingsConflicts(settings: Settings): SettingsProblem[] {
   return settingsCategories.flatMap(category =>
     'findConflicts' in category
-      ? category.findConflicts(settings).map(issue => ({ ...issue, category: category.id }))
+      ? category.findConflicts(settings).map(problem => ({ ...problem, category: category.id }))
       : [],
   );
 }
 
-export function findSettingsIssues(settings: Settings): SettingsIssue[] {
-  const issuesByField = new Map<string, SettingsIssue>();
+export function findSettingsProblems(settings: Settings): SettingsProblem[] {
+  const problemsByField = new Map<string, SettingsProblem>();
   for (const issue of saveSchema.safeParse(settings).error?.issues ?? []) {
     const field = issue.path.filter(segment => typeof segment === 'string').join('.');
-    if (!issuesByField.has(field))
-      issuesByField.set(field, {
+    if (!problemsByField.has(field))
+      problemsByField.set(field, {
         field,
         category: toSettingsCategory(issue.path[0]),
         code: issue.code === 'custom' && issue.params?.code === 'required' ? 'required' : 'invalid',
         message: issue.message,
       });
   }
-  const findCategoryIndex = (issue: SettingsIssue) =>
-    settingsCategories.findIndex(category => category.id === issue.category);
-  return [...issuesByField.values(), ...findSettingsConflicts(settings)].sort(
+  const findCategoryIndex = (problem: SettingsProblem) =>
+    settingsCategories.findIndex(category => category.id === problem.category);
+  return [...problemsByField.values(), ...findSettingsConflicts(settings)].sort(
     (a, b) => findCategoryIndex(a) - findCategoryIndex(b),
   );
 }

@@ -13,7 +13,7 @@ export interface CachedLists {
 
 export type CombineMode = 'replace' | 'update' | 'append';
 
-const nothingLoaded = { loaded: null, failed: null };
+const nothingLoaded = { loadedList: null, failedPage: null };
 
 export const createEmptyLists = (view: ForgeListView): CachedLists => ({
   view,
@@ -57,14 +57,14 @@ export function combineFetchedPages<Item extends { number: number }>(
   { tabList: previous, pageEnds: previousEnds }: PagedTabList<Item>,
   { filter, combine, lastPage, items, fetchedPageEnds }: FetchedPages<Item>,
 ): PagedTabList<Item> {
-  if (!lastPage.ok) return { tabList: { ...previous, failed: lastPage }, pageEnds: previousEnds };
+  if (!lastPage.ok) return { tabList: { ...previous, failedPage: lastPage }, pageEnds: previousEnds };
   const page = lastPage.value;
-  const held = previous.loaded && isSameFilter(previous.loaded.filter, filter) ? previous.loaded : null;
+  const held = previous.loadedList && isSameFilter(previous.loadedList.filter, filter) ? previous.loadedList : null;
   if (combine === 'append' && held) {
     const numbers = new Set(held.items.map(item => item.number));
     const combined = [...held.items, ...items.filter(item => !numbers.has(item.number))];
     return {
-      tabList: { failed: null, loaded: { ...page, filter, items: combined, fetchedAt: held.fetchedAt } },
+      tabList: { failedPage: null, loadedList: { ...page, filter, items: combined, fetchedAt: held.fetchedAt } },
       pageEnds: [...previousEnds, combined.length],
     };
   }
@@ -73,21 +73,21 @@ export function combineFetchedPages<Item extends { number: number }>(
     const updated = mergeFreshItems(held.items, items);
     return {
       tabList: {
-        failed: null,
-        loaded: { ...page, filter, items: updated, nextCursor: cursor, fetchedAt: held.fetchedAt },
+        failedPage: null,
+        loadedList: { ...page, filter, items: updated, nextCursor: cursor, fetchedAt: held.fetchedAt },
       },
       pageEnds: previousEnds,
     };
   }
   return {
-    tabList: { failed: null, loaded: { ...page, filter, items, fetchedAt: new Date().toISOString() } },
+    tabList: { failedPage: null, loadedList: { ...page, filter, items, fetchedAt: new Date().toISOString() } },
     pageEnds: fetchedPageEnds,
   };
 }
 
 export function countPagesThroughView(cached: CachedLists) {
   const { tab } = cached.view;
-  const items: { number: number }[] = cached.lists[tab].loaded?.items ?? [];
+  const items: { number: number }[] = cached.lists[tab].loadedList?.items ?? [];
   const inView = new Set(cached.inView);
   const last = items.findLastIndex(item => inView.has(item.number));
   const ends = cached.pageEnds[tab];
@@ -101,9 +101,15 @@ export function applyRefetchedListedItems<Item extends { number: number }>(
   tabList: TabList<Item>,
   refetchedListedItems: ForgeResult<Item[]> | null,
 ): TabList<Item> {
-  const { loaded, failed } = tabList;
-  if (!loaded) return tabList;
-  if (refetchedListedItems && !refetchedListedItems.ok) return { loaded, failed: failed ?? refetchedListedItems };
-  const items = refetchedListedItems ? substituteFreshItems(loaded.items, refetchedListedItems.value) : loaded.items;
-  return { failed, loaded: { ...loaded, items, fetchedAt: failed ? loaded.fetchedAt : new Date().toISOString() } };
+  const { loadedList, failedPage } = tabList;
+  if (!loadedList) return tabList;
+  if (refetchedListedItems && !refetchedListedItems.ok)
+    return { loadedList, failedPage: failedPage ?? refetchedListedItems };
+  const items = refetchedListedItems
+    ? substituteFreshItems(loadedList.items, refetchedListedItems.value)
+    : loadedList.items;
+  return {
+    failedPage,
+    loadedList: { ...loadedList, items, fetchedAt: failedPage ? loadedList.fetchedAt : new Date().toISOString() },
+  };
 }

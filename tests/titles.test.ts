@@ -39,7 +39,7 @@ async function fixture() {
         .map(e => (e.kind === 'output' ? e.data : ''))
         .join(''),
     emit: (runId: string, titleCommand: { id: string; chunks: string[]; delay?: number }) =>
-      workbench.runs.sendInput(runId, JSON.stringify(titleCommand) + '\n'),
+      workbench.supervision.sendInput(runId, JSON.stringify(titleCommand) + '\n'),
     close: async () => {
       await workbench.quit();
       await rm(directory, { recursive: true, force: true });
@@ -53,8 +53,8 @@ test('PTY OSC 0 titles survive chunk boundaries into the session title while out
     await f.workbench.createProject({
       name: 'Titles',
       directory: f.directory,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     });
     const run = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
@@ -79,8 +79,8 @@ test('OSC 2 and OSC 0 publish each session title change once, with split ST term
     await f.workbench.createProject({
       name: 'Title changes',
       directory: f.directory,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     });
     const run = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(run.id).includes('READY:'));
@@ -120,8 +120,8 @@ test('titles stay with their running instance, reset on directory restart and ne
     const { project } = await f.workbench.createProject({
       name: 'Isolated titles',
       directory: f.directory,
-      total: 2,
-      counts: panelCounts({ codex: 2 }),
+      panelCount: 2,
+      panelCountsByType: panelCounts({ codex: 2 }),
     });
     const [first, second] = runsOf(f.workbench.buildSnapshot());
     await until(() => [first, second].every(run => f.output(run.id).includes('READY:')));
@@ -132,7 +132,7 @@ test('titles stay with their running instance, reset on directory restart and ne
       runsOf(f.workbench.buildSnapshot()).map(run => run.title),
       ['First', 'Second'],
     );
-    await f.workbench.runs.sendInput(
+    await f.workbench.supervision.sendInput(
       first.id,
       JSON.stringify({ id: 'termination', onTerminate: 'Old run late title' }) + '\n',
     );
@@ -176,12 +176,12 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
     await f.workbench.createProject({
       name: 'Existing',
       directory: f.directory,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     });
     const first = runsOf(f.workbench.buildSnapshot())[0];
     await until(() => f.output(first.id).includes('READY:'));
-    await f.workbench.runs.sendInput(
+    await f.workbench.supervision.sendInput(
       first.id,
       JSON.stringify({ id: 'host', host: true, chunks: ['\x1b]2;Existing title | directory\x07'] }) + '\n',
     );
@@ -194,8 +194,8 @@ test('a delayed genuine start replaces the uncertain starting run and then accep
     const created = await f.workbench.createProject({
       name: 'Delayed',
       directory: secondDirectory,
-      total: 1,
-      counts: panelCounts({ codex: 1 }),
+      panelCount: 1,
+      panelCountsByType: panelCounts({ codex: 1 }),
     });
     const pending = created.launches[0].run;
     assert.equal(pending.state, 'starting');

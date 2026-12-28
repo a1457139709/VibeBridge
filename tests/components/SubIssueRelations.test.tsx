@@ -109,7 +109,7 @@ test('only an open row blocked by an open issue carries a blocked mark, listing 
         subIssue(6, {
           title: 'View',
           prerequisites: [prerequisite(8, { title: 'Model' })],
-          unlistedOpenPrerequisites: 2,
+          unlistedOpenPrerequisiteCount: 2,
         }),
         subIssue(7, { title: 'Docs', state: 'closed', closedAs: 'completed', prerequisites: [prerequisite(8)] }),
         subIssue(9, { title: 'Wiring', prerequisites: [prerequisite(7, { state: 'closed' })] }),

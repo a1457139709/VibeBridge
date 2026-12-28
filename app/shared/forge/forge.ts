@@ -6,19 +6,19 @@ export type ForgeId = z.infer<typeof forgeIdSchema>;
 export const ForgeId = forgeIdSchema.enum;
 
 export interface RepositoryReference {
-  forge: ForgeId;
+  forgeId: ForgeId;
   host: string;
   id: string;
   path: string;
 }
 export const repositoryReferenceSchema = z.object({
-  forge: forgeIdSchema,
+  forgeId: forgeIdSchema,
   host: z.string().min(1),
   id: z.string().min(1),
   path: z.string().min(1),
 });
 export const isSameRepository = (a: RepositoryReference | null, b: RepositoryReference | null) =>
-  a === b || (!!a && !!b && a.forge === b.forge && a.host === b.host && a.id === b.id);
+  a === b || (!!a && !!b && a.forgeId === b.forgeId && a.host === b.host && a.id === b.id);
 
 export const findOriginElsewhereThanBinding = (
   boundRepository: RepositoryReference | null,
@@ -59,7 +59,7 @@ export type ForgeError =
   | { kind: 'transient'; detail: string };
 
 export type ForgeResult<T> = { ok: true; value: T } | { ok: false; error: ForgeError };
-export const forgeErrorText = (error: ForgeError, cli: string) =>
+export const toForgeErrorMessage = (error: ForgeError, cli: string) =>
   error.kind === 'notInstalled' ? encodeMessage('forgeNotInstalled', { cli }) : error.detail;
 
 export interface RepositoryChoices {
@@ -87,7 +87,7 @@ export interface IssueSummary {
   createdAt: string;
   labels: ForgeLabel[];
   openPrerequisites: PrerequisiteReference[];
-  unlistedOpenPrerequisites: number;
+  unlistedOpenPrerequisiteCount: number;
 }
 
 export interface PrerequisiteReference {
@@ -98,8 +98,8 @@ export interface PrerequisiteReference {
 
 export interface ListedIssue extends IssueSummary {
   url: string;
-  parent: number | null;
-  subIssues: { closed: number; total: number; issues: IssueSummary[]; unlisted: number };
+  parentNumber: number | null;
+  subIssues: { closed: number; total: number; issues: IssueSummary[]; unlistedCount: number };
 }
 
 export type PullRequestState = 'open' | 'draft' | 'merged' | 'closed';
@@ -145,7 +145,7 @@ export interface RelatedIssue extends IssueReference {
 }
 export interface SubIssue extends RelatedIssue {
   prerequisites: RelatedPrerequisite[];
-  unlistedOpenPrerequisites: number;
+  unlistedOpenPrerequisiteCount: number;
 }
 export interface PullRequestReference {
   number: number;
@@ -168,7 +168,7 @@ export interface ForgeComment {
   html: string;
 }
 
-export interface IssueDetail extends Omit<IssueSummary, 'openPrerequisites' | 'unlistedOpenPrerequisites'> {
+export interface IssueDetail extends Omit<IssueSummary, 'openPrerequisites' | 'unlistedOpenPrerequisiteCount'> {
   url: string;
   author: string | null;
   assignees: string[];
@@ -179,9 +179,9 @@ export interface IssueDetail extends Omit<IssueSummary, 'openPrerequisites' | 'u
   subIssues: SubIssue[];
   subIssueProgress: SubIssueProgress;
   prerequisites: RelatedIssue[];
-  prerequisiteTotal: number;
+  prerequisiteCount: number;
   followUps: RelatedIssue[];
-  followUpTotal: number;
+  followUpCount: number;
   closingPullRequests: PullRequestReference[];
   links: ForgeLinks;
   canWrite: boolean;
@@ -218,7 +218,7 @@ export type CheckOutcome =
 export type CheckTone = 'passed' | 'failed' | 'pending' | 'neutral';
 export type CheckState =
   | { outcome: CheckOutcome; tone: CheckTone }
-  | { outcome: 'unrecognized'; raw: string; tone: 'neutral' };
+  | { outcome: 'unrecognized'; rawState: string; tone: 'neutral' };
 export type Check = CheckState & {
   workflow: string | null;
   name: string;
@@ -233,7 +233,7 @@ export interface PullRequestChecks {
   counts: (CheckState & { count: number })[];
   total: number;
   url: string;
-  listed: Check[];
+  listedChecks: Check[];
 }
 
 export interface PullRequestDetail extends Omit<PullRequestSummary, 'checks'> {
@@ -243,13 +243,13 @@ export interface PullRequestDetail extends Omit<PullRequestSummary, 'checks'> {
   base: string;
   body: string;
   timeline: TimelineEntry[];
-  earlierEntries: number;
+  earlierEntryCount: number;
   closingIssues: IssueReference[];
   links: ForgeLinks;
   reviewDecision: ReviewDecision | null;
   checks: PullRequestChecks;
   mergeState: MergeState | null;
-  mergeOptions: { methods: MergeMethod[]; defaultMethod: MergeMethod; queue: boolean };
+  mergeOptions: { methods: MergeMethod[]; defaultMethod: MergeMethod; queueEnabled: boolean };
   canWrite: boolean;
 }
 

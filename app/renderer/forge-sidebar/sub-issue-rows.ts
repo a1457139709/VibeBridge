@@ -12,7 +12,7 @@ export interface SubIssueRow {
   issue: SubIssue;
   relation: SubIssueRelation | null;
   openPrerequisites: RelatedPrerequisite[];
-  unlistedOpenPrerequisites: number;
+  unlistedOpenPrerequisiteCount: number;
   dispatchable: boolean;
 }
 
@@ -46,7 +46,7 @@ export function presentSubIssueRows(
       issue,
       relation: classifyRelation(issue, key),
       openPrerequisites,
-      unlistedOpenPrerequisites: openPrerequisites.length ? issue.unlistedOpenPrerequisites : 0,
+      unlistedOpenPrerequisiteCount: openPrerequisites.length ? issue.unlistedOpenPrerequisiteCount : 0,
       dispatchable: issue.state === ListState.open && issue.path === null,
     };
   });

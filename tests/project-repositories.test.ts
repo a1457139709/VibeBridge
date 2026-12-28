@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { ProjectRepositories } from '../app/main/projects/project-repositories';
 import { execFileSync } from 'node:child_process';
 import { encodeMessage, toNestedMessage } from '../app/shared/messages';
-import { forgeErrorText, type RepositoryReference } from '../app/shared/forge/forge';
+import { toForgeErrorMessage, type RepositoryReference } from '../app/shared/forge/forge';
 import type { ForgeSidebarEvent } from '../app/shared/forge-sidebar/sidebar-data';
 import { createFakeForges, forgeErrors, type FakeForge } from './support/fake-forge';
 import { testDirectory } from './support/directory';
@@ -11,7 +11,7 @@ import { openNoFilter } from './support/bound-workbench';
 import { openFakeTerminalWorkbench } from './support/fake-terminal';
 import { panelCounts } from './support/panel-counts';
 
-const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
+const github = (path: string, id: string): RepositoryReference => ({ forgeId: 'github', host: 'github.com', id, path });
 const tools = github('octo/tools', '7001');
 const forge = github('acme/forge', '7002');
 type ForgeListsEvent = Extract<ForgeSidebarEvent, { kind: 'forgeLists' }>;
@@ -33,8 +33,8 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
   const { project } = await workbench.createProject({
     name: 'Repositories',
     directory,
-    total: 1,
-    counts: panelCounts({ claude: 1 }),
+    panelCount: 1,
+    panelCountsByType: panelCounts({ claude: 1 }),
   });
   const projectId = project.id;
   if (bound) await workbench.repositories.bindRepository(projectId, bound);
@@ -49,7 +49,7 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
     const from = shownLists.length;
     await repositories.sidebar.showList(projectId, { tab: 'issues', filter: openNoFilter });
     const first = shownLists.slice(from).find(event => event.projectId === projectId);
-    return first?.lists.issues.loaded?.filter;
+    return first?.lists.issues.loadedList?.filter;
   };
   return {
     forge: fake,
@@ -81,7 +81,7 @@ const bindFailures: [string, (f: Repositories) => void, Error][] = [
     (f: Repositories) => f.forge.fail(error, 'fetchListedRepository'),
     new Error(
       encodeMessage('bindListFailed', {
-        reason: toNestedMessage(forgeErrorText(error, 'fake-forge')),
+        reason: toNestedMessage(toForgeErrorMessage(error, 'fake-forge')),
       }),
     ),
   ]),
@@ -210,16 +210,16 @@ test("a dispatch target carries the repository's current path and links issues a
   const f = await projectRepositories(context, tools);
   f.forge.repositories = renamed;
   await f.filterShownFromCache();
-  const { repository, issueUrl } = f.repositories.requireDispatchRepository(f.projectId);
+  const { repository, buildIssueUrl } = f.repositories.requireDispatchRepository(f.projectId);
   assert.deepEqual(repository, github('octo/tools-x', '7001'));
-  assert.equal(issueUrl(3), 'https://github.com/octo/tools-x/issues/3');
+  assert.equal(buildIssueUrl(3), 'https://github.com/octo/tools-x/issues/3');
 });
 
 test('an unbound project has no dispatch target and no direct actions', async context => {
   const f = await projectRepositories(context, null);
   assert.throws(() => f.repositories.requireDispatchRepository(f.projectId), /noRepositoryBound/);
   await assert.rejects(
-    f.repositories.runDirectAction(f.projectId, { kind: 'reopenIssue', number: 3 }),
+    f.repositories.performDirectAction(f.projectId, { kind: 'reopenIssue', number: 3 }),
     /noRepositoryBound/,
   );
 });

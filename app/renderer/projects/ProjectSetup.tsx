@@ -46,7 +46,7 @@ function Stepper({
     </div>
   );
 }
-export function Setup({
+export function ProjectSetup({
   draft,
   changeDraft,
   cancel,
@@ -87,9 +87,14 @@ export function Setup({
   const directoryMessage = directoryField.problem
     ? translate(toDirectoryProblemMessage(directoryField.problem, 'create'))
     : '';
-  const assignedCount = panelTypes.reduce((sum, type) => sum + draft.counts[type], 0);
+  const assignedCount = panelTypes.reduce((sum, type) => sum + draft.panelCountsByType[type], 0);
   const canCreate =
-    !busy && !choosing && directoryField.canSave && !nameProblem && !pastedNameProblem && assignedCount === draft.total;
+    !busy &&
+    !choosing &&
+    directoryField.canSave &&
+    !nameProblem &&
+    !pastedNameProblem &&
+    assignedCount === draft.panelCount;
   async function chooseDirectory() {
     setChoosing(true);
     try {
@@ -110,8 +115,10 @@ export function Setup({
     }
   }
   const types = listAssignedPanelTypes(draft);
-  const previewPanelIds = Array.from({ length: Math.max(draft.total, assignedCount) }, (_, index) => String(index));
-  const boxes = buildLayoutBoxes(arrangePanels(previewPanelIds, defaultLayout)).panels;
+  const previewPanelIds = Array.from({ length: Math.max(draft.panelCount, assignedCount) }, (_, index) =>
+    String(index),
+  );
+  const boxes = buildLayoutBoxes(arrangePanels(previewPanelIds, defaultLayout)).boxesByPanelId;
   async function submitDraft() {
     if (pending.current) return;
     if (!canCreate) {
@@ -161,8 +168,10 @@ export function Setup({
     );
   }
   let allocationStatus = t('assignmentComplete');
-  if (assignedCount < draft.total) allocationStatus = t('assignRemaining', { count: draft.total - assignedCount });
-  else if (assignedCount > draft.total) allocationStatus = t('assignExcess', { count: assignedCount - draft.total });
+  if (assignedCount < draft.panelCount)
+    allocationStatus = t('assignRemaining', { count: draft.panelCount - assignedCount });
+  else if (assignedCount > draft.panelCount)
+    allocationStatus = t('assignExcess', { count: assignedCount - draft.panelCount });
   return (
     <div className="setup-scroll">
       <form
@@ -256,11 +265,11 @@ export function Setup({
           <span>{t('windowCount')}</span>
           <Stepper
             label={t('windowCount')}
-            value={draft.total}
-            decrease={() => changeDraft({ ...draft, total: draft.total - 1 })}
-            increase={() => changeDraft({ ...draft, total: draft.total + 1 })}
-            canDecrease={draft.total > 1}
-            canIncrease={draft.total < 10}
+            value={draft.panelCount}
+            decrease={() => changeDraft({ ...draft, panelCount: draft.panelCount - 1 })}
+            increase={() => changeDraft({ ...draft, panelCount: draft.panelCount + 1 })}
+            canDecrease={draft.panelCount > 1}
+            canIncrease={draft.panelCount < 10}
           />
         </div>
         <label id="allocation-label" className="allocation-label">
@@ -274,17 +283,27 @@ export function Setup({
             </span>
             <Stepper
               label={panelTypeDefinitions[type].name}
-              value={draft.counts[type]}
-              decrease={() => changeDraft({ ...draft, counts: { ...draft.counts, [type]: draft.counts[type] - 1 } })}
-              increase={() => changeDraft({ ...draft, counts: { ...draft.counts, [type]: draft.counts[type] + 1 } })}
-              canDecrease={draft.counts[type] > 0}
-              canIncrease={assignedCount < draft.total}
+              value={draft.panelCountsByType[type]}
+              decrease={() =>
+                changeDraft({
+                  ...draft,
+                  panelCountsByType: { ...draft.panelCountsByType, [type]: draft.panelCountsByType[type] - 1 },
+                })
+              }
+              increase={() =>
+                changeDraft({
+                  ...draft,
+                  panelCountsByType: { ...draft.panelCountsByType, [type]: draft.panelCountsByType[type] + 1 },
+                })
+              }
+              canDecrease={draft.panelCountsByType[type] > 0}
+              canIncrease={assignedCount < draft.panelCount}
             />
           </div>
         ))}
         <div className="allocation-status" role="status" aria-labelledby="allocation-label">
-          <span>{t('assigned', { count: assignedCount, total: draft.total })}</span>
-          <span className={assignedCount > draft.total ? 'error-text' : 'muted'}>{allocationStatus}</span>
+          <span>{t('assigned', { count: assignedCount, total: draft.panelCount })}</span>
+          <span className={assignedCount > draft.panelCount ? 'error-text' : 'muted'}>{allocationStatus}</span>
         </div>
         <div className="setup-actions">
           <button type="button" onClick={cancel} disabled={busy}>

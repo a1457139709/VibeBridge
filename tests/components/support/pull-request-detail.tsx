@@ -36,13 +36,13 @@ export const detail = (number: number, extra: Partial<PullRequestDetail> = {}): 
     base: 'main',
     body: '',
     timeline: [],
-    earlierEntries: 0,
+    earlierEntryCount: 0,
     closingIssues: [],
     links,
     reviewDecision: null,
-    checks: { state: null, counts: [], total: 0, url: `${repositoryUrl}/pull/${number}/checks`, listed: [] },
+    checks: { state: null, counts: [], total: 0, url: `${repositoryUrl}/pull/${number}/checks`, listedChecks: [] },
     mergeState: 'clean',
-    mergeOptions: { methods: ['merge', 'squash', 'rebase'], defaultMethod: 'merge', queue: false },
+    mergeOptions: { methods: ['merge', 'squash', 'rebase'], defaultMethod: 'merge', queueEnabled: false },
     canWrite: true,
     ...extra,
   };
@@ -68,14 +68,14 @@ export const check = (
   ...extra,
 });
 export const checks = (
-  listed: Check[],
+  listedChecks: Check[],
   extra: Partial<PullRequestDetail['checks']> = {},
 ): PullRequestDetail['checks'] => ({
   state: success,
-  counts: [{ ...success, count: listed.length }],
-  total: listed.length,
+  counts: [{ ...success, count: listedChecks.length }],
+  total: listedChecks.length,
   url: `${repositoryUrl}/pull/12/checks`,
-  listed,
+  listedChecks,
   ...extra,
 });
 

@@ -76,7 +76,7 @@ export function createGithubForge(runner: GhRunner): Forge {
     fetchPullRequestDetail(repository, number) {
       return fetchLocatingAsForgeResult(repository, at => fetchPullRequestDetail(at, number));
     },
-    runDirectAction(repository, action) {
+    performDirectAction(repository, action) {
       return catchAsForgeResult(createHostGh(runner, repository.host), () =>
         locations.writeLocatingRepository(repository, async ({ gh, path }) => {
           const { stdout, stderr } = await runGhForStdoutAndStderr(gh, [...buildActionArgs(action), '--repo', path]);

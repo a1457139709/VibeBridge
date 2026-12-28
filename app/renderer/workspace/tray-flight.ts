@@ -56,7 +56,7 @@ export function useTrayFlight({
   const [landedPanelId, setLandedPanelId] = useState<string>();
   const [flyIntoTrayCard] = useState(() => {
     const flyingPanelIds = new Set<string>();
-    const fly: FlyIntoTrayCard = async (canvasElement, panelId, stillWanted) => {
+    const fly: FlyIntoTrayCard = async (canvasElement, panelId, isStillWanted) => {
       const slot = canvasElement.querySelector(`[data-panel-id="${CSS.escape(panelId)}"]`),
         card = findTrayCard(canvasElement, panelId);
       if (flyingPanelIds.has(panelId)) return 'inFlight';
@@ -65,7 +65,7 @@ export function useTrayFlight({
       try {
         const outcome = await flyIntoCard(slot, card);
         if (outcome === 'cancelled' || !slot.isConnected) return 'notFlown';
-        if (!stillWanted()) {
+        if (!isStillWanted()) {
           for (const animation of slot.getAnimations()) animation.cancel();
           return 'notFlown';
         }

@@ -39,7 +39,7 @@ function renderPicker(language: 'en' | 'zh-CN' = 'en') {
   return { user: userEvent.setup(), close, onPanelAdded, openLaunchCommands };
 }
 
-test('a failed launch keeps the picker open with feedback that leads to Agent settings', async () => {
+test('a failed launch keeps the picker open with feedback that leads to the launch commands', async () => {
   provideWorkbench({ addPanel: async () => failed });
   const { user, close, onPanelAdded, openLaunchCommands } = renderPicker();
   await user.click(screen.getByRole('button', piButton));
@@ -71,7 +71,7 @@ test('an error that is not a launch failure offers no settings entry', async () 
   assert.equal(screen.queryByRole('button', { name: t('openLaunchCommands') }), null);
 });
 
-test('an unconfirmed launch reports its reason without suggesting the Agent settings are wrong', async () => {
+test('an unconfirmed launch reports its reason without suggesting the launch commands are wrong', async () => {
   provideWorkbench({
     addPanel: async () => ({
       panel: { id: 'panel', type: 'pi' },

@@ -102,7 +102,7 @@ module.exports = {
     await settle(layout, [t1]);
 
     for (const id of [t2, b, a])
-      await evaluate(`window.workbench.moveToTray(${JSON.stringify(projectId)}, ${JSON.stringify(id)})`);
+      await evaluate(`window.workbench.movePanelToTray(${JSON.stringify(projectId)}, ${JSON.stringify(id)})`);
     await until(
       async () => (await project()).layout === null,
       'layout empty after moving every resident panel to the tray',

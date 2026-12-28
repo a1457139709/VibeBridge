@@ -7,7 +7,7 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { listProjectPanels, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions } from '../../shared/panel-types';
-import { DispatchMethod, dispatchMethodLabels } from '../../shared/dispatch-method';
+import { DispatchMethod, dispatchMethodMessageIds } from '../../shared/dispatch-method';
 import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
 import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
@@ -17,9 +17,9 @@ import { presentDispatchMenu, type DispatchMenuState } from './dispatch-menu';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
-  workflows: Settings['workflows'];
+  settingsByWorkflow: Settings['workflows'];
   openMenuShortcut: string;
-  lastDispatchPanels: ReadonlyMap<string, DispatchPanel>;
+  lastDispatchPanelsByCommand: ReadonlyMap<string, DispatchPanel>;
   rememberLastDispatchPanel(commandKey: string, dispatchPanel: DispatchPanel): void;
   onDispatched(method: DispatchMethod): void;
 }
@@ -149,7 +149,7 @@ function DispatchMenu({
   };
   useDismissal({
     open: true,
-    inside: target => !!(menu.current?.contains(target) || button.current?.contains(target)),
+    isInside: target => !!(menu.current?.contains(target) || button.current?.contains(target)),
     dismiss: by => {
       close();
       if (by === 'escape') button.current?.focus();
@@ -163,8 +163,8 @@ function DispatchMenu({
 
   const menuState: DispatchMenuState = {
     project,
-    settingsByWorkflow: host.workflows,
-    lastDispatchPanels: host.lastDispatchPanels,
+    settingsByWorkflow: host.settingsByWorkflow,
+    lastDispatchPanelsByCommand: host.lastDispatchPanelsByCommand,
     expandedCommandKey,
     panelCursor,
     invertMethod: inverting,
@@ -204,9 +204,10 @@ function DispatchMenu({
     close();
     const panelWatch = watchProjectPanels(project);
     try {
-      const { method, panelId } = await window.workbench.dispatch(project.id, request);
+      const { method, panelId } = await window.workbench.dispatchIssue(project.id, request);
       host.rememberLastDispatchPanel(menuCommand.key, dispatchPanel);
-      if (method === DispatchMethod.fill) panelWatch.locateOnceShown(panelId, () => host.locate(project.id, panelId));
+      if (method === DispatchMethod.fill)
+        panelWatch.locateOnceShown(panelId, () => host.locatePanel(project.id, panelId));
       else {
         panelWatch.stop();
         button.current?.focus();
@@ -277,7 +278,7 @@ function DispatchMenu({
                 ‹
               </span>
               <code>{command.skill}</code>
-              <small className={`dispatch-method ${method}`}>{t(dispatchMethodLabels[method])}</small>
+              <small className={`dispatch-method ${method}`}>{t(dispatchMethodMessageIds[method])}</small>
             </button>
           </Fragment>
         );
@@ -353,7 +354,7 @@ function DispatchMenu({
             <div className="dispatch-preview">
               <code>{preview.instruction.text}</code>
               <span>
-                {t(dispatchMethodLabels[preview.instruction.method])}
+                {t(dispatchMethodMessageIds[preview.instruction.method])}
                 {inverting && ` ${t('dispatchInverted')}`}
               </span>
             </div>

@@ -218,7 +218,7 @@ test('when a refresh grants or revokes write access, the open pull request detai
 test('the method menu lists only the methods the repository allows and starts from the forge default method', async () => {
   const forge: Forge = {
     pullRequest: pullDetail(12, {
-      mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'rebase', queue: false },
+      mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'rebase', queueEnabled: false },
     }),
   };
   const { user, action } = await openPullRequest(forge);
@@ -242,7 +242,7 @@ test('the method menu lists only the methods the repository allows and starts fr
 test('when the forge default method is not one the repository allows, merging starts from the first allowed method', async () => {
   const forge: Forge = {
     pullRequest: pullDetail(12, {
-      mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'merge', queue: false },
+      mergeOptions: { methods: ['squash', 'rebase'], defaultMethod: 'merge', queueEnabled: false },
     }),
   };
   await openPullRequest(forge);
@@ -318,7 +318,7 @@ for (const [state, mergeState, reasons] of [
 
 test('a repository that merges through a merge queue greys out merging and links the pull request on the forge', async () => {
   const forge: Forge = {
-    pullRequest: pullDetail(12, { mergeOptions: { methods: ['squash'], defaultMethod: 'squash', queue: true } }),
+    pullRequest: pullDetail(12, { mergeOptions: { methods: ['squash'], defaultMethod: 'squash', queueEnabled: true } }),
   };
   await openPullRequest(forge);
   const merge = within(pullPane()).getByRole('button', { name: t('mergeButton') });

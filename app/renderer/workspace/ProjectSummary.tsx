@@ -19,11 +19,11 @@ export interface ProjectSummaryActions {
 
 export function ProjectSummary({
   panels,
-  locate,
+  locatePanel,
   ref,
 }: {
   panels: PanelView[];
-  locate(panel: PanelView): void;
+  locatePanel(panel: PanelView): void;
   ref?: Ref<ProjectSummaryActions>;
 }) {
   const { t } = useLocalization();
@@ -78,7 +78,7 @@ export function ProjectSummary({
   });
   useDismissal({
     open: !!openListState,
-    inside: target =>
+    isInside: target =>
       !!list.current?.contains(target) || [...triggersByState.current.values()].some(button => button.contains(target)),
     dismiss: by => closeList(by === 'escape'),
   });
@@ -162,7 +162,7 @@ export function ProjectSummary({
                     data-hint={formatPanelTitle(t, panel)}
                     onClick={() => {
                       setOpenListState(undefined);
-                      locate(panel);
+                      locatePanel(panel);
                     }}
                   >
                     <span className="agent-mark" aria-hidden="true">

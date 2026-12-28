@@ -203,7 +203,7 @@ export function Workspace({
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [trayElement, setTrayElement] = useState<HTMLElement | null>(null);
   const layoutBoxes = buildLayoutBoxes(layout);
-  const panelLocation = useWorkspacePanelLocation(location, project, [...layoutBoxes.panels.keys()]);
+  const panelLocation = useWorkspacePanelLocation(location, project, [...layoutBoxes.boxesByPanelId.keys()]);
   const { selected: selectedPanelId, maximized: maximizedPanelId } = panelLocation;
   const expandedPanel = project.ephemeralPanels.find(panel => panel.id === panelLocation.expanded);
   const atPanelLimit = isPanelLimitReached(project);
@@ -211,7 +211,7 @@ export function Workspace({
   const flight = useTrayFlight({
     expandedPanelId: expandedPanel?.id,
     canvas,
-    collapse: panelLocation.collapse,
+    collapse: panelLocation.collapseExpandedPanel,
     report,
   });
   const { connectCanvas } = panelLocation;
@@ -226,17 +226,17 @@ export function Workspace({
   const saveLayout = (next: Layout) => {
     void window.workbench.saveLayout(project.id, next).catch(error => report(toErrorMessage(error)));
   };
-  const placeInLayout = (panelId: string, next: Layout) => {
+  const placePanelInLayout = (panelId: string, next: Layout) => {
     const expandedPanelId = expandedPanel?.id;
-    panelLocation.collapse();
-    void window.workbench.placeInLayout(project.id, { panelId, layout: next }).catch(error => {
-      if (expandedPanelId) panelLocation.restoreExpanded(expandedPanelId);
+    panelLocation.collapseExpandedPanel();
+    void window.workbench.placePanelInLayout(project.id, { panelId, layout: next }).catch(error => {
+      if (expandedPanelId) panelLocation.restoreExpandedPanel(expandedPanelId);
       report(toErrorMessage(error));
     });
   };
-  const moveToTray = (panelId: string) => {
+  const movePanelToTray = (panelId: string) => {
     if (maximizedPanelId === panelId) panelLocation.toggleMaximize(panelId);
-    void window.workbench.moveToTray(project.id, panelId).catch(error => report(toErrorMessage(error)));
+    void window.workbench.movePanelToTray(project.id, panelId).catch(error => report(toErrorMessage(error)));
   };
   const buildGestureContext = (): PanelGestureContext => ({
     canvas: requireValue(canvas, 'the layout area'),
@@ -250,8 +250,8 @@ export function Workspace({
     showLayout: next => setShown(previous => ({ ...previous, layout: next })),
     holdShownLayout: baseLayoutKey => setShown(previous => ({ ...previous, baseLayoutKey })),
     commitLayout: saveLayout,
-    placeInLayout,
-    moveToTray,
+    placePanelInLayout,
+    movePanelToTray,
   });
   useWindowEvent('blur', gestures.cancel);
   useWindowEvent('resize', gestures.cancel);
@@ -323,7 +323,7 @@ export function Workspace({
           return true;
         }
         const expandingPanelId = panelLocation.lastExpanded ?? project.ephemeralPanels.at(-1)?.id;
-        if (expandingPanelId) panelLocation.expand(expandingPanelId);
+        if (expandingPanelId) panelLocation.expandPanel(expandingPanelId);
         return true;
       }
       if (action === ShortcutAction.nextPanel || action === ShortcutAction.previousPanel) {
@@ -343,7 +343,7 @@ export function Workspace({
           <ProjectSummary
             ref={summary}
             panels={listProjectPanels(project)}
-            locate={panel => location.locatePanel(project.id, panel.id, panel.run?.id)}
+            locatePanel={panel => location.locatePanel(project.id, panel.id, panel.run?.id)}
           />
         )}
         <button aria-label={t('addPanel')} disabled={atPanelLimit} onClick={() => setAdding(true)}>
@@ -366,7 +366,7 @@ export function Workspace({
           </div>
         )}
         {project.residentPanels.map(panel => {
-          const box = layoutBoxes.panels.get(panel.id);
+          const box = layoutBoxes.boxesByPanelId.get(panel.id);
           if (!box) return null;
           const position: CSSProperties = {
             ...(maximizedPanelId === panel.id
@@ -386,7 +386,7 @@ export function Workspace({
             isFocused: !expandedPanel && selectedPanelId === panel.id,
             action: (
               <>
-                <PanelAction label={t('moveToTray')} perform={() => moveToTray(panel.id)}>
+                <PanelAction label={t('moveToTray')} perform={() => movePanelToTray(panel.id)}>
                   ⇣
                 </PanelAction>
                 <PanelAction
@@ -463,7 +463,7 @@ export function Workspace({
                 canvas={canvas}
                 selectedPanelId={expandedPanel ? undefined : selectedPanelId}
                 maximizedPanelId={maximizedPanelId}
-                locate={panelId => location.locatePanel(project.id, panelId)}
+                locatePanel={panelId => location.locatePanel(project.id, panelId)}
               />
               <span className="dock-divider" aria-hidden="true" />
             </>
@@ -473,7 +473,7 @@ export function Workspace({
             ephemeralPanels={project.ephemeralPanels}
             expandedPanelId={expandedPanel?.id}
             landedPanelId={flight.landedPanelId}
-            expand={panelLocation.expand}
+            expand={panelLocation.expandPanel}
             collapse={flight.collapseIntoCard}
             clearLandedPanel={flight.clearLandedPanel}
             startDrag={(event, panelId) =>

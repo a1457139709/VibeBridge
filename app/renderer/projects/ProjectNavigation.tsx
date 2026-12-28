@@ -7,7 +7,7 @@ import { panelTypeIcons } from '../common/panel-type-icons';
 import { findInputPanelId, type PanelLocation } from '../panels/panel-location';
 import { formatSessionTitle } from '../panels/panel-title';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
-import type { WidestOnResize } from '../common/region-widths';
+import type { RegionResizeStarter } from '../common/region-widths';
 import { ProjectNavigationItem } from './ProjectManagement';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';
 
@@ -18,13 +18,13 @@ const formatProjectInitial = (name: string) =>
 interface Host {
   snapshot: Snapshot | undefined;
   page: 'workbench' | 'setup' | 'settings';
-  view: PanelLocation['view'];
+  view: PanelLocation['resolveView'];
   openProject(id: string): void;
   openBindingPane(project: ProjectView): void;
   locatePanel(projectId: string, panelId: string): void;
   openSetup(): void;
   toggleSettings(): void;
-  widestOnResize: WidestOnResize;
+  startRegionResize: RegionResizeStarter;
   report(message: string): void;
 }
 
@@ -34,12 +34,12 @@ export function useProjectNavigation(
 ) {
   const { t } = useLocalization();
   const { snapshot, page } = host;
-  const { preferences, toggle, startResize } = useSidebarPreferences({
+  const { preferences, toggleVisibility, startResize } = useSidebarPreferences({
     sidebar: Sidebar.navigation,
     snapshot,
     api,
-    edge: 1,
-    widestOnResize: host.widestOnResize,
+    resizeDirection: 1,
+    startRegionResize: host.startRegionResize,
     report: host.report,
   });
   const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
@@ -55,7 +55,7 @@ export function useProjectNavigation(
         aria-label={collapsed ? t('expandNavigation') : t('collapseNavigation')}
         aria-expanded={!collapsed}
         disabled={!snapshot}
-        onClick={toggle}
+        onClick={toggleVisibility}
       >
         ☷
       </button>

@@ -20,7 +20,7 @@ test('a settings submission reports every field problem and commits none of its 
     assert.equal(result.ok, false);
     if (result.ok || result.kind !== 'validation') assert.fail('Expected field problems');
     assert.deepEqual(
-      result.issues.map(issue => [issue.category, issue.field, issue.code]),
+      result.problems.map(issue => [issue.category, issue.field, issue.code]),
       [
         ['launchCommands', 'launchCommands.codex.command', 'required'],
         ['launchCommands', 'launchCommands.pi.command', 'required'],

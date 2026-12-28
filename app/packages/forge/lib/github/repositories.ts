@@ -26,7 +26,7 @@ async function fetchRepositories(gh: HostGh): Promise<RepositoryReference[]> {
     .filter(Boolean)
     .map(line => {
       const [id, path] = line.split(' ');
-      return { forge: ForgeId.github, host: gh.host, id, path };
+      return { forgeId: ForgeId.github, host: gh.host, id, path };
     });
 }
 

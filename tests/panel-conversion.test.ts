@@ -24,18 +24,18 @@ test('placing a tray panel into the layout and moving a resident panel to the tr
       first: { panel: left.id },
       second: { axis: 'column', ratio: 0.5, first: { panel: right.id }, second: { panel: added.panel.id } },
     };
-    await f.workbench.placeInLayout(project.id, { panelId: added.panel.id, layout });
+    await f.workbench.placePanelInLayout(project.id, { panelId: added.panel.id, layout });
     let view = f.workbench.buildSnapshot().projects[0];
     assert.deepEqual(view.layout, layout);
     assert.deepEqual(view.ephemeralPanels, []);
     assert.equal(view.residentPanels.find(panel => panel.id === added.panel.id)?.run?.id, run.id);
-    await f.workbench.runs.sendInput(run.id, 'placed');
+    await f.workbench.supervision.sendInput(run.id, 'placed');
     assert.deepEqual(f.terminal.inputsOf(run.id), ['placed']);
 
     const resident = view.residentPanels.find(panel => panel.id === left.id);
     assert.ok(resident?.run);
     const residentRun = resident.run;
-    await f.workbench.moveToTray(project.id, left.id);
+    await f.workbench.movePanelToTray(project.id, left.id);
     view = f.workbench.buildSnapshot().projects[0];
     assert.deepEqual(
       view.layout,
@@ -46,7 +46,7 @@ test('placing a tray panel into the layout and moving a resident panel to the tr
       view.ephemeralPanels.map(panel => [panel.id, panel.run?.id]),
       [[left.id, residentRun.id]],
     );
-    await f.workbench.runs.sendInput(residentRun.id, 'moved');
+    await f.workbench.supervision.sendInput(residentRun.id, 'moved');
     assert.deepEqual(f.terminal.inputsOf(residentRun.id), ['moved']);
     assert.deepEqual(f.terminal.stops, []);
   } finally {
@@ -70,11 +70,11 @@ test('placing into the layout rejects a wrong target layout without changing any
     ];
     for (const layout of wrong)
       await assert.rejects(
-        f.workbench.placeInLayout(project.id, { panelId: first.panel.id, layout }),
+        f.workbench.placePanelInLayout(project.id, { panelId: first.panel.id, layout }),
         /layoutMismatch/,
       );
     await assert.rejects(
-      f.workbench.placeInLayout(project.id, {
+      f.workbench.placePanelInLayout(project.id, {
         panelId: left.id,
         layout: { axis: 'row', ratio: 0.5, first: { panel: left.id }, second: { panel: right.id } },
       }),
@@ -83,7 +83,7 @@ test('placing into the layout rejects a wrong target layout without changing any
     assert.deepEqual(f.workbench.buildSnapshot(), before);
 
     const swapped: Layout = { axis: 'row', ratio: 0.5, first: { panel: first.panel.id }, second: { panel: right.id } };
-    await f.workbench.placeInLayout(project.id, { panelId: first.panel.id, layout: swapped });
+    await f.workbench.placePanelInLayout(project.id, { panelId: first.panel.id, layout: swapped });
     const view = f.workbench.buildSnapshot().projects[0];
     assert.deepEqual(view.layout, swapped);
     assert.deepEqual(view.residentPanels.map(panel => panel.id).sort(), [first.panel.id, right.id].sort());
@@ -109,7 +109,7 @@ test('a resident panel moved to the tray does not return when the application re
   try {
     const { project } = await f.create('Reopen', f.directory, 2);
     const [left, right] = project.residentPanels;
-    await f.workbench.moveToTray(project.id, left.id);
+    await f.workbench.movePanelToTray(project.id, left.id);
     await f.workbench.quit();
     const reopened = await openFakeTerminalWorkbenchAt(f.directory);
     try {

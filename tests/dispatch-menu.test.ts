@@ -18,7 +18,7 @@ const project = {
 const stateWith = (overrides: Partial<DispatchMenuState> = {}): DispatchMenuState => ({
   project,
   settingsByWorkflow: buildDefaultSettingsByWorkflow(),
-  lastDispatchPanels: new Map(),
+  lastDispatchPanelsByCommand: new Map(),
   expandedCommandKey: 'matt/implement',
   panelCursor: undefined,
   invertMethod: false,
@@ -109,20 +109,22 @@ const lastDispatchedToEphemeralCodex = new Map([
 ]);
 
 test('an expanded command marks the dispatch panel it was last dispatched to, and the cursor starts there', () => {
-  const menu = presentDispatchMenu(stateWith({ lastDispatchPanels: lastDispatchedToEphemeralCodex }));
+  const menu = presentDispatchMenu(stateWith({ lastDispatchPanelsByCommand: lastDispatchedToEphemeralCodex }));
   const ephemeralCodexIndex = dispatchableTypes.length + 1;
   assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [ephemeralCodexIndex, ephemeralCodexIndex]);
 });
 
 test('a moved cursor stays where it was moved, while the last dispatch panel stays marked', () => {
-  const menu = presentDispatchMenu(stateWith({ lastDispatchPanels: lastDispatchedToEphemeralCodex, panelCursor: 2 }));
+  const menu = presentDispatchMenu(
+    stateWith({ lastDispatchPanelsByCommand: lastDispatchedToEphemeralCodex, panelCursor: 2 }),
+  );
   assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [dispatchableTypes.length + 1, 2]);
 });
 
 test('a command never dispatched, or last dispatched to a panel that is gone, marks no dispatch panel and starts the cursor on the first', () => {
   const lastDispatchedToGonePanel = new Map([['matt/implement', { kind: 'existing', panelId: 'gone' } as const]]);
-  const shown = [new Map(), lastDispatchedToGonePanel].map(lastDispatchPanels => {
-    const menu = presentDispatchMenu(stateWith({ lastDispatchPanels }));
+  const shown = [new Map(), lastDispatchedToGonePanel].map(lastDispatchPanelsByCommand => {
+    const menu = presentDispatchMenu(stateWith({ lastDispatchPanelsByCommand }));
     return [menu.lastDispatchPanelIndex, menu.panelCursor];
   });
   assert.deepEqual(shown, [

@@ -46,9 +46,9 @@ test('an issue detail carries the forge-rendered body and comments with their au
       subIssues: undefined,
       subIssueProgress: undefined,
       prerequisites: undefined,
-      prerequisiteTotal: undefined,
+      prerequisiteCount: undefined,
       followUps: undefined,
-      followUpTotal: undefined,
+      followUpCount: undefined,
       closingPullRequests: undefined,
       canWrite: undefined,
     },
@@ -76,9 +76,9 @@ test('an issue detail carries the forge-rendered body and comments with their au
       subIssues: undefined,
       subIssueProgress: undefined,
       prerequisites: undefined,
-      prerequisiteTotal: undefined,
+      prerequisiteCount: undefined,
       followUps: undefined,
-      followUpTotal: undefined,
+      followUpCount: undefined,
       closingPullRequests: undefined,
       canWrite: undefined,
     },
@@ -132,7 +132,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
           ...ref(4, 'Sibling'),
           path: null,
           prerequisites: [{ path: null, number: 5, title: 'Detail', state: 'open' }],
-          unlistedOpenPrerequisites: 0,
+          unlistedOpenPrerequisiteCount: 0,
         },
         {
           ...ref(5, 'Detail'),
@@ -142,14 +142,14 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
             { path: null, number: 3, title: 'Closed blocker', state: 'closed' },
             { path: 'octo/other', number: 9, title: 'Elsewhere', state: 'open' },
           ],
-          unlistedOpenPrerequisites: 0,
+          unlistedOpenPrerequisiteCount: 0,
         },
       ],
     },
     "the parent carries its own sub-issue progress and its sub-issues in the forge's order with their blockers",
   );
   assert.deepEqual(result.value.subIssues, [
-    { ...ref(9, 'Later sub-issue'), path: null, prerequisites: [], unlistedOpenPrerequisites: 0 },
+    { ...ref(9, 'Later sub-issue'), path: null, prerequisites: [], unlistedOpenPrerequisiteCount: 0 },
     {
       ...ref(6, 'Earlier sub-issue'),
       path: null,
@@ -158,7 +158,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
         { path: null, number: 3, title: 'Closed blocker', state: 'closed' },
         { path: 'octo/other', number: 9, title: 'Elsewhere', state: 'open' },
       ],
-      unlistedOpenPrerequisites: 0,
+      unlistedOpenPrerequisiteCount: 0,
     },
   ]);
   assert.deepEqual(result.value.prerequisites, [
@@ -177,7 +177,7 @@ test("an issue detail names its parent with its sub-issues, its own sub-issues i
     { ...ref(6, 'Earlier sub-issue'), path: null },
     { ...ref(4, 'Sibling'), path: null },
   ]);
-  assert.deepEqual([result.value.prerequisiteTotal, result.value.followUpTotal], [3, 2]);
+  assert.deepEqual([result.value.prerequisiteCount, result.value.followUpCount], [3, 2]);
   const pull = (reference: Omit<PullRequestReference, 'url'>): PullRequestReference => ({
     ...reference,
     url: `https://github.com/octo/tools/pull/${reference.number}`,
@@ -238,12 +238,12 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
     subIssues,
     subIssueProgress,
     prerequisites,
-    prerequisiteTotal,
+    prerequisiteCount,
     followUps,
-    followUpTotal,
+    followUpCount,
   } = result.value;
   assert.deepEqual(
-    [prerequisites.length, prerequisiteTotal, followUps.length, followUpTotal],
+    [prerequisites.length, prerequisiteCount, followUps.length, followUpCount],
     [50, 53, 50, 55],
     'its blockers and the issues it blocks are listed to 50, with the forge totals',
   );
@@ -254,7 +254,7 @@ test("a long issue detail holds the latest 100 comments, the first 50 of its blo
   assert.deepEqual([subIssues.length, subIssueProgress], [50, { closed: 11, total: 56 }]);
   const crowded = subIssues.find(sub => sub.number === 200);
   assert.deepEqual(
-    [crowded?.prerequisites.length, crowded?.unlistedOpenPrerequisites],
+    [crowded?.prerequisites.length, crowded?.unlistedOpenPrerequisiteCount],
     [50, 1],
     'as on list rows, only the open blockers past the listed ones count as unlisted',
   );

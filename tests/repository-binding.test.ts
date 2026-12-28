@@ -27,7 +27,7 @@ const account = {
     'https://github.com/acme/forge.git': 'acme/forge',
   },
 } satisfies FakeForgeContent;
-const github = (path: string, id: string): RepositoryReference => ({ forge: 'github', host: 'github.com', id, path });
+const github = (path: string, id: string): RepositoryReference => ({ forgeId: 'github', host: 'github.com', id, path });
 
 function setOrigin(directory: string, url: string) {
   execFileSync('git', ['init', '-q', directory]);
@@ -234,8 +234,8 @@ test('reads that find the bound repository deleted leave the binding as it was',
   const { f, projectId, bound } = await boundToTools('repository-deleted');
   try {
     f.forge.repositories = [account.repositories[2]];
-    const { failed } = (await showList(f.workbench, projectId)).issues;
-    assert.equal(failed?.error.kind, 'inaccessible');
+    const { failedPage } = (await showList(f.workbench, projectId)).issues;
+    assert.equal(failedPage?.error.kind, 'inaccessible');
     assert.deepEqual(bound(), github('octo/tools', 'R_tools'));
   } finally {
     await f.close();
@@ -273,7 +273,7 @@ test('a background update after a rename leaves the binding as it was', async ()
     const { issues } = await shownLists(f.workbench, projectId, () =>
       f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: true, projectId }),
     );
-    assert.equal(issues.failed, null);
+    assert.equal(issues.failedPage, null);
     assert.deepEqual(bound(), github('octo/tools', 'R_tools'));
   } finally {
     await f.close();

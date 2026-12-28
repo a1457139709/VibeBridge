@@ -107,7 +107,7 @@ export function SubIssueList({
                     reference: toSubIssueKey(prerequisite),
                     title: prerequisite.title,
                   }))}
-                  unlistedCount={row.unlistedOpenPrerequisites}
+                  unlistedCount={row.unlistedOpenPrerequisiteCount}
                 />
               )}
               {row.dispatchable && <span className="forge-sub-issue-dispatch">{dispatch.button(row.issue)}</span>}

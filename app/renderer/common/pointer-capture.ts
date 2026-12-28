@@ -2,8 +2,8 @@ export function capturePointer(
   element: HTMLElement,
   pointerId: number,
   handlers: {
-    move(event: PointerEvent): void;
-    finish(commit: boolean, releaseEvent?: PointerEvent): void;
+    onMove(event: PointerEvent): void;
+    onFinish(commit: boolean, releaseEvent?: PointerEvent): void;
   },
 ): () => void {
   let active = true;
@@ -15,10 +15,10 @@ export function capturePointer(
     element.removeEventListener('pointercancel', cancelOnInterrupt);
     element.removeEventListener('lostpointercapture', cancelOnInterrupt);
     if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
-    handlers.finish(commit, releaseEvent);
+    handlers.onFinish(commit, releaseEvent);
   };
   const forwardPointerMove = (event: PointerEvent) => {
-    if (event.pointerId === pointerId) handlers.move(event);
+    if (event.pointerId === pointerId) handlers.onMove(event);
   };
   const finishOnPointerUp = (event: PointerEvent) => {
     if (event.pointerId === pointerId) finish(true, event);

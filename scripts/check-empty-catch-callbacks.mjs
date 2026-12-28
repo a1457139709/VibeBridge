@@ -55,7 +55,7 @@ try {
 
 An empty callback drops the error without a word, so the failure surfaces later, far from its cause.
 Rethrow the error, report it to the user, or fall back as a spec, ADR or issue resolution designs it.
-Best-effort cleanup after a failure uses cleanUpAfterFailure.`);
+Best-effort cleanup after a failure uses ignoreCleanupFailure.`);
     process.exitCode = 1;
   }
 } catch (error) {

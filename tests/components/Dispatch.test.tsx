@@ -209,7 +209,7 @@ const skillOf = (number: number) => row(number).querySelector('.dispatch-skill')
 test("an issue row shows only its latest dispatch's skill: a link to its panel with its age in the hint", async () => {
   const latest = record(9, { projectId: 'beta', panelId: 'beta-panel' }, { skill: grillMe, dispatchedAt: hoursAgo(2) });
   const f = await listed(undefined, snapshot => {
-    snapshot.projects[0].dispatches = [
+    snapshot.projects[0].dispatchRecords = [
       record(9, null, { skill: toSpec }),
       latest,
       record(8, { projectId: 'beta', panelId: 'beta-panel' }),
@@ -239,7 +239,7 @@ test("an issue row shows only its latest dispatch's skill: a link to its panel w
 test('an issue row shows a latest dispatch whose session no panel is on as grey text that locates nothing', async () => {
   const latest = record(9, null, { skill: grillMe, dispatchedAt: hoursAgo(72) });
   await listed(undefined, snapshot => {
-    snapshot.projects[0].dispatches = [
+    snapshot.projects[0].dispatchRecords = [
       record(9, { projectId: 'beta', panelId: 'beta-panel' }, { skill: toSpec }),
       latest,
     ];

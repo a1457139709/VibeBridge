@@ -14,8 +14,8 @@ module.exports = {
       `window.workbench.createProject(${JSON.stringify({
         name: 'Claude hook panels',
         directory,
-        total: 2,
-        counts: panelCounts({ claude: 2 }),
+        panelCount: 2,
+        panelCountsByType: panelCounts({ claude: 2 }),
       })})`,
     );
     const project = created.project.id;

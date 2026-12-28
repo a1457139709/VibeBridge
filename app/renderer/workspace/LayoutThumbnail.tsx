@@ -18,14 +18,14 @@ export function LayoutThumbnail({
   canvas,
   selectedPanelId,
   maximizedPanelId,
-  locate,
+  locatePanel,
 }: {
   layout: Layout;
   residentPanels: PanelView[];
   canvas: HTMLElement | null;
   selectedPanelId: string | undefined;
   maximizedPanelId: string | undefined;
-  locate(panelId: string): void;
+  locatePanel(panelId: string): void;
 }) {
   const { t } = useLocalization();
   const [aspectRatio, setAspectRatio] = useState(unmeasuredAspectRatio);
@@ -41,7 +41,7 @@ export function LayoutThumbnail({
       className="layout-thumbnail"
       style={{ width, height: thumbnailHeightPx }}
     >
-      {[...buildLayoutBoxes(layout).panels].map(([panelId, box]) => {
+      {[...buildLayoutBoxes(layout).boxesByPanelId].map(([panelId, box]) => {
         const panel = requireValue(
           residentPanels.find(item => item.id === panelId),
           'the resident panel a layout tile stands for',
@@ -61,7 +61,7 @@ export function LayoutThumbnail({
               width: `${box.width * 100}%`,
               height: `${box.height * 100}%`,
             }}
-            onClick={() => locate(panelId)}
+            onClick={() => locatePanel(panelId)}
           >
             {attentionState && (
               <span

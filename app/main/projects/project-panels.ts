@@ -27,7 +27,7 @@ interface ProjectPanelsDependencies {
   database: Pick<Database, 'write'>;
   supervision: RunSupervision;
   readLaunchCommands: () => Settings['launchCommands'];
-  changed: () => void;
+  onChanged: () => void;
 }
 
 export class ProjectPanels {
@@ -52,7 +52,7 @@ export class ProjectPanels {
   }
   private startPanel(project: Project, panel: Panel, initialInstruction?: string) {
     const command = this.dependencies.readLaunchCommands()[panel.type];
-    return this.dependencies.supervision.start(project, panel, {
+    return this.dependencies.supervision.startRun(project, panel, {
       ...command,
       args: buildLaunchArguments(panel.type, command.args, initialInstruction),
     });
@@ -94,7 +94,7 @@ export class ProjectPanels {
       throw new Error(encodeMessage('panelLimit'));
     const panel = { id: randomUUID(), type: panelType };
     this.ephemeralPanelsByProject.set(project.id, [...ephemeralPanels, panel]);
-    this.dependencies.changed();
+    this.dependencies.onChanged();
     const launch = await this.startPanel(project, panel, initialInstruction);
     if (launch.outcome === 'failed') this.removeEphemeralPanel(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
@@ -124,7 +124,7 @@ export class ProjectPanels {
       this.listEphemeralPanels(projectId).filter(panel => panel.id !== panelId),
     );
     this.dependencies.supervision.discardPanelRuns([panelId]);
-    this.dependencies.changed();
+    this.dependencies.onChanged();
   }
   private async removeResidentPanels(project: Project, panelIds: string[]) {
     const nextProject = {
@@ -135,9 +135,9 @@ export class ProjectPanels {
     await this.saveProject(nextProject);
     Object.assign(project, nextProject);
     this.dependencies.supervision.discardPanelRuns(panelIds);
-    this.dependencies.changed();
+    this.dependencies.onChanged();
   }
-  async placeInLayout(project: Project, panelId: string, layout: Layout) {
+  async placePanelInLayout(project: Project, panelId: string, layout: Layout) {
     const panel = this.listEphemeralPanels(project.id).find(p => p.id === panelId);
     if (!panel) throw new Error(encodeMessage('panelMissing'));
     const structure = parseLayoutStructure(layout);
@@ -155,7 +155,7 @@ export class ProjectPanels {
       [...this.listEphemeralPanels(project.id).filter(p => p !== panel), ...replacedPanels],
     );
   }
-  async moveToTray(project: Project, panelId: string) {
+  async movePanelToTray(project: Project, panelId: string) {
     const panel = project.residentPanels.find(p => p.id === panelId);
     if (!panel) throw new Error(encodeMessage('panelMissing'));
     await this.changeResidency(
@@ -172,13 +172,13 @@ export class ProjectPanels {
     await this.saveProject(nextProject);
     Object.assign(project, nextProject);
     this.ephemeralPanelsByProject.set(project.id, ephemeralPanels);
-    this.dependencies.changed();
+    this.dependencies.onChanged();
   }
   async saveLayout(project: Project, layout: Layout | null) {
     const parsedLayout = parseLayout(layout, project.residentPanels);
     await this.saveProject({ ...project, layout: parsedLayout });
     project.layout = parsedLayout;
-    this.dependencies.changed();
+    this.dependencies.onChanged();
   }
   private saveProject(project: Project) {
     return this.dependencies.database.write(buildSaveProjectStatements(project));

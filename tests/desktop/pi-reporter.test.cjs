@@ -14,8 +14,8 @@ module.exports = {
       `window.workbench.createProject(${JSON.stringify({
         name: 'pi extension panels',
         directory,
-        total: 2,
-        counts: panelCounts({ pi: 2 }),
+        panelCount: 2,
+        panelCountsByType: panelCounts({ pi: 2 }),
       })})`,
     );
     await click(created.project.name);

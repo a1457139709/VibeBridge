@@ -20,7 +20,7 @@ import { RelativeTime } from '../common/RelativeTime';
 import { type DetailItem, DetailItemKind } from '../../shared/forge-sidebar/sidebar-data';
 import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
-import { requireClosest, requireValue } from '../common/required';
+import { requireClosestElement, requireValue } from '../common/required';
 
 const rowTitleClass = 'forge-row-title',
   rowTitleSelector = `.${rowTitleClass}`;
@@ -100,10 +100,13 @@ export function IssueTree({
   const loadedIssuesByNumber = new Map(issues.map(issue => [issue.number, issue]));
   const loadedChildrenByParent = new Map<number, ListedIssue[]>();
   for (const issue of issues)
-    if (issue.parent !== null)
-      loadedChildrenByParent.set(issue.parent, [...(loadedChildrenByParent.get(issue.parent) ?? []), issue]);
+    if (issue.parentNumber !== null)
+      loadedChildrenByParent.set(issue.parentNumber, [
+        ...(loadedChildrenByParent.get(issue.parentNumber) ?? []),
+        issue,
+      ]);
   const topIssues = capabilities.subIssues
-    ? issues.filter(issue => issue.parent === null || !loadedIssuesByNumber.has(issue.parent))
+    ? issues.filter(issue => issue.parentNumber === null || !loadedIssuesByNumber.has(issue.parentNumber))
     : issues;
   const collectChildrenOf = (parent: ListedIssue) => {
     const children = new Map<number, IssueSummary>(
@@ -124,7 +127,7 @@ export function IssueTree({
     const showClosed = numbersShowingClosed.has(issue.number);
     const shownChildren = showClosed ? [...listedChildren, ...foldedChildren] : listedChildren;
     const unlistedCount = withSubIssues
-      ? Math.max(0, withSubIssues.subIssues.unlisted - (children.length - withSubIssues.subIssues.issues.length))
+      ? Math.max(0, withSubIssues.subIssues.unlistedCount - (children.length - withSubIssues.subIssues.issues.length))
       : 0;
     return { withSubIssues, isExpanded, showClosed, shownChildren, foldedChildren, unlistedCount };
   };
@@ -191,7 +194,7 @@ export function IssueTree({
     const title = findKeyedRowTitle(event);
     if (!title || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     event.preventDefault();
-    const item = requireClosest(title, 'li');
+    const item = requireClosestElement(title, 'li');
     const { number } = requireValue(findIssueRowOf(title), 'the issue row');
     const isParent = !!item.querySelector(':scope > .forge-row .forge-progress-toggle');
     const isExpanded = isParent && expandedNumbers.has(number);
@@ -249,13 +252,13 @@ function IssueRow({
           <span className="forge-row-number">#{issue.number}</span>
           <RelativeTime iso={issue.createdAt} />
           {progress}
-          {withPrerequisites && !!(issue.openPrerequisites.length || issue.unlistedOpenPrerequisites) && (
+          {withPrerequisites && !!(issue.openPrerequisites.length || issue.unlistedOpenPrerequisiteCount) && (
             <PrerequisiteMark
               prerequisites={issue.openPrerequisites.map(prerequisite => ({
                 reference: `${prerequisite.path ?? ''}#${prerequisite.number}`,
                 title: prerequisite.title,
               }))}
-              unlistedCount={issue.unlistedOpenPrerequisites}
+              unlistedCount={issue.unlistedOpenPrerequisiteCount}
             />
           )}
           {issue.labels.map(label => (

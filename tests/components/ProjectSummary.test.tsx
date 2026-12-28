@@ -112,7 +112,7 @@ function fixture() {
             ref={summary}
             key={active.id}
             panels={[...active.residentPanels, ...active.ephemeralPanels]}
-            locate={panel => located.push(panel.id)}
+            locatePanel={panel => located.push(panel.id)}
           />
         )}
       </Localization>

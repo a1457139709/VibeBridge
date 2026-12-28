@@ -3,7 +3,7 @@ import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
 import { toNestedMessage } from '../../shared/messages';
 import {
-  forgeErrorText,
+  toForgeErrorMessage,
   type DirectAction,
   type ForgeError,
   type ForgeLinks,
@@ -82,7 +82,7 @@ export function ForgeDetailPane({
   };
   const itemDetail = shownDetail?.item.kind === kind && shownDetail.item.number === number ? shownDetail : null;
   const detailResult = itemDetail?.result ?? null;
-  const staleError = itemDetail?.failed ?? null;
+  const staleError = itemDetail?.refetchError ?? null;
   const loadedItem = detailResult?.ok ? detailResult.value : null;
   const performAction = async (action: DirectAction) => {
     const performedInDocument = shownDocument;
@@ -134,7 +134,7 @@ export function ForgeDetailPane({
         <p role="alert">
           {t('detailLoadFailed', {
             number,
-            reason: toNestedMessage(forgeErrorText(detailResult.error, project.forge.cli)),
+            reason: toNestedMessage(toForgeErrorMessage(detailResult.error, project.forge.cli)),
           })}
         </p>
         <button
@@ -192,7 +192,9 @@ export function ForgeDetailPane({
           ×
         </button>
       </header>
-      {staleError && <StaleNotice detail={localizeText(forgeErrorText(staleError, project.forge.cli))} retry={retry} />}
+      {staleError && (
+        <StaleNotice detail={localizeText(toForgeErrorMessage(staleError, project.forge.cli))} retry={retry} />
+      )}
       <div key={`${kind} ${number}`} className="forge-detail-scroll" ref={focusAndRecordDocument} tabIndex={-1}>
         {detailDocument}
       </div>

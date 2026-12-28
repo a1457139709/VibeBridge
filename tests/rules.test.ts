@@ -6,7 +6,7 @@ import {
   arrangePanels,
   listAssignedPanelTypes,
   parseLayout,
-  validateDraft,
+  validateProjectDraft,
   type Layout,
   type ProjectDraft,
 } from '../app/shared/model';
@@ -35,19 +35,35 @@ test('each project name problem maps to its message', () => {
 });
 
 test('a draft with a project name problem is rejected with that problem enveloped', () => {
-  const draft: ProjectDraft = { name: ' ', directory: '/', total: 1, counts: panelCounts({ codex: 1 }) };
-  assert.throws(() => validateDraft(draft), { message: encodeMessage('nameRequired') });
-  assert.throws(() => validateDraft({ ...draft, name: 'a\nb' }), { message: encodeMessage('nameControls') });
+  const draft: ProjectDraft = {
+    name: ' ',
+    directory: '/',
+    panelCount: 1,
+    panelCountsByType: panelCounts({ codex: 1 }),
+  };
+  assert.throws(() => validateProjectDraft(draft), { message: encodeMessage('nameRequired') });
+  assert.throws(() => validateProjectDraft({ ...draft, name: 'a\nb' }), { message: encodeMessage('nameControls') });
 });
 
 test('panel counts per panel type require integral bounded counts and exactly the project total', () => {
-  const draft: ProjectDraft = { name: 'Example', directory: '/', total: 3, counts: panelCounts({ codex: 1, pi: 2 }) };
-  assert.doesNotThrow(() => validateDraft(draft));
+  const draft: ProjectDraft = {
+    name: 'Example',
+    directory: '/',
+    panelCount: 3,
+    panelCountsByType: panelCounts({ codex: 1, pi: 2 }),
+  };
+  assert.doesNotThrow(() => validateProjectDraft(draft));
   assert.deepEqual(listAssignedPanelTypes(draft), ['codex', 'pi', 'pi']);
-  for (const total of [0, 11, 1.5, NaN]) assert.throws(() => validateDraft({ ...draft, total }), /windowCountInvalid/);
+  for (const panelCount of [0, 11, 1.5, NaN])
+    assert.throws(() => validateProjectDraft({ ...draft, panelCount }), /windowCountInvalid/);
   for (const count of [-1, 0.5, 11, NaN, 0, 2])
-    assert.throws(() => validateDraft({ ...draft, counts: { ...draft.counts, codex: count } }), /assignmentInvalid/);
-  assert.doesNotThrow(() => validateDraft({ ...draft, total: 10, counts: panelCounts({ codex: 10 }) }));
+    assert.throws(
+      () => validateProjectDraft({ ...draft, panelCountsByType: { ...draft.panelCountsByType, codex: count } }),
+      /assignmentInvalid/,
+    );
+  assert.doesNotThrow(() =>
+    validateProjectDraft({ ...draft, panelCount: 10, panelCountsByType: panelCounts({ codex: 10 }) }),
+  );
 });
 
 test('nested layout coordinates preserve spatial relationships and invalid saves are rejected', () => {
@@ -63,7 +79,7 @@ test('nested layout coordinates preserve spatial relationships and invalid saves
     },
   };
   assert.deepEqual(
-    [...buildLayoutBoxes(layout).panels],
+    [...buildLayoutBoxes(layout).boxesByPanelId],
     [
       ['a', { x: 0, y: 0, width: 0.25, height: 1 }],
       ['b', { x: 0.25, y: 0, width: 0.75, height: 0.5 }],

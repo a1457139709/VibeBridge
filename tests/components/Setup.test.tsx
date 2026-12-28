@@ -4,7 +4,7 @@ import test, { afterEach, mock } from 'node:test';
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Setup } from '../../app/renderer/projects/Setup';
+import { ProjectSetup } from '../../app/renderer/projects/ProjectSetup';
 import {
   buildDefaultProjectDraft,
   type DirectoryInspection,
@@ -29,7 +29,7 @@ function renderSetup(initial = buildDefaultProjectDraft()) {
   function Form() {
     const [draft, change] = useState(initial);
     return (
-      <Setup
+      <ProjectSetup
         draft={draft}
         changeDraft={change}
         {...{ onSetupFinished, cancel, openProject, report, openLaunchCommands }}
@@ -46,8 +46,8 @@ const usable: DirectoryInspection = { ok: true, directory: '/projects/example', 
 const validDraft: ProjectDraft = {
   name: 'Project',
   directory: '/projects/example',
-  total: 1,
-  counts: panelCounts({ codex: 1 }),
+  panelCount: 1,
+  panelCountsByType: panelCounts({ codex: 1 }),
 };
 
 test('choosing a directory uses the latest handwritten project name and cancellation preserves it', async () => {
@@ -56,7 +56,7 @@ test('choosing a directory uses the latest handwritten project name and cancella
   function Form() {
     const [draft, change] = useState(buildDefaultProjectDraft);
     return (
-      <Setup
+      <ProjectSetup
         draft={draft}
         changeDraft={change}
         cancel={() => {}}
@@ -119,7 +119,7 @@ test('creation submits once while pending, retains a failed draft and retries su
 
 test('creation requires a valid name and panel counts that add up to the window total, and rejects pasted controls visibly', async () => {
   provideWorkbench({ inspectDirectory: async () => usable });
-  const { user } = renderSetup({ ...validDraft, counts: panelCounts({}) });
+  const { user } = renderSetup({ ...validDraft, panelCountsByType: panelCounts({}) });
   const create = screen.getByRole<HTMLButtonElement>('button', { name: t('createAndStart') });
   assert.equal(create.disabled, true);
   assert.ok(
@@ -226,8 +226,8 @@ function launch(panelId: string, panelType: PanelType, outcome: 'started' | 'fai
   };
 }
 
-test('creation shows each panel launch result when some Agents cannot start, and leads to Agent settings', async () => {
-  const draft: ProjectDraft = { ...validDraft, total: 3, counts: panelCounts({ codex: 2, pi: 1 }) };
+test('creation shows each panel launch result when some Agents cannot start, and leads to the launch commands', async () => {
+  const draft: ProjectDraft = { ...validDraft, panelCount: 3, panelCountsByType: panelCounts({ codex: 2, pi: 1 }) };
   const result: ProjectCreation = {
     project: {
       id: 'created',
@@ -265,7 +265,7 @@ test('creation shows each panel launch result when some Agents cannot start, and
 });
 
 test('creation where no Agent starts reports every panel and opens the empty project when done', async () => {
-  const draft: ProjectDraft = { ...validDraft, total: 2, counts: panelCounts({ claude: 1, pi: 1 }) };
+  const draft: ProjectDraft = { ...validDraft, panelCount: 2, panelCountsByType: panelCounts({ claude: 1, pi: 1 }) };
   const result: ProjectCreation = {
     project: { id: 'created', name: 'Project', directory: draft.directory, residentPanels: [], layout: null },
     launches: [launch('a', 'claude', 'failed'), launch('b', 'pi', 'failed')],

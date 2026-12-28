@@ -9,7 +9,7 @@ export function requireElement(root: ParentNode, selector: string): HTMLElement 
   return element;
 }
 
-export function requireClosest(element: Element, selector: string): HTMLElement {
+export function requireClosestElement(element: Element, selector: string): HTMLElement {
   const ancestor = element.closest(selector);
   if (!(ancestor instanceof HTMLElement)) throw new Error(`Missing ancestor ${selector}`);
   return ancestor;

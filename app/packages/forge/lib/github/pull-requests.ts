@@ -273,8 +273,8 @@ const checkStatesByGithubState = new Map<string, CheckState>(
     STALE: { outcome: 'stale', tone: 'neutral' },
   } as const satisfies Record<string, CheckState>),
 );
-const toCheckState = (raw: string): CheckState =>
-  checkStatesByGithubState.get(raw) ?? { outcome: 'unrecognized', raw, tone: 'neutral' };
+const toCheckState = (rawState: string): CheckState =>
+  checkStatesByGithubState.get(rawState) ?? { outcome: 'unrecognized', rawState, tone: 'neutral' };
 const toCheck = (context: z.infer<typeof checkContextSchema>): Check =>
   context.__typename === 'CheckRun'
     ? {
@@ -306,7 +306,7 @@ function toPullRequestChecks(pull: FetchedPullRequest) {
     ...(rollup?.contexts.statusContextCountsByState ?? []),
   ]) {
     const checkState = toCheckState(state);
-    const key = checkState.outcome === 'unrecognized' ? `unrecognized ${checkState.raw}` : checkState.outcome;
+    const key = checkState.outcome === 'unrecognized' ? `unrecognized ${checkState.rawState}` : checkState.outcome;
     const tally = countsByOutcome.get(key);
     if (count) countsByOutcome.set(key, { ...checkState, count: (tally?.count ?? 0) + count });
   }
@@ -315,7 +315,7 @@ function toPullRequestChecks(pull: FetchedPullRequest) {
     counts: [...countsByOutcome.values()],
     total: rollup?.contexts.totalCount ?? 0,
     url: pull.checksUrl,
-    listed: (rollup?.contexts.nodes ?? []).map(toCheck),
+    listedChecks: (rollup?.contexts.nodes ?? []).map(toCheck),
   };
 }
 const reviewVerdictsByState = {
@@ -369,7 +369,7 @@ function toLatestTimeline({ comments, reviews }: FetchedPullRequest) {
     coveredEntryCount++;
     if (entersTimeline) timeline.unshift(entry);
   }
-  return { timeline, earlierEntries: comments.totalCount + reviews.totalCount - coveredEntryCount };
+  return { timeline, earlierEntryCount: comments.totalCount + reviews.totalCount - coveredEntryCount };
 }
 
 export async function fetchPullRequestDetail(
@@ -383,7 +383,7 @@ export async function fetchPullRequestDetail(
     schema: pullRequestDetailSchema,
   });
   const { pullRequest: pull } = repository;
-  const { timeline, earlierEntries } = toLatestTimeline(pull);
+  const { timeline, earlierEntryCount } = toLatestTimeline(pull);
   const detail: PullRequestDetail = {
     number: pull.number,
     title: pull.title,
@@ -397,7 +397,7 @@ export async function fetchPullRequestDetail(
     base: pull.baseRefName,
     body: pull.bodyHTML,
     timeline,
-    earlierEntries,
+    earlierEntryCount,
     closingIssues: pull.closingIssuesReferences.nodes.map(toIssueReference),
     links: buildRepositoryLinks(repository.url),
     reviewDecision: pull.reviewDecision && reviewDecisionsByGithubDecision[pull.reviewDecision],
@@ -414,7 +414,7 @@ export async function fetchPullRequestDetail(
         .filter(([, allowed]) => allowed)
         .map(([method]) => method),
       defaultMethod: mergeMethodsByGithubMethod[repository.viewerDefaultMergeMethod],
-      queue: pull.isMergeQueueEnabled,
+      queueEnabled: pull.isMergeQueueEnabled,
     },
     canWrite: hasWritePermission(repository.viewerPermission),
   };

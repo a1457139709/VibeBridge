@@ -3,7 +3,7 @@ import { encodeMessage, type MessageId } from './messages';
 import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
 import type { ProcessingState } from '../packages/agent-status/processing-state';
-import type { SettingsIssue } from './settings/settings-issue';
+import type { SettingsProblem } from './settings/settings-problem';
 import type { SettingsByWorkflow } from './settings/workflows';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from './forge/forge';
 import type { DispatchRecordView } from './dispatch-record';
@@ -13,14 +13,14 @@ import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types'
 export interface ProjectDraft {
   name: string;
   directory: string;
-  total: number;
-  counts: Record<PanelType, number>;
+  panelCount: number;
+  panelCountsByType: Record<PanelType, number>;
 }
 export const buildDefaultProjectDraft = (): ProjectDraft => ({
   name: '',
   directory: '',
-  total: 3,
-  counts: buildPanelTypeRecord(() => 0),
+  panelCount: 3,
+  panelCountsByType: buildPanelTypeRecord(() => 0),
 });
 export interface Panel {
   id: string;
@@ -115,9 +115,9 @@ export interface SidebarPreferences {
 }
 export const sidebarPreferencesSchema = z.strictObject({ visible: z.boolean(), width: z.number() });
 export const sidebars = {
-  navigation: { defaults: { visible: true, width: 212 }, minWidth: 168, invalidMessage: 'navigationInvalid' },
-  forgeSidebar: { defaults: { visible: false, width: 380 }, minWidth: 300, invalidMessage: 'forgeSidebarInvalid' },
-} as const satisfies Record<Sidebar, { defaults: SidebarPreferences; minWidth: number; invalidMessage: MessageId }>;
+  navigation: { defaults: { visible: true, width: 212 }, minWidth: 168, invalidMessageId: 'navigationInvalid' },
+  forgeSidebar: { defaults: { visible: false, width: 380 }, minWidth: 300, invalidMessageId: 'forgeSidebarInvalid' },
+} as const satisfies Record<Sidebar, { defaults: SidebarPreferences; minWidth: number; invalidMessageId: MessageId }>;
 export const sidebarSchema = z.enum(['navigation', 'forgeSidebar']);
 export type Sidebar = z.infer<typeof sidebarSchema>;
 export const Sidebar = sidebarSchema.enum;
@@ -128,13 +128,13 @@ export type ProjectView = Omit<Project, 'residentPanels'> & {
   repository: RepositoryReference | null;
   forge: ForgePresentation;
   capabilities: ForgeCapabilities;
-  dispatches: DispatchRecordView[];
+  dispatchRecords: DispatchRecordView[];
 };
 export interface Snapshot extends Record<Sidebar, SidebarPreferences> {
   projects: ProjectView[];
   activeProjectId: string | null;
   settings: Settings;
-  settingsConflicts: SettingsIssue[];
+  settingsConflicts: SettingsProblem[];
   errors: string[];
 }
 export type TerminalEvent =
@@ -157,18 +157,21 @@ export type DirectoryInspection =
   | { ok: false; problem: DirectoryProblem };
 
 export function listAssignedPanelTypes(draft: ProjectDraft): PanelType[] {
-  return panelTypes.flatMap(type => Array.from({ length: draft.counts[type] }, () => type));
+  return panelTypes.flatMap(type => Array.from({ length: draft.panelCountsByType[type] }, () => type));
 }
 
-export function validateDraft(draft: ProjectDraft): void {
+export function validateProjectDraft(draft: ProjectDraft): void {
   validateProjectName(draft.name);
-  if (!Number.isInteger(draft.total) || draft.total < 1 || draft.total > 10)
+  if (!Number.isInteger(draft.panelCount) || draft.panelCount < 1 || draft.panelCount > 10)
     throw new Error(encodeMessage('windowCountInvalid'));
   if (
     panelTypes.some(
-      type => !Number.isInteger(draft.counts[type]) || draft.counts[type] < 0 || draft.counts[type] > 10,
+      type =>
+        !Number.isInteger(draft.panelCountsByType[type]) ||
+        draft.panelCountsByType[type] < 0 ||
+        draft.panelCountsByType[type] > 10,
     ) ||
-    panelTypes.reduce((sum, type) => sum + draft.counts[type], 0) !== draft.total
+    panelTypes.reduce((sum, type) => sum + draft.panelCountsByType[type], 0) !== draft.panelCount
   )
     throw new Error(encodeMessage('assignmentInvalid'));
 }
