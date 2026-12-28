@@ -7,7 +7,7 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { listProjectPanels, type ProjectView, type Settings } from '../../shared/model';
 import { dispatchableTypes, panelTypeDefinitions } from '../../shared/panel-types';
-import { DispatchMethod, dispatchMethodMessageIds } from '../../shared/dispatch-method';
+import { DispatchMethod, dispatchMethodLabels } from '../../shared/dispatch-method';
 import type { DispatchRequest, DispatchPanel } from '../../shared/dispatch';
 import { formatShortcut } from '../../shared/settings/shortcuts';
 import type { IssueSummary } from '../../shared/forge/forge';
@@ -278,7 +278,7 @@ function DispatchMenu({
                 ‹
               </span>
               <code>{command.skill}</code>
-              <small className={`dispatch-method ${method}`}>{t(dispatchMethodMessageIds[method])}</small>
+              <small className={`dispatch-method ${method}`}>{t(dispatchMethodLabels[method])}</small>
             </button>
           </Fragment>
         );
@@ -354,7 +354,7 @@ function DispatchMenu({
             <div className="dispatch-preview">
               <code>{preview.instruction.text}</code>
               <span>
-                {t(dispatchMethodMessageIds[preview.instruction.method])}
+                {t(dispatchMethodLabels[preview.instruction.method])}
                 {inverting && ` ${t('dispatchInverted')}`}
               </span>
             </div>

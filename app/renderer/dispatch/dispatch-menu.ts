@@ -31,7 +31,7 @@ export interface MenuDispatchPanel {
 
 export interface MenuCommand extends DispatchCommand {
   key: string;
-  workflowHeading: (typeof workflowsById)[WorkflowId]['nameMessageId'] | undefined;
+  workflowHeading: (typeof workflowsById)[WorkflowId]['name'] | undefined;
 }
 
 export interface DispatchMenuModel {
@@ -75,7 +75,7 @@ const listMenuCommands = (settings: SettingsByWorkflow, invertMethod: boolean): 
     key: buildCommandKey(item),
     workflowHeading:
       headed && commands.findIndex(other => other.workflowId === item.workflowId) === index
-        ? workflowsById[item.workflowId].nameMessageId
+        ? workflowsById[item.workflowId].name
         : undefined,
   }));
 };
