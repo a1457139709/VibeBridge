@@ -1,12 +1,12 @@
 import { build } from 'esbuild';
 import { buildStatusReporters } from '../app/packages/agent-status/build-reporters.mjs';
+import { buildStorageWorker } from '../app/packages/persistence/build-worker.mjs';
 
 await build({
   entryPoints: {
     main: 'app/main/electron.ts',
     preload: 'app/main/preload.ts',
     terminal: 'app/terminal/host.ts',
-    storage: 'app/main/persistence/storage-worker.ts',
   },
   outdir: 'dist',
   outExtension: { '.js': '.cjs' },
@@ -18,4 +18,5 @@ await build({
   sourcemap: true,
 });
 
+await buildStorageWorker('dist', { target: 'node22', sourcemap: true });
 await buildStatusReporters('dist', { target: 'node22', sourcemap: true });

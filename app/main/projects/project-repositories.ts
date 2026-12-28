@@ -11,7 +11,8 @@ import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
 import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { defaultForgeId, type Forges } from '#packages/forge/index';
 import { readOriginUrl } from '#packages/forge/origin';
-import type { Database, StoredProject } from '../persistence/database';
+import type { Database } from '#packages/persistence/index';
+import type { StoredProject } from './project-data';
 import {
   buildDeleteRepositoryBindingStatement,
   buildSaveRepositoryBindingStatement,

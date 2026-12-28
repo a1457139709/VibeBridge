@@ -1,6 +1,6 @@
 import type { RepositoryReference } from '#packages/forge/domain';
-import type { Database, SqlStatement, StorageFormat, StoredProject } from '../persistence/database';
-import { parseStoredRow } from '../persistence/database';
+import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
+import { parseProjectDataRow, type StoredProject } from './project-data';
 import { storedRepositorySchema, toRepositoryReference } from '#packages/forge/stored-repository';
 
 export const repositoryBindingsFormat: StorageFormat = {
@@ -21,7 +21,11 @@ export async function readRepositoryBindings(
     const project = projects.find(({ id }) => id === storedRow.project_id);
     if (!project)
       throw new Error(`Repository binding of project ${String(storedRow.project_id)} names no stored project`);
-    const row = parseStoredRow(storedRepositorySchema, storedRow, { database, table: 'bound_repositories', project });
+    const row = parseProjectDataRow(storedRepositorySchema, storedRow, {
+      database,
+      table: 'bound_repositories',
+      project,
+    });
     bindingsByProject.set(project.id, toRepositoryReference(row));
   }
   return bindingsByProject;

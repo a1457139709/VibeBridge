@@ -1,6 +1,6 @@
 import { encodeMessage } from '#shared/messages';
 import { sidebars, sidebarPreferencesSchema, type Sidebar, type SidebarPreferences } from '#shared/model';
-import type { Database } from '../persistence/database';
+import type { Database } from '#packages/persistence/index';
 import { buildSaveSidebarStatement, readSidebarPreferences } from './sidebar-storage';
 
 export class Sidebars {
