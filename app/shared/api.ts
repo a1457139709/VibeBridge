@@ -21,8 +21,8 @@ import {
   repositoryReferenceSchema,
   type ForgeResult,
   type RepositoryChoices,
-} from '../packages/forge/domain';
-import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from '../packages/forge-sidebar/protocol';
+} from '#packages/forge/domain';
+import { detailItemSchema, forgeListViewSchema, forgeSidebarPresenceSchema } from '#packages/forge-sidebar/protocol';
 
 interface Reply<Result> {
   readonly expected: true;

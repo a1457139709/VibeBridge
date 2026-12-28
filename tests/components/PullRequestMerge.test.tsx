@@ -20,7 +20,7 @@ import {
 } from './support/pull-request-detail';
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';
-import type { CheckState } from '../../app/packages/forge/domain';
+import type { CheckState } from '#packages/forge/domain';
 import { testForgeCapabilitiesWith, testForgeCapabilities, testForge } from './support/forge';
 
 afterEach(cleanup);

@@ -20,8 +20,8 @@ import {
   type Snapshot,
   Axis,
   RunState,
-} from '../../shared/model';
-import { buildLayoutBoxes } from '../../shared/layout';
+} from '#shared/model';
+import { buildLayoutBoxes } from '#shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';
 import { createPanelGestures, type PanelGestureContext } from '../panels/panel-interactions';
@@ -30,8 +30,8 @@ import { useResizeObserver } from '../common/resize-observer';
 import { useWindowEvent } from '../common/window-events';
 import { useDocumentEvent } from '../common/document-events';
 import { requireValue } from '../common/required';
-import { ShortcutAction } from '../../shared/settings/shortcuts';
-import { toErrorMessage } from '../../shared/caught-error';
+import { ShortcutAction } from '#shared/settings/shortcuts';
+import { toErrorMessage } from '#shared/caught-error';
 import { findInputPanelId, useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { formatPanelTitle, formatSessionTitle } from '../panels/panel-title';
 import { ProcessingStatusIcon } from '../common/ProcessingStatusIcon';

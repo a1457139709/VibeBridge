@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import { accountWithBoundRepository, createMemoryGithubForge, firstPageQuery, githubRepository } from './memory-gh';
-import { binding } from '../../../../tests/support/fake-forge';
+import { binding } from '#test-support/fake-forge';
 
 const items = {
   issues: [{ number: 3, title: 'Issue 3', state: 'OPEN' as const, createdAt: '2026-01-04T00:00:00Z', labels: [] }],

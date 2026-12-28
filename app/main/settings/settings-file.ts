@@ -1,7 +1,7 @@
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { readFile, writeFile, rename, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Settings } from '../../shared/model';
+import type { Settings } from '#shared/model';
 
 import {
   buildDefaultSettings,
@@ -9,9 +9,9 @@ import {
   settingsCategories,
   findSettingsProblems,
   type SettingsSaveResult,
-} from '../../shared/settings/settings';
-import { ignoreCleanupFailure, findErrorCode, toErrorMessage } from '../../shared/caught-error';
-import { SerialQueue } from '../../shared/serial-queue';
+} from '#shared/settings/settings';
+import { ignoreCleanupFailure, findErrorCode, toErrorMessage } from '#shared/caught-error';
+import { SerialQueue } from '#shared/serial-queue';
 
 export class SettingsFile {
   private writes = new SerialQueue();

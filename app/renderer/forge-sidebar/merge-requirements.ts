@@ -5,8 +5,8 @@ import type {
   MergeMethod,
   MergeState,
   PullRequestDetail,
-} from '../../packages/forge/domain';
-import type { Translate } from '../../shared/localization/localization';
+} from '#packages/forge/domain';
+import type { Translate } from '#shared/localization/localization';
 
 export const checkToneMarks: Record<CheckTone, { mark: string; tone: string }> = {
   passed: { mark: '✓', tone: 'open' },

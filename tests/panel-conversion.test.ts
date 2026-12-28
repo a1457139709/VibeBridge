@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Layout } from '../app/shared/model';
+import type { Layout } from '#shared/model';
 import { storedProjects } from './support/panel-views';
 import { interactiveWorkbench } from './support/interactive-workbench';
 import { createFakeTerminals, openFakeTerminalWorkbenchAt } from './support/fake-terminal';

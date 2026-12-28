@@ -5,9 +5,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { t } from './support/localization';
-import { buildDefaultSettings } from '../../app/shared/settings/settings';
-import type { PanelPlacement, Snapshot } from '../../app/shared/model';
-import type { WorkbenchEvent } from '../../app/shared/model';
+import { buildDefaultSettings } from '#shared/settings/settings';
+import type { PanelPlacement, Snapshot } from '#shared/model';
+import type { WorkbenchEvent } from '#shared/model';
 import { deferred, provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { stubLayoutApis } from './support/no-layout';

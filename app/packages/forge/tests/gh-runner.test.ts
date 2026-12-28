@@ -4,7 +4,7 @@ import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { RepositoryReference } from '../domain';
 import { createForges } from '../index';
-import { testDirectory } from '../../../../tests/support/directory';
+import { testDirectory } from '#test-support/directory';
 
 const enterpriseRepository: RepositoryReference = {
   forgeId: 'github',

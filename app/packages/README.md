@@ -5,7 +5,7 @@ Each folder here is a **deep module**: a lot of behaviour behind a small interfa
 ```text
 app/packages/
   <name>/
-    index.ts     the main entry point, in every package: import the folder, `packages/<name>`
+    index.ts     the main entry point, in every package: import it as `#packages/<name>/index`
     client.ts    another entry point: a package may have several, each named for what it offers
     lib/         implementation, hidden from outside
     tests/       tests and their fixtures, hidden from outside
@@ -15,7 +15,7 @@ To start a package, copy `example/` and rename its test file: unit test file nam
 
 ## Rules
 
-**Entry points only.** Code outside a package imports only the files at the package's root. Everything in a subfolder is private, whatever the subfolder is called, and type imports count.
+**Entry points only.** Code outside a package imports only the files at the package's root, as `#packages/<name>/<entry>`. Everything in a subfolder is private, whatever the subfolder is called, and type imports count.
 
 **Free inside.** A package's own files import each other freely.
 

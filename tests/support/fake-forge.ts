@@ -1,4 +1,4 @@
-import type { Forge, Forges } from '../../app/packages/forge';
+import type { Forge, Forges } from '#packages/forge/index';
 import {
   ForgeId,
   MergeMethod,
@@ -13,7 +13,7 @@ import {
   type PullRequestDetail,
   type PullRequestSummary,
   type RepositoryReference,
-} from '../../app/packages/forge/domain';
+} from '#packages/forge/domain';
 
 export const forgeRequests = [
   'fetchRepositoryChoices',

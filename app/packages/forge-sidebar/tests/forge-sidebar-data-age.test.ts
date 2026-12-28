@@ -1,7 +1,7 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { openNoFilter } from '../../../../tests/support/bound-workbench';
-import { lastOf } from '../../../../tests/support/expected';
+import { openNoFilter } from '#test-support/bound-workbench';
+import { lastOf } from '#test-support/expected';
 import {
   answersTakenIn,
   byNumber,

@@ -1,7 +1,7 @@
-import { encodeMessage } from '../../shared/messages';
+import { encodeMessage } from '#shared/messages';
 import { z } from 'zod';
-import { parseLayout, type Panel, type Project } from '../../shared/model';
-import { panelTypeSchema } from '../../shared/panel-types';
+import { parseLayout, type Panel, type Project } from '#shared/model';
+import { panelTypeSchema } from '#shared/panel-types';
 import {
   createProjectDataError,
   parseStoredRow,

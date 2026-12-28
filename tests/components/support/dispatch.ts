@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { screen, waitFor, within } from '@testing-library/react';
-import type { DispatchRequest } from '../../../app/shared/dispatch';
-import type { DispatchRecordView } from '../../../app/shared/dispatch-record';
-import type { IssueDetail } from '../../../app/packages/forge/domain';
+import type { DispatchRequest } from '#shared/dispatch';
+import type { DispatchRecordView } from '#shared/dispatch-record';
+import type { IssueDetail } from '#packages/forge/domain';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
 import { shownTextParts } from './elements';
 import { requireValue } from '../../../app/renderer/common/required';
-import { type Snapshot } from '../../../app/shared/model';
-import { type PanelType, panelTypeDefinitions } from '../../../app/shared/panel-types';
-import type { ProcessingState } from '../../../app/packages/agent-status/processing-state';
-import { dispatchMethodLabels, type DispatchMethod } from '../../../app/shared/dispatch-method';
+import { type Snapshot } from '#shared/model';
+import { type PanelType, panelTypeDefinitions } from '#shared/panel-types';
+import type { ProcessingState } from '#packages/agent-status/processing-state';
+import { dispatchMethodLabels, type DispatchMethod } from '#shared/dispatch-method';
 import { t } from './localization';
 import { forgeSidebar } from './sidebar-queries';
 

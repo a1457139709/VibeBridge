@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dropPanelIntoLayout, buildLayoutBoxes } from '../app/shared/layout';
-import type { Layout } from '../app/shared/model';
+import { dropPanelIntoLayout, buildLayoutBoxes } from '#shared/layout';
+import type { Layout } from '#shared/model';
 
 const boxes = (layout: Layout | null) => Object.fromEntries(buildLayoutBoxes(layout).boxesByPanelId);
 

@@ -2,11 +2,11 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, type Mes
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Workbench, WorkbenchOpenError } from './workbench';
-import { Language } from '../shared/model';
-import { createLocalization } from '../shared/localization/localization';
-import { encodeMessage } from '../shared/messages';
-import { readLoginEnvironment } from '../terminal/environment';
-import { toErrorMessage } from '../shared/caught-error';
+import { Language } from '#shared/model';
+import { createLocalization } from '#shared/localization/localization';
+import { encodeMessage } from '#shared/messages';
+import { readLoginEnvironment } from '#terminal/environment';
+import { toErrorMessage } from '#shared/caught-error';
 import {
   toDesktopChannel,
   desktopRequests,
@@ -16,7 +16,7 @@ import {
   type DesktopReply,
   type DesktopRequest,
   type RepliedRequest,
-} from '../shared/api';
+} from '#shared/api';
 import type { z } from 'zod';
 
 app.setName('VibeBridge');

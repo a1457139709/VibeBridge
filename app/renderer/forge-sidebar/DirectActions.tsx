@@ -11,7 +11,7 @@ import {
   type MergeMethod,
   type PullRequestDetail,
   ListState,
-} from '../../packages/forge/domain';
+} from '#packages/forge/domain';
 
 export interface ActionState {
   performing: DirectAction | null;

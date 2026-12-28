@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
-import type { ForgeComment, IssueDetail } from '../../packages/forge/domain';
+import type { ForgeComment, IssueDetail } from '#packages/forge/domain';
 import { ForgeMarkdown, useSanitizedForgeHtml } from './ForgeDisplay';
 import { RelativeTime } from '../common/RelativeTime';
 import type { ItemOnForge } from './forge-html';

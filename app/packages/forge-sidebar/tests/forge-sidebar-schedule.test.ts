@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ForgeSidebarPresence } from '../protocol';
-import { openNoFilter } from '../../../../tests/support/bound-workbench';
-import { lastOf } from '../../../../tests/support/expected';
+import { openNoFilter } from '#test-support/bound-workbench';
+import { lastOf } from '#test-support/expected';
 import {
   answersTakenIn,
   byNumber,

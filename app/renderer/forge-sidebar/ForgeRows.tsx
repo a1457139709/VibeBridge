@@ -6,7 +6,7 @@ import {
   ListState,
   type ListedIssue,
   type PullRequestSummary,
-} from '../../packages/forge/domain';
+} from '#packages/forge/domain';
 import {
   IssueIcon,
   Label,
@@ -17,8 +17,8 @@ import {
   PullRequestIcon,
 } from './ForgeDisplay';
 import { RelativeTime } from '../common/RelativeTime';
-import { type DetailItem, DetailItemKind } from '../../packages/forge-sidebar/protocol';
-import { hasNoShortcutModifier } from '../../shared/settings/shortcuts';
+import { type DetailItem, DetailItemKind } from '#packages/forge-sidebar/protocol';
+import { hasNoShortcutModifier } from '#shared/settings/shortcuts';
 import { VirtualRows, type VirtualRowsHost } from './VirtualRows';
 import { requireClosestElement, requireValue } from '../common/required';
 

@@ -11,8 +11,8 @@ import {
   type LaunchResult,
   type ProjectCreation,
   type ProjectDraft,
-} from '../../app/shared/model';
-import { type PanelType, panelTypeDefinitions, panelTypes } from '../../app/shared/panel-types';
+} from '#shared/model';
+import { type PanelType, panelTypeDefinitions, panelTypes } from '#shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
 import { requireValue } from '../../app/renderer/common/required';

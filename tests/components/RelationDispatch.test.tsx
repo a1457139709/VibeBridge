@@ -2,7 +2,7 @@ import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { IssueDetail, SubIssue } from '../../app/packages/forge/domain';
+import type { IssueDetail, SubIssue } from '#packages/forge/domain';
 import { stubSidebarApis } from './support/forge-lists';
 import {
   commandNamed,

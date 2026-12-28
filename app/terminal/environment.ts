@@ -1,10 +1,10 @@
-import { encodeMessage } from '../shared/messages';
+import { encodeMessage } from '#shared/messages';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { access, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { findErrorCode } from '../shared/caught-error';
+import { findErrorCode } from '#shared/caught-error';
 
 const unusableCandidateErrorCodes = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOOP']);
 

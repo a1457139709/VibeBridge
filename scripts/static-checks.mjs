@@ -5,6 +5,7 @@ import { delimiter, join } from 'node:path';
 export const staticChecks = [
   'check:format',
   'check:source-paths',
+  'check:import-paths',
   'check:source-shape',
   'check:test-waits',
   'check:test-wording',

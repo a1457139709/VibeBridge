@@ -5,10 +5,10 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { ProjectNavigationItem } from '../../app/renderer/projects/ProjectManagement';
 import { Localization } from '../../app/renderer/common/Localization';
-import { encodeMessage } from '../../app/shared/messages';
-import { type ProjectView } from '../../app/shared/model';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
-import { createLocalization } from '../../app/shared/localization/localization';
+import { encodeMessage } from '#shared/messages';
+import { type ProjectView } from '#shared/model';
+import { panelTypeDefinitions } from '#shared/panel-types';
+import { createLocalization } from '#shared/localization/localization';
 import { provideWorkbench } from './support/workbench';
 import { testForge, testForgeView } from './support/forge';
 

@@ -1,7 +1,7 @@
 import type { ListFilter, ListQuery } from '../domain';
 import { createForges } from '../index';
 import { answerGh, type GhState } from '../../../../tests/fixtures/fake-github.cjs';
-import { boundRepository, toRepositoryReference } from '../../../../tests/support/fake-forge';
+import { boundRepository, toRepositoryReference } from '#test-support/fake-forge';
 
 export type GhRunner = NonNullable<Parameters<typeof createForges>[1]>;
 type GhEnvironment = Parameters<GhRunner['runGhProcess']>[1];

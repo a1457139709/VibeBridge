@@ -5,12 +5,19 @@
   "type": "module",
   "engines": { "node": "^22.22.2 || ^24.15.0 || >=26.0.0" },
   "main": "dist/main.cjs",
+  "imports": {
+    "#shared/*": "./app/shared/*.ts",
+    "#packages/*": "./app/packages/*.ts",
+    "#terminal/*": "./app/terminal/*.ts",
+    "#test-support/*": "./tests/support/*.ts"
+  },
   "scripts": {
     "prepare": "husky",
     "postinstall": "node scripts/postinstall.mjs",
     "format": "oxfmt app tests scripts",
     "check:format": "oxfmt --check app tests scripts",
     "check:source-paths": "node scripts/check-source-paths.mjs",
+    "check:import-paths": "node scripts/check-import-paths.mjs",
     "check:source-shape": "node scripts/check-source-shape.mjs",
     "check:staged-size": "node scripts/check-staged-file-size.mjs",
     "check:test-waits": "node scripts/check-test-waits.mjs",

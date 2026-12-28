@@ -1,11 +1,11 @@
-import { encodeMessage, toNestedMessage } from '../../shared/messages';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { fork, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { TerminalEvent, TerminalSize } from '../../shared/model';
-import { stopProcesses, type ProcessIdentity } from '../../terminal/processes';
-import { recordFailure } from '../../terminal/failure';
-import { toErrorMessage } from '../../shared/caught-error';
+import type { TerminalEvent, TerminalSize } from '#shared/model';
+import { stopProcesses, type ProcessIdentity } from '#terminal/processes';
+import { recordFailure } from '#terminal/failure';
+import { toErrorMessage } from '#shared/caught-error';
 import {
   commandCheckSchema,
   completionSchema,
@@ -14,7 +14,7 @@ import {
   type HostOperation,
   type HostRequest,
   type RunStart,
-} from '../../terminal/protocol';
+} from '#terminal/protocol';
 import type { z } from 'zod';
 
 type Operation = WithoutId<HostOperation>;

@@ -2,9 +2,9 @@ import './support/dom';
 import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import type { IssueDetail } from '../../app/packages/forge/domain';
-import type { DispatchRecordView } from '../../app/shared/dispatch-record';
-import type { Snapshot } from '../../app/shared/model';
+import type { IssueDetail } from '#packages/forge/domain';
+import type { DispatchRecordView } from '#shared/dispatch-record';
+import type { Snapshot } from '#shared/model';
 import { t } from './support/localization';
 import { stubSidebarApis } from './support/forge-lists';
 import {
@@ -18,7 +18,7 @@ import {
   trayTitle,
   commandNamed,
 } from './support/dispatch';
-import { panelTypeDefinitions } from '../../app/shared/panel-types';
+import { panelTypeDefinitions } from '#shared/panel-types';
 import { requireValue } from '../../app/renderer/common/required';
 import { selectElement } from './support/elements';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';

@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { ProcessingStatus } from '../index';
 import type { ProcessingState } from '../processing-state';
-import { testDirectory } from '../../../../tests/support/directory';
+import { testDirectory } from '#test-support/directory';
 import { observeRun, prepareLaunch, type Payload } from './support/observation';
 
 const userPrompt = { event: 'userPromptSubmitted', systemNotification: false, fromSubAgent: false };

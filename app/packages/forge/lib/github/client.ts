@@ -1,4 +1,4 @@
-import { parseJsonText } from '../../../../shared/json-text';
+import { parseJsonText } from '#shared/json-text';
 import { z } from 'zod';
 import { ListState, type ForgeError, type ForgeResult, type ListFilter, type ListQuery } from '../../domain';
 import { labelSchema } from './fields';

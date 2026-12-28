@@ -1,11 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import {
-  type ForgeLabel,
-  type ListCounts,
-  type ListFilter,
-  ListState,
-  listStateSchema,
-} from '../../packages/forge/domain';
+import { type ForgeLabel, type ListCounts, type ListFilter, ListState, listStateSchema } from '#packages/forge/domain';
 import { Label } from './ForgeDisplay';
 import { usePopover } from '../common/popover';
 

@@ -7,15 +7,15 @@ import {
   type DefaultLayout,
   type LaunchResult,
   type ProjectDraft,
-} from '../../shared/model';
-import { panelTypes, panelTypeDefinitions } from '../../shared/panel-types';
+} from '#shared/model';
+import { panelTypes, panelTypeDefinitions } from '#shared/panel-types';
 import { LaunchResults } from './LaunchResults';
-import { buildLayoutBoxes } from '../../shared/layout';
-import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '../../shared/project-name';
+import { buildLayoutBoxes } from '#shared/layout';
+import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '#shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { toDirectoryProblemMessage } from '../../shared/directory-problem';
-import { toErrorMessage } from '../../shared/caught-error';
+import { toDirectoryProblemMessage } from '#shared/directory-problem';
+import { toErrorMessage } from '#shared/caught-error';
 import { requireValue } from '../common/required';
 
 function Stepper({

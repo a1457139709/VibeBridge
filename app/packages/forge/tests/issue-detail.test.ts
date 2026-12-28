@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type GhIssue } from '../../../../tests/fixtures/fake-github.cjs';
 import { accountWithBoundRepository, createMemoryGithubForge } from './memory-gh';
-import { boundToFakeForge, issueDetail, pullRequestDetail } from '../../../../tests/support/bound-workbench';
-import { binding, forgeErrors, listedIssue, pullRequestSummary, onDay } from '../../../../tests/support/fake-forge';
+import { boundToFakeForge, issueDetail, pullRequestDetail } from '#test-support/bound-workbench';
+import { binding, forgeErrors, listedIssue, pullRequestSummary, onDay } from '#test-support/fake-forge';
 import type { PullRequestReference } from '../domain';
 
 const issueUrl = (n: number) => `https://github.com/octo/tools/issues/${n}`;

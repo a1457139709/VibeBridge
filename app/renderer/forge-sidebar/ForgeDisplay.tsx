@@ -25,8 +25,8 @@ import {
   type SubIssueProgress,
   CloseReason,
   ListState,
-} from '../../packages/forge/domain';
-import { type DetailItem, DetailItemKind, detailItemKindSchema } from '../../packages/forge-sidebar/protocol';
+} from '#packages/forge/domain';
+import { type DetailItem, DetailItemKind, detailItemKindSchema } from '#packages/forge-sidebar/protocol';
 
 export function findLinkedItem(url: string, links: ForgeLinks): DetailItem | null {
   for (const kind of detailItemKindSchema.options) {

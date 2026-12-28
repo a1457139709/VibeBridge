@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import type { Snapshot, WorkbenchEvent } from '../../shared/model';
+import type { Snapshot, WorkbenchEvent } from '#shared/model';
 
 interface Connection {
   onConnected(initialSnapshot: Snapshot): void;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { testDirectory } from '../../../../tests/support/directory';
+import { testDirectory } from '#test-support/directory';
 import { ProcessingStatus } from '../index';
 
 test('after the reporter shuts down, silence keeps the run in Error and publishes nothing', async t => {

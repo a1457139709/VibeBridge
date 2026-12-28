@@ -4,7 +4,7 @@ import type { DirectAction, ForgeError } from '../domain';
 import { createForges, type Forge } from '../index';
 import type { GhIssue, GhPullRequest, GhState } from '../../../../tests/fixtures/fake-github.cjs';
 import { createMemoryGh, createMemoryGithubForge, firstPageQuery, githubRepository, type GhRunner } from './memory-gh';
-import { binding } from '../../../../tests/support/fake-forge';
+import { binding } from '#test-support/fake-forge';
 
 const listed: GhState = {
   account: 'octo',

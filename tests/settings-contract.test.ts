@@ -1,12 +1,12 @@
-import { encodeMessage } from '../app/shared/messages';
+import { encodeMessage } from '#shared/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { fromAny } from '@total-typescript/shoehorn';
-import { ignoreCleanupFailure } from '../app/shared/caught-error';
-import { panelTypeDefinitions, buildPanelTypeRecord } from '../app/shared/panel-types';
+import { ignoreCleanupFailure } from '#shared/caught-error';
+import { panelTypeDefinitions, buildPanelTypeRecord } from '#shared/panel-types';
 
 const mattCommands = [
   'grill-with-docs',

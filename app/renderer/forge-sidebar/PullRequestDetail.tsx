@@ -8,8 +8,8 @@ import type {
   PullRequestDetail,
   RepositoryReference,
   ReviewVerdict,
-} from '../../packages/forge/domain';
-import type { ProjectView } from '../../shared/model';
+} from '#packages/forge/domain';
+import type { ProjectView } from '#shared/model';
 import { ActionFailure, PullRequestActions, ReopenPullRequestButton, type Actions } from './DirectActions';
 import {
   IssueIcon,
@@ -22,9 +22,9 @@ import {
   formatWithElements,
 } from './ForgeDisplay';
 import { RelativeTime } from '../common/RelativeTime';
-import { type DetailItem, DetailItemKind } from '../../packages/forge-sidebar/protocol';
+import { type DetailItem, DetailItemKind } from '#packages/forge-sidebar/protocol';
 import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
-import type { Translate } from '../../shared/localization/localization';
+import type { Translate } from '#shared/localization/localization';
 import './pull-request-detail.css';
 
 interface Props {

@@ -1,10 +1,5 @@
 import { fromAny } from '@total-typescript/shoehorn';
-import type {
-  ForgeCapabilities,
-  ForgeId,
-  ForgePresentation,
-  RepositoryReference,
-} from '../../../app/packages/forge/domain';
+import type { ForgeCapabilities, ForgeId, ForgePresentation, RepositoryReference } from '#packages/forge/domain';
 
 export const testForgeId: ForgeId = fromAny('test-forge');
 export const testForgeHost = 'forge.test';

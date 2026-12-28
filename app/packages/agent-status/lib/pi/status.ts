@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { insertArgumentsBeforeOptionsEnd } from '../../../../shared/panel-types';
+import { insertArgumentsBeforeOptionsEnd } from '#shared/panel-types';
 import type { ProcessingState } from '../../processing-state';
 import type { Outcome, Payload, StatusAdapter, StatusInterpreter } from '../adapter';
 
