@@ -1,6 +1,6 @@
 import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from './messages';
 import { panelTypeDefinitions, type DispatchableType } from './panel-types';
-import { DispatchMethod, defaultDispatchMethod, dispatchMethodMessageIds } from './dispatch-method';
+import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
 import type { DispatchPanelKind } from './dispatch';
 import {
   workflows,
@@ -64,7 +64,7 @@ const buildMethodUnsupportedReason = (
   id: 'dispatchMethodUnsupported',
   values: {
     panelType: panelTypeDefinitions[panelType].name,
-    method: toNestedMessage(encodeMessage(dispatchMethodMessageIds[method])),
+    method: toNestedMessage(encodeMessage(dispatchMethodLabels[method])),
     target: toNestedMessage(encodeMessage(panelKindLabels[panelKind])),
   },
 });

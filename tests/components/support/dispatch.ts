@@ -10,7 +10,7 @@ import { requireValue } from '../../../app/renderer/common/required';
 import { type Snapshot } from '../../../app/shared/model';
 import { type PanelType, panelTypeDefinitions } from '../../../app/shared/panel-types';
 import type { ProcessingState } from '../../../app/packages/agent-status/processing-state';
-import { dispatchMethodMessageIds, type DispatchMethod } from '../../../app/shared/dispatch-method';
+import { dispatchMethodLabels, type DispatchMethod } from '../../../app/shared/dispatch-method';
 import { t } from './localization';
 import { forgeSidebar } from './sidebar-queries';
 
@@ -90,11 +90,11 @@ export const panelsMenu = (command: string) => screen.getByRole('menu', { name: 
 export const commandNamed = (skill: string, methods: DispatchMethod[] = ['submit', 'fill']) => ({
   name: (name: string) =>
     name.startsWith(skill) &&
-    methods.some(method => name.slice(skill.length).trim() === t(dispatchMethodMessageIds[method])),
+    methods.some(method => name.slice(skill.length).trim() === t(dispatchMethodLabels[method])),
 });
 export const newPanelName = (panelType: PanelType) =>
   t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name });
-export const command = (skill: string, method: DispatchMethod) => [skill, t(dispatchMethodMessageIds[method])];
+export const command = (skill: string, method: DispatchMethod) => [skill, t(dispatchMethodLabels[method])];
 export const newPanelItemParts = (panelType: PanelType) => [newPanelName(panelType), t('ephemeralPanel')];
 export const panelItemParts = ({
   panelType,
