@@ -78,7 +78,7 @@ export class Workbench {
     errors: [],
   };
   readonly supervision: RunSupervision;
-  readonly repositories: ProjectRepositories;
+  private readonly repositories: ProjectRepositories;
   readonly forgeSidebar: ForgeSidebarData;
   readonly settings: SettingsModule;
   private sidebars: Sidebars;
