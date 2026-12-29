@@ -3,6 +3,7 @@ import { encodeMessage, toNestedMessage } from '#shared/messages';
 import {
   isLiveRun,
   RunState,
+  type InputAcceptance,
   type LaunchCommand,
   type LaunchResult,
   type Panel,
@@ -14,7 +15,7 @@ import {
   type WorkbenchEvent,
 } from '#shared/model';
 import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
-import { ProcessingStatus, type SessionReceiver } from '#packages/agent-status/index';
+import { ProcessingStatus } from '#packages/agent-status/index';
 import type { TerminalClient } from './terminal-client';
 import { toErrorMessage } from '#shared/caught-error';
 
@@ -84,17 +85,22 @@ export class RunSupervision {
     );
     return run && { projectId: run.projectId, panelId: run.panelId };
   }
-  registerFirstSessionCallback(runId: string, onFirstSession: SessionReceiver, onReleased?: () => void) {
-    const run = this.runs.find(run => run.id === runId);
-    return (
-      !!run &&
-      this.isCurrentRun(run) &&
-      this.processingStatus.registerFirstSessionCallback(runId, onFirstSession, onReleased)
-    );
+  findSessionId(runId: string) {
+    return this.processingStatus.findSessionId(runId);
   }
-  registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
+  async waitForFirstSession(runId: string): Promise<string | undefined> {
     const run = this.runs.find(run => run.id === runId);
-    return !!run && this.isCurrentRun(run) && this.processingStatus.registerFirstReadyCallback(runId, onFirstReady);
+    return run && this.isCurrentRun(run) ? this.processingStatus.waitForFirstSession(runId) : undefined;
+  }
+  sendInputOnFirstReadyReport(runId: string, input: string): InputAcceptance {
+    const run = this.runs.find(run => run.id === runId);
+    const firstReadyReportPromise =
+      run && this.isCurrentRun(run) ? this.processingStatus.waitForFirstReadyReport(runId) : undefined;
+    if (!firstReadyReportPromise) return { kind: 'refused' };
+    const sendInputIfReady = async () => {
+      if (await firstReadyReportPromise) await this.sendInput(runId, input);
+    };
+    return { kind: 'accepted', completionPromise: sendInputIfReady() };
   }
   private isCurrentRun(run: Run) {
     return isLiveRun(run) && this.isExpectedRun(run);
@@ -138,6 +144,8 @@ export class RunSupervision {
   }
   async startRun(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
     const runId = randomUUID();
+    const replacedRun = this.expectedRunsByPanel.get(panel.id);
+    if (replacedRun) this.processingStatus.stopObservingRun(replacedRun.runId);
     this.expectedRunsByPanel.set(panel.id, { runId, panelType: panel.type });
     try {
       const launch = await this.processingStatus.observeRunAndPrepareLaunch(runId, {

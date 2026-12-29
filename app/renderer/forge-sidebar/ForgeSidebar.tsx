@@ -15,7 +15,7 @@ import {
   type ListsView,
 } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
-import type { DispatchPanel } from '#shared/dispatch';
+import type { DispatchPanel } from '#shared/dispatch/dispatch-request';
 import { capturePointer } from '../common/pointer-capture';
 import { requireValue } from '../common/required';
 import type { ReportNotice } from '../common/Notices';

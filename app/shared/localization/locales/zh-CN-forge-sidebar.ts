@@ -198,6 +198,7 @@ export const chineseForgeSidebar: Record<keyof typeof englishForgeSidebar, strin
   ephemeralPanel: '临时',
   dispatchCommandUnavailable: '这条指令不在已开启的工作流中',
   dispatchPanelUnavailable: '目标面板没有运行中的 Agent',
+  dispatchNotFilled: '指令没有填入：新面板已无法报告就绪',
   dispatchMethodUnsupported: '{panelType} 不支持{method}到{target}，请换一种派发方式或派发目标。',
   dispatchToNewPanel: '新面板',
   dispatchToExistingPanel: '已有面板',

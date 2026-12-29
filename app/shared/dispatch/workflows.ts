@@ -1,5 +1,5 @@
 import type { MessageId } from '../messages';
-import { defaultDispatchMethod, type DispatchMethod } from '../dispatch-method';
+import type { DispatchMethod } from './dispatch-method';
 
 export interface WorkflowCommand {
   id: string;
@@ -15,6 +15,9 @@ export interface Workflow {
 }
 
 const buildIssueCommand = (skill: string, args = '{url}') => ({ id: skill, skill, args });
+
+export const buildCommandArguments = (command: WorkflowCommand, issueUrl: string) =>
+  command.args.replaceAll('{url}', () => issueUrl);
 
 const matt = {
   id: 'matt',
@@ -44,11 +47,3 @@ export type WorkflowSettings = {
   commands: Record<string, { method: DispatchMethod }>;
 };
 export type SettingsByWorkflow = Record<WorkflowId, WorkflowSettings>;
-
-const buildDefaultWorkflowSettings = (workflow: Workflow): WorkflowSettings => ({
-  enabled: workflow.enabledByDefault,
-  commands: Object.fromEntries(workflow.commands.map(command => [command.id, { method: defaultDispatchMethod }])),
-});
-export const buildDefaultSettingsByWorkflow = (): SettingsByWorkflow => ({
-  matt: buildDefaultWorkflowSettings(workflowsById.matt),
-});

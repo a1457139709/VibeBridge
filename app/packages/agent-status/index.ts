@@ -16,13 +16,6 @@ const reportPayloadSchema = z.union([
   z.record(z.string(), z.unknown()).refine(payload => !('observation' in payload)),
 ]);
 
-export type SessionReceiver = (sessionId: string) => void;
-
-interface SessionWait {
-  onFirstSession: SessionReceiver;
-  onReleased: (() => void) | undefined;
-}
-
 interface Observation {
   panelType: PanelType;
   token: string;
@@ -30,9 +23,9 @@ interface Observation {
   state?: ProcessingState;
   sessionId: string | undefined;
   interpreter?: StatusInterpreter;
-  sessionWaits: SessionWait[];
+  sessionWaits: ((sessionId: string | undefined) => void)[];
   reportedReady: boolean;
-  readyWaits: (() => void)[];
+  readyReportWaits: ((reportedReady: boolean) => void)[];
   cleanup: (() => Promise<void>) | undefined;
 }
 
@@ -65,7 +58,7 @@ export class ProcessingStatus {
         accepting: true,
         sessionWaits: [],
         reportedReady: false,
-        readyWaits: [],
+        readyReportWaits: [],
         sessionId: undefined,
         cleanup: undefined,
       };
@@ -86,18 +79,22 @@ export class ProcessingStatus {
         },
       };
     } catch {
+      this.stopAcceptingReports(runId);
       return { command, extraEnvironment: {} };
     }
   }
 
   stopAcceptingReports(runId: string) {
     const observation = this.observations.get(runId);
-    if (observation) observation.accepting = false;
+    if (!observation) return;
+    observation.accepting = false;
+    for (const endWait of observation.sessionWaits.splice(0)) endWait(undefined);
+    for (const endWait of observation.readyReportWaits.splice(0)) endWait(false);
   }
   stopObservingRun(runId: string) {
+    this.stopAcceptingReports(runId);
     const observation = this.observations.get(runId);
     this.observations.delete(runId);
-    for (const wait of observation?.sessionWaits.splice(0) ?? []) wait.onReleased?.();
     if (observation?.cleanup) {
       const cleanupPromise = observation.cleanup();
       this.cleanupPromises.add(cleanupPromise);
@@ -112,20 +109,18 @@ export class ProcessingStatus {
     return this.observations.get(runId)?.sessionId;
   }
 
-  registerFirstSessionCallback(runId: string, onFirstSession: SessionReceiver, onReleased?: () => void) {
+  async waitForFirstSession(runId: string): Promise<string | undefined> {
     const observation = this.observations.get(runId);
-    if (!observation) return false;
-    if (observation.sessionId) onFirstSession(observation.sessionId);
-    else observation.sessionWaits.push({ onFirstSession, onReleased });
-    return true;
+    if (!observation?.accepting || observation.sessionId) return observation?.sessionId;
+    return new Promise(resolve => observation.sessionWaits.push(resolve));
   }
 
-  registerFirstReadyCallback(runId: string, onFirstReady: () => void) {
+  waitForFirstReadyReport(runId: string): Promise<boolean> | undefined {
     const observation = this.observations.get(runId);
-    if (!observation) return false;
-    if (observation.reportedReady) onFirstReady();
-    else observation.readyWaits.push(onFirstReady);
-    return true;
+    if (!observation) return undefined;
+    if (observation.reportedReady) return Promise.resolve(true);
+    if (!observation.accepting) return undefined;
+    return new Promise(resolve => observation.readyReportWaits.push(resolve));
   }
 
   findProcessingState(runId: string): ProcessingState | undefined {
@@ -203,10 +198,10 @@ export class ProcessingStatus {
       visible = true;
     }
     if (visible) this.onStatusChanged();
-    if (sessionId) for (const { onFirstSession } of observation.sessionWaits.splice(0)) onFirstSession(sessionId);
+    if (sessionId) for (const endWait of observation.sessionWaits.splice(0)) endWait(sessionId);
     if (state === 'ready') {
       observation.reportedReady = true;
-      for (const ready of observation.readyWaits.splice(0)) ready();
+      for (const endWait of observation.readyReportWaits.splice(0)) endWait(true);
     }
     return 204;
   }
