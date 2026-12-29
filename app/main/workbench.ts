@@ -21,10 +21,9 @@ import {
 import type { PanelType } from '#shared/panel-types';
 import { join } from 'node:path';
 import { Database } from '#packages/persistence/index';
-import { buildDeleteRepositoryBindingStatement, repositoryBindingsFormat } from './projects/repository-binding-storage';
+import { repositoryBindingsFormat } from './projects/repository-binding-storage';
 import {
   buildSaveActiveProjectStatement,
-  buildDeleteProjectPanelsStatement,
   buildDeleteProjectStatement,
   buildSaveProjectStatements,
   projectsFormat,
@@ -34,6 +33,7 @@ import {
 import { SettingsModule } from './settings/settings-module';
 import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from './runs/terminal-client';
+import type { PendingWrite } from './projects/pending-write';
 import { ProjectPanels } from './projects/project-panels';
 import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '#packages/forge/domain';
@@ -41,7 +41,7 @@ import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from '#packages/forge/index';
 import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { Dispatches } from './dispatch/dispatches';
-import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch/dispatch-storage';
+import { dispatchRecordsFormat } from './dispatch/dispatch-storage';
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
 import { Sidebars } from './sidebars/sidebars';
 import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
@@ -293,29 +293,35 @@ export class Workbench {
       const failures = await this.panels.stopProjectPanels(project);
       if (failures.length)
         throw new Error(encodeMessage('projectDeleteFailed', { reasons: failures.map(toNestedMessage) }));
-      const index = this.state.projects.indexOf(project);
-      const nextActiveProjectId =
-        this.state.activeProjectId === id
-          ? (this.state.projects[index + 1]?.id ?? this.state.projects[index - 1]?.id ?? null)
-          : this.state.activeProjectId;
-      await this.database.write([
-        buildDeleteProjectPanelsStatement(id),
-        buildDeleteRepositoryBindingStatement(id),
-        buildDeleteProjectDispatchRecordsStatement(id),
-        buildDeleteProjectStatement(id),
-        buildSaveActiveProjectStatement(nextActiveProjectId),
-      ]);
-      this.state.projects = this.state.projects.filter(item => item.id !== id);
-      this.panels.discardProjectPanels(project);
-      this.repositories.discardProjectBinding(id);
-      this.forgeSidebar.discardProjectData(id);
-      this.dispatches.discardProjectDispatches(id);
       const wasActive = this.state.activeProjectId === id;
-      this.state.activeProjectId = nextActiveProjectId;
+      await this.commitWrites([
+        this.panels.prepareDeletion(project),
+        this.repositories.prepareDeletion(id),
+        this.dispatches.prepareDeletion(id),
+        this.prepareProjectDeletion(project),
+      ]);
+      this.forgeSidebar.discardProjectData(id);
       this.publishSnapshot();
-      if (wasActive && nextActiveProjectId)
-        await this.panels.startResidentPanelsOnce(this.requireProject(nextActiveProjectId));
+      const { activeProjectId } = this.state;
+      if (wasActive && activeProjectId) await this.panels.startResidentPanelsOnce(this.requireProject(activeProjectId));
     });
+  }
+  private prepareProjectDeletion(project: Project): PendingWrite {
+    const { projects, activeProjectId } = this.state;
+    const index = projects.indexOf(project);
+    const nextActiveProjectId =
+      activeProjectId === project.id ? (projects[index + 1]?.id ?? projects[index - 1]?.id ?? null) : activeProjectId;
+    return {
+      statements: [buildSaveActiveProjectStatement(nextActiveProjectId), buildDeleteProjectStatement(project.id)],
+      applyToMemory: () => {
+        this.state.projects = projects.filter(item => item !== project);
+        this.state.activeProjectId = nextActiveProjectId;
+      },
+    };
+  }
+  private async commitWrites(writes: PendingWrite[]) {
+    await this.database.write(writes.flatMap(write => write.statements));
+    for (const write of writes) write.applyToMemory();
   }
   async refreshForgeList(projectId: string) {
     this.requireProject(projectId);

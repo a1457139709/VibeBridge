@@ -11,6 +11,7 @@ import { defaultForgeId, type Forges } from '#packages/forge/index';
 import { readOriginUrl } from '#packages/forge/origin';
 import type { Database } from '#packages/persistence/index';
 import type { DispatchRepository } from '../dispatch/dispatches';
+import type { PendingWrite } from './pending-write';
 import type { StoredProject } from './project-data';
 import {
   buildDeleteRepositoryBindingStatement,
@@ -91,7 +92,12 @@ export class ProjectRepositories {
     const repository = forge.chooseCurrentRepository(boundRepository);
     return { repository, buildIssueUrl: number => forge.buildIssueUrl(repository, number) };
   }
-  discardProjectBinding(projectId: string) {
-    this.bindingsByProject.delete(projectId);
+  prepareDeletion(projectId: string): PendingWrite {
+    return {
+      statements: [buildDeleteRepositoryBindingStatement(projectId)],
+      applyToMemory: () => {
+        this.bindingsByProject.delete(projectId);
+      },
+    };
   }
 }

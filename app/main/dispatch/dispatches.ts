@@ -14,8 +14,14 @@ import type { SettingsByWorkflow } from '#shared/dispatch/workflows';
 import type { InputAcceptance, PanelCreation, PanelView } from '#shared/model';
 import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
 import type { Database } from '#packages/persistence/index';
+import type { PendingWrite } from '../projects/pending-write';
 import type { StoredProject } from '../projects/project-data';
-import { buildAppendDispatchRecordStatement, readDispatchRecords, type DispatchRecord } from './dispatch-storage';
+import {
+  buildAppendDispatchRecordStatement,
+  buildDeleteProjectDispatchRecordsStatement,
+  readDispatchRecords,
+  type DispatchRecord,
+} from './dispatch-storage';
 import { toErrorMessage } from '#shared/caught-error';
 
 type ResolvedDispatchPanel =
@@ -195,8 +201,15 @@ export class Dispatches {
     }
   }
 
-  discardProjectDispatches(projectId: string) {
-    this.records = this.records.filter(record => record.projectId !== projectId);
-    this.pendingDispatches = this.pendingDispatches.filter(({ recordDraft }) => recordDraft.projectId !== projectId);
+  prepareDeletion(projectId: string): PendingWrite {
+    return {
+      statements: [buildDeleteProjectDispatchRecordsStatement(projectId)],
+      applyToMemory: () => {
+        this.records = this.records.filter(record => record.projectId !== projectId);
+        this.pendingDispatches = this.pendingDispatches.filter(
+          ({ recordDraft }) => recordDraft.projectId !== projectId,
+        );
+      },
+    };
   }
 }

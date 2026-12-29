@@ -19,7 +19,8 @@ import {
 } from '#shared/model';
 import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-types';
 import type { Database } from '#packages/persistence/index';
-import { buildSaveProjectStatements } from './project-storage';
+import type { PendingWrite } from './pending-write';
+import { buildDeleteProjectPanelsStatement, buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../runs/run-supervision';
 
 interface ProjectPanelsDependencies {
@@ -180,9 +181,15 @@ export class ProjectPanels {
   stopProjectPanels(project: Project) {
     return this.dependencies.supervision.stopPanels(this.listPanels(project));
   }
-  discardProjectPanels(project: Project) {
-    this.dependencies.supervision.discardPanelRuns(this.listPanels(project).map(panel => panel.id));
-    this.ephemeralPanelsByProject.delete(project.id);
-    this.startedProjectIds.delete(project.id);
+  prepareDeletion(project: Project): PendingWrite {
+    const panelIds = this.listPanels(project).map(panel => panel.id);
+    return {
+      statements: [buildDeleteProjectPanelsStatement(project.id)],
+      applyToMemory: () => {
+        this.dependencies.supervision.discardPanelRuns(panelIds);
+        this.ephemeralPanelsByProject.delete(project.id);
+        this.startedProjectIds.delete(project.id);
+      },
+    };
   }
 }
