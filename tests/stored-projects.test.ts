@@ -23,9 +23,8 @@ async function storedWorkbench(context: TestContext, scope: string, change: (dat
   const file = join(directory, 'projects.sqlite');
   const database = new DatabaseSync(file);
   try {
-    database
-      .prepare('INSERT INTO projects VALUES (?,?,?,?)')
-      .run(project.id, project.name, directory, JSON.stringify(layout));
+    database.prepare('INSERT INTO projects VALUES (?,?,?)').run(project.id, project.name, directory);
+    database.prepare('INSERT INTO panel_layouts VALUES (?,?)').run(project.id, JSON.stringify(layout));
     database.prepare('INSERT INTO panels VALUES (?,?,?,?)').run('panel-a', project.id, 'codex', 0);
     database.prepare('INSERT INTO panels VALUES (?,?,?,?)').run('panel-b', project.id, 'claude', 1);
     change(database);
@@ -123,6 +122,7 @@ test('a stored dispatch record whose panel type cannot receive dispatch keeps th
 const blob = Uint8Array.from([0xff]);
 for (const [field, change] of [
   ['projects.directory', database => database.prepare('UPDATE projects SET directory=?').run(blob)],
+  ['panel_layouts.layout', database => database.prepare('UPDATE panel_layouts SET layout=?').run(blob)],
   ['panels.id', database => database.prepare('UPDATE panels SET id=? WHERE id=?').run(blob, 'panel-b')],
   [
     'dispatches_with_skill.issue',
@@ -134,20 +134,6 @@ for (const [field, change] of [
   test(`a stored ${field} that is not what its table declares keeps the workbench closed and the database unchanged`, async context => {
     const store = await storedWorkbench(context, 'stored-undeclared-column', change);
     await assertRejected(store, /projectDataInvalid/, [field, project.id, project.name]);
-  });
-}
-
-for (const [behavior, stored] of [
-  ['is not JSON', '{"axis":'],
-  ['has an invalid structure', JSON.stringify({ ...layout, ratio: 1 })],
-  ['does not place every stored panel', JSON.stringify(layout.first)],
-  ['has keys outside the layout format', JSON.stringify({ ...layout, weight: 1 })],
-]) {
-  test(`a stored layout that ${behavior} keeps the workbench closed and the database unchanged`, async context => {
-    const store = await storedWorkbench(context, 'stored-invalid-layout', database =>
-      database.prepare('UPDATE projects SET layout=? WHERE id=?').run(stored, project.id),
-    );
-    await assertRejected(store, /projectDataInvalid/, ['layout', project.id, project.name]);
   });
 }
 

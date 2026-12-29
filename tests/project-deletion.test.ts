@@ -95,7 +95,7 @@ test('a deletion that cannot be written keeps the whole project, in the app and 
     summarizeProjects(reopened).map(project => project.id),
     [neighbour.project.id],
   );
-  for (const table of ['panels', 'bound_repositories', 'dispatches_with_skill'])
+  for (const table of ['panels', 'panel_layouts', 'bound_repositories', 'dispatches_with_skill'])
     assert.deepEqual(database.prepare(`SELECT * FROM ${table} WHERE project_id=?`).all(projectId), []);
 });
 

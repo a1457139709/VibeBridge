@@ -155,8 +155,8 @@ export async function createDispatchesFixture(context: TestContext) {
       database,
       runs,
       findRepository: projectId => requireProject(projectId).repository,
-      projectPanels: {
-        findPanel: (projectId, panelId) => requireProject(projectId).panels.find(({ id }) => id === panelId),
+      panels: {
+        findPanelView: (projectId, panelId) => requireProject(projectId).panels.find(({ id }) => id === panelId),
         addPanel: async (projectId, panelType, initialInstruction) => {
           const { run, ...panel } = openPanel(requireProject(projectId), panelType);
           initialInstructionsByRun.set(run.id, initialInstruction);

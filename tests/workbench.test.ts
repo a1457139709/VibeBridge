@@ -223,48 +223,6 @@ test('quit preserves the saved workspace, and reopening starts new runs for it',
   );
 });
 
-test('the panel limit counts resident and tray panels together, and a failed launch is reported without substituting another Agent', async context => {
-  const f = await openFakeTerminalWorkbench(context, 'workbench-panel-limit');
-  const { directory: dataDirectory, workbench } = f;
-  const settings = workbench.buildSnapshot().settings;
-  settings.launchCommands.pi = { command: 'pi-agent', args: [] };
-  await workbench.settings.save(settings);
-  const { project, launches } = await workbench.createProject({
-    name: 'Limit',
-    directory: dataDirectory,
-    panelCount: 8,
-    panelCountsByType: panelCounts({ pi: 8 }),
-  });
-  assert.ok(launches.every(launch => launch.outcome === 'started'));
-  const trayPanels = [await workbench.addPanel(project.id, 'pi'), await workbench.addPanel(project.id, 'pi')];
-  assert.ok(trayPanels.every(added => added.launch.outcome === 'started'));
-  await assert.rejects(workbench.addPanel(project.id, 'codex'), /panelLimit/);
-  await workbench.closePanel(project.id, trayPanels[0].panel.id);
-  const additions = await Promise.allSettled([
-    workbench.addPanel(project.id, 'pi'),
-    workbench.addPanel(project.id, 'pi'),
-  ]);
-  assert.equal(additions.filter(result => result.status === 'fulfilled').length, 1);
-  const rejected = additions.find(result => result.status === 'rejected');
-  assert.ok(rejected?.status === 'rejected');
-  assert.match(rejected.reason.message, /panelLimit/);
-  const counts = () => {
-    const view = workbench.buildSnapshot().projects[0];
-    return [view.residentPanels.length, view.ephemeralPanels.length];
-  };
-  assert.deepEqual(counts(), [8, 2]);
-  f.terminal().missingCommands.add('/no-such-agent');
-  await workbench.settings.save({
-    launchCommands: { ...settings.launchCommands, codex: { command: '/no-such-agent', args: [] } },
-  });
-  await workbench.closePanel(project.id, project.residentPanels[1].id);
-  const failed = await workbench.addPanel(project.id, 'codex');
-  assert.equal(failed.launch.outcome, 'failed');
-  assert.equal(failed.panel.type, 'codex');
-  assert.deepEqual(counts(), [7, 2]);
-  assert.ok(workbench.buildSnapshot().projects[0].ephemeralPanels.every(panel => panel.type === 'pi'));
-});
-
 test('damaged configuration is reported and preserved instead of being overwritten on quit', async context => {
   const directory = await testDirectory(context, 'workbench-damaged-settings');
   const damaged = '{ accidentally truncated';

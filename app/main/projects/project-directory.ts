@@ -1,8 +1,9 @@
 import { realpath, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
-import type { DirectoryInspection, Project } from '#shared/model';
+import type { DirectoryInspection } from '#shared/model';
+import type { ProjectRecord } from './project-storage';
 
-export async function inspectDirectory(path: string, projects: Project[]): Promise<DirectoryInspection> {
+export async function inspectDirectory(path: string, projects: ProjectRecord[]): Promise<DirectoryInspection> {
   let directory: string;
   try {
     directory = await realpath(path);

@@ -38,8 +38,8 @@ export interface RunAccess {
   sendInputOnFirstReadyReport(runId: string, input: string): InputAcceptance;
 }
 
-export interface ProjectPanelAccess {
-  findPanel(projectId: string, panelId: string): PanelView | undefined;
+export interface PanelAccess {
+  findPanelView(projectId: string, panelId: string): PanelView | undefined;
   addPanel(
     projectId: string,
     panelType: DispatchableType,
@@ -70,7 +70,7 @@ interface PendingDispatch {
 interface DispatchesDependencies {
   database: Database;
   runs: RunAccess;
-  projectPanels: ProjectPanelAccess;
+  panels: PanelAccess;
   findRepository: (projectId: string) => DispatchRepository | null;
   readWorkflowSettings: () => SettingsByWorkflow;
   onChanged: () => void;
@@ -106,13 +106,13 @@ export class Dispatches {
     sessionId: string | undefined,
     location: DispatchLocation | undefined,
   ): DispatchRecordView {
-    const isOpen = !!location && this.dependencies.projectPanels.isPanelOpen(location.panelId);
+    const isOpen = !!location && this.dependencies.panels.isPanelOpen(location.panelId);
     return { issueNumber, dispatchedAt, panelType, skill, sessionId, location: isOpen ? location : null };
   }
 
   private resolveDispatchPanel(projectId: string, dispatchPanel: DispatchPanel): ResolvedDispatchPanel {
     if (dispatchPanel.kind === 'new') return dispatchPanel;
-    const panel = this.dependencies.projectPanels.findPanel(projectId, dispatchPanel.panelId);
+    const panel = this.dependencies.panels.findPanelView(projectId, dispatchPanel.panelId);
     if (!panel) throw new Error(encodeMessage('panelMissing'));
     if (!canReceiveDispatch(panel)) throw new Error(encodeMessage('dispatchPanelUnavailable'));
     return { kind: 'existing', panelType: panel.type, panel };
@@ -142,7 +142,7 @@ export class Dispatches {
 
   private async dispatchToNewPanel(content: DispatchContent, method: DispatchMethod) {
     const recordDraft = stampDispatchTime(content);
-    const { panel, launch } = await this.dependencies.projectPanels.addPanel(
+    const { panel, launch } = await this.dependencies.panels.addPanel(
       recordDraft.projectId,
       recordDraft.panelType,
       method === DispatchMethod.submit ? recordDraft.text : undefined,
