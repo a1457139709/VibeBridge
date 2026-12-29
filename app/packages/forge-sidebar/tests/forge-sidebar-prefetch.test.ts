@@ -146,7 +146,7 @@ test('a read ahead on its way when a direct action changes its item is not cache
   const rested = data.scheduleDetailPrefetch('alpha', three);
   context.mock.timers.tick(150);
   const readAhead = lastOf(reads);
-  const changed = data.refetchChangedItem('alpha', three);
+  const changed = data.refetchItemChangedBy('alpha', { kind: 'closeIssue', number: 3, reason: 'completed' });
   lastOf(reads).answer(byNumber([issue(3)]));
   await changed;
   readAhead.answer(detail(3, 'Before the change'));

@@ -175,7 +175,7 @@ export class FakeForge implements Forge {
     const failure = this.failures.get(request);
     if (failure instanceof Error) throw failure;
     if (failure) return { ok: false, error: failure };
-    return respond();
+    return structuredClone(respond());
   }
   private findRepository(id: string) {
     return this.repositories.find(item => item.id === id) ?? null;

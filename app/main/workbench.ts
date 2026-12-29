@@ -332,7 +332,10 @@ export class Workbench {
   }
   async performDirectAction(projectId: string, action: DirectAction) {
     this.requireProject(projectId);
-    return this.repositories.performDirectAction(projectId, action);
+    const result = await this.repositories.performDirectAction(projectId, action);
+    if (result.ok)
+      this.forgeSidebar.refetchItemChangedBy(projectId, action).catch(error => this.reportError(toErrorMessage(error)));
+    return result;
   }
   dispatchIssue(projectId: string, request: DispatchRequest) {
     return this.enqueueOperation(async () => {

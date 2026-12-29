@@ -91,13 +91,8 @@ test("a command opens its targets: new panels of each dispatchable type, then th
   );
 });
 
-test("submitting to a panel dispatches the issue, returns focus to Dispatch and reloads that issue's row by number", async () => {
+test('submitting to a panel dispatches the issue and returns focus to Dispatch', async () => {
   const f = await listed();
-  const rowsAsked: number[][] = [];
-  f.forge.issuesByNumber = (_, numbers) => {
-    rowsAsked.push(numbers);
-    return new Promise(() => {});
-  };
   await f.user.click(dispatchButton(9));
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
   await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
@@ -117,25 +112,15 @@ test("submitting to a panel dispatches the issue, returns focus to Dispatch and 
   );
   assert.equal(screen.queryByRole('menu'), null);
   await waitFor(() => assert.equal(document.activeElement, dispatchButton(9)));
-  await waitFor(() => assert.deepEqual(rowsAsked, [[9]]));
 });
 
-test('filling a panel locates it, closes the detail, keeps the sidebar open and reloads the dispatched issue', async () => {
+test('filling a panel locates it, closes the detail and keeps the sidebar open', async () => {
   const f = await listed(async (_, request) => ({ method: 'fill', panelId: panelOf(request) }));
   const activated: string[] = [];
   window.workbench.activateProject = async id => {
     activated.push(id);
   };
-  const detailsAsked: number[] = [];
-  f.forge.issueDetail = (_, number) => {
-    detailsAsked.push(number);
-    return new Promise(() => {});
-  };
-  const rowsAsked: number[][] = [];
-  f.forge.issuesByNumber = (_, numbers) => {
-    rowsAsked.push(numbers);
-    return new Promise(() => {});
-  };
+  f.forge.issueDetail = () => new Promise(() => {});
   await f.user.click(issueButton(9));
   await waitFor(() => assert.ok(queryIssueDetail()));
   await f.user.click(dispatchButton(9));
@@ -143,8 +128,6 @@ test('filling a panel locates it, closes the detail, keeps the sidebar open and 
   await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(residentTitle) }));
   await waitFor(() => assert.equal(queryIssueDetail(), null));
   assert.ok(forgeSidebar());
-  await waitFor(() => assert.deepEqual(rowsAsked, [[9]], 'its row reloaded by number once dispatched'));
-  assert.deepEqual(detailsAsked, [9], 'the detail read once, when opened');
   await waitFor(() => assert.deepEqual(activated, ['alpha'], "the filled panel's project is shown"));
 });
 

@@ -172,8 +172,6 @@ export function ForgeListsPane({ project, changeBinding, detailHost, dispatchHos
   useRestingRowReport(scrollArea, item =>
     reportRequestFailure(window.workbench.reportForgeRowResting(project.id, item)),
   );
-  const reportItemChanged = (item: DetailItem) =>
-    reportRequestFailure(window.workbench.reportForgeItemChanged(project.id, item));
   const [openMenu, setOpenMenu] = useState<OpenMenu>();
   const renderDispatchButton = (issue: Pick<IssueSummary, 'number' | 'title'>, place: OpenMenu['place']) => {
     const isThisMenu = (menu?: OpenMenu) => menu?.issueNumber === issue.number && menu.place === place;
@@ -181,7 +179,6 @@ export function ForgeListsPane({ project, changeBinding, detailHost, dispatchHos
       ...dispatchHost,
       onDispatched(method) {
         if (method === DispatchMethod.fill) showDetailStack([]);
-        reportItemChanged({ kind: DetailItemKind.issue, number: issue.number });
       },
     };
     return (
@@ -473,7 +470,6 @@ export function ForgeListsPane({ project, changeBinding, detailHost, dispatchHos
           close={closeDetail}
           open={openItem}
           retry={() => showDetail(detailItem)}
-          reportChanged={reportItemChanged}
           showForgeError={showForgeError}
           buildIssueDispatch={buildIssueDispatch}
         />

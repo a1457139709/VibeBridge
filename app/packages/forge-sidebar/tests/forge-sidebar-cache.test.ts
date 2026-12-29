@@ -81,7 +81,7 @@ test('forgetting a project, as a binding change does, drops its cached rows and 
   const opened = data.showDetail('alpha', { kind: 'issue', number: 1 });
   reads[1].answer(detail(1, 'Old repository'));
   await opened;
-  const reloading = data.refetchChangedItem('alpha', { kind: 'issue', number: 1 });
+  const reloading = data.refetchItemChangedBy('alpha', { kind: 'closeIssue', number: 1, reason: 'completed' });
   data.discardProjectData('alpha');
   reads[2].answer(detail(1, 'Old repository again'));
   reads[3].answer(byNumber([{ ...issue(1), title: 'Old repository again' }]));
@@ -98,14 +98,14 @@ test('forgetting a project, as a binding change does, drops its cached rows and 
   assert.equal(detailTitle(shownDetail()), 'Old repository');
 });
 
-test('a direct action or dispatch reported on an item reads its row by number and its open detail, and its row shows the new state where it was', async () => {
+test('a direct action on an item reads its row by number and its open detail, and its row shows the new state where it was', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists, shownDetail } = sidebar;
   await shownIssues(sidebar, [4, 3, 2]);
   const opened = data.showDetail('alpha', { kind: 'issue', number: 3 });
   reads[1].answer(detail(3, 'Open'));
   await opened;
-  const reloaded = data.refetchChangedItem('alpha', { kind: 'issue', number: 3 });
+  const reloaded = data.refetchItemChangedBy('alpha', { kind: 'closeIssue', number: 3, reason: 'completed' });
   assert.deepEqual(
     reads.slice(2).map(({ query, item, byNumber }) => query ?? item ?? byNumber),
     [
@@ -128,16 +128,16 @@ test('a direct action or dispatch reported on an item reads its row by number an
     ],
     'the row no longer open stays in place with its new state',
   );
-  const dispatched = data.refetchChangedItem('alpha', { kind: 'issue', number: 2 });
+  const closedUnopened = data.refetchItemChangedBy('alpha', { kind: 'closeIssue', number: 2, reason: 'completed' });
   assert.deepEqual(
     reads.slice(4).map(({ item, byNumber }) => item ?? byNumber),
     [{ kind: 'issue', numbers: [2] }],
     'an item not open in the detail has only its row read',
   );
-  reads[4].answer(byNumber([{ ...issue(2), title: 'Dispatched' }]));
-  await dispatched;
+  reads[4].answer(byNumber([{ ...issue(2), title: 'Closed unopened' }]));
+  await closedUnopened;
   assert.equal(detailTitle(shownDetail()), 'Closed', 'the open detail stays on its item');
-  assert.equal(lists()?.issues.loadedList?.items[2].title, 'Dispatched');
+  assert.equal(lists()?.issues.loadedList?.items[2].title, 'Closed unopened');
 });
 
 test('a changed row that cannot be read again stays as it was beside the failure', async () => {
@@ -145,7 +145,7 @@ test('a changed row that cannot be read again stays as it was beside the failure
   const { data, reads, lists } = sidebar;
   await shownIssues(sidebar, [4, 3]);
   const failure = { kind: 'transient', detail: 'HTTP 502' } as const;
-  const reloaded = data.refetchChangedItem('alpha', { kind: 'issue', number: 3 });
+  const reloaded = data.refetchItemChangedBy('alpha', { kind: 'closeIssue', number: 3, reason: 'completed' });
   lastOf(reads).answer({ ok: false, error: failure });
   await reloaded;
   assert.deepEqual(numbers(lists()), [4, 3]);

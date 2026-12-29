@@ -148,7 +148,7 @@ test('loading more and reloading a changed row keep when the list was fetched', 
   lastOf(reads).answer(page([1]));
   await more;
   assert.equal(lists()?.issues.loadedList?.fetchedAt, fetchedFirst, 'Load more keeps it');
-  const reloaded = data.refetchChangedItem('alpha', { kind: 'issue', number: 1 });
+  const reloaded = data.refetchItemChangedBy('alpha', { kind: 'closeIssue', number: 1, reason: 'completed' });
   assert.deepEqual(lastOf(reads).byNumber, { kind: 'issue', numbers: [1] });
   lastOf(reads).answer(byNumber([{ ...issue(1), state: 'closed', closedAs: 'completed' }]));
   await reloaded;

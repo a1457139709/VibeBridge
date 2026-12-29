@@ -65,7 +65,6 @@ const requestDefinitions = {
   showRepositoryChoices: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
   showForgeDetail: { arguments: z.tuple([idSchema, detailItemSchema.nullable()]), reply: buildReply<void>() },
   reportForgeRowResting: { arguments: z.tuple([idSchema, detailItemSchema.nullable()]), reply: buildReply<void>() },
-  reportForgeItemChanged: { arguments: z.tuple([idSchema, detailItemSchema]), reply: buildReply<void>() },
   performDirectAction: { arguments: z.tuple([idSchema, directActionSchema]), reply: buildReply<ForgeResult<string>>() },
   dispatchIssue: {
     arguments: z.tuple([idSchema, dispatchRequestSchema]),

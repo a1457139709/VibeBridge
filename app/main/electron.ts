@@ -198,7 +198,6 @@ void app.whenReady().then(async () => {
     showRepositoryChoices: (workbench, id) => workbench.forgeSidebar.showRepositoryChoices(id),
     showForgeDetail: (workbench, id, item) => workbench.forgeSidebar.showDetail(id, item),
     reportForgeRowResting: (workbench, id, item) => workbench.forgeSidebar.scheduleDetailPrefetch(id, item),
-    reportForgeItemChanged: (workbench, id, item) => workbench.forgeSidebar.refetchChangedItem(id, item),
     dispatchIssue: (workbench, id, request) => workbench.dispatchIssue(id, request),
     performDirectAction: (workbench, id, action) => workbench.performDirectAction(id, action),
     activateProject: (workbench, id) => workbench.activateProject(id),
