@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { bindListed } from './support/bound-workbench';
+import { bindListed, showList } from './support/bound-workbench';
 import { createFakeForges, listedIssue, boundRepository } from './support/fake-forge';
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
@@ -76,6 +76,18 @@ test('dispatches made at once to one panel are typed one after the other', async
       f.typed(),
       `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r${toPastedInput('/implement https://github.com/octo/tools/issues/8')}\r`,
     );
+  } finally {
+    await f.close();
+  }
+});
+
+test("dispatching links the issue at the repository's current path", async context => {
+  const f = await dispatching(context);
+  try {
+    f.forge.repositories = [{ ...boundRepository, path: 'octo/tools-x' }, other];
+    await showList(f.workbench, f.projectId);
+    await f.dispatch(3);
+    assert.equal(f.typed(), `${toPastedInput('/implement https://github.com/octo/tools-x/issues/3')}\r`);
   } finally {
     await f.close();
   }
