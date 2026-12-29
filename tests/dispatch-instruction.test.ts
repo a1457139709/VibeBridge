@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDispatchAvailability, listDispatchCommands, type DispatchChoice } from '#shared/dispatch-instruction';
-import { buildDefaultSettingsByWorkflow, workflowsById } from '#shared/settings/workflows';
-import { dispatchableTypes, panelTypeDefinitions, type DispatchableType } from '#shared/panel-types';
-import { dispatchMethodSchema, type DispatchMethod } from '#shared/dispatch-method';
-import { dispatchPanelSchema, type DispatchPanelKind } from '#shared/dispatch';
+import {
+  buildDispatchAvailability,
+  listDispatchCommands,
+  type DispatchChoice,
+} from '#shared/dispatch/dispatch-instruction';
+import { workflowsById } from '#shared/dispatch/workflows';
+import { buildDefaultSettingsByWorkflow } from '#shared/settings/default-workflow-settings';
+import { panelTypeDefinitions } from '#shared/panel-types';
+import { dispatchDeclarations, dispatchableTypes, type DispatchableType } from '#shared/dispatch/dispatch-declarations';
+import { dispatchMethodSchema, type DispatchMethod } from '#shared/dispatch/dispatch-method';
+import { dispatchPanelSchema, type DispatchPanelKind } from '#shared/dispatch/dispatch-request';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 
 const url = 'https://github.com/acme/app/issues/7';
@@ -35,7 +41,7 @@ const implementTextByType = {
 
 const panelKinds: DispatchPanelKind[] = dispatchPanelSchema.options.map(option => option.shape.kind.value);
 const declaredMethods = (panelType: DispatchableType, panelKind: DispatchPanelKind): readonly DispatchMethod[] =>
-  panelTypeDefinitions[panelType].dispatch.methods[panelKind];
+  dispatchDeclarations[panelType].methods[panelKind];
 const dispatchCases = dispatchableTypes.flatMap(panelType =>
   panelKinds.flatMap(panelKind => dispatchMethodSchema.options.map(method => ({ panelType, panelKind, method }))),
 );

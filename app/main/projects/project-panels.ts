@@ -21,7 +21,6 @@ import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-
 import type { Database } from '#packages/persistence/index';
 import { buildSaveProjectStatements } from './project-storage';
 import type { RunSupervision } from '../runs/run-supervision';
-import type { ProjectPanelAccess } from '../dispatch/dispatches';
 
 interface ProjectPanelsDependencies {
   database: Pick<Database, 'write'>;
@@ -99,14 +98,9 @@ export class ProjectPanels {
     if (launch.outcome === 'failed') this.removeEphemeralPanel(project.id, panel.id);
     return { panel: structuredClone(panel), launch };
   }
-  createProjectPanelAccess(project: Project): ProjectPanelAccess {
-    return {
-      findPanel: id => {
-        const panel = this.listPanels(project).find(panel => panel.id === id);
-        return panel && this.dependencies.supervision.toPanelView(panel);
-      },
-      addPanel: (panelType, initialInstruction) => this.addPanel(project, panelType, initialInstruction),
-    };
+  findPanelView(project: Project, panelId: string): PanelView | undefined {
+    const panel = this.listPanels(project).find(panel => panel.id === panelId);
+    return panel && this.dependencies.supervision.toPanelView(panel);
   }
   async closePanel(project: Project, panelId: string) {
     if (!this.listPanels(project).some(p => p.id === panelId)) throw new Error(encodeMessage('panelMissing'));

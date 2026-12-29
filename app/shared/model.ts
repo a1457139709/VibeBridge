@@ -4,9 +4,9 @@ import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 import type { SettingsProblem } from './settings/settings-problem';
-import type { SettingsByWorkflow } from './settings/workflows';
+import type { SettingsByWorkflow } from './dispatch/workflows';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from '#packages/forge/domain';
-import type { DispatchRecordView } from './dispatch-record';
+import type { DispatchRecordView } from './dispatch/dispatch-record';
 import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
 
@@ -82,6 +82,7 @@ export type LaunchResult =
   | { outcome: 'started'; run: Run; panelType: PanelType }
   | { outcome: 'failed'; run: Run; panelType: PanelType }
   | { outcome: 'unconfirmed'; run: Run; panelType: PanelType; reason: string };
+export type InputAcceptance = { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> };
 export interface ProjectCreation {
   project: Project;
   launches: LaunchResult[];

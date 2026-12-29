@@ -12,9 +12,9 @@ const highlighted = `[...document.querySelectorAll('.dispatch-panels [role=menui
     : [[index, [...item.querySelector('.agent-mark').classList].find(name => name !== 'agent-mark')]])`;
 const typeMarkSetSize = 13;
 const { t, named } = require('./support/localization.cjs');
-const { dispatchableTypes, panelTypeDefinitions } = require('./support/load-app-module.cjs')(
-  'app/shared/panel-types.ts',
-);
+const loadAppModule = require('./support/load-app-module.cjs');
+const { panelTypeDefinitions } = loadAppModule('app/shared/panel-types.ts');
+const { dispatchableTypes } = loadAppModule('app/shared/dispatch/dispatch-declarations.ts');
 
 module.exports = {
   async run(context) {

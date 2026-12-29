@@ -44,7 +44,7 @@ import { Dispatches } from './dispatch/dispatches';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch/dispatch-storage';
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
 import { Sidebars } from './sidebars/sidebars';
-import type { DispatchRequest } from '#shared/dispatch';
+import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
 import { ignoreCleanupFailure, toErrorMessage } from '#shared/caught-error';
 import { SerialQueue } from '#shared/serial-queue';
 
@@ -144,7 +144,16 @@ export class Workbench {
     });
     this.dispatches = new Dispatches({
       database,
-      supervision: this.supervision,
+      runs: this.supervision,
+      projectPanels: {
+        findPanel: (projectId, panelId) => this.panels.findPanelView(this.requireProject(projectId), panelId),
+        addPanel: (projectId, panelType, initialInstruction) =>
+          this.panels.addPanel(this.requireProject(projectId), panelType, initialInstruction),
+        isPanelOpen: panelId =>
+          this.state.projects.some(project => this.panels.listPanels(project).some(panel => panel.id === panelId)),
+      },
+      findRepository: projectId => this.repositories.findDispatchRepository(projectId),
+      readWorkflowSettings: () => this.settings.currentSettings.workflows,
       onChanged: () => this.publishSnapshot(),
       reportError: message => this.reportError(message),
     });
@@ -174,16 +183,17 @@ export class Workbench {
     }
   }
   buildSnapshot(): Snapshot {
-    const views = this.state.projects.map(project => ({
+    const projects = this.state.projects.map(project => ({
       ...project,
       ...this.panels.toPanelViews(project),
       ...this.repositories.buildRepositoryView(project.id),
+      dispatchRecords: this.dispatches.buildDispatchRecordViews(project.id),
     }));
     return structuredClone({
       ...this.state,
       ...this.sidebars.currentPreferences,
       ...this.settings.buildView(),
-      projects: this.dispatches.attachDispatchRecords(views),
+      projects,
     });
   }
   subscribe(listener: (event: WorkbenchEvent) => void) {
@@ -318,16 +328,8 @@ export class Workbench {
   }
   dispatchIssue(projectId: string, request: DispatchRequest) {
     return this.enqueueOperation(async () => {
-      const project = this.requireProject(projectId);
-      return this.dispatches.dispatchIssue(
-        {
-          projectId,
-          ...this.repositories.requireDispatchRepository(projectId),
-          projectPanelAccess: this.panels.createProjectPanelAccess(project),
-        },
-        request,
-        this.settings.currentSettings.workflows,
-      );
+      this.requireProject(projectId);
+      return this.dispatches.dispatchIssue(projectId, request);
     });
   }
   activateProject(id: string) {
