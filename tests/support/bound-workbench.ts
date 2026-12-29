@@ -49,20 +49,17 @@ export const showList = (
   workbench: Workbench,
   projectId: string,
   { tab = 'issues', filter = openNoFilter }: Partial<ForgeListView> = {},
-) => shownLists(workbench, projectId, () => workbench.repositories.sidebar.showList(projectId, { tab, filter }));
+) => shownLists(workbench, projectId, () => workbench.forgeSidebar.showList(projectId, { tab, filter }));
 
 export const refreshList = (workbench: Workbench, projectId: string) =>
-  shownLists(workbench, projectId, async () => {
-    await workbench.refreshForgeList(projectId);
-    await workbench.correctBindingPath(projectId);
-  });
+  shownLists(workbench, projectId, () => workbench.refreshForgeList(projectId));
 
 export async function shownDetail(
   workbench: Workbench,
   projectId: string,
   {
     item,
-    declare = () => workbench.repositories.sidebar.showDetail(projectId, item),
+    declare = () => workbench.forgeSidebar.showDetail(projectId, item),
   }: { item: DetailItem; declare?: (() => Promise<void>) | undefined },
 ): Promise<DetailResult> {
   let shown: DetailResult | null = null;

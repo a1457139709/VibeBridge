@@ -267,11 +267,11 @@ test('a manual refresh after a rename writes the current path to the binding, pu
 test('a background update after a rename leaves the binding as it was', async () => {
   const { f, projectId, bound, renameTools } = await boundToTools('binding-kept-in-background');
   try {
-    await f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: false, projectId });
+    await f.workbench.forgeSidebar.reportPresence({ visible: true, foreground: false, projectId });
     await showList(f.workbench, projectId);
     renameTools();
     const { issues } = await shownLists(f.workbench, projectId, () =>
-      f.workbench.repositories.sidebar.reportPresence({ visible: true, foreground: true, projectId }),
+      f.workbench.forgeSidebar.reportPresence({ visible: true, foreground: true, projectId }),
     );
     assert.equal(issues.failedPage, null);
     assert.deepEqual(bound(), github('octo/tools', 'R_tools'));

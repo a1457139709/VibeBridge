@@ -290,9 +290,8 @@ test('the shown list carries the filter that produced it, and Load more appends 
   try {
     const first = (await showList(f.workbench, f.projectId, { filter })).issues.loadedList;
     assert.deepEqual([first?.filter, first?.items.length], [filter, 25]);
-    const all = (
-      await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId))
-    ).issues.loadedList;
+    const all = (await shownLists(f.workbench, f.projectId, () => f.workbench.forgeSidebar.fetchNextPage(f.projectId)))
+      .issues.loadedList;
     assert.deepEqual(
       all?.items.map(issue => issue.number),
       Array.from({ length: 30 }, (_, index) => 30 - index),
