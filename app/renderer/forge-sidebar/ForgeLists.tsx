@@ -5,7 +5,7 @@ import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
 import { Timeout } from '../common/timer';
 import { toNestedMessage } from '#shared/messages';
-import { DispatchMethod } from '#shared/dispatch-method';
+import { DispatchMethod } from '#shared/dispatch/dispatch-method';
 import {
   toForgeErrorMessage,
   type ForgeError,
@@ -24,7 +24,7 @@ import {
   DetailItemKind,
 } from '#packages/forge-sidebar/protocol';
 import type { ProjectView } from '#shared/model';
-import { findLatestLocatableRecord } from '#shared/dispatch-record';
+import { findLatestLocatableRecord } from '#shared/dispatch/dispatch-record';
 import type { IssueShortcutAction } from '#shared/settings/shortcuts';
 import { toErrorMessage } from '#shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { itemNumberSchema } from '#packages/forge/domain';
-import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } from './panel-types';
-import { isLiveRun, type PanelView, type Run } from './model';
+import { dispatchableTypeSchema, isDispatchableType, type DispatchableType } from './dispatch-declarations';
+import { isLiveRun, type PanelView, type Run } from '../model';
 
 export const dispatchPanelSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('existing'), panelId: z.string() }),

@@ -12,6 +12,7 @@ import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { defaultForgeId, type Forges } from '#packages/forge/index';
 import { readOriginUrl } from '#packages/forge/origin';
 import type { Database } from '#packages/persistence/index';
+import type { DispatchRepository } from '../dispatch/dispatches';
 import type { StoredProject } from './project-data';
 import {
   buildDeleteRepositoryBindingStatement,
@@ -107,11 +108,9 @@ export class ProjectRepositories {
     const repository = this.requireBinding(projectId);
     return this.chooseForge(repository).performDirectAction(repository, action);
   }
-  requireDispatchRepository(projectId: string): {
-    repository: RepositoryReference;
-    buildIssueUrl: (number: number) => string;
-  } {
-    const boundRepository = this.requireBinding(projectId);
+  findDispatchRepository(projectId: string): DispatchRepository | null {
+    const boundRepository = this.findBinding(projectId);
+    if (!boundRepository) return null;
     const forge = this.chooseForge(boundRepository);
     const repository = forge.chooseCurrentRepository(boundRepository);
     return { repository, buildIssueUrl: number => forge.buildIssueUrl(repository, number) };
