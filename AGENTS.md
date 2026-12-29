@@ -16,6 +16,10 @@ Prototypes live on `prototype/*` branches. The prototype is the authority on vis
 
 Issues and specs are tracked in GitHub Issues. Before ticket operations, read `docs/agents/issue-tracker.md`.
 
+### Pull requests
+
+Before opening a PR or updating a PR body, also read `docs/agents/pr-complexity.md` and write its complexity report. It is separate from, and additional to, any PR skill in use.
+
 ### Triage labels
 
 The five triage roles use their default label names. Before triage, read `docs/agents/triage-labels.md`.
