@@ -112,3 +112,24 @@ test('deleting the current project activates its neighbour and starts the reside
     neighbour.project.residentPanels[0].id,
   ]);
 });
+
+test('changes queued behind the deletion of their project are refused, and the remaining project stays the active one', async context => {
+  const { opened, neighbour, target } = await openWithTwoProjects(context);
+  const { workbench } = opened;
+  const { id, directory } = target.project;
+  const deletion = workbench.deleteProject(id);
+  const refusals = [
+    workbench.activateProject(id),
+    workbench.editProject(id, { edit: { name: 'Too late', directory }, restart: false }),
+    workbench.deleteProject(id),
+    workbench.addPanel(id, 'claude'),
+  ].map(change => assert.rejects(change, /projectMissing/));
+  await Promise.all([deletion, ...refusals]);
+  for (const { projects, activeProjectId } of [workbench.buildSnapshot(), (await opened.reopen()).buildSnapshot()]) {
+    assert.deepEqual(
+      projects.map(project => project.id),
+      [neighbour.project.id],
+    );
+    assert.equal(activeProjectId, neighbour.project.id);
+  }
+});

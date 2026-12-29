@@ -1,14 +1,10 @@
-import { encodeReference, encodeMessage, toNestedMessage } from '#shared/messages';
-import { toDirectoryProblemMessage } from '#shared/directory-problem';
-import { validateProjectName } from '#shared/project-name';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '#shared/model';
-import { randomUUID } from 'node:crypto';
 import {
   type Sidebar,
   type SidebarPreferences,
   listAssignedPanelTypes,
   validateProjectDraft,
-  type DirectoryInspection,
   type Layout,
   type Project,
   type ProjectCreation,
@@ -21,22 +17,14 @@ import type { PanelType } from '#shared/panel-types';
 import { join } from 'node:path';
 import { Database } from '#packages/persistence/index';
 import { repositoryBindingsFormat } from './projects/repository-binding-storage';
-import {
-  buildSaveActiveProjectStatement,
-  buildDeleteProjectStatement,
-  buildSaveProjectStatement,
-  projectsFormat,
-  readActiveProjectId,
-  readProjects,
-  type ProjectRecord,
-} from './projects/project-storage';
+import { projectsFormat } from './projects/project-storage';
+import { Projects } from './projects/projects';
 import { SettingsModule } from './settings/settings-module';
 import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
 import { TerminalClient } from './runs/terminal-client';
 import type { PendingWrite } from './projects/pending-write';
 import { Panels } from './panels/panels';
 import { panelsFormat } from './panels/panel-storage';
-import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '#packages/forge/domain';
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from '#packages/forge/index';
@@ -69,6 +57,7 @@ const storageFormats = [
 interface WorkbenchStorage {
   dataDirectory: string;
   database: Database;
+  projects: Projects;
   settings: SettingsModule;
   sidebars: Sidebars;
 }
@@ -79,13 +68,8 @@ export interface WorkbenchDependencies {
 }
 
 export class Workbench {
-  private state: Omit<Snapshot, 'projects' | 'settings' | 'settingsConflicts' | Sidebar> & {
-    projects: ProjectRecord[];
-  } = {
-    projects: [],
-    activeProjectId: null,
-    errors: [],
-  };
+  private errors: string[];
+  readonly projects: Projects;
   readonly supervision: RunSupervision;
   private readonly repositories: ProjectRepositories;
   readonly forgeSidebar: ForgeSidebarData;
@@ -99,20 +83,22 @@ export class Workbench {
   private quitPromise?: Promise<void>;
   private database: Database;
   private constructor(
-    { dataDirectory, database, settings, sidebars }: WorkbenchStorage,
+    { dataDirectory, database, projects, settings, sidebars }: WorkbenchStorage,
     {
       forges = createForges(process.env),
       createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
     }: Partial<WorkbenchDependencies>,
   ) {
     this.database = database;
+    this.projects = projects;
+    this.errors = settings.readFailure ? [settings.readFailure] : [];
     this.settings = settings;
     this.sidebars = sidebars;
     settings.subscribe(() => this.publishSnapshot());
     this.repositories = new ProjectRepositories({
       forges,
       database,
-      requireProjectDirectory: projectId => this.requireProject(projectId).directory,
+      requireProjectDirectory: projectId => projects.requireProject(projectId).directory,
     });
     this.forgeSidebar = new ForgeSidebarData(
       forges,
@@ -142,7 +128,7 @@ export class Workbench {
       supervision: this.supervision,
       readLaunchCommands: () => this.settings.currentSettings.launchCommands,
       readDefaultLayout: () => this.settings.currentSettings.defaultLayout,
-      requireProjectDirectory: projectId => this.requireProject(projectId).directory,
+      requireProjectDirectory: projectId => projects.requireProject(projectId).directory,
       onChanged: () => this.publishSnapshot(),
     });
     this.dispatches = new Dispatches({
@@ -161,18 +147,13 @@ export class Workbench {
     let workbench: Workbench | undefined;
     try {
       database = await Database.open(join(dataDirectory, 'projects.sqlite'), storageFormats);
-      const projects = await readProjects(database);
-      const activeProjectId = await readActiveProjectId(database);
+      const projects = await Projects.open(database);
       const sidebars = await Sidebars.open(database);
-      workbench = new Workbench({ dataDirectory, database, settings, sidebars }, dependencies);
-      await workbench.panels.restorePanels(projects);
-      await workbench.repositories.restoreBindings(projects);
-      await workbench.dispatches.restoreRecords(projects);
-      Object.assign(workbench.state, {
-        projects,
-        activeProjectId,
-        errors: settings.readFailure ? [settings.readFailure] : [],
-      });
+      workbench = new Workbench({ dataDirectory, database, projects, settings, sidebars }, dependencies);
+      const storedProjects = [...projects.records];
+      await workbench.panels.restorePanels(storedProjects);
+      await workbench.repositories.restoreBindings(storedProjects);
+      await workbench.dispatches.restoreRecords(storedProjects);
       return workbench;
     } catch (error) {
       if (workbench) await ignoreCleanupFailure(workbench.supervision.shutdown());
@@ -181,14 +162,15 @@ export class Workbench {
     }
   }
   buildSnapshot(): Snapshot {
-    const projects = this.state.projects.map(project => ({
+    const projects = this.projects.records.map(project => ({
       ...project,
       ...this.panels.buildPanelsView(project.id),
       ...this.repositories.buildRepositoryView(project.id),
       dispatchRecords: this.dispatches.buildDispatchRecordViews(project.id),
     }));
     return structuredClone({
-      ...this.state,
+      activeProjectId: this.projects.activeProjectId,
+      errors: this.errors,
       ...this.sidebars.currentPreferences,
       ...this.settings.buildView(),
       projects,
@@ -207,84 +189,49 @@ export class Workbench {
     this.emit({ kind: 'snapshot', snapshot: this.buildSnapshot() });
   }
   private reportError(message: string) {
-    this.state.errors.push(message);
+    this.errors.push(message);
     this.emit({ kind: 'error', message });
   }
   private enqueueOperation<T>(action: () => Promise<T>): Promise<T> {
     if (this.quitting) return Promise.reject(new Error(encodeMessage('quitting')));
     return this.operations.enqueue(action);
   }
-  private enqueueProjectOperation<T>(projectId: string, action: (project: ProjectRecord) => Promise<T>): Promise<T> {
-    return this.enqueueOperation(async () => action(this.requireProject(projectId)));
-  }
-  private requireProject(id: string) {
-    const project = this.state.projects.find(p => p.id === id);
-    if (!project) throw new Error(encodeMessage('projectMissing'));
-    return project;
-  }
-  inspectDirectory(path: string): Promise<DirectoryInspection> {
-    return inspectDirectory(path, this.state.projects);
-  }
-  private async validateEditedDirectory(project: ProjectRecord, path: string): Promise<string> {
-    const inspection = await this.inspectDirectory(path);
-    if (inspection.ok) return inspection.directory;
-    const { problem } = inspection;
-    if (problem.kind === 'duplicate' && problem.projectId === project.id) return project.directory;
-    throw new Error(encodeReference(toDirectoryProblemMessage(problem, 'edit')));
+  private enqueueProjectOperation<T>(projectId: string, action: () => Promise<T>): Promise<T> {
+    return this.enqueueOperation(async () => {
+      this.projects.requireProject(projectId);
+      return action();
+    });
   }
   createProject(draft: ProjectDraft): Promise<ProjectCreation> {
     return this.enqueueOperation(async () => {
       validateProjectDraft(draft);
-      const inspection = await this.inspectDirectory(draft.directory);
-      if (!inspection.ok) throw new Error(encodeReference(toDirectoryProblemMessage(inspection.problem, 'create')));
-      const project = { id: randomUUID(), name: draft.name.trim(), directory: inspection.directory };
-      await this.commitWrites([
-        this.prepareProjectCreation(project),
-        this.panels.prepareCreation(project.id, listAssignedPanelTypes(draft)),
-      ]);
+      const projectCreation = await this.projects.prepareCreation(draft);
+      const { projectId } = projectCreation;
+      await this.commitWrites([projectCreation, this.panels.prepareCreation(projectId, listAssignedPanelTypes(draft))]);
       this.publishSnapshot();
-      const launches = await this.panels.startCreatedPanels(project.id);
-      return { project: this.buildProject(project.id), launches };
+      const launches = await this.panels.startCreatedPanels(projectId);
+      return { project: this.buildProject(projectId), launches };
     });
-  }
-  private prepareProjectCreation(project: ProjectRecord): PendingWrite {
-    return {
-      statements: [buildSaveProjectStatement(project), buildSaveActiveProjectStatement(project.id)],
-      applyToMemory: () => {
-        this.state.projects.push(project);
-        this.state.activeProjectId = project.id;
-      },
-    };
   }
   private buildProject(projectId: string): Project {
     const { residentPanels, layout } = this.panels.buildPanelsView(projectId);
     return structuredClone({
-      ...this.requireProject(projectId),
+      ...this.projects.requireProject(projectId),
       residentPanels: residentPanels.map(({ id, type }) => ({ id, type })),
       layout,
     });
   }
   editProject(id: string, { edit, restart }: ProjectEditRequest): Promise<ProjectEditResult> {
-    return this.enqueueProjectOperation(id, async project => {
-      validateProjectName(edit.name);
-      const editedProject = {
-        ...project,
-        name: edit.name.trim(),
-        directory: await this.validateEditedDirectory(project, edit.directory),
-      };
-      const changedDirectory = project.directory !== editedProject.directory;
-      if (!changedDirectory && project.name === editedProject.name)
-        return { project: this.buildProject(id), launches: [] };
-      await this.database.write([buildSaveProjectStatement(editedProject)]);
-      Object.assign(project, editedProject);
-      this.publishSnapshot();
+    return this.enqueueProjectOperation(id, async () => {
+      const { saved, directoryChanged } = await this.projects.saveEdit(id, edit);
+      if (saved) this.publishSnapshot();
       const result: ProjectEditResult = { project: this.buildProject(id), launches: [] };
-      if (changedDirectory && restart) Object.assign(result, await this.panels.restartResidentPanels(id));
+      if (directoryChanged && restart) Object.assign(result, await this.panels.restartResidentPanels(id));
       return result;
     });
   }
   async bindRepository(projectId: string, repository: RepositoryReference) {
-    this.requireProject(projectId);
+    this.projects.requireProject(projectId);
     const listedRepository = await this.repositories.fetchListedRepository(repository);
     await this.enqueueProjectOperation(projectId, async () => {
       await this.repositories.saveBinding(projectId, listedRepository);
@@ -300,42 +247,29 @@ export class Workbench {
     });
   }
   deleteProject(id: string) {
-    return this.enqueueProjectOperation(id, async project => {
+    return this.enqueueProjectOperation(id, async () => {
       const failures = await this.panels.stopProjectPanels(id);
       if (failures.length)
         throw new Error(encodeMessage('projectDeleteFailed', { reasons: failures.map(toNestedMessage) }));
-      const wasActive = this.state.activeProjectId === id;
+      const wasActive = this.projects.activeProjectId === id;
       await this.commitWrites([
         this.panels.prepareDeletion(id),
         this.repositories.prepareDeletion(id),
         this.dispatches.prepareDeletion(id),
-        this.prepareProjectDeletion(project),
+        this.projects.prepareDeletion(id),
       ]);
       this.forgeSidebar.discardProjectData(id);
       this.publishSnapshot();
-      const { activeProjectId } = this.state;
+      const { activeProjectId } = this.projects;
       if (wasActive && activeProjectId) await this.panels.startResidentPanelsOnce(activeProjectId);
     });
-  }
-  private prepareProjectDeletion(project: ProjectRecord): PendingWrite {
-    const { projects, activeProjectId } = this.state;
-    const index = projects.indexOf(project);
-    const nextActiveProjectId =
-      activeProjectId === project.id ? (projects[index + 1]?.id ?? projects[index - 1]?.id ?? null) : activeProjectId;
-    return {
-      statements: [buildSaveActiveProjectStatement(nextActiveProjectId), buildDeleteProjectStatement(project.id)],
-      applyToMemory: () => {
-        this.state.projects = projects.filter(item => item !== project);
-        this.state.activeProjectId = nextActiveProjectId;
-      },
-    };
   }
   private async commitWrites(writes: PendingWrite[]) {
     await this.database.write(writes.flatMap(write => write.statements));
     for (const write of writes) write.applyToMemory();
   }
   async refreshForgeList(projectId: string) {
-    this.requireProject(projectId);
+    this.projects.requireProject(projectId);
     await this.forgeSidebar.refetchListAndOpenDetail(projectId);
     await this.enqueueProjectOperation(projectId, async () => {
       const { corrected } = await this.repositories.correctBindingPath(projectId);
@@ -343,11 +277,11 @@ export class Workbench {
     });
   }
   async fetchRepositoryChoices(projectId: string, directory: string) {
-    this.requireProject(projectId);
+    this.projects.requireProject(projectId);
     return this.repositories.fetchRepositoryChoices(projectId, directory);
   }
   async performDirectAction(projectId: string, action: DirectAction) {
-    this.requireProject(projectId);
+    this.projects.requireProject(projectId);
     return this.repositories.performDirectAction(projectId, action);
   }
   dispatchIssue(projectId: string, request: DispatchRequest) {
@@ -355,14 +289,13 @@ export class Workbench {
   }
   activateProject(id: string) {
     return this.enqueueProjectOperation(id, async () => {
-      await this.database.write([buildSaveActiveProjectStatement(id)]);
-      this.state.activeProjectId = id;
+      await this.projects.saveActiveProject(id);
       this.publishSnapshot();
       await this.panels.startResidentPanelsOnce(id);
     });
   }
   async startActiveProjectPanels() {
-    const { activeProjectId } = this.state;
+    const { activeProjectId } = this.projects;
     if (activeProjectId) await this.activateProject(activeProjectId);
   }
   addPanel(projectId: string, panelType: PanelType): Promise<PanelCreation> {
