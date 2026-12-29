@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ProjectRepositories } from '../app/main/projects/project-repositories';
+import type { Workbench } from '../app/main/workbench';
 import { execFileSync } from 'node:child_process';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { toForgeErrorMessage, type RepositoryReference } from '#packages/forge/domain';
@@ -37,7 +37,7 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
     panelCountsByType: panelCounts({ claude: 1 }),
   });
   const projectId = project.id;
-  if (bound) await workbench.repositories.bindRepository(projectId, bound);
+  if (bound) await workbench.bindRepository(projectId, bound);
   const shownLists: ForgeListsEvent[] = [];
   let changes = 0;
   workbench.subscribe(event => {
@@ -67,6 +67,7 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
     directory,
     repositories,
     changes: () => changes,
+    shownLists,
     filterShownFromCache,
     recordRowsShownOnPublish,
     storedRepository: async () => (await opened.reopen()).buildSnapshot().projects[0].repository,
@@ -76,7 +77,7 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
 test('binding a repository the fresh list shows stores it at its listed path, drops the cached rows, and publishes the change', async context => {
   const f = await projectRepositories(context, forge);
   await f.filterShownFromCache();
-  await f.repositories.bindRepository(f.projectId, { ...tools, path: 'someone/else' });
+  await f.workbench.bindRepository(f.projectId, { ...tools, path: 'someone/else' });
   assert.deepEqual(f.repositories.buildRepositoryView(f.projectId), { repository: tools, ...f.view });
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined, 'no rows of the repository bound before show');
@@ -87,7 +88,7 @@ test('the change to another repository is published only after the cached rows o
   const f = await projectRepositories(context, tools);
   await f.filterShownFromCache();
   const rowPromises = f.recordRowsShownOnPublish();
-  await f.repositories.bindRepository(f.projectId, forge);
+  await f.workbench.bindRepository(f.projectId, forge);
   assert.deepEqual(await Promise.all(rowPromises), [null], 'one publish, showing a list with no rows yet');
 });
 
@@ -120,7 +121,7 @@ for (const [check, breakForge, failure] of bindFailures) {
   test(`binding throws and leaves the binding as it was when ${check}`, async context => {
     const f = await projectRepositories(context, tools);
     breakForge(f);
-    await assert.rejects(f.repositories.bindRepository(f.projectId, forge), failure);
+    await assert.rejects(f.workbench.bindRepository(f.projectId, forge), failure);
     assert.deepEqual(f.repositories.buildRepositoryView(f.projectId), { repository: tools, ...f.view });
     assert.equal(f.changes(), 0);
     assert.deepEqual(await f.storedRepository(), tools);
@@ -156,7 +157,7 @@ test('unbinding stores it, shows the default forge, drops the cached rows, and a
   const f = await projectRepositories(context, tools);
   await f.filterShownFromCache();
   const asked = f.forge.requests.length;
-  await f.repositories.unbindRepository(f.projectId);
+  await f.workbench.unbindRepository(f.projectId);
   assert.equal(f.forge.requests.length, asked);
   assert.deepEqual(f.repositories.buildRepositoryView(f.projectId), { repository: null, ...f.view });
   assert.equal(f.changes(), 1);
@@ -164,14 +165,11 @@ test('unbinding stores it, shows the default forge, drops the cached rows, and a
   assert.equal(await f.storedRepository(), null);
 });
 
-test('correcting after a read located the renamed repository stores the current path, keeps the cached rows, and asks the forge nothing', async context => {
+test('a manual refresh that locates the renamed repository stores the current path, publishes it once, and keeps the cached rows', async context => {
   const f = await projectRepositories(context, tools);
   await f.filterShownFromCache();
   f.forge.repositories = renamed;
-  await f.workbench.forgeSidebar.refetchListAndOpenDetail(f.projectId);
-  const asked = f.forge.requests.length;
-  await f.repositories.correctBindingPath(f.projectId);
-  assert.equal(f.forge.requests.length, asked);
+  await f.workbench.refreshForgeList(f.projectId);
   assert.deepEqual(f.repositories.buildRepositoryView(f.projectId).repository, github('octo/tools-x', '7001'));
   assert.equal(f.changes(), 1);
   assert.deepEqual(await f.filterShownFromCache(), openNoFilter, 'the rows stay cached');
@@ -182,28 +180,34 @@ for (const [binding, stored] of [
   ['the repository is still at its bound path', tools],
   ['the project is unbound', null],
 ] as const) {
-  test(`correcting changes nothing when ${binding}`, async context => {
+  test(`a manual refresh leaves the binding as it was and publishes no change when ${binding}`, async context => {
     const f = await projectRepositories(context, stored);
     await f.filterShownFromCache();
-    await f.workbench.forgeSidebar.refetchListAndOpenDetail(f.projectId);
-    const asked = f.forge.requests.length;
-    await f.repositories.correctBindingPath(f.projectId);
-    assert.equal(f.forge.requests.length, asked);
+    await f.workbench.refreshForgeList(f.projectId);
     assert.equal(f.changes(), 0);
     assert.deepEqual(await f.storedRepository(), stored);
   });
 }
 
+test('correcting the binding path asks the forge nothing', async context => {
+  const f = await projectRepositories(context, tools);
+  await f.filterShownFromCache();
+  f.forge.repositories = renamed;
+  await f.workbench.forgeSidebar.refetchListAndOpenDetail(f.projectId);
+  const asked = f.forge.requests.length;
+  assert.deepEqual(await f.repositories.correctBindingPath(f.projectId), { corrected: true });
+  assert.equal(f.forge.requests.length, asked);
+});
+
 for (const { change, changeBinding, expected } of [
   {
     change: 'unbinding',
-    changeBinding: (repositories: ProjectRepositories, projectId: string) => repositories.unbindRepository(projectId),
+    changeBinding: (workbench: Workbench, projectId: string) => workbench.unbindRepository(projectId),
     expected: null,
   },
   {
     change: 'rebinding',
-    changeBinding: (repositories: ProjectRepositories, projectId: string) =>
-      repositories.bindRepository(projectId, forge),
+    changeBinding: (workbench: Workbench, projectId: string) => workbench.bindRepository(projectId, forge),
     expected: forge,
   },
 ]) {
@@ -215,7 +219,7 @@ for (const { change, changeBinding, expected } of [
     const release = f.forge.holdNextAnswers(1);
     const refreshed = f.workbench.refreshForgeList(f.projectId);
     await f.forge.untilAsked(asked + 1);
-    await changeBinding(f.repositories, f.projectId);
+    await changeBinding(f.workbench, f.projectId);
     release();
     await refreshed;
     assert.deepEqual(f.repositories.buildRepositoryView(f.projectId).repository, expected);
@@ -240,11 +244,34 @@ test('an unbound project has no repository to dispatch from and no direct action
   );
 });
 
-test('forgetting a project drops its binding and its cached rows without storing anything', async context => {
-  const f = await projectRepositories(context, tools);
-  await f.filterShownFromCache();
-  f.repositories.discardProjectBinding(f.projectId);
-  assert.deepEqual(f.repositories.buildRepositoryView(f.projectId), { repository: null, ...f.view });
-  assert.equal(await f.filterShownFromCache(), undefined);
-  assert.deepEqual(await f.storedRepository(), tools);
+for (const [change, endBinding] of [
+  ['unbinding', (workbench: Workbench, projectId: string) => workbench.unbindRepository(projectId)],
+  ['deleting', (workbench: Workbench, projectId: string) => workbench.deleteProject(projectId)],
+] as const) {
+  test(`${change} the project drops its lists, so rows that arrive afterwards are not shown`, async context => {
+    const f = await projectRepositories(context, tools);
+    await f.filterShownFromCache();
+    const asked = f.forge.requests.length;
+    const release = f.forge.holdNextAnswers(1);
+    const refetched = f.workbench.forgeSidebar.refetchListAndOpenDetail(f.projectId);
+    await f.forge.untilAsked(asked + 1);
+    await endBinding(f.workbench, f.projectId);
+    const shownBefore = f.shownLists.length;
+    release();
+    await refetched;
+    assert.equal(f.repositories.findBinding(f.projectId), null);
+    assert.equal(f.shownLists.length, shownBefore);
+  });
+}
+
+test('binding a project deleted while the forge confirms the repository throws and binds nothing', async context => {
+  const f = await projectRepositories(context, null);
+  const asked = f.forge.requests.length;
+  const release = f.forge.holdNextAnswers(1);
+  const rejected = assert.rejects(f.workbench.bindRepository(f.projectId, tools), /projectMissing/);
+  await f.forge.untilAsked(asked + 1);
+  await f.workbench.deleteProject(f.projectId);
+  release();
+  await rejected;
+  assert.equal(f.repositories.findBinding(f.projectId), null);
 });

@@ -104,13 +104,6 @@ export class Workbench {
       forges,
       database,
       requireProjectDirectory: projectId => this.requireProject(projectId).directory,
-      enqueueProjectOperation: (projectId, work) =>
-        this.enqueueOperation(() => {
-          this.requireProject(projectId);
-          return work();
-        }),
-      onBindingDiscarded: projectId => this.forgeSidebar.discardProjectData(projectId),
-      onChanged: () => this.publishSnapshot(),
     });
     this.forgeSidebar = new ForgeSidebarData(
       forges,
@@ -278,11 +271,21 @@ export class Workbench {
   }
   async bindRepository(projectId: string, repository: RepositoryReference) {
     this.requireProject(projectId);
-    await this.repositories.bindRepository(projectId, repository);
+    const listedRepository = await this.repositories.fetchListedRepository(repository);
+    await this.enqueueOperation(async () => {
+      this.requireProject(projectId);
+      await this.repositories.saveBinding(projectId, listedRepository);
+      this.forgeSidebar.discardProjectData(projectId);
+      this.publishSnapshot();
+    });
   }
-  async unbindRepository(projectId: string) {
-    this.requireProject(projectId);
-    await this.repositories.unbindRepository(projectId);
+  unbindRepository(projectId: string) {
+    return this.enqueueOperation(async () => {
+      this.requireProject(projectId);
+      await this.repositories.deleteBinding(projectId);
+      this.forgeSidebar.discardProjectData(projectId);
+      this.publishSnapshot();
+    });
   }
   deleteProject(id: string) {
     return this.enqueueOperation(async () => {
@@ -305,6 +308,7 @@ export class Workbench {
       this.state.projects = this.state.projects.filter(item => item.id !== id);
       this.panels.discardProjectPanels(project);
       this.repositories.discardProjectBinding(id);
+      this.forgeSidebar.discardProjectData(id);
       this.dispatches.discardProjectDispatches(id);
       const wasActive = this.state.activeProjectId === id;
       this.state.activeProjectId = nextActiveProjectId;
@@ -316,7 +320,11 @@ export class Workbench {
   async refreshForgeList(projectId: string) {
     this.requireProject(projectId);
     await this.forgeSidebar.refetchListAndOpenDetail(projectId);
-    await this.repositories.correctBindingPath(projectId);
+    await this.enqueueOperation(async () => {
+      this.requireProject(projectId);
+      const { corrected } = await this.repositories.correctBindingPath(projectId);
+      if (corrected) this.publishSnapshot();
+    });
   }
   async fetchRepositoryChoices(projectId: string, directory: string) {
     this.requireProject(projectId);
