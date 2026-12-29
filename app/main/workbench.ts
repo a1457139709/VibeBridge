@@ -39,6 +39,7 @@ import { inspectDirectory } from './projects/project-directory';
 import { type DirectAction, type RepositoryReference } from '#packages/forge/domain';
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from '#packages/forge/index';
+import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { Dispatches } from './dispatch/dispatches';
 import { buildDeleteProjectDispatchRecordsStatement, dispatchRecordsFormat } from './dispatch/dispatch-storage';
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
@@ -78,6 +79,7 @@ export class Workbench {
   };
   readonly supervision: RunSupervision;
   readonly repositories: ProjectRepositories;
+  readonly forgeSidebar: ForgeSidebarData;
   readonly settings: SettingsModule;
   private sidebars: Sidebars;
   private listeners = new Set<(event: WorkbenchEvent) => void>();
@@ -107,9 +109,17 @@ export class Workbench {
           this.requireProject(projectId);
           return work();
         }),
+      onBindingDiscarded: projectId => this.forgeSidebar.discardProjectData(projectId),
       onChanged: () => this.publishSnapshot(),
-      emitSidebarEvent: event => this.emit(event),
     });
+    this.forgeSidebar = new ForgeSidebarData(
+      forges,
+      {
+        findBoundRepository: projectId => this.repositories.findBinding(projectId),
+        fetchRepositoryChoices: projectId => this.repositories.fetchRepositoryChoices(projectId),
+      },
+      event => this.emit(event),
+    );
     this.supervision = new RunSupervision(
       dataDirectory,
       {
@@ -305,10 +315,7 @@ export class Workbench {
   }
   async refreshForgeList(projectId: string) {
     this.requireProject(projectId);
-    await this.repositories.sidebar.refetchListAndOpenDetail(projectId);
-  }
-  async correctBindingPath(projectId: string) {
-    this.requireProject(projectId);
+    await this.forgeSidebar.refetchListAndOpenDetail(projectId);
     await this.repositories.correctBindingPath(projectId);
   }
   async fetchRepositoryChoices(projectId: string, directory: string) {
@@ -334,6 +341,10 @@ export class Workbench {
       this.publishSnapshot();
       await this.panels.startResidentPanelsOnce(project);
     });
+  }
+  async startActiveProjectPanels() {
+    const { activeProjectId } = this.state;
+    if (activeProjectId) await this.activateProject(activeProjectId);
   }
   addPanel(projectId: string, panelType: PanelType): Promise<PanelCreation> {
     return this.enqueueOperation(() => this.panels.addPanel(this.requireProject(projectId), panelType));

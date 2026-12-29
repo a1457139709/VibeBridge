@@ -100,7 +100,7 @@ test('a read ahead that fails shows nothing; opening the item then asks the forg
 test('an issue read ahead opens without asking the forge again', async context => {
   const f = await boundToFakeForge('detail-read-ahead', { issues: [listedIssue(3, { title: 'Read ahead' })] });
   try {
-    const sidebar = f.workbench.repositories.sidebar;
+    const sidebar = f.workbench.forgeSidebar;
     await sidebar.reportPresence({ visible: true, foreground: true, projectId: f.projectId });
     const from = f.forge.requests.length;
     context.mock.timers.enable({ apis: ['setTimeout'] });

@@ -44,21 +44,31 @@ async function projectRepositories(context: test.TestContext, bound: RepositoryR
     if (event.kind === 'snapshot') changes++;
     if (event.kind === 'forgeLists') shownLists.push(event);
   });
-  const { repositories } = workbench;
-  const filterShownFromCache = async () => {
+  const { repositories, forgeSidebar } = workbench;
+  const showRowsFromCache = async () => {
     const from = shownLists.length;
-    await repositories.sidebar.showList(projectId, { tab: 'issues', filter: openNoFilter });
+    await forgeSidebar.showList(projectId, { tab: 'issues', filter: openNoFilter });
     const first = shownLists.slice(from).find(event => event.projectId === projectId);
-    return first?.lists.issues.loadedList?.filter;
+    return first?.lists.issues.loadedList;
+  };
+  const filterShownFromCache = async () => (await showRowsFromCache())?.filter;
+  const recordRowsShownOnPublish = () => {
+    const rowPromises: ReturnType<typeof showRowsFromCache>[] = [];
+    workbench.subscribe(event => {
+      if (event.kind === 'snapshot') rowPromises.push(showRowsFromCache());
+    });
+    return rowPromises;
   };
   return {
     forge: fake,
     view: fake.description,
+    workbench,
     projectId,
     directory,
     repositories,
     changes: () => changes,
     filterShownFromCache,
+    recordRowsShownOnPublish,
     storedRepository: async () => (await opened.reopen()).buildSnapshot().projects[0].repository,
   };
 }
@@ -71,6 +81,14 @@ test('binding a repository the fresh list shows stores it at its listed path, dr
   assert.equal(f.changes(), 1);
   assert.equal(await f.filterShownFromCache(), undefined, 'no rows of the repository bound before show');
   assert.deepEqual(await f.storedRepository(), tools);
+});
+
+test('the change to another repository is published only after the cached rows of the old one are dropped', async context => {
+  const f = await projectRepositories(context, tools);
+  await f.filterShownFromCache();
+  const rowPromises = f.recordRowsShownOnPublish();
+  await f.repositories.bindRepository(f.projectId, forge);
+  assert.deepEqual(await Promise.all(rowPromises), [null], 'one publish, showing a list with no rows yet');
 });
 
 const programBug = new TypeError('a program bug');
@@ -150,7 +168,7 @@ test('correcting after a read located the renamed repository stores the current 
   const f = await projectRepositories(context, tools);
   await f.filterShownFromCache();
   f.forge.repositories = renamed;
-  await f.repositories.sidebar.refetchListAndOpenDetail(f.projectId);
+  await f.workbench.forgeSidebar.refetchListAndOpenDetail(f.projectId);
   const asked = f.forge.requests.length;
   await f.repositories.correctBindingPath(f.projectId);
   assert.equal(f.forge.requests.length, asked);
@@ -167,7 +185,7 @@ for (const [binding, stored] of [
   test(`correcting changes nothing when ${binding}`, async context => {
     const f = await projectRepositories(context, stored);
     await f.filterShownFromCache();
-    await f.repositories.sidebar.refetchListAndOpenDetail(f.projectId);
+    await f.workbench.forgeSidebar.refetchListAndOpenDetail(f.projectId);
     const asked = f.forge.requests.length;
     await f.repositories.correctBindingPath(f.projectId);
     assert.equal(f.forge.requests.length, asked);
@@ -195,9 +213,7 @@ for (const { change, changeBinding, expected } of [
     f.forge.repositories = renamed;
     const asked = f.forge.requests.length;
     const release = f.forge.holdNextAnswers(1);
-    const refreshed = f.repositories.sidebar
-      .refetchListAndOpenDetail(f.projectId)
-      .then(() => f.repositories.correctBindingPath(f.projectId));
+    const refreshed = f.workbench.refreshForgeList(f.projectId);
     await f.forge.untilAsked(asked + 1);
     await changeBinding(f.repositories, f.projectId);
     release();

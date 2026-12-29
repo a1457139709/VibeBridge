@@ -7,8 +7,6 @@ import {
   type RepositoryChoices,
   type RepositoryReference,
 } from '#packages/forge/domain';
-import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
-import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { defaultForgeId, type Forges } from '#packages/forge/index';
 import { readOriginUrl } from '#packages/forge/origin';
 import type { Database } from '#packages/persistence/index';
@@ -25,27 +23,17 @@ interface ProjectRepositoriesDependencies {
   database: Database;
   requireProjectDirectory: (projectId: string) => string;
   enqueueProjectOperation: <T>(projectId: string, work: () => Promise<T>) => Promise<T>;
+  onBindingDiscarded: (projectId: string) => void;
   onChanged: () => void;
-  emitSidebarEvent: (event: ForgeSidebarEvent) => void;
 }
 
 export class ProjectRepositories {
-  readonly sidebar: ForgeSidebarData;
   private bindingsByProject = new Map<string, RepositoryReference>();
-  constructor(private dependencies: ProjectRepositoriesDependencies) {
-    this.sidebar = new ForgeSidebarData(
-      dependencies.forges,
-      {
-        findBoundRepository: projectId => this.findBinding(projectId),
-        fetchRepositoryChoices: projectId => this.fetchRepositoryChoices(projectId),
-      },
-      dependencies.emitSidebarEvent,
-    );
-  }
+  constructor(private dependencies: ProjectRepositoriesDependencies) {}
   async restoreBindings(projects: StoredProject[]) {
     this.bindingsByProject = await readRepositoryBindings(this.dependencies.database, projects);
   }
-  private findBinding(projectId: string) {
+  findBinding(projectId: string) {
     return this.bindingsByProject.get(projectId) ?? null;
   }
   private chooseForge(boundRepository: RepositoryReference | null) {
@@ -81,7 +69,7 @@ export class ProjectRepositories {
     await this.dependencies.enqueueProjectOperation(projectId, async () => {
       await this.dependencies.database.write([buildSaveRepositoryBindingStatement(projectId, listedRepository)]);
       this.bindingsByProject.set(projectId, listedRepository);
-      this.sidebar.discardProjectData(projectId);
+      this.dependencies.onBindingDiscarded(projectId);
       this.dependencies.onChanged();
     });
   }
@@ -89,7 +77,7 @@ export class ProjectRepositories {
     return this.dependencies.enqueueProjectOperation(projectId, async () => {
       await this.dependencies.database.write([buildDeleteRepositoryBindingStatement(projectId)]);
       this.bindingsByProject.delete(projectId);
-      this.sidebar.discardProjectData(projectId);
+      this.dependencies.onBindingDiscarded(projectId);
       this.dependencies.onChanged();
     });
   }
@@ -117,6 +105,6 @@ export class ProjectRepositories {
   }
   discardProjectBinding(projectId: string) {
     this.bindingsByProject.delete(projectId);
-    this.sidebar.discardProjectData(projectId);
+    this.dependencies.onBindingDiscarded(projectId);
   }
 }

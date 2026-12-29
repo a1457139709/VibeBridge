@@ -18,17 +18,17 @@ const inFront = (projectId: string) => ({ visible: true, foreground: true, proje
 test('a background update reads the first page again and rereads the listed items in view past it by number', async () => {
   const f = await boundToFakeForge('visible-rows', { issues: thirtyIssues() });
   try {
-    await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
+    await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
-    await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId));
-    await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [3, 2, 1]);
+    await shownLists(f.workbench, f.projectId, () => f.workbench.forgeSidebar.fetchNextPage(f.projectId));
+    await f.workbench.forgeSidebar.recordItemsInView(f.projectId, [3, 2, 1]);
     const closed = listedIssue(3, { title: 'Closed while scrolled past', state: 'closed', closedAs: 'completed' });
     f.forge.issues = thirtyIssues()
       .filter(issue => issue.number !== 1)
       .map(issue => (issue.number === 3 ? closed : issue));
     const from = f.forge.requests.length;
     const lists = await shownLists(f.workbench, f.projectId, () =>
-      f.workbench.repositories.sidebar.reportPresence(inFront(f.projectId)),
+      f.workbench.forgeSidebar.reportPresence(inFront(f.projectId)),
     );
     assert.deepEqual(asked(f.forge, from), ['fetchIssuePage', 'fetchIssuesByNumber 3,2,1']);
     assert.ok(lists.issues.loadedList);
@@ -50,9 +50,9 @@ test('the visible pull request rows are reread by number', async () => {
     pullRequests: [pullRequestSummary(12), pullRequestSummary(13)],
   });
   try {
-    await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
+    await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId, { tab: 'pullRequests' });
-    await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [12]);
+    await f.workbench.forgeSidebar.recordItemsInView(f.projectId, [12]);
     const merged = pullRequestSummary(12, {
       state: 'merged',
       checks: 'passed',
@@ -61,7 +61,7 @@ test('the visible pull request rows are reread by number', async () => {
     f.forge.pullRequests = [merged, pullRequestSummary(13)];
     const from = f.forge.requests.length;
     const lists = await shownLists(f.workbench, f.projectId, () =>
-      f.workbench.repositories.sidebar.reportPresence(inFront(f.projectId)),
+      f.workbench.forgeSidebar.reportPresence(inFront(f.projectId)),
     );
     assert.deepEqual(asked(f.forge, from), ['fetchPullRequestPage', 'fetchPullRequestsByNumber 12']);
     assert.deepEqual(lists.pullRequests.loadedList?.items, [pullRequestSummary(13), merged]);
@@ -73,11 +73,11 @@ test('the visible pull request rows are reread by number', async () => {
 test('the three parts of a background update are asked at once, before any is answered', async () => {
   const f = await boundToFakeForge('parallel-update', { issues: thirtyIssues() });
   try {
-    await f.workbench.repositories.sidebar.reportPresence(behind(f.projectId));
+    await f.workbench.forgeSidebar.reportPresence(behind(f.projectId));
     await showList(f.workbench, f.projectId);
-    await shownLists(f.workbench, f.projectId, () => f.workbench.repositories.sidebar.fetchNextPage(f.projectId));
+    await shownLists(f.workbench, f.projectId, () => f.workbench.forgeSidebar.fetchNextPage(f.projectId));
     await shownDetail(f.workbench, f.projectId, { item: { kind: 'issue', number: 30 } });
-    await f.workbench.repositories.sidebar.recordItemsInView(f.projectId, [2]);
+    await f.workbench.forgeSidebar.recordItemsInView(f.projectId, [2]);
     const from = f.forge.requests.length;
     const answersGiven = f.forge.answersGiven;
     let lists: ForgeLists | undefined;
@@ -85,7 +85,7 @@ test('the three parts of a background update are asked at once, before any is an
       item: { kind: 'issue', number: 30 },
       declare: async () => {
         lists = await shownLists(f.workbench, f.projectId, () =>
-          f.workbench.repositories.sidebar.reportPresence(inFront(f.projectId)),
+          f.workbench.forgeSidebar.reportPresence(inFront(f.projectId)),
         );
       },
     });

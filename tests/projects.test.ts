@@ -58,6 +58,24 @@ test('projects keep independent runs in their own directories and input reaches 
   assert.deepEqual(runsOf(workbench.buildSnapshot()), [secondRun]);
 });
 
+test('starting the active project after reopening runs its resident panels and leaves other projects stopped', async context => {
+  const f = await openFakeTerminalWorkbench(context, 'projects-start-active');
+  const secondDirectory = resolve(f.directory, 'second');
+  await mkdir(secondDirectory);
+  const create = (name: string, path: string) =>
+    f.workbench.createProject({ name, directory: path, panelCount: 1, panelCountsByType: panelCounts({ codex: 1 }) });
+  const { project: active } = await create('Active', f.directory);
+  await create('Other', secondDirectory);
+  await f.workbench.activateProject(active.id);
+  const reopened = await f.reopen();
+  await reopened.startActiveProjectPanels();
+  assert.equal(reopened.buildSnapshot().activeProjectId, active.id);
+  assert.deepEqual(
+    runsOf(reopened.buildSnapshot()).map(run => run.panelId),
+    active.residentPanels.map(panel => panel.id),
+  );
+});
+
 test("projects share a terminal host that keeps delivering a background project's output, and closing a panel ends only its process", async () => {
   const directory = await mkdtemp(resolve('work/projects-'));
   const workbench = await Workbench.open(directory);
