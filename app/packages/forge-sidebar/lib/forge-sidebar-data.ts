@@ -298,9 +298,9 @@ export class ForgeSidebarData {
       return read;
     });
   }
-  private storeFailure({ projectId, cached, tab }: CachedTab, failed: FailedPage) {
+  private storeFailure({ projectId, cached, tab }: CachedTab, failedPage: FailedPage) {
     if (this.listsByProject.get(projectId) !== cached || cached.lists[tab].failedPage) return;
-    this.storeAndEmitLists(projectId, cached, { ...cached.lists, [tab]: { ...cached.lists[tab], failed } });
+    this.storeAndEmitLists(projectId, cached, { ...cached.lists, [tab]: { ...cached.lists[tab], failedPage } });
   }
   private findListsAndMarkRecent(projectId: string) {
     const cached = this.listsByProject.get(projectId);

@@ -140,6 +140,18 @@ test('a direct action or dispatch reported on an item reads its row by number an
   assert.equal(lists()?.issues.loadedList?.items[2].title, 'Dispatched');
 });
 
+test('a changed row that cannot be read again stays as it was beside the failure', async () => {
+  const sidebar = sidebarData();
+  const { data, reads, lists } = sidebar;
+  await shownIssues(sidebar, [4, 3]);
+  const failure = { kind: 'transient', detail: 'HTTP 502' } as const;
+  const reloaded = data.refetchChangedItem('alpha', { kind: 'issue', number: 3 });
+  lastOf(reads).answer({ ok: false, error: failure });
+  await reloaded;
+  assert.deepEqual(numbers(lists()), [4, 3]);
+  assert.deepEqual(lists()?.issues.failedPage?.error, failure);
+});
+
 test('an open detail whose state differs from its row reads that row by number once, and the row shows the new state where it was', async () => {
   const sidebar = sidebarData();
   const { data, reads, lists } = sidebar;
