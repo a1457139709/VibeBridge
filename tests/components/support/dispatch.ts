@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { screen, waitFor, within } from '@testing-library/react';
-import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
-import type { DispatchRecordView } from '#shared/dispatch/dispatch-record';
+import { dispatchMethodLabels, type DispatchMethod } from '#packages/dispatch/method';
+import type { DispatchRequest, DispatchRecordView } from '#packages/dispatch/protocol';
 import type { IssueDetail } from '#packages/forge/domain';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
@@ -10,7 +10,6 @@ import { requireValue } from '../../../app/renderer/common/required';
 import { type Snapshot } from '#shared/model';
 import { type PanelType, panelTypeDefinitions } from '#shared/panel-types';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
-import { dispatchMethodLabels, type DispatchMethod } from '#shared/dispatch/dispatch-method';
 import { t } from './localization';
 import { forgeSidebar } from './sidebar-queries';
 

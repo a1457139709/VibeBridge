@@ -2,17 +2,16 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { Dispatches, type DispatchRepository, type RunAccess } from '../../app/main/dispatch/dispatches';
-import { dispatchRecordsFormat } from '../../app/main/dispatch/dispatch-storage';
+import { Dispatches, type DispatchRepository, dispatchRecordsFormat } from '../../index';
+import type { DispatchRequest } from '../../protocol';
+import type { DispatchableType } from '../../availability';
 import { Database } from '#packages/persistence/index';
 import { RunState, type InputAcceptance, type LaunchResult, type PanelView, type Run } from '#shared/model';
-import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
-import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
 import { buildDefaultSettings } from '#shared/settings/settings';
-import { requireValue } from '../../app/renderer/common/required';
-import { testDirectory } from './directory';
+import { requireValue } from '../../../../renderer/common/required';
+import { testDirectory } from '#test-support/directory';
 
-export const toPastedInput = (text: string) => `\x1b[200~${text}\x1b[201~`;
+type RunAccess = ConstructorParameters<typeof Dispatches>[0]['runs'];
 
 export const buildFakeRepository = (path: string): DispatchRepository => ({
   repository: { forgeId: 'github', host: 'github.com', id: `R_${path}`, path },

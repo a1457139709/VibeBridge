@@ -1,16 +1,17 @@
-import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '../messages';
-import { panelTypeDefinitions } from '../panel-types';
+import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '#shared/messages';
+import { panelTypeDefinitions } from '#shared/panel-types';
 import { dispatchDeclarations, type DispatchableType } from './dispatch-declarations';
-import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
-import type { DispatchPanelKind } from './dispatch-request';
+import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from '../method';
+import type { DispatchPanel } from '../protocol';
 import {
-  buildCommandArguments,
   workflows,
   type SettingsByWorkflow,
   type WorkflowCommand,
   type WorkflowId,
   type WorkflowSettings,
-} from './workflows';
+} from '../workflows';
+
+type DispatchPanelKind = DispatchPanel['kind'];
 
 export interface DispatchChoice {
   workflowId: string;
@@ -54,7 +55,10 @@ const chooseDispatchMethod = (settings: WorkflowSettings, commandId: string, inv
 };
 
 const buildInstructionText = (panelType: DispatchableType, command: WorkflowCommand, issue: DispatchedIssue) =>
-  dispatchDeclarations[panelType].buildSkillInvocation(command.skill, buildCommandArguments(command, issue.url));
+  dispatchDeclarations[panelType].buildSkillInvocation(
+    command.skill,
+    command.args.replaceAll('{url}', () => issue.url),
+  );
 
 const buildMethodUnsupportedReason = (
   panelType: DispatchableType,

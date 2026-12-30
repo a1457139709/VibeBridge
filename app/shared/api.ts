@@ -14,8 +14,8 @@ import {
 } from './model';
 import { panelTypeSchema } from './panel-types';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
-import { dispatchRequestSchema } from './dispatch/dispatch-request';
-import type { DispatchMethod } from './dispatch/dispatch-method';
+import type { DispatchMethod } from '#packages/dispatch/method';
+import { dispatchRequestSchema } from '#packages/dispatch/protocol';
 import {
   directActionSchema,
   repositoryReferenceSchema,

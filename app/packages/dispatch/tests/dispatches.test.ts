@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Dispatches } from '../app/main/dispatch/dispatches';
+import type { Dispatches } from '../index';
+import type { DispatchPanel } from '../protocol';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
-import type { DispatchPanel } from '#shared/dispatch/dispatch-request';
 import { RunState } from '#shared/model';
 import {
   buildFakeRepository,
   createDispatchesFixture,
   dispatchToSession,
   listRecordedSessions,
-  toPastedInput,
 } from './support/dispatches';
-import { until } from './support/until';
+import { toPastedInput } from '#test-support/pasted-input';
+import { until } from '#test-support/until';
 
 const listLocatedIssues = (dispatches: Dispatches, projectId: string) =>
   dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, location }) => [issueNumber, location]);

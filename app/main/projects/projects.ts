@@ -6,7 +6,7 @@ import { toDirectoryProblemMessage } from '#shared/directory-problem';
 import { encodeMessage, encodeReference } from '#shared/messages';
 import type { DirectoryInspection, ProjectEdit } from '#shared/model';
 import { validateProjectName } from '#shared/project-name';
-import type { PendingWrite } from './pending-write';
+import type { PendingWrite } from '#shared/pending-write';
 import {
   buildDeleteProjectStatement,
   buildSaveActiveProjectStatement,

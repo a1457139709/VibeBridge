@@ -20,8 +20,8 @@ import {
 } from '#shared/model';
 import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-types';
 import type { Database } from '#packages/persistence/index';
-import type { PendingWrite } from '../projects/pending-write';
-import type { StoredProject } from '../projects/project-data';
+import type { PendingWrite } from '#shared/pending-write';
+import type { StoredProject } from '#shared/project-data';
 import {
   buildDeletePanelsStatements,
   buildSavePanelsStatements,

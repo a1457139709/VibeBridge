@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
+import { panelTypeDefinitions } from '#shared/panel-types';
 import {
   buildDispatchAvailability,
+  dispatchableTypes,
   listDispatchCommands,
-  type DispatchChoice,
-} from '#shared/dispatch/dispatch-instruction';
-import { workflowsById } from '#shared/dispatch/workflows';
-import { buildDefaultSettingsByWorkflow } from '#shared/settings/default-workflow-settings';
-import { panelTypeDefinitions } from '#shared/panel-types';
-import { dispatchDeclarations, dispatchableTypes, type DispatchableType } from '#shared/dispatch/dispatch-declarations';
-import { dispatchMethodSchema, type DispatchMethod } from '#shared/dispatch/dispatch-method';
-import { dispatchPanelSchema, type DispatchPanelKind } from '#shared/dispatch/dispatch-request';
-import { encodeMessage, toNestedMessage } from '#shared/messages';
+  type DispatchableType,
+} from '../availability';
+import { dispatchMethodSchema, type DispatchMethod } from '../method';
+import { dispatchRequestSchema } from '../protocol';
+import { buildDefaultSettingsByWorkflow, workflowsById } from '../workflows';
+
+type DispatchChoice = Parameters<typeof buildDispatchAvailability>[1];
 
 const url = 'https://github.com/acme/app/issues/7';
 const issue = { url };
@@ -39,24 +40,26 @@ const implementTextByType = {
   antigravity: `/implement ${url}`,
 } as const satisfies Record<DispatchableType, string>;
 
-const panelKinds: DispatchPanelKind[] = dispatchPanelSchema.options.map(option => option.shape.kind.value);
-const declaredMethods = (panelType: DispatchableType, panelKind: DispatchPanelKind): readonly DispatchMethod[] =>
-  dispatchDeclarations[panelType].methods[panelKind];
+const panelKinds = dispatchRequestSchema.shape.dispatchPanel.options.map(option => option.shape.kind.value);
+const unsupportedDispatches = ['copilot new fill', 'antigravity new fill'];
 const dispatchCases = dispatchableTypes.flatMap(panelType =>
-  panelKinds.flatMap(panelKind => dispatchMethodSchema.options.map(method => ({ panelType, panelKind, method }))),
+  panelKinds.flatMap(panelKind =>
+    dispatchMethodSchema.options.map(method => ({
+      panelType,
+      panelKind,
+      method,
+      name: `${panelType} ${panelKind} ${method}`,
+    })),
+  ),
 );
-const declaredCases = dispatchCases.filter(({ panelType, panelKind, method }) =>
-  declaredMethods(panelType, panelKind).includes(method),
-);
-const undeclaredCases = dispatchCases.filter(
-  ({ panelType, panelKind, method }) => !declaredMethods(panelType, panelKind).includes(method),
-);
+const supportedCases = dispatchCases.filter(({ name }) => !unsupportedDispatches.includes(name));
+const unsupportedCases = dispatchCases.filter(({ name }) => unsupportedDispatches.includes(name));
 const panelKindMessages = { new: 'dispatchToNewPanel', existing: 'dispatchToExistingPanel' } as const;
 const methodMessages = { submit: 'methodSubmit', fill: 'methodFill' } as const;
 
-test('every dispatch method a dispatchable type declares for a dispatch panel gives the skill call of that Agent type with that method', () => {
-  assert.ok(declaredCases.length > 0);
-  for (const { panelType, panelKind, method } of declaredCases)
+test('every dispatch method a dispatchable type supports for a dispatch panel gives the skill call of that Agent type with that method', () => {
+  assert.ok(supportedCases.length > 0);
+  for (const { panelType, panelKind, method, name } of supportedCases)
     assert.deepEqual(
       buildDispatchAvailability(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
       {
@@ -67,13 +70,13 @@ test('every dispatch method a dispatchable type declares for a dispatch panel gi
           method,
         },
       },
-      `${panelType} ${panelKind} ${method}`,
+      name,
     );
 });
 
-test('every dispatch method a dispatchable type leaves undeclared for a dispatch panel is unavailable, naming the type, the method and the panel kind', () => {
-  assert.ok(undeclaredCases.length > 0);
-  for (const { panelType, panelKind, method } of undeclaredCases)
+test('every dispatch method a dispatchable type does not support for a dispatch panel is unavailable, naming the type, the method and the panel kind', () => {
+  assert.equal(unsupportedCases.length, unsupportedDispatches.length);
+  for (const { panelType, panelKind, method, name } of unsupportedCases)
     assert.deepEqual(
       buildDispatchAvailability(settingsWith('implement', method), choice({ panelType, panelKind }), issue),
       {
@@ -87,7 +90,7 @@ test('every dispatch method a dispatchable type leaves undeclared for a dispatch
           },
         },
       },
-      `${panelType} ${panelKind} ${method}`,
+      name,
     );
 });
 

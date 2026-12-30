@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Database } from '#packages/persistence/index';
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from './messages';
 
 export interface StoredProject {
   id: string;

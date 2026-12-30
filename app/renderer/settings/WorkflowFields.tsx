@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalization } from '../common/Localization';
-import type { workflows, WorkflowSettings } from '#shared/dispatch/workflows';
-import { dispatchMethodLabels, dispatchMethodSchema } from '#shared/dispatch/dispatch-method';
+import { dispatchMethodLabels, dispatchMethodSchema } from '#packages/dispatch/method';
+import type { workflows, WorkflowSettings } from '#packages/dispatch/workflows';
 import './workflow-settings.css';
 
 export function WorkflowFields({

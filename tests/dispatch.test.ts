@@ -7,7 +7,7 @@ import { createFakeForges, listedIssue, boundRepository } from './support/fake-f
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { panelCounts } from './support/panel-counts';
-import { toPastedInput } from './support/dispatches';
+import { toPastedInput } from './support/pasted-input';
 import { createFakeTerminals, waitForSnapshot } from './support/fake-terminal';
 
 const other = { id: 'R_other', path: 'octo/other' };
