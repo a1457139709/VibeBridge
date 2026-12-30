@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
-const { panelRunsOf, showing } = require('./panel-views.cjs');
+const { listPanelRuns, showing } = require('./panel-views.cjs');
 const { entryLabel } = require('./summary-entries.cjs');
 const { buildPanelTypeRecord } = require('./panel-types.cjs');
 const { startCollectingRunOutput, runOutputExpression } = require('./run-output.cjs');
@@ -15,7 +15,7 @@ module.exports = async context => {
   const created = await require('./project.cjs')(context, 'Summary project', { Codex: 3 });
   const projectId = created.activeProjectId;
   const snapshot = () => evaluate('window.workbench.fetchSnapshot()');
-  const runs = panelRunsOf(await snapshot());
+  const runs = listPanelRuns(await snapshot());
   let sequence = 0;
   const session = 'same-session';
   const send = async (run, message) => {

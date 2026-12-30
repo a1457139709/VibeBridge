@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
-const { panelRunsOf, showing } = require('./support/panel-views.cjs');
+const { listPanelRuns, showing } = require('./support/panel-views.cjs');
 const { summaryEntry, entryLabel } = require('./support/summary-entries.cjs');
 
 module.exports = {
@@ -13,7 +13,7 @@ module.exports = {
     );
     const created = await require('./support/project.cjs')(context, 'Codex hook panels', { Codex: 2 });
     const project = created.activeProjectId;
-    const runs = panelRunsOf(await evaluate('window.workbench.fetchSnapshot()'));
+    const runs = listPanelRuns(await evaluate('window.workbench.fetchSnapshot()'));
     assert.equal(runs.length, 2);
     const check = require('./support/status-display.cjs')(context);
     for (const run of runs) await check(run, 'ready');

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { WorkbenchEvent } from '#shared/model';
-import { runsInProject, panelViews, runsOf, storedProjects } from './support/panel-views';
+import { listProjectRuns, panelViews, runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture, pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
@@ -29,8 +29,8 @@ test('projects keep independent runs in their own directories and input reaches 
   const { project: second } = await create('Second', secondDirectory);
   const terminal = f.terminal();
   const runs = runsOf(workbench.buildSnapshot());
-  const [firstRun] = runsInProject(workbench.buildSnapshot(), first.id);
-  const [secondRun] = runsInProject(workbench.buildSnapshot(), second.id);
+  const [firstRun] = listProjectRuns(workbench.buildSnapshot(), first.id);
+  const [secondRun] = listProjectRuns(workbench.buildSnapshot(), second.id);
   assert.notEqual(firstRun.id, secondRun.id);
   assert.equal(terminal.directoryOf(firstRun.id), directory);
   assert.equal(terminal.directoryOf(secondRun.id), secondDirectory);
@@ -98,8 +98,8 @@ test("projects share a terminal host that keeps delivering a background project'
     const { project: first } = await create('First', directory);
     const { project: second } = await create('Second', secondDirectory);
     const runs = runsOf(workbench.buildSnapshot());
-    const [firstRun] = runsInProject(workbench.buildSnapshot(), first.id);
-    const [secondRun] = runsInProject(workbench.buildSnapshot(), second.id);
+    const [firstRun] = listProjectRuns(workbench.buildSnapshot(), first.id);
+    const [secondRun] = listProjectRuns(workbench.buildSnapshot(), second.id);
     await until(
       () => output(firstRun.id).includes(`:${directory}`) && output(secondRun.id).includes(`:${secondDirectory}`),
     );

@@ -7,7 +7,7 @@ import type { Workbench } from '../app/main/workbench';
 import { bindListed, openNoFilter, showList } from './support/bound-workbench';
 import { createFakeForges, listedIssue } from './support/fake-forge';
 import { openFakeTerminalWorkbench, waitForSnapshot } from './support/fake-terminal';
-import { runsInProject } from './support/panel-views';
+import { listProjectRuns } from './support/panel-views';
 import { panelCounts } from './support/panel-counts';
 
 async function openWithTwoProjects(context: test.TestContext) {
@@ -105,11 +105,11 @@ test('deleting the current project activates its neighbour and starts the reside
   const reopened = await opened.reopen();
   await reopened.startActiveProjectPanels();
   const listStartedRunIds = () => opened.terminal().starts.map(start => start.id);
-  const [targetRun] = runsInProject(reopened.buildSnapshot(), target.project.id);
+  const [targetRun] = listProjectRuns(reopened.buildSnapshot(), target.project.id);
   assert.deepEqual(listStartedRunIds(), [targetRun.id]);
   await reopened.deleteProject(target.project.id);
   assert.equal(reopened.buildSnapshot().activeProjectId, neighbour.project.id);
-  const [neighbourRun] = runsInProject(reopened.buildSnapshot(), neighbour.project.id);
+  const [neighbourRun] = listProjectRuns(reopened.buildSnapshot(), neighbour.project.id);
   assert.deepEqual(listStartedRunIds(), [targetRun.id, neighbourRun.id]);
 });
 

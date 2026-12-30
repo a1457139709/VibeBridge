@@ -22,7 +22,7 @@ test('a panel type without a status reporter launches as started and shows no pr
   const launch = await f.start('terminal');
   assert.equal(launch.outcome, 'started');
   assert.equal(f.run(launch.run.id)?.state, 'running');
-  assert.equal(f.status(launch.run.id), undefined);
+  assert.equal(f.findStatus(launch.run.id), undefined);
 });
 
 test('a reporting panel type whose observation could not be set up launches as started and shows Error', async context => {
@@ -30,7 +30,7 @@ test('a reporting panel type whose observation could not be set up launches as s
   const unsafe = { command: 'agent', args: ['-c', 'hooks=1'] };
   const launch = await f.start('codex', unsafe);
   assert.equal(launch.outcome, 'started');
-  assert.equal(f.status(launch.run.id), 'error');
+  assert.equal(f.findStatus(launch.run.id), 'error');
 });
 
 test('a failed launch reports launch failure and releases its observation at once', async context => {
@@ -67,19 +67,19 @@ test('a report accepted before the host confirms the start stays hidden until th
   const { run } = await f.start();
   assert.equal(await f.report(run.id, { hook_event_name: 'UserPromptSubmit', session_id: 'session' }), 204);
   assert.equal(f.run(run.id)?.state, 'starting');
-  assert.equal(f.status(run.id), undefined);
+  assert.equal(f.findStatus(run.id), undefined);
   f.terminal.emitEvent({ kind: 'started', run: { ...run, state: 'running' } });
-  assert.equal(f.status(run.id), 'busy');
+  assert.equal(f.findStatus(run.id), 'busy');
 });
 
 test('a repeated start fact does not restore a lost processing state', async context => {
   const f = await fixture(context);
   const { run } = await f.start();
   assert.equal(await f.report(run.id, { hook_event_name: 'UserPromptSubmit', session_id: 'session' }), 204);
-  assert.equal(f.status(run.id), 'busy');
+  assert.equal(f.findStatus(run.id), 'busy');
   assert.equal(await f.report(run.id, { observation: 'lost' }), 204);
   f.terminal.emitEvent({ kind: 'started', run: { ...run, state: 'running' } });
-  assert.equal(f.status(run.id), 'error');
+  assert.equal(f.findStatus(run.id), 'error');
 });
 
 test('a title spinner animating while busy publishes nothing until the session title changes', async context => {
@@ -161,12 +161,12 @@ test('events of a discarded run are ignored and leave the other runs alone', asy
     [current.id],
   );
   const emitted = f.emitted.length;
-  const stale: TerminalEvent[] = [
+  const staleEvents: TerminalEvent[] = [
     { kind: 'title', runId: old.id, title: 'Stale | project' },
     { kind: 'output', runId: old.id, data: 'stale' },
     { kind: 'exit', runId: old.id },
   ];
-  for (const event of stale) f.terminal.emitEvent(event);
+  for (const event of staleEvents) f.terminal.emitEvent(event);
   f.terminal.emitEvent({ kind: 'started', run: { ...old, state: 'running' } });
   assert.equal(f.emitted.length, emitted);
   assert.deepEqual(f.exitedRunIds, []);
@@ -226,14 +226,14 @@ test('a replaced run stays until the run replacing it appears, and its later eve
   const f = await fixture(context);
   const { run: replaced } = await f.start();
   await f.supervision.stopRuns([replaced.id]);
-  const shownDuringLaunch: (string | undefined)[] = [];
+  const replacedRunStatesDuringLaunch: (string | undefined)[] = [];
   const startRun = f.terminal.startRun.bind(f.terminal);
   f.terminal.startRun = async start => {
-    shownDuringLaunch.push(f.run(replaced.id)?.state);
+    replacedRunStatesDuringLaunch.push(f.run(replaced.id)?.state);
     return startRun(start);
   };
   const { run: current } = await f.start('codex', undefined, replaced.id);
-  assert.deepEqual(shownDuringLaunch, ['stopped']);
+  assert.deepEqual(replacedRunStatesDuringLaunch, ['stopped']);
   f.terminal.emitEvent({ kind: 'started', run: { ...replaced, state: 'running' } });
   assert.deepEqual(
     f.runs().map(run => run.id),

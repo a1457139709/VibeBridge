@@ -121,39 +121,39 @@ test('restarting resident panels does nothing before their first start, and star
 
 test('a restarting panel shows its stopped run until the new run appears, then only the new run whatever is still reported of the old one', async context => {
   const f = await openPanelsWithResidents(context, ['codex']);
-  const shownRun = () => f.view().residentPanels.map(({ run }) => [run?.id, run?.state]);
-  const shownDuringLaunch: ReturnType<typeof shownRun>[] = [];
+  const readShownRuns = () => f.view().residentPanels.map(({ run }) => [run?.id, run?.state]);
+  const runsShownDuringLaunch: ReturnType<typeof readShownRuns>[] = [];
   const startRun = f.terminal.startRun.bind(f.terminal);
   f.terminal.startRun = async start => {
-    shownDuringLaunch.push(shownRun());
+    runsShownDuringLaunch.push(readShownRuns());
     const run = await startRun(start);
-    shownDuringLaunch.push(shownRun());
+    runsShownDuringLaunch.push(readShownRuns());
     return run;
   };
   const { launches } = await f.panels.restartResidentPanels(f.project.id);
-  assert.deepEqual(shownDuringLaunch, [[[f.launches[0].run.id, 'stopped']], [[launches[0].run.id, 'running']]]);
-  const stale: TerminalEvent[] = [
+  assert.deepEqual(runsShownDuringLaunch, [[[f.launches[0].run.id, 'stopped']], [[launches[0].run.id, 'running']]]);
+  const staleEvents: TerminalEvent[] = [
     { kind: 'started', run: { ...f.launches[0].run, state: 'running' } },
     { kind: 'title', runId: f.launches[0].run.id, title: 'Stale | project' },
     { kind: 'exit', runId: f.launches[0].run.id },
   ];
-  for (const event of stale) f.terminal.emitEvent(event);
-  assert.deepEqual(shownRun(), [[launches[0].run.id, 'running']]);
+  for (const event of staleEvents) f.terminal.emitEvent(event);
+  assert.deepEqual(readShownRuns(), [[launches[0].run.id, 'running']]);
   assert.deepEqual(f.exitedRunIds, []);
 });
 
 test('a restarted run that exits before its launch is confirmed does not bring the stopped run back', async context => {
   const f = await openPanelsWithResidents(context, ['codex']);
   const startRun = f.terminal.startRun.bind(f.terminal);
-  const shownAfterExit: ReturnType<typeof f.view>['residentPanels'] = [];
+  const panelsShownAfterExit: ReturnType<typeof f.view>['residentPanels'] = [];
   f.terminal.startRun = async start => {
     const run = await startRun(start);
     f.terminal.emitEvent({ kind: 'exit', runId: run.id });
-    shownAfterExit.push(...f.view().residentPanels);
+    panelsShownAfterExit.push(...f.view().residentPanels);
     return run;
   };
   await f.panels.restartResidentPanels(f.project.id);
-  assert.deepEqual(shownAfterExit, [{ id: f.launches[0].panelId, type: 'codex' }]);
+  assert.deepEqual(panelsShownAfterExit, [{ id: f.launches[0].panelId, type: 'codex' }]);
 });
 
 test('a failed stop names the panel by its place among the resident panels', async context => {
