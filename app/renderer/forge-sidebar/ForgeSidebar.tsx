@@ -15,7 +15,6 @@ import {
   type ListsView,
 } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';
-import type { DispatchPanel } from '#packages/dispatch/domain';
 import { capturePointer } from '../common/pointer-capture';
 import { requireValue } from '../common/required';
 import type { ReportNotice } from '../common/Notices';
@@ -47,7 +46,7 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
   const [changingBindingOf, setChangingBindingOf] = useState<string>();
   const [detailOpenIn, setDetailOpenIn] = useState<string>();
   const [width, setWidth] = useState(detailWidth.initial);
-  const [lastDispatchPanelsByCommand, setLastDispatchPanelsByCommand] = useState<ReadonlyMap<string, DispatchPanel>>(
+  const [lastDispatchPanelKeysByCommand, setLastDispatchPanelKeysByCommand] = useState<ReadonlyMap<string, string>>(
     new Map(),
   );
   const listsActions = useRef<ForgeListsActions>(null);
@@ -131,12 +130,12 @@ export function useForgeSidebar(host: Host, api: Pick<DesktopAPI, 'saveSidebar' 
           dispatchHost={{
             settingsByWorkflow: snapshot.settings.workflows,
             openMenuShortcut: snapshot.settings.shortcuts.openDispatchMenu,
-            lastDispatchPanelsByCommand,
+            lastDispatchPanelKeysByCommand,
             locatePanel: host.locatePanel,
             locateShortcut: snapshot.settings.shortcuts.locateDispatchedPanel,
             report: host.report,
-            rememberLastDispatchPanel: (command, dispatchPanel) =>
-              setLastDispatchPanelsByCommand(panels => new Map(panels).set(command, dispatchPanel)),
+            rememberLastDispatchPanel: (commandKey, dispatchPanelKey) =>
+              setLastDispatchPanelKeysByCommand(keys => new Map(keys).set(commandKey, dispatchPanelKey)),
           }}
         />
       );

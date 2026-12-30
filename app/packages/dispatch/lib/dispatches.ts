@@ -28,7 +28,7 @@ type DispatchLocation = NonNullable<DispatchRecordView['location']>;
 
 type ResolvedDispatchPanel =
   | { kind: 'new'; panelType: DispatchableType }
-  | { kind: 'existing'; panelType: DispatchableType; panel: DispatchablePanel };
+  | { kind: 'existing'; panelType: DispatchableType; panel: DispatchablePanel<PanelView> };
 
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
@@ -167,7 +167,11 @@ export class Dispatches {
     acceptance.completionPromise.catch(error => this.dependencies.reportError(toErrorMessage(error)));
   }
 
-  private async dispatchToExistingPanel(panel: DispatchablePanel, content: DispatchContent, method: DispatchMethod) {
+  private async dispatchToExistingPanel(
+    panel: DispatchablePanel<PanelView>,
+    content: DispatchContent,
+    method: DispatchMethod,
+  ) {
     const run = panel.run;
     const firstSessionPromise = this.dependencies.runs.waitForFirstSession(run.id);
     await this.dependencies.runs.sendInput(run.id, toBracketedPaste(content.text));

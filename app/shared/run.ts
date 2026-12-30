@@ -11,4 +11,4 @@ export interface Run {
   pid?: number | undefined;
   title?: string;
 }
-export const isLiveRun = (run?: Run) => run?.state === 'running' || run?.state === 'starting';
+export const isLiveRun = (run?: Pick<Run, 'state'>) => run?.state === 'running' || run?.state === 'starting';

@@ -7,21 +7,19 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { listProjectPanels, type ProjectView, type Settings } from '#shared/model';
 import { panelTypeDefinitions } from '#shared/panel-types';
-import { dispatchMethodLabels } from '#packages/dispatch/method';
-import type { DispatchPanel, DispatchRequest, DispatchResult } from '#packages/dispatch/domain';
-import { dispatchableTypes } from '#packages/dispatch/availability';
+import { listDispatchCommands, type DispatchResult } from '#packages/dispatch/domain';
 import { formatShortcut } from '#shared/settings/shortcuts';
 import type { IssueSummary } from '#packages/forge/domain';
 import type { DispatchRecordsHost } from './DispatchRecords';
 import { toErrorMessage } from '#shared/caught-error';
-import { presentDispatchMenu, type DispatchMenuState } from './dispatch-menu';
+import { presentDispatchMenu } from './dispatch-menu';
 import './dispatch.css';
 
 export interface DispatchHost extends DispatchRecordsHost {
   settingsByWorkflow: Settings['workflows'];
   openMenuShortcut: string;
-  lastDispatchPanelsByCommand: ReadonlyMap<string, DispatchPanel>;
-  rememberLastDispatchPanel(commandKey: string, dispatchPanel: DispatchPanel): void;
+  lastDispatchPanelKeysByCommand: ReadonlyMap<string, string>;
+  rememberLastDispatchPanel(commandKey: string, dispatchPanelKey: string): void;
   onDispatched(result: DispatchResult): void;
 }
 
@@ -162,23 +160,27 @@ function DispatchMenu({
   useWindowEvent('resize', repositionMenu);
   useDocumentEvent('scroll', repositionMenu, { capture: true });
 
-  const menuState: DispatchMenuState = {
-    project,
-    settingsByWorkflow: host.settingsByWorkflow,
-    lastDispatchPanelsByCommand: host.lastDispatchPanelsByCommand,
-    expandedCommandKey,
-    panelCursor,
-    invertMethod: inverting,
-    issue,
-  };
+  const listCommands = (invertMethod: boolean) =>
+    listDispatchCommands({
+      settingsByWorkflow: host.settingsByWorkflow,
+      panels: listProjectPanels(project),
+      issueNumber: issue.number,
+      invertMethod,
+    });
   const {
     commands,
     expandedCommand,
-    dispatchPanels,
+    options,
     lastDispatchPanelIndex,
     panelCursor: cursorIndex,
-    preview,
-  } = presentDispatchMenu(menuState);
+    cursorOption,
+  } = presentDispatchMenu({
+    commands: listCommands(inverting),
+    lastDispatchPanelKeysByCommand: host.lastDispatchPanelKeysByCommand,
+    expandedCommandKey,
+    panelCursor,
+  });
+  const firstExistingPanelIndex = options.findIndex(option => option.panel);
 
   function showDispatchPanels(index: number) {
     const menuCommand = commands[index];
@@ -187,26 +189,15 @@ function DispatchMenu({
     setExpandedCommandKey(menuCommand.key);
     setPanelCursor(undefined);
   }
-  async function dispatchToPanel(index: number, invert: boolean) {
-    const { expandedCommand: menuCommand, dispatchPanels: entries } = presentDispatchMenu({
-      ...menuState,
-      invertMethod: invert,
-    });
-    const entry = entries[index];
-    if (!menuCommand || !entry || entry.availability.kind === 'unavailable') return;
-    const { dispatchPanel } = entry;
-    const request: DispatchRequest = {
-      issue: { number: issue.number },
-      workflowId: menuCommand.workflowId,
-      commandId: menuCommand.command.id,
-      dispatchPanel,
-      invertMethod: invert,
-    };
+  async function dispatchToPanel(optionKey: string | undefined, invertMethod: boolean) {
+    const command = listCommands(invertMethod).find(item => item.key === expandedCommandKey);
+    const option = command?.options.find(item => item.key === optionKey);
+    if (!command || option?.kind !== 'available') return;
     close();
     const panelWatch = watchProjectPanels(project);
     try {
-      const result = await window.workbench.dispatchIssue(project.id, request);
-      host.rememberLastDispatchPanel(menuCommand.key, dispatchPanel);
+      const result = await window.workbench.dispatchIssue(project.id, option.request);
+      host.rememberLastDispatchPanel(command.key, option.key);
       if (result.submitted) {
         panelWatch.stop();
         button.current?.focus();
@@ -223,13 +214,13 @@ function DispatchMenu({
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const offset = event.key === 'ArrowDown' ? 1 : -1;
       if (!expandedCommand) setCommandIndex(moveIndexWithin(commands.length, offset));
-      else setPanelCursor(moveIndexWithin(dispatchPanels.length, offset)(cursorIndex));
+      else setPanelCursor(moveIndexWithin(options.length, offset)(cursorIndex));
     } else if (event.key === 'ArrowLeft') {
       if (!expandedCommand) showDispatchPanels(commandIndex);
     } else if (event.key === 'ArrowRight') setExpandedCommandKey(undefined);
     else if (event.code === 'Space') {
       if (!expandedCommand) showDispatchPanels(commandIndex);
-      else void dispatchToPanel(cursorIndex, event.altKey);
+      else void dispatchToPanel(cursorOption?.key, event.altKey);
     } else if (event.key !== 'Enter') return;
     event.preventDefault();
   }
@@ -257,12 +248,12 @@ function DispatchMenu({
         </p>
       )}
       {commands.map((item, index) => {
-        const { command, method, workflowHeading } = item;
+        const { skill, separatorBefore, method, methodLabel, workflowHeading } = item;
         const expanded = item === expandedCommand;
         return (
           <Fragment key={item.key}>
             {workflowHeading && <h4 className="dispatch-workflow">{t(workflowHeading)}</h4>}
-            {command.separatorBefore && <hr />}
+            {separatorBefore && <hr />}
             <button
               id={buildCommandElementId(index)}
               role="menuitem"
@@ -276,8 +267,8 @@ function DispatchMenu({
               <span className="dispatch-caret" aria-hidden="true">
                 ‹
               </span>
-              <code>{command.skill}</code>
-              <small className={`dispatch-method ${method}`}>{t(dispatchMethodLabels[method])}</small>
+              <code>{skill}</code>
+              <small className={`dispatch-method ${method}`}>{t(methodLabel)}</small>
             </button>
           </Fragment>
         );
@@ -286,14 +277,15 @@ function DispatchMenu({
         <div
           className="dispatch-panels"
           role="menu"
-          aria-label={t('dispatchPanels', { command: expandedCommand.command.skill })}
+          aria-label={t('dispatchPanels', { command: expandedCommand.skill })}
         >
-          {dispatchPanels.map(({ key, panelType, panel, resident, availability }, index) => {
-            const unavailable = availability.kind === 'unavailable';
+          {options.map((option, index) => {
+            const { key, panelType, panel } = option;
+            const unavailable = option.kind === 'unavailable';
             const cursor = index === cursorIndex;
             return (
               <Fragment key={key}>
-                {index === dispatchableTypes.length && <hr />}
+                {index === firstExistingPanelIndex && <hr />}
                 <button
                   id={buildPanelElementId(index)}
                   role="menuitem"
@@ -302,7 +294,7 @@ function DispatchMenu({
                   aria-disabled={unavailable || undefined}
                   aria-describedby={unavailable && cursor ? `${unavailableReasonId} ${unavailableHintId}` : undefined}
                   onMouseMove={() => setPanelCursor(index)}
-                  onClick={event => void dispatchToPanel(index, event.altKey)}
+                  onClick={event => void dispatchToPanel(key, event.altKey)}
                 >
                   {panel ? (
                     <>
@@ -322,7 +314,7 @@ function DispatchMenu({
                             <span aria-hidden="true"> · </span>
                           </>
                         )}
-                        <span>{t(resident ? 'residentPanel' : 'ephemeralPanel')}</span>
+                        <span>{t(project.residentPanels.includes(panel) ? 'residentPanel' : 'ephemeralPanel')}</span>
                       </small>
                     </>
                   ) : (
@@ -333,7 +325,7 @@ function DispatchMenu({
                       {t('dispatchNew', {
                         panelType: panelTypeDefinitions[panelType].name,
                       })}
-                      <small>{unavailable ? translate(availability.reason) : t('ephemeralPanel')}</small>
+                      <small>{unavailable ? translate(option.reason) : t('ephemeralPanel')}</small>
                     </>
                   )}
                   {index === lastDispatchPanelIndex && <span className="dispatch-last">{t('lastDispatchPanel')}</span>}
@@ -341,19 +333,19 @@ function DispatchMenu({
               </Fragment>
             );
           })}
-          {preview?.kind === 'unavailable' && (
+          {cursorOption?.kind === 'unavailable' && (
             <div className="dispatch-preview">
               <span className="dispatch-unavailable-reason" id={unavailableReasonId}>
-                {translate(preview.reason)}
+                {translate(cursorOption.reason)}
               </span>
               <span id={unavailableHintId}>{t('unavailablePanelHint')}</span>
             </div>
           )}
-          {preview?.kind === 'available' && (
+          {cursorOption?.kind === 'available' && (
             <div className="dispatch-preview">
-              <code>{preview.instruction.text}</code>
+              <code>{cursorOption.preview}</code>
               <span>
-                {t(dispatchMethodLabels[preview.instruction.method])}
+                {t(expandedCommand.methodLabel)}
                 {inverting && ` ${t('dispatchInverted')}`}
               </span>
             </div>

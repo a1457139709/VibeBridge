@@ -3,8 +3,7 @@ import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, dispatchRecordsFormat } from '../../index';
-import type { DispatchRequest } from '../../domain';
-import type { DispatchableType } from '../../availability';
+import type { DispatchRecordView, DispatchRequest } from '../../domain';
 import { Database } from '#packages/persistence/index';
 import type { InputAcceptance, LaunchResult, PanelView } from '#shared/model';
 import { RunState, type Run } from '#shared/run';
@@ -134,9 +133,13 @@ export async function createDispatchesFixture(context: TestContext) {
   let workflows = buildDefaultSettings().workflows;
   let changeCount = 0;
   let onPanelLaunched = async (_run: Run) => {};
-  let buildLaunch = (run: Run, panelType: DispatchableType): LaunchResult => ({ outcome: 'started', run, panelType });
+  let buildLaunch = (run: Run, panelType: DispatchRecordView['panelType']): LaunchResult => ({
+    outcome: 'started',
+    run,
+    panelType,
+  });
 
-  const openPanel = ({ id: projectId, panels }: FakeProject, type: DispatchableType = 'claude') => {
+  const openPanel = ({ id: projectId, panels }: FakeProject, type: DispatchRecordView['panelType'] = 'claude') => {
     const panelId = randomUUID();
     const panel = { id: panelId, type, run: runs.startRun(projectId, panelId) };
     panels.push(panel);

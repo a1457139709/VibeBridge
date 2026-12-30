@@ -1,127 +1,51 @@
-import { listProjectPanels, type PanelView, type ProjectView } from '#shared/model';
-import type { DispatchPanel, SettingsByWorkflow } from '#packages/dispatch/domain';
-import { workflowsById, type WorkflowId } from '#packages/dispatch/workflows';
-import {
-  dispatchableTypes,
-  type DispatchableType,
-  canReceiveDispatch,
-  buildDispatchAvailability,
-  listDispatchCommands,
-  type DispatchAvailability,
-  type DispatchCommand,
-} from '#packages/dispatch/availability';
-import type { IssueSummary } from '#packages/forge/domain';
+interface ListedCommand {
+  key: string;
+  workflowTitle: string;
+  options: { key: string }[];
+}
 
-export interface DispatchMenuState {
-  project: Pick<ProjectView, 'residentPanels' | 'ephemeralPanels'>;
-  settingsByWorkflow: SettingsByWorkflow;
-  lastDispatchPanelsByCommand: ReadonlyMap<string, DispatchPanel>;
+export interface DispatchMenuState<C extends ListedCommand> {
+  commands: C[];
+  lastDispatchPanelKeysByCommand: ReadonlyMap<string, string>;
   expandedCommandKey: string | undefined;
   panelCursor: number | undefined;
-  invertMethod: boolean;
-  issue: Pick<IssueSummary, 'number'>;
 }
 
-export interface MenuDispatchPanel {
-  key: string;
-  dispatchPanel: DispatchPanel;
-  panelType: DispatchableType;
-  panel: PanelView | undefined;
-  resident: boolean;
-  availability: DispatchAvailability;
-}
+type MenuCommand<C extends ListedCommand> = C & { workflowHeading: C['workflowTitle'] | undefined };
 
-export interface MenuCommand extends DispatchCommand {
-  key: string;
-  workflowHeading: (typeof workflowsById)[WorkflowId]['name'] | undefined;
-}
-
-export interface DispatchMenuModel {
-  commands: MenuCommand[];
-  expandedCommand: MenuCommand | undefined;
-  dispatchPanels: MenuDispatchPanel[];
+interface DispatchMenuModel<C extends ListedCommand> {
+  commands: MenuCommand<C>[];
+  expandedCommand: MenuCommand<C> | undefined;
+  options: C['options'];
   lastDispatchPanelIndex: number | undefined;
   panelCursor: number;
-  preview: DispatchAvailability | undefined;
+  cursorOption: C['options'][number] | undefined;
 }
 
-const buildCommandKey = ({ workflowId, command }: Pick<DispatchCommand, 'workflowId' | 'command'>) =>
-  `${workflowId}/${command.id}`;
-const buildDispatchPanelKey = (dispatchPanel: DispatchPanel) =>
-  dispatchPanel.kind === 'new' ? `new ${dispatchPanel.panelType}` : `existing ${dispatchPanel.panelId}`;
-
-const listDispatchPanels = (
-  project: DispatchMenuState['project'],
-): Pick<MenuDispatchPanel, 'dispatchPanel' | 'panelType' | 'panel' | 'resident'>[] => [
-  ...dispatchableTypes.map(panelType => ({
-    dispatchPanel: { kind: 'new', panelType } as const,
-    panelType,
-    panel: undefined,
-    resident: false,
-  })),
-  ...listProjectPanels(project)
-    .filter(canReceiveDispatch)
-    .map(panel => ({
-      dispatchPanel: { kind: 'existing', panelId: panel.id } as const,
-      panelType: panel.type,
-      panel,
-      resident: project.residentPanels.includes(panel),
-    })),
-];
-
-const listMenuCommands = (settings: SettingsByWorkflow, invertMethod: boolean): MenuCommand[] => {
-  const commands = listDispatchCommands(settings, invertMethod);
-  const headed = new Set(commands.map(item => item.workflowId)).size > 1;
-  return commands.map((item, index) => ({
-    ...item,
-    key: buildCommandKey(item),
+const addWorkflowHeadings = <C extends ListedCommand>(commands: C[]): MenuCommand<C>[] => {
+  const workflowTitles = commands.map(command => command.workflowTitle);
+  const headed = new Set(workflowTitles).size > 1;
+  return commands.map((command, index) => ({
+    ...command,
     workflowHeading:
-      headed && commands.findIndex(other => other.workflowId === item.workflowId) === index
-        ? workflowsById[item.workflowId].name
-        : undefined,
+      headed && workflowTitles.indexOf(command.workflowTitle) === index ? command.workflowTitle : undefined,
   }));
 };
 
-export function presentDispatchMenu(state: DispatchMenuState): DispatchMenuModel {
-  const commands = listMenuCommands(state.settingsByWorkflow, state.invertMethod);
-  const expandedCommand = commands.find(item => item.key === state.expandedCommandKey);
-  if (!expandedCommand)
-    return {
-      commands,
-      expandedCommand,
-      dispatchPanels: [],
-      lastDispatchPanelIndex: undefined,
-      panelCursor: 0,
-      preview: undefined,
-    };
-  const previewedIssue = { url: `…#${state.issue.number}` };
-  const dispatchPanels = listDispatchPanels(state.project).map(entry => ({
-    ...entry,
-    key: buildDispatchPanelKey(entry.dispatchPanel),
-    availability: buildDispatchAvailability(
-      state.settingsByWorkflow,
-      {
-        workflowId: expandedCommand.workflowId,
-        commandId: expandedCommand.command.id,
-        panelType: entry.panelType,
-        panelKind: entry.dispatchPanel.kind,
-        invertMethod: state.invertMethod,
-      },
-      previewedIssue,
-    ),
-  }));
-  const lastDispatchPanel = state.lastDispatchPanelsByCommand.get(expandedCommand.key);
-  const lastIndex = lastDispatchPanel
-    ? dispatchPanels.findIndex(entry => entry.key === buildDispatchPanelKey(lastDispatchPanel))
-    : -1;
+export function presentDispatchMenu<C extends ListedCommand>(state: DispatchMenuState<C>): DispatchMenuModel<C> {
+  const commands = addWorkflowHeadings(state.commands);
+  const expandedCommand = commands.find(command => command.key === state.expandedCommandKey);
+  const options: C['options'] = expandedCommand?.options ?? [];
+  const lastDispatchPanelKey = expandedCommand && state.lastDispatchPanelKeysByCommand.get(expandedCommand.key);
+  const lastIndex = options.findIndex(option => option.key === lastDispatchPanelKey);
   const lastDispatchPanelIndex = lastIndex === -1 ? undefined : lastIndex;
   const panelCursor = state.panelCursor ?? lastDispatchPanelIndex ?? 0;
   return {
     commands,
     expandedCommand,
-    dispatchPanels,
+    options,
     lastDispatchPanelIndex,
     panelCursor,
-    preview: dispatchPanels[panelCursor]?.availability,
+    cursorOption: options[panelCursor],
   };
 }

@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { screen, waitFor, within } from '@testing-library/react';
-import { dispatchMethodLabels, type DispatchMethod } from '#packages/dispatch/method';
-import type { DispatchRecordView, DispatchRequest, DispatchResult } from '#packages/dispatch/domain';
+import {
+  buildDefaultSettingsByWorkflow,
+  dispatchMethods,
+  listDispatchCommands,
+  type DispatchRecordView,
+  type DispatchRequest,
+  type DispatchResult,
+} from '#packages/dispatch/domain';
 import type { IssueDetail } from '#packages/forge/domain';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
@@ -12,6 +18,18 @@ import { type PanelType, panelTypeDefinitions } from '#shared/panel-types';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 import { t } from './localization';
 import { forgeSidebar } from './sidebar-queries';
+
+type DispatchMethod = (typeof dispatchMethods)[number]['method'];
+const formatMethod = (method: DispatchMethod) =>
+  t(requireValue(dispatchMethods.find(item => item.method === method)?.label, `the label of ${method}`));
+
+const [firstCommand] = listDispatchCommands({
+  settingsByWorkflow: buildDefaultSettingsByWorkflow(),
+  panels: [],
+  issueNumber: 9,
+  invertMethod: false,
+});
+export const newPanelTypes = firstCommand.options.map(option => option.panelType);
 
 export const trayTitle = 'Fix it',
   residentTitle = 'Alpha session';
@@ -85,12 +103,11 @@ export const cursor = () => {
 export const panelsMenu = (command: string) => screen.getByRole('menu', { name: t('dispatchPanels', { command }) });
 export const commandNamed = (skill: string, methods: DispatchMethod[] = ['submit', 'fill']) => ({
   name: (name: string) =>
-    name.startsWith(skill) &&
-    methods.some(method => name.slice(skill.length).trim() === t(dispatchMethodLabels[method])),
+    name.startsWith(skill) && methods.some(method => name.slice(skill.length).trim() === formatMethod(method)),
 });
 export const newPanelName = (panelType: PanelType) =>
   t('dispatchNew', { panelType: panelTypeDefinitions[panelType].name });
-export const command = (skill: string, method: DispatchMethod) => [skill, t(dispatchMethodLabels[method])];
+export const command = (skill: string, method: DispatchMethod) => [skill, formatMethod(method)];
 export const newPanelItemParts = (panelType: PanelType) => [newPanelName(panelType), t('ephemeralPanel')];
 export const panelItemParts = ({
   panelType,

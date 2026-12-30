@@ -1,136 +1,107 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentDispatchMenu, type DispatchMenuState } from '../app/renderer/dispatch/dispatch-menu';
-import { buildDefaultSettingsByWorkflow } from '#packages/dispatch/domain';
-import { dispatchableTypes } from '#packages/dispatch/availability';
-import type { PanelType } from '#shared/panel-types';
+import { buildDefaultSettingsByWorkflow, listDispatchCommands } from '#packages/dispatch/domain';
 import type { PanelView } from '#shared/model';
-import type { RunState } from '#shared/run';
-import { encodeMessage, toNestedMessage } from '#shared/messages';
 
-const panelWithRun = (id: string, type: PanelType, state: RunState = 'running'): PanelView => ({
-  id,
-  type,
-  run: { id: `run-${id}`, projectId: 'project', panelId: id, state },
-});
-const project = {
-  residentPanels: [panelWithRun('resident-claude', 'claude'), panelWithRun('stopped-codex', 'codex', 'stopped')],
-  ephemeralPanels: [panelWithRun('ephemeral-codex', 'codex', 'starting'), panelWithRun('shell', 'terminal')],
+const panel: PanelView = {
+  id: 'open-codex',
+  type: 'codex',
+  run: { id: 'run', projectId: 'project', panelId: 'open-codex', state: 'running' },
 };
-const stateWith = (overrides: Partial<DispatchMenuState> = {}): DispatchMenuState => ({
-  project,
-  settingsByWorkflow: buildDefaultSettingsByWorkflow(),
-  lastDispatchPanelsByCommand: new Map(),
-  expandedCommandKey: 'matt/implement',
+const listCommands = (invertMethod = false) =>
+  listDispatchCommands({
+    settingsByWorkflow: buildDefaultSettingsByWorkflow(),
+    panels: [panel],
+    issueNumber: 7,
+    invertMethod,
+  });
+const [firstCommand, secondCommand] = listCommands();
+const openPanelIndex = firstCommand.options.findIndex(option => option.panel === panel);
+type ListedMenuState = DispatchMenuState<ReturnType<typeof listCommands>[number]>;
+const stateWith = (overrides: Partial<ListedMenuState> = {}): ListedMenuState => ({
+  commands: listCommands(),
+  lastDispatchPanelKeysByCommand: new Map(),
+  expandedCommandKey: firstCommand.key,
   panelCursor: undefined,
-  invertMethod: false,
-  issue: { number: 7 },
   ...overrides,
 });
+const lastDispatchedToOpenPanel = new Map([[firstCommand.key, firstCommand.options[openPanelIndex].key]]);
 
-test('an expanded command lists a new panel of each dispatchable type, then the live dispatchable panels, resident first', () => {
-  assert.deepEqual(
-    presentDispatchMenu(stateWith()).dispatchPanels.map(({ dispatchPanel, resident }) => [dispatchPanel, resident]),
-    [
-      ...dispatchableTypes.map(panelType => [{ kind: 'new', panelType }, false]),
-      [{ kind: 'existing', panelId: 'resident-claude' }, true],
-      [{ kind: 'existing', panelId: 'ephemeral-codex' }, false],
-    ],
-  );
+test('with no command expanded, or an expanded command no longer listed, the menu shows no dispatch panels', () => {
+  for (const state of [stateWith({ expandedCommandKey: undefined }), stateWith({ commands: [] })]) {
+    const menu = presentDispatchMenu(state);
+    assert.deepEqual([menu.expandedCommand, menu.options, menu.cursorOption], [undefined, [], undefined]);
+  }
 });
 
-test('with no command expanded the menu lists no dispatch panels', () => {
-  assert.deepEqual(presentDispatchMenu(stateWith({ expandedCommandKey: undefined })).dispatchPanels, []);
+test('an expanded command shows its own options, with the first under the cursor', () => {
+  const menu = presentDispatchMenu(stateWith({ expandedCommandKey: secondCommand.key }));
+  assert.equal(menu.expandedCommand?.key, secondCommand.key);
+  assert.deepEqual(menu.options, secondCommand.options);
+  assert.deepEqual([menu.panelCursor, menu.cursorOption], [0, secondCommand.options[0]]);
 });
-
-const fillingImplement = () => {
-  const settingsByWorkflow = buildDefaultSettingsByWorkflow();
-  settingsByWorkflow.matt.commands.implement = { method: 'fill' };
-  return settingsByWorkflow;
-};
-const shownMethods = (state: DispatchMenuState) =>
-  presentDispatchMenu(state)
-    .commands.filter(({ command }) => ['to-spec', 'implement'].includes(command.id))
-    .map(({ key, method }) => [key, method]);
-
-test("each command of an enabled workflow shows the dispatch method configured for it, in the workflow's order", () => {
-  assert.deepEqual(shownMethods(stateWith({ settingsByWorkflow: fillingImplement() })), [
-    ['matt/to-spec', 'submit'],
-    ['matt/implement', 'fill'],
-  ]);
-});
-
-test('while the method is inverted each command shows the other dispatch method', () => {
-  assert.deepEqual(shownMethods(stateWith({ settingsByWorkflow: fillingImplement(), invertMethod: true })), [
-    ['matt/to-spec', 'fill'],
-    ['matt/implement', 'submit'],
-  ]);
-});
-
-test('with no workflow enabled the menu lists no commands and no dispatch panels', () => {
-  const settingsByWorkflow = buildDefaultSettingsByWorkflow();
-  settingsByWorkflow.matt.enabled = false;
-  const menu = presentDispatchMenu(stateWith({ settingsByWorkflow }));
-  assert.deepEqual([menu.commands, menu.dispatchPanels], [[], []]);
-});
-
-const unavailableReasons = (state: DispatchMenuState) =>
-  presentDispatchMenu(state).dispatchPanels.flatMap(({ dispatchPanel, availability }) =>
-    availability.kind === 'unavailable' ? [[dispatchPanel, availability.reason]] : [],
-  );
-const fillUnsupportedOnNewPanel = (panelType: string) => ({
-  id: 'dispatchMethodUnsupported',
-  values: {
-    panelType,
-    method: toNestedMessage(encodeMessage('methodFill')),
-    target: toNestedMessage(encodeMessage('dispatchToNewPanel')),
-  },
-});
-
-test('under Fill a new panel of a type that does not declare Fill for a new panel is unavailable, naming the type, the method and the panel kind', () => {
-  assert.deepEqual(unavailableReasons(stateWith({ settingsByWorkflow: fillingImplement() })), [
-    [{ kind: 'new', panelType: 'copilot' }, fillUnsupportedOnNewPanel('GitHub Copilot')],
-    [{ kind: 'new', panelType: 'antigravity' }, fillUnsupportedOnNewPanel('Antigravity')],
-  ]);
-});
-
-test('inverting the method back to Submit makes every dispatch panel available', () => {
-  assert.deepEqual(unavailableReasons(stateWith({ settingsByWorkflow: fillingImplement(), invertMethod: true })), []);
-});
-
-test('the preview shows the instruction text and dispatch method for the dispatch panel under the cursor', () => {
-  const triaging = { expandedCommandKey: 'matt/triage', panelCursor: dispatchableTypes.indexOf('codex') };
-  assert.deepEqual(presentDispatchMenu(stateWith(triaging)).preview, {
-    kind: 'available',
-    instruction: { skill: 'triage', text: '$triage look at …#7', method: 'submit' },
-  });
-});
-
-const lastDispatchedToEphemeralCodex = new Map([
-  ['matt/implement', { kind: 'existing', panelId: 'ephemeral-codex' } as const],
-]);
 
 test('an expanded command marks the dispatch panel it was last dispatched to, and the cursor starts there', () => {
-  const menu = presentDispatchMenu(stateWith({ lastDispatchPanelsByCommand: lastDispatchedToEphemeralCodex }));
-  const ephemeralCodexIndex = dispatchableTypes.length + 1;
-  assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [ephemeralCodexIndex, ephemeralCodexIndex]);
+  const menu = presentDispatchMenu(stateWith({ lastDispatchPanelKeysByCommand: lastDispatchedToOpenPanel }));
+  assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [openPanelIndex, openPanelIndex]);
 });
 
 test('a moved cursor stays where it was moved, while the last dispatch panel stays marked', () => {
   const menu = presentDispatchMenu(
-    stateWith({ lastDispatchPanelsByCommand: lastDispatchedToEphemeralCodex, panelCursor: 2 }),
+    stateWith({ lastDispatchPanelKeysByCommand: lastDispatchedToOpenPanel, panelCursor: 2 }),
   );
-  assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [dispatchableTypes.length + 1, 2]);
+  assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [openPanelIndex, 2]);
+  assert.equal(menu.cursorOption?.key, firstCommand.options[2].key);
 });
 
 test('a command never dispatched, or last dispatched to a panel that is gone, marks no dispatch panel and starts the cursor on the first', () => {
-  const lastDispatchedToGonePanel = new Map([['matt/implement', { kind: 'existing', panelId: 'gone' } as const]]);
-  const shown = [new Map(), lastDispatchedToGonePanel].map(lastDispatchPanelsByCommand => {
-    const menu = presentDispatchMenu(stateWith({ lastDispatchPanelsByCommand }));
-    return [menu.lastDispatchPanelIndex, menu.panelCursor];
-  });
-  assert.deepEqual(shown, [
-    [undefined, 0],
-    [undefined, 0],
-  ]);
+  for (const lastDispatchPanelKeysByCommand of [new Map(), new Map([[firstCommand.key, 'gone']])]) {
+    const menu = presentDispatchMenu(stateWith({ lastDispatchPanelKeysByCommand }));
+    assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [undefined, 0]);
+  }
+});
+
+test('inverting the method moves neither the expanded command, the cursor nor the last dispatch panel', () => {
+  const readPositions = (invertMethod: boolean) => {
+    const menu = presentDispatchMenu(
+      stateWith({
+        commands: listCommands(invertMethod),
+        lastDispatchPanelKeysByCommand: lastDispatchedToOpenPanel,
+        panelCursor: 1,
+      }),
+    );
+    return [menu.expandedCommand?.key, menu.cursorOption?.key, menu.lastDispatchPanelIndex];
+  };
+  assert.deepEqual(readPositions(true), readPositions(false));
+});
+
+const listHeadings = (commands: { key: string; workflowTitle: string }[]) =>
+  presentDispatchMenu({
+    commands: commands.map(command => ({ ...command, options: [] })),
+    lastDispatchPanelKeysByCommand: new Map(),
+    expandedCommandKey: undefined,
+    panelCursor: undefined,
+  }).commands.map(command => command.workflowHeading);
+
+test('a single enabled workflow has no heading', () => {
+  assert.deepEqual(
+    listHeadings([
+      { key: 'matt/to-spec', workflowTitle: 'Matt' },
+      { key: 'matt/implement', workflowTitle: 'Matt' },
+    ]),
+    [undefined, undefined],
+  );
+});
+
+test('several enabled workflows are each headed before their first command', () => {
+  assert.deepEqual(
+    listHeadings([
+      { key: 'matt/to-spec', workflowTitle: 'Matt' },
+      { key: 'matt/implement', workflowTitle: 'Matt' },
+      { key: 'other/plan', workflowTitle: 'Other' },
+      { key: 'other/build', workflowTitle: 'Other' },
+    ]),
+    ['Matt', undefined, 'Other', undefined],
+  );
 });

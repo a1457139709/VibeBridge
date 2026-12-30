@@ -4,7 +4,6 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
 import { buildDefaultShortcuts, formatShortcut } from '#shared/settings/shortcuts';
-import { dispatchableTypes } from '#packages/dispatch/availability';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -17,6 +16,7 @@ import {
   menu,
   newPanelItemParts,
   newPanelName,
+  newPanelTypes,
   panelOf,
   panelItemParts,
   record,
@@ -79,11 +79,11 @@ test("a command opens its targets: new panels of each dispatchable type, then th
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
   const panelItems = within(panelsMenu(implement)).getAllByRole('menuitem');
   assert.deepEqual(panelItems.map(shownTextParts), [
-    ...dispatchableTypes.map(type => newPanelItemParts(type)),
+    ...newPanelTypes.map(type => newPanelItemParts(type)),
     panelItemParts({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
     panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
   ]);
-  await f.user.hover(panelItems[dispatchableTypes.length + 1]);
+  await f.user.hover(panelItems[newPanelTypes.length + 1]);
   assert.equal(
     selectElement('code', preview()).textContent,
     '/implement …#9',
@@ -251,7 +251,7 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   await f.user.keyboard('{ArrowDown}{ArrowRight}');
   assert.equal(screen.queryByRole('menu', { name: t('dispatchPanels', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
-  await f.user.keyboard(` ${'{ArrowDown}'.repeat(dispatchableTypes.length + 1)}`);
+  await f.user.keyboard(` ${'{ArrowDown}'.repeat(newPanelTypes.length + 1)}`);
   assert.deepEqual(
     cursor(),
     panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
@@ -278,7 +278,7 @@ test('a target that slides under a still pointer leaves the cursor where it is; 
   fireEvent.mouseOver(neighbour);
   assert.deepEqual(cursor(), newPanelItemParts('claude'));
   await f.user.hover(neighbour);
-  assert.deepEqual(cursor(), newPanelItemParts(dispatchableTypes[1]));
+  assert.deepEqual(cursor(), newPanelItemParts(newPanelTypes[1]));
 });
 
 test('Esc closes the whole menu from its targets and returns focus to Dispatch', async () => {
@@ -341,6 +341,21 @@ test('holding ⌥ shows the inverted dispatch methods, and ⌥+Space or ⌥+clic
     assert.deepEqual(
       f.dispatches.map(([, request]) => request.invertMethod),
       [true, true, false],
+    ),
+  );
+});
+
+test('a click dispatches by the ⌥ state of the click itself, even when the menu has not shown it', async () => {
+  const f = await listed();
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
+  fireEvent.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }), {
+    altKey: true,
+  });
+  await waitFor(() =>
+    assert.deepEqual(
+      f.dispatches.map(([, request]) => [request.dispatchPanel, request.invertMethod]),
+      [[{ kind: 'existing', panelId: 'tray' }, true]],
     ),
   );
 });

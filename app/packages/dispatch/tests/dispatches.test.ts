@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Dispatches } from '../index';
-import type { DispatchPanel } from '../domain';
+import type { DispatchRequest } from '../domain';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { RunState } from '#shared/run';
 import {
@@ -285,7 +285,10 @@ test('saved records are restored before the projects load, and show once they ha
 
 type DispatchesFixture = Awaited<ReturnType<typeof createDispatchesFixture>>;
 
-const dispatchPanelCases: { name: string; chooseDispatchPanel: (f: DispatchesFixture) => DispatchPanel }[] = [
+const dispatchPanelCases: {
+  name: string;
+  chooseDispatchPanel: (f: DispatchesFixture) => DispatchRequest['dispatchPanel'];
+}[] = [
   {
     name: 'an existing',
     chooseDispatchPanel: f => ({ kind: 'existing', panelId: f.openPanel(f.project).id }),
@@ -295,7 +298,7 @@ const dispatchPanelCases: { name: string; chooseDispatchPanel: (f: DispatchesFix
 
 async function dispatchBeforeFirstSession(
   context: test.TestContext,
-  chooseDispatchPanel: (f: DispatchesFixture) => DispatchPanel,
+  chooseDispatchPanel: (f: DispatchesFixture) => DispatchRequest['dispatchPanel'],
 ) {
   const f = await createDispatchesFixture(context);
   const { panelId } = await f.dispatches.dispatchIssue(f.project.id, {
