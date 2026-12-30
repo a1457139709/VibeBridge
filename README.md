@@ -83,22 +83,23 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过�
 
 ```text
 app/main/        主进程：electron.ts（IPC）· workbench.ts · preload.ts
-  projects/      项目目录检查 · 项目的常驻面板与临时面板托盘
-  dispatch/      派发流程 · 派发记录
+  projects/      项目记录与目录检查 · 仓库绑定
+  panels/        项目的常驻面板与临时面板托盘 · 布局
   settings/      设置的读写与变更通知 · settings.json
-  sidebars/      项目导航与 Forge 侧边栏的开关和宽度
-  runs/          Agent 运行监管 · 终端进程客户端 · 会话标题
+  runs/          Agent 运行监管 · 终端进程客户端
 app/packages/    deep module：外部只能导入各包根目录的入口文件，见 app/packages/README.md
   agent-status/  处理状态 · 各 Agent 类型的状态上报
+  dispatch/      派发流程 · 派发记录 · 工作流设置
   forge/         Forge 接口与 GitHub adapter · origin 地址 · 仓库引用的存储格式
   forge-sidebar/ Forge 侧边栏的数据、缓存与后台更新
   persistence/   与功能无关的 SQLite 存储（工作线程）
+  sidebars/      项目导航与 Forge 侧边栏的开关和宽度
   example/       新建包时可复制的模板
 app/renderer/    界面：Workbench.tsx 组装下列功能
-  workspace/ panels/ projects/ forge/ dispatch/ settings/ common/
+  workspace/ panels/ projects/ forge-sidebar/ dispatch/ settings/ common/
 app/shared/      两端共用的模型与契约
-  forge/ settings/ localization/
-app/terminal/    共用终端进程
+  settings/ localization/
+app/terminal/    共用终端进程 · 会话标题
 ```
 
 - `app/main/workbench.ts`：只做跨功能模块的协调（操作队列、按 ID 找项目、项目的创建与删除等跨模块流程、快照），各功能的状态归它自己的模块，见 [ADR 0007](docs/adr/0007-workbench-only-coordinates.md)。
@@ -110,4 +111,4 @@ app/terminal/    共用终端进程
 
 ## 署名
 
-`app/renderer/common/agent-icons.tsx` 里的 OpenAI Blossom 图标归 OpenAI 所有，几何形状取自官方 ChatGPT 资源 <https://cdn.oaistatic.com/assets/favicon-l4nq08hd.svg>，品牌说明见 <https://openai.com/brand/>。
+`app/renderer/common/panel-type-icons.tsx` 里的 OpenAI Blossom 图标归 OpenAI 所有，几何形状取自官方 ChatGPT 资源 <https://cdn.oaistatic.com/assets/favicon-l4nq08hd.svg>，品牌说明见 <https://openai.com/brand/>。
