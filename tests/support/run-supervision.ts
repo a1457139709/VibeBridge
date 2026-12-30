@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { RunSupervision } from '../../app/main/runs/run-supervision';
 import { FakeTerminal } from './fake-terminal';
-import type { LaunchCommand, Panel, Project, Run, WorkbenchEvent } from '#shared/model';
+import type { LaunchCommand, Panel, Project, WorkbenchEvent } from '#shared/model';
+import type { Run } from '#shared/run';
 import { testDirectory } from './directory';
 import { ignoreCleanupFailure } from '#shared/caught-error';
 

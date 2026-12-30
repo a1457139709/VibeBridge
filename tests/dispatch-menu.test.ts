@@ -4,7 +4,8 @@ import { presentDispatchMenu, type DispatchMenuState } from '../app/renderer/dis
 import { buildDefaultSettingsByWorkflow } from '#packages/dispatch/domain';
 import { dispatchableTypes } from '#packages/dispatch/availability';
 import type { PanelType } from '#shared/panel-types';
-import type { PanelView, RunState } from '#shared/model';
+import type { PanelView } from '#shared/model';
+import type { RunState } from '#shared/run';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 
 const panelWithRun = (id: string, type: PanelType, state: RunState = 'running'): PanelView => ({
