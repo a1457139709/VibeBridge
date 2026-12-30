@@ -13,7 +13,7 @@ const invocation = '/implement https://github.com/octo/tools/issues/7';
 
 async function dispatchToNewPanel(workbench: Workbench, projectId: string, invertMethod: boolean) {
   const { panelId } = await workbench.dispatchIssue(projectId, {
-    issue: { number: 7, title: 'Issue 7' },
+    issue: { number: 7 },
     workflowId: 'matt',
     commandId: 'implement',
     dispatchPanel: { kind: 'new', panelType: 'claude' },

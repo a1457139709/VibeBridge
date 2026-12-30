@@ -7,8 +7,8 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { listProjectPanels, type ProjectView, type Settings } from '#shared/model';
 import { panelTypeDefinitions } from '#shared/panel-types';
-import { DispatchMethod, dispatchMethodLabels } from '#packages/dispatch/method';
-import type { DispatchRequest, DispatchPanel } from '#packages/dispatch/protocol';
+import { dispatchMethodLabels } from '#packages/dispatch/method';
+import type { DispatchPanel, DispatchRequest, DispatchResult } from '#packages/dispatch/domain';
 import { dispatchableTypes } from '#packages/dispatch/availability';
 import { formatShortcut } from '#shared/settings/shortcuts';
 import type { IssueSummary } from '#packages/forge/domain';
@@ -22,7 +22,7 @@ export interface DispatchHost extends DispatchRecordsHost {
   openMenuShortcut: string;
   lastDispatchPanelsByCommand: ReadonlyMap<string, DispatchPanel>;
   rememberLastDispatchPanel(commandKey: string, dispatchPanel: DispatchPanel): void;
-  onDispatched(method: DispatchMethod): void;
+  onDispatched(result: DispatchResult): void;
 }
 
 const dispatchClassName = 'dispatch';
@@ -78,7 +78,7 @@ function watchProjectPanels(project: ProjectView) {
   };
 }
 
-type DispatchedIssue = Pick<IssueSummary, 'number' | 'title'>;
+type DispatchedIssue = Pick<IssueSummary, 'number'>;
 
 export function DispatchButton({
   project,
@@ -196,7 +196,7 @@ function DispatchMenu({
     if (!menuCommand || !entry || entry.availability.kind === 'unavailable') return;
     const { dispatchPanel } = entry;
     const request: DispatchRequest = {
-      issue: { number: issue.number, title: issue.title },
+      issue: { number: issue.number },
       workflowId: menuCommand.workflowId,
       commandId: menuCommand.command.id,
       dispatchPanel,
@@ -205,15 +205,13 @@ function DispatchMenu({
     close();
     const panelWatch = watchProjectPanels(project);
     try {
-      const { method, panelId } = await window.workbench.dispatchIssue(project.id, request);
+      const result = await window.workbench.dispatchIssue(project.id, request);
       host.rememberLastDispatchPanel(menuCommand.key, dispatchPanel);
-      if (method === DispatchMethod.fill)
-        panelWatch.locateOnceShown(panelId, () => host.locatePanel(project.id, panelId));
-      else {
+      if (result.submitted) {
         panelWatch.stop();
         button.current?.focus();
-      }
-      host.onDispatched(method);
+      } else panelWatch.locateOnceShown(result.panelId, () => host.locatePanel(project.id, result.panelId));
+      host.onDispatched(result);
     } catch (error) {
       panelWatch.stop();
       host.report(toErrorMessage(error));

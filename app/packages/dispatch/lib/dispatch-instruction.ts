@@ -2,7 +2,7 @@ import { encodeMessage, toNestedMessage, type MessageId, type MessageReference }
 import { panelTypeDefinitions } from '#shared/panel-types';
 import { dispatchDeclarations, type DispatchableType } from './dispatch-declarations';
 import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from '../method';
-import type { DispatchPanel } from '../protocol';
+import type { DispatchPanel } from './dispatch-protocol';
 import {
   workflows,
   type SettingsByWorkflow,

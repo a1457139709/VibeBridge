@@ -33,7 +33,7 @@ async function dispatchingToTheTerminal(context: test.TestContext, configured: s
   const terminal = f.terminal();
   const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
     workbench.dispatchIssue(project.id, {
-      issue: { number: 7, title: 'Issue 7' },
+      issue: { number: 7 },
       workflowId: 'matt',
       commandId: 'implement',
       dispatchPanel,
@@ -78,7 +78,7 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
   };
   const dispatch = (dispatchPanel: DispatchPanel, invert = false) =>
     f.workbench.dispatchIssue(project.id, {
-      issue: { number: 7, title: 'Issue 7' },
+      issue: { number: 7 },
       workflowId: 'matt',
       commandId: 'implement',
       dispatchPanel,

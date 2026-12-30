@@ -9,7 +9,7 @@ import {
   type DispatchableType,
 } from '../availability';
 import { dispatchMethodSchema, type DispatchMethod } from '../method';
-import { dispatchRequestSchema } from '../protocol';
+import { dispatchRequestSchema } from '../domain';
 import { buildDefaultSettingsByWorkflow, workflowsById } from '../workflows';
 
 type DispatchChoice = Parameters<typeof buildDispatchAvailability>[1];

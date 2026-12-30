@@ -1,7 +1,13 @@
 import { encodeReference, encodeMessage } from '#shared/messages';
 import { isSameRepository, type RepositoryReference } from '#packages/forge/domain';
 import { DispatchMethod } from '../method';
-import { dispatchRequestSchema, type DispatchPanel, type DispatchRecordView, type DispatchRequest } from '../protocol';
+import {
+  dispatchRequestSchema,
+  type DispatchPanel,
+  type DispatchRecordView,
+  type DispatchRequest,
+  type DispatchResult,
+} from './dispatch-protocol';
 import type { SettingsByWorkflow } from '../workflows';
 import { canReceiveDispatch, type DispatchablePanel } from './dispatchable-panel';
 import { buildDispatchAvailability } from './dispatch-instruction';
@@ -114,7 +120,7 @@ export class Dispatches {
     return { kind: 'existing', panelType: panel.type, panel };
   }
 
-  async dispatchIssue(projectId: string, request: DispatchRequest) {
+  async dispatchIssue(projectId: string, request: DispatchRequest): Promise<DispatchResult> {
     const dispatchRepository = this.dependencies.findRepository(projectId);
     if (!dispatchRepository) throw new Error(encodeMessage('noRepositoryBound'));
     const { repository, buildIssueUrl } = dispatchRepository;
@@ -133,7 +139,7 @@ export class Dispatches {
       resolvedPanel.kind === 'existing'
         ? await this.dispatchToExistingPanel(resolvedPanel.panel, content, method)
         : await this.dispatchToNewPanel(content, method);
-    return { method, panelId };
+    return { panelId, submitted: method === DispatchMethod.submit };
   }
 
   private async dispatchToNewPanel(content: DispatchContent, method: DispatchMethod) {

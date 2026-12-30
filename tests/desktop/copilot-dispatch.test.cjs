@@ -49,7 +49,7 @@ module.exports = {
       );
     const dispatch = (dispatchPanel, invertMethod) =>
       evaluate(`window.workbench.dispatchIssue(${JSON.stringify(project.id)}, {
-        issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'implement',
+        issue: { number: 7 }, workflowId: 'matt', commandId: 'implement',
         dispatchPanel: ${JSON.stringify(dispatchPanel)}, invertMethod: ${invertMethod} })`);
     const outputHas = (run, text, description) =>
       until(() => evaluate(`${runOutputExpression(run.id)}.includes(${JSON.stringify(text)})`), description);

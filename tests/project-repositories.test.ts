@@ -235,7 +235,7 @@ test('an unbound project has no repository to dispatch from and no direct action
   const f = await projectRepositories(context, null);
   await assert.rejects(
     f.workbench.dispatchIssue(f.projectId, {
-      issue: { number: 3, title: 'Issue 3' },
+      issue: { number: 3 },
       workflowId: 'matt',
       commandId: 'implement',
       dispatchPanel: { kind: 'new', panelType: 'claude' },

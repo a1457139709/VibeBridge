@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, dispatchRecordsFormat } from '../../index';
-import type { DispatchRequest } from '../../protocol';
+import type { DispatchRequest } from '../../domain';
 import type { DispatchableType } from '../../availability';
 import { Database } from '#packages/persistence/index';
 import { RunState, type InputAcceptance, type LaunchResult, type PanelView, type Run } from '#shared/model';
@@ -177,7 +177,7 @@ export async function createDispatchesFixture(context: TestContext) {
   };
 
   const buildRequest = (panelId: string, issueNumber = 7): DispatchRequest => ({
-    issue: { number: issueNumber, title: `Issue ${issueNumber}` },
+    issue: { number: issueNumber },
     workflowId: 'matt',
     commandId: 'implement',
     dispatchPanel: { kind: 'existing', panelId },
@@ -226,6 +226,10 @@ export async function createDispatchesFixture(context: TestContext) {
       const command = workflows.matt.commands[commandId];
       assert.ok(command, `the matt workflow has the command ${commandId}`);
       command.method = method;
+    },
+    disableWorkflow() {
+      workflows = structuredClone(workflows);
+      workflows.matt.enabled = false;
     },
     buildRequest,
     buildNewPanelRequest,

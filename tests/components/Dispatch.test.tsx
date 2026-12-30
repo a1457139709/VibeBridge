@@ -101,7 +101,7 @@ test('submitting to a panel dispatches the issue and returns focus to Dispatch',
       [
         'alpha',
         {
-          issue: { number: 9, title: summary(9).title },
+          issue: { number: 9 },
           workflowId: 'matt',
           commandId: implement,
           dispatchPanel: { kind: 'existing', panelId: 'tray' },
@@ -115,7 +115,7 @@ test('submitting to a panel dispatches the issue and returns focus to Dispatch',
 });
 
 test('filling a panel locates it, closes the detail and keeps the sidebar open', async () => {
-  const f = await listed(async (_, request) => ({ method: 'fill', panelId: panelOf(request) }));
+  const f = await listed(async (_, request) => ({ panelId: panelOf(request), submitted: false }));
   const activated: string[] = [];
   window.workbench.activateProject = async id => {
     activated.push(id);
@@ -148,7 +148,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
       [
         'alpha',
         {
-          issue: { number: 9, title: summary(9).title },
+          issue: { number: 9 },
           workflowId: 'matt',
           commandId: implement,
           dispatchPanel: { kind: 'new', panelType: 'codex' },
@@ -161,7 +161,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
 });
 
 test('filling a new panel expands it once it joins the tray, closes the detail and keeps the sidebar open', async () => {
-  const f = await listed(async () => ({ method: 'fill', panelId: 'new-panel' }));
+  const f = await listed(async () => ({ panelId: 'new-panel', submitted: false }));
   await f.user.click(issueButton(9));
   await waitFor(() => assert.ok(queryIssueDetail()));
   await f.user.click(dispatchButton(9));

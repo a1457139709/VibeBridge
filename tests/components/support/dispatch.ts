@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { screen, waitFor, within } from '@testing-library/react';
 import { dispatchMethodLabels, type DispatchMethod } from '#packages/dispatch/method';
-import type { DispatchRequest, DispatchRecordView } from '#packages/dispatch/protocol';
+import type { DispatchRecordView, DispatchRequest, DispatchResult } from '#packages/dispatch/domain';
 import type { IssueDetail } from '#packages/forge/domain';
 import { issue, page, renderWorkbench, summary } from './forge-lists';
 import { testForgeCapabilities, testForgeUrl } from './forge';
@@ -32,12 +32,9 @@ export const panelOf = (request: DispatchRequest) =>
   request.dispatchPanel.kind === 'existing' ? request.dispatchPanel.panelId : 'new-panel';
 
 export async function listed(
-  dispatch: (
-    projectId: string,
-    request: DispatchRequest,
-  ) => Promise<{ method: DispatchMethod; panelId: string }> = async (_, request) => ({
-    method: 'submit',
+  dispatch: (projectId: string, request: DispatchRequest) => Promise<DispatchResult> = async (_, request) => ({
     panelId: panelOf(request),
+    submitted: true,
   }),
   change: (snapshot: Snapshot) => void = () => {},
 ) {
