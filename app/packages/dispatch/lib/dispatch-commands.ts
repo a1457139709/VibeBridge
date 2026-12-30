@@ -1,6 +1,6 @@
 import type { MessageReference } from '#shared/messages';
 import { dispatchableTypes, type DispatchableType } from './dispatch-declarations';
-import { buildCommandAvailability, listEnabledCommands } from './dispatch-instruction';
+import { buildEnabledCommandAvailability, listEnabledCommands } from './dispatch-instruction';
 import { dispatchMethodLabels, type DispatchMethod } from './dispatch-method';
 import type { DispatchPanel, DispatchRequest } from './dispatch-protocol';
 import { canReceiveDispatch, type ProjectPanel } from './dispatchable-panel';
@@ -18,7 +18,7 @@ type DispatchOption<P> = {
 
 interface DispatchCommand<P> {
   key: string;
-  workflowTitle: (typeof workflows)[number]['name'];
+  workflowName: (typeof workflows)[number]['name'];
   skill: string;
   separatorBefore: boolean;
   method: DispatchMethod;
@@ -58,13 +58,13 @@ export function listDispatchCommands<P extends ProjectPanel>({
     const { workflow, command, method } = enabledCommand;
     return {
       key: `${workflow.id}/${command.id}`,
-      workflowTitle: workflow.name,
+      workflowName: workflow.name,
       skill: command.skill,
       separatorBefore: !!command.separatorBefore,
       method,
       methodLabel: dispatchMethodLabels[method],
       options: dispatchPanels.map(({ dispatchPanel, ...optionPanel }): DispatchOption<P> => {
-        const availability = buildCommandAvailability(
+        const availability = buildEnabledCommandAvailability(
           enabledCommand,
           { panelType: optionPanel.panelType, panelKind: dispatchPanel.kind },
           { url: `…#${issueNumber}` },

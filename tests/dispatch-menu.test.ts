@@ -17,78 +17,81 @@ const listCommands = (invertMethod = false) =>
     invertMethod,
   });
 const [firstCommand, secondCommand] = listCommands();
-const openPanelIndex = firstCommand.options.findIndex(option => option.panel === panel);
+const openPanelOptionIndex = firstCommand.options.findIndex(option => option.panel === panel);
 type ListedMenuState = DispatchMenuState<ReturnType<typeof listCommands>[number]>;
-const stateWith = (overrides: Partial<ListedMenuState> = {}): ListedMenuState => ({
+const buildMenuState = (overrides: Partial<ListedMenuState> = {}): ListedMenuState => ({
   commands: listCommands(),
-  lastDispatchPanelKeysByCommand: new Map(),
+  lastDispatchPanelOptionKeysByCommand: new Map(),
   expandedCommandKey: firstCommand.key,
-  panelCursor: undefined,
+  optionCursor: undefined,
   ...overrides,
 });
-const lastDispatchedToOpenPanel = new Map([[firstCommand.key, firstCommand.options[openPanelIndex].key]]);
+const lastDispatchedToOpenPanel = new Map([[firstCommand.key, firstCommand.options[openPanelOptionIndex].key]]);
 
 test('with no command expanded, or an expanded command no longer listed, the menu shows no dispatch panels', () => {
-  for (const state of [stateWith({ expandedCommandKey: undefined }), stateWith({ commands: [] })]) {
+  for (const state of [buildMenuState({ expandedCommandKey: undefined }), buildMenuState({ commands: [] })]) {
     const menu = presentDispatchMenu(state);
     assert.deepEqual([menu.expandedCommand, menu.options, menu.cursorOption], [undefined, [], undefined]);
   }
 });
 
 test('an expanded command shows its own options, with the first under the cursor', () => {
-  const menu = presentDispatchMenu(stateWith({ expandedCommandKey: secondCommand.key }));
+  const menu = presentDispatchMenu(buildMenuState({ expandedCommandKey: secondCommand.key }));
   assert.equal(menu.expandedCommand?.key, secondCommand.key);
   assert.deepEqual(menu.options, secondCommand.options);
-  assert.deepEqual([menu.panelCursor, menu.cursorOption], [0, secondCommand.options[0]]);
+  assert.deepEqual([menu.optionCursor, menu.cursorOption], [0, secondCommand.options[0]]);
 });
 
 test('an expanded command marks the dispatch panel it was last dispatched to, and the cursor starts there', () => {
-  const menu = presentDispatchMenu(stateWith({ lastDispatchPanelKeysByCommand: lastDispatchedToOpenPanel }));
-  assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [openPanelIndex, openPanelIndex]);
+  const menu = presentDispatchMenu(buildMenuState({ lastDispatchPanelOptionKeysByCommand: lastDispatchedToOpenPanel }));
+  assert.deepEqual(
+    [menu.lastDispatchPanelOptionIndex, menu.optionCursor],
+    [openPanelOptionIndex, openPanelOptionIndex],
+  );
 });
 
 test('a moved cursor stays where it was moved, while the last dispatch panel stays marked', () => {
   const menu = presentDispatchMenu(
-    stateWith({ lastDispatchPanelKeysByCommand: lastDispatchedToOpenPanel, panelCursor: 2 }),
+    buildMenuState({ lastDispatchPanelOptionKeysByCommand: lastDispatchedToOpenPanel, optionCursor: 2 }),
   );
-  assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [openPanelIndex, 2]);
+  assert.deepEqual([menu.lastDispatchPanelOptionIndex, menu.optionCursor], [openPanelOptionIndex, 2]);
   assert.equal(menu.cursorOption?.key, firstCommand.options[2].key);
 });
 
 test('a command never dispatched, or last dispatched to a panel that is gone, marks no dispatch panel and starts the cursor on the first', () => {
-  for (const lastDispatchPanelKeysByCommand of [new Map(), new Map([[firstCommand.key, 'gone']])]) {
-    const menu = presentDispatchMenu(stateWith({ lastDispatchPanelKeysByCommand }));
-    assert.deepEqual([menu.lastDispatchPanelIndex, menu.panelCursor], [undefined, 0]);
+  for (const lastDispatchPanelOptionKeysByCommand of [new Map(), new Map([[firstCommand.key, 'gone']])]) {
+    const menu = presentDispatchMenu(buildMenuState({ lastDispatchPanelOptionKeysByCommand }));
+    assert.deepEqual([menu.lastDispatchPanelOptionIndex, menu.optionCursor], [undefined, 0]);
   }
 });
 
 test('inverting the method moves neither the expanded command, the cursor nor the last dispatch panel', () => {
-  const readPositions = (invertMethod: boolean) => {
+  const buildPositions = (invertMethod: boolean) => {
     const menu = presentDispatchMenu(
-      stateWith({
+      buildMenuState({
         commands: listCommands(invertMethod),
-        lastDispatchPanelKeysByCommand: lastDispatchedToOpenPanel,
-        panelCursor: 1,
+        lastDispatchPanelOptionKeysByCommand: lastDispatchedToOpenPanel,
+        optionCursor: 1,
       }),
     );
-    return [menu.expandedCommand?.key, menu.cursorOption?.key, menu.lastDispatchPanelIndex];
+    return [menu.expandedCommand?.key, menu.cursorOption?.key, menu.lastDispatchPanelOptionIndex];
   };
-  assert.deepEqual(readPositions(true), readPositions(false));
+  assert.deepEqual(buildPositions(true), buildPositions(false));
 });
 
-const listHeadings = (commands: { key: string; workflowTitle: string }[]) =>
+const listHeadings = (commands: { key: string; workflowName: string }[]) =>
   presentDispatchMenu({
     commands: commands.map(command => ({ ...command, options: [] })),
-    lastDispatchPanelKeysByCommand: new Map(),
+    lastDispatchPanelOptionKeysByCommand: new Map(),
     expandedCommandKey: undefined,
-    panelCursor: undefined,
+    optionCursor: undefined,
   }).commands.map(command => command.workflowHeading);
 
 test('a single enabled workflow has no heading', () => {
   assert.deepEqual(
     listHeadings([
-      { key: 'matt/to-spec', workflowTitle: 'Matt' },
-      { key: 'matt/implement', workflowTitle: 'Matt' },
+      { key: 'matt/to-spec', workflowName: 'Matt' },
+      { key: 'matt/implement', workflowName: 'Matt' },
     ]),
     [undefined, undefined],
   );
@@ -97,10 +100,10 @@ test('a single enabled workflow has no heading', () => {
 test('several enabled workflows are each headed before their first command', () => {
   assert.deepEqual(
     listHeadings([
-      { key: 'matt/to-spec', workflowTitle: 'Matt' },
-      { key: 'matt/implement', workflowTitle: 'Matt' },
-      { key: 'other/plan', workflowTitle: 'Other' },
-      { key: 'other/build', workflowTitle: 'Other' },
+      { key: 'matt/to-spec', workflowName: 'Matt' },
+      { key: 'matt/implement', workflowName: 'Matt' },
+      { key: 'other/plan', workflowName: 'Other' },
+      { key: 'other/build', workflowName: 'Other' },
     ]),
     ['Matt', undefined, 'Other', undefined],
   );

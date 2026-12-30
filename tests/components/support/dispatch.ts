@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { screen, waitFor, within } from '@testing-library/react';
 import {
   buildDefaultSettingsByWorkflow,
-  dispatchMethods,
+  dispatchMethodOptions,
   listDispatchCommands,
   type DispatchRecordView,
   type DispatchRequest,
@@ -19,9 +19,9 @@ import type { ProcessingState } from '#packages/agent-status/processing-state';
 import { t } from './localization';
 import { forgeSidebar } from './sidebar-queries';
 
-type DispatchMethod = (typeof dispatchMethods)[number]['method'];
+type DispatchMethod = (typeof dispatchMethodOptions)[number]['method'];
 const formatMethod = (method: DispatchMethod) =>
-  t(requireValue(dispatchMethods.find(item => item.method === method)?.label, `the label of ${method}`));
+  t(requireValue(dispatchMethodOptions.find(item => item.method === method)?.label, `the label of ${method}`));
 
 const [firstCommand] = listDispatchCommands({
   settingsByWorkflow: buildDefaultSettingsByWorkflow(),

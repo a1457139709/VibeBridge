@@ -11,7 +11,7 @@ export const dispatchMethodLabels = {
   fill: 'methodFill',
 } as const satisfies Record<DispatchMethod, MessageId>;
 
-export const dispatchMethods = dispatchMethodSchema.options.map(method => ({
+export const dispatchMethodOptions = dispatchMethodSchema.options.map(method => ({
   method,
   label: dispatchMethodLabels[method],
 }));

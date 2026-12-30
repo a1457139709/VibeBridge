@@ -10,7 +10,7 @@ import {
 } from './dispatch-protocol';
 import type { SettingsByWorkflow } from './workflow-settings';
 import { canReceiveDispatch, type DispatchablePanel } from './dispatchable-panel';
-import { buildDispatchAvailability } from './dispatch-instruction';
+import { resolveRequestedCommandAvailability } from './dispatch-instruction';
 import type { InputAcceptance, PanelCreation, PanelView } from '#shared/model';
 import type { DispatchableType } from './dispatch-declarations';
 import type { Database } from '#packages/persistence/index';
@@ -127,7 +127,7 @@ export class Dispatches {
     const { issue, workflowId, commandId, dispatchPanel, invertMethod } = dispatchRequestSchema.parse(request);
     const resolvedPanel = this.resolveDispatchPanel(projectId, dispatchPanel);
     const { panelType } = resolvedPanel;
-    const availability = buildDispatchAvailability(
+    const availability = resolveRequestedCommandAvailability(
       this.dependencies.readWorkflowSettings(),
       { workflowId, commandId, panelType, panelKind: resolvedPanel.kind, invertMethod },
       { url: buildIssueUrl(issue.number) },

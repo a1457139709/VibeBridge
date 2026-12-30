@@ -5,7 +5,7 @@ export {
   type DispatchResult,
 } from './lib/dispatch-protocol';
 export { listDispatchCommands } from './lib/dispatch-commands';
-export { dispatchMethods } from './lib/dispatch-method';
+export { dispatchMethodOptions } from './lib/dispatch-method';
 export { workflows } from './lib/workflows';
 export {
   buildDefaultSettingsByWorkflow,

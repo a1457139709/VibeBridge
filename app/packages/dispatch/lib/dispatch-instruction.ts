@@ -79,7 +79,7 @@ export const listEnabledCommands = (settings: SettingsByWorkflow, invertMethod: 
       })),
     );
 
-export function buildCommandAvailability(
+export function buildEnabledCommandAvailability(
   { command, method }: EnabledCommand,
   { panelType, panelKind }: Pick<DispatchChoice, 'panelType' | 'panelKind'>,
   issue: DispatchedIssue,
@@ -93,7 +93,7 @@ export function buildCommandAvailability(
   };
 }
 
-export function buildDispatchAvailability(
+export function resolveRequestedCommandAvailability(
   settings: SettingsByWorkflow,
   { workflowId, commandId, panelType, panelKind, invertMethod }: DispatchChoice,
   issue: DispatchedIssue,
@@ -102,5 +102,5 @@ export function buildDispatchAvailability(
     ({ workflow, command }) => workflow.id === workflowId && command.id === commandId,
   );
   if (!enabledCommand) return { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
-  return buildCommandAvailability(enabledCommand, { panelType, panelKind }, issue);
+  return buildEnabledCommandAvailability(enabledCommand, { panelType, panelKind }, issue);
 }

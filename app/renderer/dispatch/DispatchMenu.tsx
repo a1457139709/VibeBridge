@@ -18,8 +18,8 @@ import './dispatch.css';
 export interface DispatchHost extends DispatchRecordsHost {
   settingsByWorkflow: Settings['workflows'];
   openMenuShortcut: string;
-  lastDispatchPanelKeysByCommand: ReadonlyMap<string, string>;
-  rememberLastDispatchPanel(commandKey: string, dispatchPanelKey: string): void;
+  lastDispatchPanelOptionKeysByCommand: ReadonlyMap<string, string>;
+  rememberLastDispatchPanel(commandKey: string, optionKey: string): void;
   onDispatched(result: DispatchResult): void;
 }
 
@@ -130,7 +130,7 @@ function DispatchMenu({
   const { t, translate } = useLocalization();
   const [commandIndex, setCommandIndex] = useState(0);
   const [expandedCommandKey, setExpandedCommandKey] = useState<string>();
-  const [panelCursor, setPanelCursor] = useState<number>();
+  const [optionCursor, setOptionCursor] = useState<number>();
   const [inverting, setInverting] = useState(false);
   const menuId = useId();
   const menu = useRef<HTMLDivElement>(null);
@@ -171,23 +171,23 @@ function DispatchMenu({
     commands,
     expandedCommand,
     options,
-    lastDispatchPanelIndex,
-    panelCursor: cursorIndex,
+    lastDispatchPanelOptionIndex,
+    optionCursor: cursorIndex,
     cursorOption,
   } = presentDispatchMenu({
     commands: listCommands(inverting),
-    lastDispatchPanelKeysByCommand: host.lastDispatchPanelKeysByCommand,
+    lastDispatchPanelOptionKeysByCommand: host.lastDispatchPanelOptionKeysByCommand,
     expandedCommandKey,
-    panelCursor,
+    optionCursor,
   });
-  const firstExistingPanelIndex = options.findIndex(option => option.panel);
+  const firstExistingPanelOptionIndex = options.findIndex(option => option.panel);
 
-  function showDispatchPanels(index: number) {
+  function showOptions(index: number) {
     const menuCommand = commands[index];
     if (!menuCommand || menuCommand === expandedCommand) return;
     setCommandIndex(index);
     setExpandedCommandKey(menuCommand.key);
-    setPanelCursor(undefined);
+    setOptionCursor(undefined);
   }
   async function dispatchToPanel(optionKey: string | undefined, invertMethod: boolean) {
     const command = listCommands(invertMethod).find(item => item.key === expandedCommandKey);
@@ -214,22 +214,22 @@ function DispatchMenu({
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const offset = event.key === 'ArrowDown' ? 1 : -1;
       if (!expandedCommand) setCommandIndex(moveIndexWithin(commands.length, offset));
-      else setPanelCursor(moveIndexWithin(options.length, offset)(cursorIndex));
+      else setOptionCursor(moveIndexWithin(options.length, offset)(cursorIndex));
     } else if (event.key === 'ArrowLeft') {
-      if (!expandedCommand) showDispatchPanels(commandIndex);
+      if (!expandedCommand) showOptions(commandIndex);
     } else if (event.key === 'ArrowRight') setExpandedCommandKey(undefined);
     else if (event.code === 'Space') {
-      if (!expandedCommand) showDispatchPanels(commandIndex);
+      if (!expandedCommand) showOptions(commandIndex);
       else void dispatchToPanel(cursorOption?.key, event.altKey);
     } else if (event.key !== 'Enter') return;
     event.preventDefault();
   }
 
   const buildCommandElementId = (index: number) => `${menuId}-command-${index}`,
-    buildPanelElementId = (index: number) => `${menuId}-panel-${index}`;
+    buildOptionElementId = (index: number) => `${menuId}-option-${index}`;
   const unavailableReasonId = `${menuId}-unavailable-reason`,
     unavailableHintId = `${menuId}-unavailable`;
-  const activeItemId = expandedCommand ? buildPanelElementId(cursorIndex) : buildCommandElementId(commandIndex);
+  const activeItemId = expandedCommand ? buildOptionElementId(cursorIndex) : buildCommandElementId(commandIndex);
   return (
     <div
       ref={attachMenu}
@@ -261,8 +261,8 @@ function DispatchMenu({
               className={[index === commandIndex && 'cursor', expanded && 'expanded'].filter(Boolean).join(' ')}
               aria-haspopup="menu"
               aria-expanded={expanded}
-              onMouseEnter={() => showDispatchPanels(index)}
-              onClick={() => showDispatchPanels(index)}
+              onMouseEnter={() => showOptions(index)}
+              onClick={() => showOptions(index)}
             >
               <span className="dispatch-caret" aria-hidden="true">
                 ‹
@@ -285,15 +285,15 @@ function DispatchMenu({
             const cursor = index === cursorIndex;
             return (
               <Fragment key={key}>
-                {index === firstExistingPanelIndex && <hr />}
+                {index === firstExistingPanelOptionIndex && <hr />}
                 <button
-                  id={buildPanelElementId(index)}
+                  id={buildOptionElementId(index)}
                   role="menuitem"
                   tabIndex={-1}
                   className={[cursor && 'cursor', unavailable && 'unavailable'].filter(Boolean).join(' ')}
                   aria-disabled={unavailable || undefined}
                   aria-describedby={unavailable && cursor ? `${unavailableReasonId} ${unavailableHintId}` : undefined}
-                  onMouseMove={() => setPanelCursor(index)}
+                  onMouseMove={() => setOptionCursor(index)}
                   onClick={event => void dispatchToPanel(key, event.altKey)}
                 >
                   {panel ? (
@@ -328,7 +328,9 @@ function DispatchMenu({
                       <small>{unavailable ? translate(option.reason) : t('ephemeralPanel')}</small>
                     </>
                   )}
-                  {index === lastDispatchPanelIndex && <span className="dispatch-last">{t('lastDispatchPanel')}</span>}
+                  {index === lastDispatchPanelOptionIndex && (
+                    <span className="dispatch-last">{t('lastDispatchPanel')}</span>
+                  )}
                 </button>
               </Fragment>
             );

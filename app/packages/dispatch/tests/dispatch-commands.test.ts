@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { panelTypeDefinitions, panelTypes, type PanelType, type StatusReportingType } from '#shared/panel-types';
 import type { RunState } from '#shared/run';
-import { buildDefaultSettingsByWorkflow, dispatchMethods, listDispatchCommands, workflows } from '../domain';
+import { buildDefaultSettingsByWorkflow, dispatchMethodOptions, listDispatchCommands, workflows } from '../domain';
 
-type DispatchMethod = (typeof dispatchMethods)[number]['method'];
+type DispatchMethod = (typeof dispatchMethodOptions)[number]['method'];
 
-const openPanel = (id: string, type: PanelType, state: RunState = 'running') => ({
+const buildPanel = (id: string, type: PanelType, state: RunState = 'running') => ({
   id,
   type,
   run: { state, title: `Session on ${id}` },
 });
-type OpenPanel = ReturnType<typeof openPanel>;
+type OpenPanel = ReturnType<typeof buildPanel>;
 
-const settingsWith = (commandId: string, method: DispatchMethod) => {
+const buildSettingsWithMethod = (commandId: string, method: DispatchMethod) => {
   const settings = buildDefaultSettingsByWorkflow();
   settings.matt.commands[commandId] = { method };
   return settings;
@@ -49,9 +49,9 @@ const newPanelTypes = findCommand(listCommands({}), 'implement').options.map(opt
 const methodMessages = { submit: 'methodSubmit', fill: 'methodFill' } as const;
 const unsupportedDispatches = ['copilot new fill', 'antigravity new fill'];
 
-const dispatchCases = dispatchMethods.flatMap(({ method }) =>
+const dispatchCases = dispatchMethodOptions.flatMap(({ method }) =>
   newPanelTypes.flatMap(panelType => {
-    const panel = openPanel('open', panelType);
+    const panel = buildPanel('open', panelType);
     return [
       {
         name: `${panelType} new ${method}`,
@@ -72,7 +72,7 @@ const dispatchCases = dispatchMethods.flatMap(({ method }) =>
 );
 const findImplementOption = ({ method, panelType, panels }: (typeof dispatchCases)[number]) => {
   const { options } = findCommand(
-    listCommands({ settingsByWorkflow: settingsWith('implement', method), panels }),
+    listCommands({ settingsByWorkflow: buildSettingsWithMethod('implement', method), panels }),
     'implement',
   );
   const option = options.find(item => item.panelType === panelType && item.panel === panels[0]);
@@ -82,11 +82,11 @@ const findImplementOption = ({ method, panelType, panels }: (typeof dispatchCase
 
 test('the options of a command are a new panel of each Agent type, then the panels that can receive a dispatch in the order given', () => {
   const panels = [
-    openPanel('running-pi', 'pi'),
-    openPanel('shell', 'terminal'),
-    openPanel('stopped-codex', 'codex', 'stopped'),
-    openPanel('failed-codex', 'codex', 'failed'),
-    openPanel('starting-claude', 'claude', 'starting'),
+    buildPanel('running-pi', 'pi'),
+    buildPanel('shell', 'terminal'),
+    buildPanel('stopped-codex', 'codex', 'stopped'),
+    buildPanel('failed-codex', 'codex', 'failed'),
+    buildPanel('starting-claude', 'claude', 'starting'),
   ];
   assert.deepEqual(
     findCommand(listCommands({ panels }), 'implement').options.map(option => [option.panelType, option.panel?.id]),
@@ -112,7 +112,7 @@ test('a panel without a run is no option', () => {
 });
 
 test('the option of an existing panel carries the very panel it was given', () => {
-  const panel = openPanel('running-claude', 'claude');
+  const panel = buildPanel('running-claude', 'claude');
   const [option] = findCommand(listCommands({ panels: [panel] }), 'implement').options.filter(item => item.panel);
   assert.equal(option.panel, panel);
   assert.equal(option.panel?.run.title, 'Session on running-claude');
@@ -177,7 +177,7 @@ test("the preview fills a command's argument template with the shortened issue l
 
 test('the commands of the enabled workflows follow the catalogue, each with its workflow title and separator', () => {
   assert.deepEqual(
-    listCommands({}).map(({ workflowTitle, skill, separatorBefore }) => [workflowTitle, skill, separatorBefore]),
+    listCommands({}).map(({ workflowName, skill, separatorBefore }) => [workflowName, skill, separatorBefore]),
     workflows.flatMap(workflow =>
       workflow.commands.map(command => [workflow.name, command.skill, command.skill === 'diagnosing-bugs']),
     ),
@@ -191,7 +191,7 @@ test('a workflow that is off lists no commands', () => {
 });
 
 test('each command shows its configured dispatch method, and the other one while inverted', () => {
-  const settingsByWorkflow = settingsWith('to-spec', 'fill');
+  const settingsByWorkflow = buildSettingsWithMethod('to-spec', 'fill');
   const listMethods = (invertMethod: boolean) =>
     listCommands({ settingsByWorkflow, invertMethod })
       .slice(0, 2)
@@ -207,7 +207,7 @@ test('each command shows its configured dispatch method, and the other one while
 });
 
 test('inverting changes the availability and the request of an option', () => {
-  const settingsByWorkflow = settingsWith('implement', 'fill');
+  const settingsByWorkflow = buildSettingsWithMethod('implement', 'fill');
   const findNewCopilotOption = (invertMethod: boolean) =>
     findCommand(listCommands({ settingsByWorkflow, invertMethod }), 'implement').options.find(
       option => option.panelType === 'copilot',
@@ -222,7 +222,7 @@ const listKeys = (commands: ListedCommand[]) =>
   commands.map(({ key, options }) => [key, options.map(option => option.key)] as const);
 
 test("keys stay the same when the method is inverted or a panel's status or title changes", () => {
-  const panel = openPanel('panel', 'claude', 'starting');
+  const panel = buildPanel('panel', 'claude', 'starting');
   const originalKeys = listKeys(listCommands({ panels: [panel] }));
   assert.deepEqual(listKeys(listCommands({ panels: [panel], invertMethod: true })), originalKeys);
   const changedPanel = { ...panel, status: 'busy', run: { state: 'running' as const, title: 'Renamed' } };
@@ -230,7 +230,7 @@ test("keys stay the same when the method is inverted or a panel's status or titl
 });
 
 test('every command has its own key, and so has every option of a command', () => {
-  const panels = [openPanel('first', 'claude'), openPanel('second', 'claude')];
+  const panels = [buildPanel('first', 'claude'), buildPanel('second', 'claude')];
   const keys = listKeys(listCommands({ panels }));
   assert.equal(new Set(keys.map(([commandKey]) => commandKey)).size, keys.length);
   for (const [commandKey, optionKeys] of keys) assert.equal(new Set(optionKeys).size, optionKeys.length, commandKey);
