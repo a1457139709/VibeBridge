@@ -1,44 +1,31 @@
 import { encodeMessage } from '#shared/messages';
 import { z } from 'zod';
-import { parseLayout, type Panel, type Project } from '#shared/model';
-import { panelTypeSchema } from '#shared/panel-types';
 import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
-import { createProjectDataError, parseProjectDataRow } from './project-data';
+import { parseProjectDataRow, type StoredProject } from './project-data';
+
+export interface ProjectRecord extends StoredProject {
+  directory: string;
+}
 
 export const projectsFormat: StorageFormat = {
   definition: `
-  CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, directory TEXT NOT NULL UNIQUE, layout TEXT);
-  CREATE TABLE IF NOT EXISTS panels (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), agent TEXT NOT NULL, position INTEGER NOT NULL);
+  -- Earlier versions stored each project's layout in projects.layout: that column is dropped, not converted.
+  CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, directory TEXT NOT NULL UNIQUE);
   CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY CHECK(id=1), active_project TEXT);`,
+  droppedColumns: [{ table: 'projects', column: 'layout' }],
 };
 
-const projectRowSchema = z.object({ id: z.string(), name: z.string(), directory: z.string(), layout: z.unknown() });
-const panelRowSchema = z.object({ id: z.string(), agent: panelTypeSchema });
+const projectRowSchema = z.object({ id: z.string(), name: z.string(), directory: z.string() });
 
-async function readProject(database: Database, row: Record<string, unknown>): Promise<Project> {
-  const source = { database, table: 'projects', project: { id: String(row.id), name: String(row.name) } };
-  const { id, name, directory, layout: storedLayout } = parseProjectDataRow(projectRowSchema, row, source);
-  const project = { id, name };
-  const residentPanels = (
-    await database.read('SELECT id, agent FROM panels WHERE project_id=? ORDER BY position', [id])
-  ).map((panelRow): Panel => {
-    const panel = parseProjectDataRow(panelRowSchema, panelRow, { database, table: 'panels', project });
-    return { id: panel.id, type: panel.agent };
-  });
-  let layout;
-  try {
-    layout = parseLayout(JSON.parse(z.string().parse(storedLayout)), residentPanels);
-  } catch {
-    throw createProjectDataError(database.file, project, 'layout');
-  }
-  return { id, name, directory, layout, residentPanels };
-}
-
-export async function readProjects(database: Database): Promise<Project[]> {
-  const projects: Project[] = [];
-  for (const row of await database.read('SELECT * FROM projects ORDER BY rowid'))
-    projects.push(await readProject(database, row));
-  return projects;
+export async function readProjects(database: Database): Promise<ProjectRecord[]> {
+  const rows = await database.read('SELECT * FROM projects ORDER BY rowid');
+  return rows.map(row =>
+    parseProjectDataRow(projectRowSchema, row, {
+      database,
+      table: 'projects',
+      project: { id: String(row.id), name: String(row.name) },
+    }),
+  );
 }
 
 export async function readActiveProjectId(database: Database): Promise<string | null> {
@@ -52,22 +39,11 @@ export async function readActiveProjectId(database: Database): Promise<string | 
   return parsedActiveProjectId.data;
 }
 
-export function buildDeleteProjectPanelsStatement(projectId: string): SqlStatement {
-  return { sql: 'DELETE FROM panels WHERE project_id=?', parameters: [projectId] };
-}
-
-export function buildSaveProjectStatements(project: Project): SqlStatement[] {
-  return [
-    {
-      sql: 'INSERT INTO projects VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, directory=excluded.directory, layout=excluded.layout',
-      parameters: [project.id, project.name, project.directory, JSON.stringify(project.layout)],
-    },
-    buildDeleteProjectPanelsStatement(project.id),
-    ...project.residentPanels.map((panel, position) => ({
-      sql: 'INSERT INTO panels VALUES (?,?,?,?)',
-      parameters: [panel.id, project.id, panel.type, position],
-    })),
-  ];
+export function buildSaveProjectStatement(project: ProjectRecord): SqlStatement {
+  return {
+    sql: 'INSERT INTO projects VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, directory=excluded.directory',
+    parameters: [project.id, project.name, project.directory],
+  };
 }
 
 export function buildDeleteProjectStatement(projectId: string): SqlStatement {

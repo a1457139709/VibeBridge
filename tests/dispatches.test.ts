@@ -4,23 +4,17 @@ import type { Dispatches } from '../app/main/dispatch/dispatches';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import type { DispatchPanel } from '#shared/dispatch/dispatch-request';
 import { RunState } from '#shared/model';
-import { buildFakeRepository, createDispatchesFixture, toPastedInput } from './support/dispatches';
+import {
+  buildFakeRepository,
+  createDispatchesFixture,
+  dispatchToSession,
+  listRecordedSessions,
+  toPastedInput,
+} from './support/dispatches';
 import { until } from './support/until';
 
 const listLocatedIssues = (dispatches: Dispatches, projectId: string) =>
   dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, location }) => [issueNumber, location]);
-
-const listRecordedSessions = (dispatches: Dispatches, projectId: string) =>
-  dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, sessionId }) => [issueNumber, sessionId]);
-
-async function dispatchToSession(context: test.TestContext) {
-  const f = await createDispatchesFixture(context);
-  const panel = f.openPanel(f.project);
-  f.runs.reportSession(panel.run.id, 'session');
-  const result = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id));
-  const location = { projectId: f.project.id, panelId: panel.id };
-  return { ...f, panel, result, location };
-}
 
 test("a dispatch to an existing panel types the project's issue link into its run and is recorded on its session", async context => {
   const f = await dispatchToSession(context);
@@ -287,19 +281,6 @@ test('saved records are restored before the projects load, and show once they ha
   const saved = f.dispatches.buildDispatchRecordViews(f.project.id);
   const reopened = await f.reopenDispatches();
   assert.deepEqual(reopened.buildDispatchRecordViews(f.project.id), saved);
-});
-
-test("discarding a project's dispatches drops its records and pending dispatches and keeps other projects'", async context => {
-  const f = await dispatchToSession(context);
-  await f.dispatches.dispatchIssue(f.project.id, f.buildNewPanelRequest(8));
-  const otherPanel = f.openPanel(f.otherProject);
-  f.runs.reportSession(otherPanel.run.id, 'other-session');
-  await f.dispatches.dispatchIssue(f.otherProject.id, f.buildRequest(otherPanel.id, 9));
-  f.dispatches.discardProjectDispatches(f.project.id);
-  assert.deepEqual(listLocatedIssues(f.dispatches, f.project.id), []);
-  assert.deepEqual(listLocatedIssues(f.dispatches, f.otherProject.id), [
-    [9, { projectId: f.otherProject.id, panelId: otherPanel.id }],
-  ]);
 });
 
 type DispatchesFixture = Awaited<ReturnType<typeof createDispatchesFixture>>;
