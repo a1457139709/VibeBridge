@@ -14,20 +14,35 @@ function readUserId(): number {
   if (!process.getuid) throw new Error(encodeMessage('processInspectionFailed'));
   return process.getuid();
 }
-export async function readProcessTable(includeOwners = false): Promise<ProcessIdentity[]> {
-  let stdout: string;
+async function runPs(args: string[]): Promise<string | undefined> {
+  const psPromise = runFile('/bin/ps', args, {
+    timeout: 1000,
+    maxBuffer: 16 * 1024 * 1024,
+    env: { ...process.env, LC_ALL: 'C' },
+  });
   try {
-    const args = includeOwners
-      ? ['-Eww', '-U', String(readUserId()), '-o', 'pid=,ppid=,lstart=,state=,command=']
-      : ['-axo', 'pid=,ppid=,lstart=,state='];
-    ({ stdout } = await runFile('/bin/ps', args, {
-      timeout: 1000,
-      maxBuffer: 16 * 1024 * 1024,
-      env: { ...process.env, LC_ALL: 'C' },
-    }));
+    const { stdout } = await psPromise;
+    return psPromise.child.killed ? undefined : stdout;
+  } catch (error) {
+    if (psPromise.child.killed) return undefined;
+    throw error;
+  }
+}
+async function readPsOutput(args: string[]): Promise<string> {
+  try {
+    const output = (await runPs(args)) ?? (await runPs(args));
+    if (output === undefined) throw new Error('ps timed out twice');
+    return output;
   } catch {
     throw new Error(encodeMessage('processInspectionFailed'));
   }
+}
+export async function readProcessTable(includeOwners = false): Promise<ProcessIdentity[]> {
+  const stdout = await readPsOutput(
+    includeOwners
+      ? ['-Eww', '-U', String(readUserId()), '-o', 'pid=,ppid=,lstart=,state=,command=']
+      : ['-axo', 'pid=,ppid=,lstart=,state='],
+  );
   return stdout.split('\n').flatMap(line => {
     const match = line.trim().match(/^(\d+)\s+(\d+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]+\s+\d{4})\s+(\S+)(.*)$/);
     if (!match || match[4].includes('Z')) return [];
