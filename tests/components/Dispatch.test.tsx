@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
+import { encodeMessage } from '#shared/messages';
+import { workflows } from '#packages/dispatch/domain';
 import { buildDefaultShortcuts, formatShortcut } from '#shared/settings/shortcuts';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
@@ -89,6 +91,66 @@ test("a command opens its targets: new panels of each dispatchable type, then th
     '/implement …#9',
     'the preview shows the text the pointed target would receive',
   );
+});
+
+const findSeparatedItems = (openMenu: HTMLElement) =>
+  within(openMenu)
+    .queryAllByRole('separator')
+    .map(separator =>
+      [separator.previousElementSibling, separator.nextElementSibling].map(item =>
+        shownTextParts(requireValue(item, 'an item beside the separator')),
+      ),
+    );
+
+test('a separator stands before each command that has one', async () => {
+  const f = await listed();
+  await f.user.click(dispatchButton(9));
+  const commands = workflows.flatMap(workflow => workflow.commands);
+  assert.deepEqual(
+    findSeparatedItems(menu()),
+    commands.flatMap((item, index) =>
+      'separatorBefore' in item ? [[command(commands[index - 1].skill, 'submit'), command(item.skill, 'submit')]] : [],
+    ),
+  );
+});
+
+test('a separator stands between the new panels and the existing panels', async () => {
+  const f = await listed();
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  assert.deepEqual(findSeparatedItems(panelsMenu(implement)), [
+    [
+      newPanelItemParts(newPanelTypes[newPanelTypes.length - 1]),
+      panelItemParts({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
+    ],
+  ]);
+});
+
+test('without existing panels, the new panels stand without a separator', async () => {
+  const f = await listed(undefined, snapshot => {
+    snapshot.projects[0].residentPanels = [];
+    snapshot.projects[0].ephemeralPanels = [];
+  });
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  const panels = panelsMenu(implement);
+  assert.deepEqual(
+    within(panels).getAllByRole('menuitem').map(shownTextParts),
+    newPanelTypes.map(type => newPanelItemParts(type)),
+  );
+  assert.deepEqual(findSeparatedItems(panels), []);
+});
+
+test('a failed dispatch shows its reason and returns focus to Dispatch', async () => {
+  const f = await listed(async () => {
+    throw new Error(encodeMessage('dispatchPanelUnavailable'));
+  });
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
+  const notice = await within(screen.getByRole('region', { name: t('notices') })).findByRole('alert');
+  assert.ok(shownTextParts(notice).includes(t('dispatchPanelUnavailable')), 'the notice shows the reason');
+  await waitFor(() => assert.ok(document.activeElement === dispatchButton(9), 'Dispatch has the focus'));
 });
 
 test('submitting to a panel dispatches the issue and returns focus to Dispatch', async () => {
