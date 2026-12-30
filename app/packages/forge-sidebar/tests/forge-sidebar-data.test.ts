@@ -301,7 +301,7 @@ test('a failed reread of the open detail keeps its shown answer beside the failu
   await opened;
   const rereads = {
     refresh: () => data.refetchListAndOpenDetail('alpha'),
-    'direct action': () => data.refetchChangedItem('alpha', item),
+    'direct action': () => data.refetchItemChangedBy('alpha', { kind: 'closeIssue', number: 3, reason: 'completed' }),
     'reopening the cached detail': () => data.showDetail('alpha', item),
   };
   for (const [reread, start] of Object.entries(rereads)) {

@@ -3,10 +3,10 @@ import {
   itemNumberSchema,
   itemsPerRead,
   isSameFilter,
+  type DirectAction,
   type ForgeResult,
   type ListFilter,
   type ListPage,
-  type ListQuery,
   type RepositoryChoices,
   type RepositoryReference,
 } from '#packages/forge/domain';
@@ -43,6 +43,7 @@ import {
 } from './list-cache';
 import { RowRest } from './row-rest';
 import { BackgroundUpdates } from './background-updates';
+import { createFetchesByTab, narrowToTabFetches, type FetchesByTab } from './tab-fetches';
 import type { Forges } from '#packages/forge/index';
 import { LatestRequest, type RequestTicket } from '#shared/latest-request';
 
@@ -79,31 +80,13 @@ const pickListedItemNumbersToRead = (loaded: LoadedList<{ number: number }> | nu
 };
 const toListTab = (item: DetailItem): ForgeListTab =>
   item.kind === DetailItemKind.issue ? ForgeListTab.issues : ForgeListTab.pullRequests;
-interface TabFetches<T extends ForgeListTab> {
-  fetchPage(repository: RepositoryReference, query: ListQuery): Promise<ForgeResult<ListPage<ForgeListItems[T]>>>;
-  fetchByNumber(repository: RepositoryReference, numbers: number[]): Promise<ForgeResult<ForgeListItems[T][]>>;
-  fetchDetail(repository: RepositoryReference, number: number): Promise<DetailResult>;
-}
-type FetchesByTab = { [K in ForgeListTab]: TabFetches<K> };
-function createFetchesByTab(forges: Forges): FetchesByTab {
-  const chooseForge = (repository: RepositoryReference) => forges[repository.forgeId];
-  return {
-    issues: {
-      fetchPage: (repository, query) => chooseForge(repository).fetchIssuePage(repository, query),
-      fetchByNumber: (repository, numbers) => chooseForge(repository).fetchIssuesByNumber(repository, numbers),
-      fetchDetail: (repository, number) => chooseForge(repository).fetchIssueDetail(repository, number),
-    },
-    pullRequests: {
-      fetchPage: (repository, query) => chooseForge(repository).fetchPullRequestPage(repository, query),
-      fetchByNumber: (repository, numbers) => chooseForge(repository).fetchPullRequestsByNumber(repository, numbers),
-      fetchDetail: (repository, number) => chooseForge(repository).fetchPullRequestDetail(repository, number),
-    },
-  };
-}
-function narrowToTabFetches<T extends ForgeListTab>(fetches: FetchesByTab, tab: T): TabFetches<T> {
-  const tabs: { [K in ForgeListTab]: TabFetches<K> } = fetches;
-  return tabs[tab];
-}
+const itemKindsByAction: Record<DirectAction['kind'], DetailItemKind> = {
+  closeIssue: DetailItemKind.issue,
+  reopenIssue: DetailItemKind.issue,
+  merge: DetailItemKind.pullRequest,
+  closePullRequest: DetailItemKind.pullRequest,
+  reopenPullRequest: DetailItemKind.pullRequest,
+};
 function narrowToTabList<T extends ForgeListTab>(lists: ForgeLists, tab: T): TabList<ForgeListItems[T]> {
   const tabs: { [K in ForgeListTab]: TabList<ForgeListItems[K]> } = lists;
   return tabs[tab];
@@ -197,8 +180,8 @@ export class ForgeSidebarData {
       await this.fetchOpenDetailAndSyncRow(projectId, requested, noListedItemNumbersRefetching);
     });
   }
-  async refetchChangedItem(projectId: string, item: DetailItem) {
-    const changed = detailItemSchema.parse(item);
+  async refetchItemChangedBy(projectId: string, { kind, number }: DirectAction) {
+    const changed: DetailItem = { kind: itemKindsByAction[kind], number };
     const open = this.openDetailsByProject.get(projectId);
     const opened = !!open && isSameItem(open.item, changed);
     if (!opened) this.details.discardItem(projectId, changed);
@@ -298,9 +281,9 @@ export class ForgeSidebarData {
       return read;
     });
   }
-  private storeFailure({ projectId, cached, tab }: CachedTab, failed: FailedPage) {
+  private storeFailure({ projectId, cached, tab }: CachedTab, failedPage: FailedPage) {
     if (this.listsByProject.get(projectId) !== cached || cached.lists[tab].failedPage) return;
-    this.storeAndEmitLists(projectId, cached, { ...cached.lists, [tab]: { ...cached.lists[tab], failed } });
+    this.storeAndEmitLists(projectId, cached, { ...cached.lists, [tab]: { ...cached.lists[tab], failedPage } });
   }
   private findListsAndMarkRecent(projectId: string) {
     const cached = this.listsByProject.get(projectId);

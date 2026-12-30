@@ -30,7 +30,6 @@ interface Props {
   close(): void;
   open(item: DetailItem): void;
   retry(): void;
-  reportChanged(item: DetailItem): void;
   showForgeError(error: ForgeError): void;
   buildIssueDispatch(issue: IssueDetail): IssueDispatch;
 }
@@ -49,7 +48,6 @@ export function ForgeDetailPane({
   close,
   open,
   retry,
-  reportChanged,
   showForgeError,
   buildIssueDispatch,
 }: Props) {
@@ -98,9 +96,8 @@ export function ForgeDetailPane({
         });
       return;
     }
-    if (!performedInDocument?.isConnected) return;
-    if (actionResult.ok) reportChanged(item);
-    else if (actionResult.error.kind === 'notInstalled' || actionResult.error.kind === 'loggedOut')
+    if (actionResult.ok || !performedInDocument?.isConnected) return;
+    if (actionResult.error.kind === 'notInstalled' || actionResult.error.kind === 'loggedOut')
       showForgeError(actionResult.error);
     else
       setActionState({

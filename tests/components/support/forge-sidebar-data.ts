@@ -1,6 +1,7 @@
 import { fromPartial } from '@total-typescript/shoehorn';
 import type { DesktopAPI } from '#shared/api';
 import type {
+  DirectAction,
   ForgeResult,
   IssueDetail,
   ListPage,
@@ -24,6 +25,7 @@ export interface ForgeAnswers {
   pullRequestsByNumber?(projectId: string, numbers: number[]): Promise<ForgeResult<PullRequestSummary[]>>;
   repositoryChoices?(projectId: string, directory: string): Promise<ForgeResult<RepositoryChoices>>;
   issueDetail?: ((projectId: string, number: number) => Promise<ForgeResult<IssueDetail>>) | undefined;
+  directAction?(projectId: string, action: DirectAction): Promise<ForgeResult<string>>;
   pullRequestDetail?: ((projectId: string, number: number) => Promise<ForgeResult<PullRequestDetail>>) | undefined;
 }
 
@@ -67,7 +69,11 @@ export function forgeSidebarData(
     showRepositoryChoices: projectId => data.showRepositoryChoices(projectId),
     showForgeDetail: (projectId, item) => data.showDetail(projectId, item),
     reportForgeRowResting: (projectId, item) => data.scheduleDetailPrefetch(projectId, item),
-    reportForgeItemChanged: (projectId, item) => data.refetchChangedItem(projectId, item),
+    performDirectAction: async (projectId, action) => {
+      const result = await answered('directAction', answers.directAction?.(projectId, action));
+      if (result.ok) void data.refetchItemChangedBy(projectId, action);
+      return result;
+    },
   } satisfies Partial<DesktopAPI>;
 }
 

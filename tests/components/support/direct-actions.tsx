@@ -145,6 +145,10 @@ function renderWorkbench(forge: Forge) {
           const { title, state, closedAs } = requireValue(forge.issue, 'the forge issue');
           return { ok: true, value: numbers.includes(3) ? [listedIssue(3, { title, state, closedAs })] : [] };
         },
+        pullRequestsByNumber: async () => {
+          const { title, state } = requireValue(forge.pullRequest, 'the forge pull request');
+          return { ok: true, value: [listedPullRequest(12, { title, state })] };
+        },
         issueDetail: async () => {
           reads.issue++;
           return { ok: true, value: structuredClone(requireValue(forge.issue, 'the forge issue')) };
@@ -153,14 +157,14 @@ function renderWorkbench(forge: Forge) {
           reads.pullRequest++;
           return { ok: true, value: structuredClone(requireValue(forge.pullRequest, 'the forge pull request')) };
         },
+        directAction: (_, action) => {
+          const answer = deferred<ForgeResult<string>>();
+          actions.push({ action, answer: answer.resolve, fail: answer.reject });
+          return answer.promise;
+        },
       },
       events.emit,
     ),
-    performDirectAction: (_, action) => {
-      const answer = deferred<ForgeResult<string>>();
-      actions.push({ action, answer: answer.resolve, fail: answer.reject });
-      return answer.promise;
-    },
   });
   render(<App />);
   const action = (count: number) =>
