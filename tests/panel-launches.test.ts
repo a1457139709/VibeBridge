@@ -119,19 +119,23 @@ test('restarting resident panels does nothing before their first start, and star
   assert.deepEqual(terminal.starts, []);
 });
 
-test('a restarting panel shows its stopped run until the new run appears, then only the new run whatever is still reported of the old one', async context => {
+test('a restarting panel has no run until the new run appears, then only the new run whatever is still reported of the old one', async context => {
   const f = await openPanelsWithResidents(context, ['codex']);
   const readShownRuns = () => f.view().residentPanels.map(({ run }) => [run?.id, run?.state]);
   const runsShownDuringLaunch: ReturnType<typeof readShownRuns>[] = [];
+  const changeCountsAtLaunch: number[] = [];
+  const changeCountBefore = f.countChanges();
   const startRun = f.terminal.startRun.bind(f.terminal);
   f.terminal.startRun = async start => {
+    changeCountsAtLaunch.push(f.countChanges());
     runsShownDuringLaunch.push(readShownRuns());
     const run = await startRun(start);
     runsShownDuringLaunch.push(readShownRuns());
     return run;
   };
   const { launches } = await f.panels.restartResidentPanels(f.project.id);
-  assert.deepEqual(runsShownDuringLaunch, [[[f.launches[0].run.id, 'stopped']], [[launches[0].run.id, 'running']]]);
+  assert.deepEqual(runsShownDuringLaunch, [[[undefined, undefined]], [[launches[0].run.id, 'running']]]);
+  assert.deepEqual(changeCountsAtLaunch, [changeCountBefore + 1]);
   const staleEvents: TerminalEvent[] = [
     { kind: 'started', run: { ...f.launches[0].run, state: 'running' } },
     { kind: 'title', runId: f.launches[0].run.id, title: 'Stale | project' },

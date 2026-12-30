@@ -50,7 +50,6 @@ export interface PanelLocation {
 export class Panels {
   private startedProjectIds = new Set<string>();
   private runIdsByPanel = new Map<string, string>();
-  private replacedRunIdsByPanel = new Map<string, string>();
   private recordsByProject = new Map<string, PanelRecords>();
   constructor(private dependencies: PanelsDependencies) {}
   async restorePanels(projects: StoredProject[]) {
@@ -80,14 +79,8 @@ export class Panels {
     };
   }
   private toPanelView(panel: Panel): PanelView {
-    return {
-      ...panel,
-      ...(this.findRunView(this.runIdsByPanel.get(panel.id)) ??
-        this.findRunView(this.replacedRunIdsByPanel.get(panel.id))),
-    };
-  }
-  private findRunView(runId: string | undefined) {
-    return runId === undefined ? undefined : this.dependencies.supervision.findRunView(runId);
+    const runId = this.runIdsByPanel.get(panel.id);
+    return { ...panel, ...(runId === undefined ? undefined : this.dependencies.supervision.findRunView(runId)) };
   }
   findPanelView(projectId: string, panelId: string): PanelView | undefined {
     const panel = listProjectPanels(this.requireRecords(projectId)).find(panel => panel.id === panelId);
@@ -113,18 +106,18 @@ export class Panels {
     const { supervision, readLaunchCommands, requireProjectDirectory } = this.dependencies;
     const command = readLaunchCommands()[panel.type];
     const directory = requireProjectDirectory(projectId);
+    if (this.runIdsByPanel.has(panel.id)) {
+      this.discardPanelRuns([panel.id]);
+      this.dependencies.onChanged();
+    }
     const runId = randomUUID();
-    const replacedRunId = this.runIdsByPanel.get(panel.id);
-    if (replacedRunId) this.replacedRunIdsByPanel.set(panel.id, replacedRunId);
     this.runIdsByPanel.set(panel.id, runId);
     const launch = await supervision.startRun({
       runId,
-      replacedRunId,
       panelType: panel.type,
       directory,
       command: { ...command, args: buildLaunchArguments(panel.type, command.args, initialInstruction) },
     });
-    this.replacedRunIdsByPanel.delete(panel.id);
     return { ...launch, panelId: panel.id, panelType: panel.type };
   }
   private async startResidentPanels(projectId: string): Promise<LaunchResult[]> {
