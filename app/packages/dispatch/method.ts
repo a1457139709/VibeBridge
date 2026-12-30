@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { MessageId } from '../messages';
+import type { MessageId } from '#shared/messages';
 
 export const dispatchMethodSchema = z.enum(['submit', 'fill']);
 export type DispatchMethod = z.infer<typeof dispatchMethodSchema>;

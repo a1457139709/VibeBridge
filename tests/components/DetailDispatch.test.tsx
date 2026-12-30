@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import type { IssueDetail } from '#packages/forge/domain';
-import type { DispatchRecordView } from '#shared/dispatch/dispatch-record';
+import type { DispatchRecordView } from '#packages/dispatch/protocol';
 import type { Snapshot } from '#shared/model';
 import { t } from './support/localization';
 import { stubSidebarApis } from './support/forge-lists';

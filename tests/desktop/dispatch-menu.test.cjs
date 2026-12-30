@@ -14,7 +14,7 @@ const typeMarkSetSize = 13;
 const { t, named } = require('./support/localization.cjs');
 const loadAppModule = require('./support/load-app-module.cjs');
 const { panelTypeDefinitions } = loadAppModule('app/shared/panel-types.ts');
-const { dispatchableTypes } = loadAppModule('app/shared/dispatch/dispatch-declarations.ts');
+const { dispatchableTypes } = loadAppModule('app/packages/dispatch/availability.ts');
 
 module.exports = {
   async run(context) {

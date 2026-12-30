@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
 import type { Settings } from '#shared/model';
-import { workflows } from '#shared/dispatch/workflows';
+import { workflows } from '#packages/dispatch/workflows';
 import { WorkflowFields } from './WorkflowFields';
 
 export function WorkflowSettings({

@@ -10,9 +10,9 @@ import {
 import { defaultForgeId, type Forges } from '#packages/forge/index';
 import { readOriginUrl } from '#packages/forge/origin';
 import type { Database } from '#packages/persistence/index';
-import type { DispatchRepository } from '../dispatch/dispatches';
-import type { PendingWrite } from './pending-write';
-import type { StoredProject } from './project-data';
+import type { DispatchRepository } from '#packages/dispatch/index';
+import type { PendingWrite } from '#shared/pending-write';
+import type { StoredProject } from '#shared/project-data';
 import {
   buildDeleteRepositoryBindingStatement,
   buildSaveRepositoryBindingStatement,

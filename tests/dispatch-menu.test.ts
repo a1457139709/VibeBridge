@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentDispatchMenu, type DispatchMenuState } from '../app/renderer/dispatch/dispatch-menu';
-import { buildDefaultSettingsByWorkflow } from '#shared/settings/default-workflow-settings';
+import { buildDefaultSettingsByWorkflow } from '#packages/dispatch/workflows';
+import { dispatchableTypes } from '#packages/dispatch/availability';
 import type { PanelType } from '#shared/panel-types';
-import { dispatchableTypes } from '#shared/dispatch/dispatch-declarations';
 import type { PanelView, RunState } from '#shared/model';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { RepositoryReference } from '#packages/forge/domain';
-import { dispatchableTypeSchema, type DispatchableType } from '#shared/dispatch/dispatch-declarations';
+import { dispatchableTypeSchema, type DispatchableType } from './dispatch-declarations';
 import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
-import { parseProjectDataRow, type StoredProject } from '../projects/project-data';
+import { parseProjectDataRow, type StoredProject } from '#shared/project-data';
 import { storedRepositorySchema, toRepositoryReference } from '#packages/forge/stored-repository';
 
 export interface DispatchRecord {

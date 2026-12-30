@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { bindListed } from './support/bound-workbench';
 import { createFakeForges, listedIssue } from './support/fake-forge';
 import { fixture, until } from './support/cli-double';
-import { toPastedInput } from './support/dispatches';
+import { toPastedInput } from './support/pasted-input';
 import { firstCapture } from './support/expected';
 import { panelCounts } from './support/panel-counts';
 import { openFakeTerminalWorkbench } from './support/fake-terminal';

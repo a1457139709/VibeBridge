@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { arrangePanels, parseLayout, type DefaultLayout, type Layout, type Panel } from '#shared/model';
 import { panelTypeSchema } from '#shared/panel-types';
 import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
-import { createProjectDataError, parseProjectDataRow, type StoredProject } from '../projects/project-data';
+import { createProjectDataError, parseProjectDataRow, type StoredProject } from '#shared/project-data';
 
 export interface StoredPanels {
   residentPanels: Panel[];

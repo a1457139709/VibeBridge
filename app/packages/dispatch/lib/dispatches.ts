@@ -1,21 +1,15 @@
 import { encodeReference, encodeMessage } from '#shared/messages';
 import { isSameRepository, type RepositoryReference } from '#packages/forge/domain';
-import {
-  canReceiveDispatch,
-  dispatchRequestSchema,
-  type DispatchablePanel,
-  type DispatchPanel,
-  type DispatchRequest,
-} from '#shared/dispatch/dispatch-request';
-import type { DispatchLocation, DispatchRecordView } from '#shared/dispatch/dispatch-record';
-import { buildDispatchAvailability } from '#shared/dispatch/dispatch-instruction';
-import { DispatchMethod } from '#shared/dispatch/dispatch-method';
-import type { SettingsByWorkflow } from '#shared/dispatch/workflows';
+import { DispatchMethod } from '../method';
+import { dispatchRequestSchema, type DispatchPanel, type DispatchRecordView, type DispatchRequest } from '../protocol';
+import type { SettingsByWorkflow } from '../workflows';
+import { canReceiveDispatch, type DispatchablePanel } from './dispatchable-panel';
+import { buildDispatchAvailability } from './dispatch-instruction';
 import type { InputAcceptance, PanelCreation, PanelView } from '#shared/model';
-import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
+import type { DispatchableType } from './dispatch-declarations';
 import type { Database } from '#packages/persistence/index';
-import type { PendingWrite } from '../projects/pending-write';
-import type { StoredProject } from '../projects/project-data';
+import type { PendingWrite } from '#shared/pending-write';
+import type { StoredProject } from '#shared/project-data';
 import {
   buildAppendDispatchRecordStatement,
   buildDeleteProjectDispatchRecordsStatement,
@@ -24,20 +18,22 @@ import {
 } from './dispatch-storage';
 import { toErrorMessage } from '#shared/caught-error';
 
+type DispatchLocation = NonNullable<DispatchRecordView['location']>;
+
 type ResolvedDispatchPanel =
   | { kind: 'new'; panelType: DispatchableType }
   | { kind: 'existing'; panelType: DispatchableType; panel: DispatchablePanel };
 
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
-export interface RunAccess {
+interface RunAccess {
   sendInput(runId: string, input: string): Promise<void>;
   findSessionId(runId: string): string | undefined;
   waitForFirstSession(runId: string): Promise<string | undefined>;
   sendInputOnFirstReadyReport(runId: string, input: string): InputAcceptance;
 }
 
-export interface PanelAccess {
+interface PanelAccess {
   findPanelView(projectId: string, panelId: string): PanelView | undefined;
   addPanel(
     projectId: string,
