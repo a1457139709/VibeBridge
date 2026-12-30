@@ -27,7 +27,6 @@ type ResolvedDispatchPanel =
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
 interface RunAccess {
-  findPanelLocation(sessionId: string): DispatchLocation | undefined;
   sendInput(runId: string, input: string): Promise<void>;
   findSessionId(runId: string): string | undefined;
   waitForFirstSession(runId: string): Promise<string | undefined>;
@@ -42,6 +41,7 @@ interface PanelAccess {
     initialInstruction: string | undefined,
   ): Promise<PanelCreation>;
   isPanelOpen(panelId: string): boolean;
+  findPanelLocation(sessionId: string): DispatchLocation | undefined;
 }
 
 export interface DispatchRepository {
@@ -89,11 +89,21 @@ export class Dispatches {
     const recordViews = this.records
       .filter(isShown)
       .map(record =>
-        this.toDispatchRecordView(record, record.sessionId, this.dependencies.runs.findPanelLocation(record.sessionId)),
+        this.toDispatchRecordView(
+          record,
+          record.sessionId,
+          this.dependencies.panels.findPanelLocation(record.sessionId),
+        ),
       );
     const pendingViews = this.pendingDispatches
       .filter(({ recordDraft }) => isShown(recordDraft))
-      .map(({ panelId, recordDraft }) => this.toDispatchRecordView(recordDraft, undefined, { projectId, panelId }));
+      .map(({ panelId, recordDraft }) =>
+        this.toDispatchRecordView(
+          recordDraft,
+          undefined,
+          this.dependencies.panels.isPanelOpen(panelId) ? { projectId, panelId } : undefined,
+        ),
+      );
     return [...recordViews, ...pendingViews].sort((a, b) => a.dispatchedAt.localeCompare(b.dispatchedAt));
   }
 
@@ -102,8 +112,7 @@ export class Dispatches {
     sessionId: string | undefined,
     location: DispatchLocation | undefined,
   ): DispatchRecordView {
-    const isOpen = !!location && this.dependencies.panels.isPanelOpen(location.panelId);
-    return { issueNumber, dispatchedAt, panelType, skill, sessionId, location: isOpen ? location : null };
+    return { issueNumber, dispatchedAt, panelType, skill, sessionId, location: location ?? null };
   }
 
   private resolveDispatchPanel(projectId: string, dispatchPanel: DispatchPanel): ResolvedDispatchPanel {

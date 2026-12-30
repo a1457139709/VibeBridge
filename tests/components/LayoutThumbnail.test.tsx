@@ -26,13 +26,13 @@ const title = (id: string) => `Session ${id}`;
 const panel = (id: string, type: PanelView['type'], status: ProcessingState): PanelView => ({
   id,
   type,
-  run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running', title: title(id) },
+  run: { id: `run-${id}`, state: 'running', title: title(id) },
   status,
 });
 const untitledPanel = (id: string, type: PanelView['type'], status: ProcessingState): PanelView => ({
   id,
   type,
-  run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running' },
+  run: { id: `run-${id}`, state: 'running' },
   status,
 });
 

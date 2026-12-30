@@ -113,9 +113,9 @@ export class Workbench {
         onRunsChanged: () => this.publishSnapshot(),
         onTerminalEvent: event => this.emit(event),
         onFailure: message => this.reportError(message),
-        onRunExited: run => {
+        onRunExited: runId => {
           if (!this.quitting)
-            void this.enqueueOperation(() => this.panels.removePanelOfExitedRun(run)).catch(error =>
+            void this.enqueueOperation(() => this.panels.removePanelOfExitedRun(runId)).catch(error =>
               this.reportError(error.message),
             );
         },

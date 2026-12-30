@@ -10,7 +10,7 @@ import { encodeMessage, toNestedMessage } from '#shared/messages';
 const panelWithRun = (id: string, type: PanelType, state: RunState = 'running'): PanelView => ({
   id,
   type,
-  run: { id: `run-${id}`, projectId: 'project', panelId: id, state },
+  run: { id: `run-${id}`, state },
 });
 const project = {
   residentPanels: [panelWithRun('resident-claude', 'claude'), panelWithRun('stopped-codex', 'codex', 'stopped')],

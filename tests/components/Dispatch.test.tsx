@@ -72,7 +72,7 @@ test("a command opens its targets: new panels of each dispatchable type, then th
     snapshot.projects[0].ephemeralPanels.push({
       id: 'shell',
       type: 'terminal',
-      run: { id: 'shell-run', panelId: 'shell', projectId: 'alpha', state: 'running', title: shellTitle },
+      run: { id: 'shell-run', state: 'running', title: shellTitle },
     });
   });
   await f.user.click(dispatchButton(9));
@@ -176,7 +176,7 @@ test('filling a new panel expands it once it joins the tray, closes the detail a
   f.snapshot.projects[0].ephemeralPanels.push({
     id: 'new-panel',
     type: 'pi',
-    run: { id: 'new-run', panelId: 'new-panel', projectId: 'alpha', state: 'running', title: fresh },
+    run: { id: 'new-run', state: 'running', title: fresh },
   });
   f.publish();
   const card = await waitFor(() =>

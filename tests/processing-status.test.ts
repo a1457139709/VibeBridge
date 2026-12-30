@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
-import type { Run, WorkbenchEvent } from '#shared/model';
+import type { LaunchResult, WorkbenchEvent } from '#shared/model';
 import { buildPanelTypeRecord, type PanelType } from '#shared/panel-types';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 import { panelViews, runsOf, showing, statusOf, storedProjects } from './support/panel-views';
@@ -65,7 +65,7 @@ test('official reports drive Ready, Busy and Done while terminal activity preser
   try {
     const {
       project,
-      launches: [{ run }],
+      launches: [{ run, panelId }],
     } = await f.create();
     const state = () => statusOf(f.workbench.buildSnapshot(), run.id);
     await f.send(run.id, { payload: { hook_event_name: 'SessionStart', source: 'startup' } });
@@ -78,7 +78,7 @@ test('official reports drive Ready, Busy and Done while terminal activity preser
     assert.equal(state(), 'done');
     await f.workbench.activateProject(project.id);
     assert.equal(state(), 'done');
-    assert.deepEqual(showing(f.workbench.buildSnapshot(), project.id, 'done'), [[run.panelId, run.id]]);
+    assert.deepEqual(showing(f.workbench.buildSnapshot(), project.id, 'done'), [[panelId, run.id]]);
     const snapshots = f.events.flatMap(event => (event.kind === 'snapshot' ? [event.snapshot] : []));
     assert.ok(
       snapshots.some(snapshot =>
@@ -210,9 +210,9 @@ test('background panels retain independent memberships, exits remove them, and q
   const f = await fixture();
   try {
     const { project, launches } = await f.create('codex', 3);
-    const [first, second, third] = launches.map(launch => launch.run);
+    const [first, second, third] = launches;
     const showingIn = (state: ProcessingState) => showing(f.workbench.buildSnapshot(), project.id, state);
-    const pairs = (...runs: Run[]) => runs.map(run => [run.panelId, run.id]);
+    const pairs = (...launches: LaunchResult[]) => launches.map(({ panelId, run }) => [panelId, run.id]);
     for (const run of launches.map(launch => launch.run))
       await f.send(run.id, { payload: { hook_event_name: 'SessionStart', source: 'startup' } });
     assert.deepEqual(
@@ -220,8 +220,8 @@ test('background panels retain independent memberships, exits remove them, and q
       pairs(first, second, third),
       'fresh runs are listed as Ready before they accept a turn',
     );
-    for (const run of [first, second]) await f.send(run.id, { payload: { hook_event_name: 'Stop' } });
-    await f.send(third.id, { payload: { hook_event_name: 'PermissionRequest' } });
+    for (const { run } of [first, second]) await f.send(run.id, { payload: { hook_event_name: 'Stop' } });
+    await f.send(third.run.id, { payload: { hook_event_name: 'PermissionRequest' } });
     const background = join(f.directory, 'background');
     await mkdir(background);
     const other = await f.create('codex', 1, background);
@@ -229,13 +229,13 @@ test('background panels retain independent memberships, exits remove them, and q
     assert.deepEqual(showingIn('ready'), []);
     assert.deepEqual(showingIn('done'), pairs(first, second));
     assert.deepEqual(showingIn('needs-input'), pairs(third));
-    assert.deepEqual(showing(f.workbench.buildSnapshot(), other.project.id, 'error'), pairs(other.launches[0].run));
-    await f.send(first.id, { payload: { hook_event_name: 'UserPromptSubmit' } });
+    assert.deepEqual(showing(f.workbench.buildSnapshot(), other.project.id, 'error'), pairs(other.launches[0]));
+    await f.send(first.run.id, { payload: { hook_event_name: 'UserPromptSubmit' } });
     assert.equal(f.workbench.buildSnapshot().activeProjectId, other.project.id);
     assert.deepEqual(showingIn('done'), pairs(second), 'background membership continues updating');
-    await f.send(second.id, { payload: { hook_event_name: 'PreToolUse', tool_name: 'request_user_input' } });
+    await f.send(second.run.id, { payload: { hook_event_name: 'PreToolUse', tool_name: 'request_user_input' } });
     assert.deepEqual(showingIn('needs-input'), pairs(second, third));
-    for (const [run, code] of [
+    for (const [{ run, panelId }, code] of [
       [first, 0],
       [second, 2],
     ] as const) {
@@ -245,7 +245,7 @@ test('background panels retain independent memberships, exits remove them, and q
           f.workbench
             .buildSnapshot()
             .projects.find(p => p.id === project.id)
-            ?.residentPanels.some(p => p.id === run.panelId) === false,
+            ?.residentPanels.some(p => p.id === panelId) === false,
       );
       assert.equal(statusOf(f.workbench.buildSnapshot(), run.id), undefined);
     }
@@ -281,7 +281,7 @@ test('restarting a panel revokes old report credentials and never inherits Done'
   try {
     const {
       project,
-      launches: [{ run }],
+      launches: [{ run, panelId }],
     } = await f.create();
     await f.send(run.id, { context: true, payload: { hook_event_name: 'Stop' } });
     const context = JSON.parse(firstCapture(f.output(run.id), /CONTEXT:([^\r\n]+)/));
@@ -294,7 +294,7 @@ test('restarting a panel revokes old report credentials and never inherits Done'
     const fresh = result.launches[0].run;
     await until(() => f.output(fresh.id).includes('STATUS-CLI-READY'));
     assert.notEqual(fresh.id, run.id);
-    assert.equal(fresh.panelId, run.panelId);
+    assert.equal(result.launches[0].panelId, panelId);
     assert.equal(statusOf(f.workbench.buildSnapshot(), fresh.id), 'error');
     await f.send(fresh.id, { payload: { hook_event_name: 'SessionStart', source: 'startup' } });
     const response = await fetch(context.url, {
@@ -304,7 +304,7 @@ test('restarting a panel revokes old report credentials and never inherits Done'
     await response.text();
     assert.equal(response.status, 403);
     assert.equal(statusOf(f.workbench.buildSnapshot(), fresh.id), 'ready');
-    await f.workbench.closePanel(project.id, fresh.panelId);
+    await f.workbench.closePanel(project.id, panelId);
     assert.deepEqual(panelViews(f.workbench.buildSnapshot()), []);
   } finally {
     await f.close();

@@ -88,7 +88,7 @@ export function renderWorkbench(
       {
         id: 'panel',
         type: 'codex',
-        run: { id: 'run', panelId: 'panel', projectId: 'alpha', state: 'running', title: 'Alpha session' },
+        run: { id: 'run', state: 'running', title: 'Alpha session' },
       },
     ],
   };

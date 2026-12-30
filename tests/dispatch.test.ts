@@ -26,7 +26,7 @@ async function dispatching(context: test.TestContext) {
   try {
     const {
       project,
-      launches: [{ run }],
+      launches: [{ run, panelId }],
     } = await workbench.createProject({
       name: 'Dispatch',
       directory,
@@ -47,7 +47,7 @@ async function dispatching(context: test.TestContext) {
         issue: { number, title: `Issue ${number}` },
         workflowId: 'matt',
         commandId: 'implement',
-        dispatchPanel: { kind: 'existing', panelId: run.panelId },
+        dispatchPanel: { kind: 'existing', panelId },
         invertMethod: false,
       });
     return {
@@ -56,7 +56,7 @@ async function dispatching(context: test.TestContext) {
       databaseFile: join(directory, 'projects.sqlite'),
       workbench,
       projectId: project.id,
-      run,
+      panelId,
       typed: () => terminal.inputsOf(run.id).join(''),
       recorded,
       dispatch,
@@ -143,7 +143,7 @@ test('rebinding shows only the records of the bound repository and keeps the oth
     await bind('octo/other');
     assert.deepEqual(located(f.workbench), []);
     await bind('octo/tools');
-    assert.deepEqual(located(f.workbench), [[7, f.run.panelId]]);
+    assert.deepEqual(located(f.workbench), [[7, f.panelId]]);
     await f.workbench.deleteProject(f.projectId);
     await f.workbench.quit();
     const database = new DatabaseSync(f.databaseFile, { readOnly: true });

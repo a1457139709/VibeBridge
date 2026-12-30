@@ -28,7 +28,7 @@ test('directory restart restarts resident panels while tray panels keep their ru
     });
     assert.equal(result.error, undefined);
     assert.deepEqual(
-      result.launches.map(launch => launch.run.panelId),
+      result.launches.map(launch => launch.panelId),
       [project.residentPanels[0].id],
     );
     assert.notEqual(result.launches[0].run.id, resident.id);

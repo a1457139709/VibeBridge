@@ -24,7 +24,7 @@ export function withPanels(snapshot: Snapshot) {
     id: 'tray',
     type: 'claude',
     status: 'busy',
-    run: { id: 'tray-run', panelId: 'tray', projectId: 'alpha', state: 'running', title: trayTitle },
+    run: { id: 'tray-run', state: 'running', title: trayTitle },
   });
 }
 

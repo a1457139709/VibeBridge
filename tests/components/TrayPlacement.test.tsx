@@ -57,8 +57,6 @@ function renderWorkbench(resident = false) {
                 type: 'claude',
                 run: {
                   id: 'run-resident',
-                  panelId: 'resident',
-                  projectId: 'project',
                   state: 'starting',
                   title: 'Session resident',
                 },
@@ -71,8 +69,6 @@ function renderWorkbench(resident = false) {
             type: 'codex',
             run: {
               id: 'run-ephemeral',
-              panelId: 'ephemeral',
-              projectId: 'project',
               state: 'starting',
               title: ephemeralTitle,
             },
