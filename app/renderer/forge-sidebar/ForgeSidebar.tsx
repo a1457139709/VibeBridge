@@ -3,7 +3,8 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { SidebarCollapseIcon, SidebarExpandIcon } from '@primer/octicons-react';
 import { formatShortcut, type IssueShortcutAction } from '#shared/settings/shortcuts';
 import type { DesktopAPI } from '#shared/api';
-import { type ProjectView, type Snapshot, Coexistence, Sidebar } from '#shared/model';
+import { type ProjectView, type Snapshot, Coexistence } from '#shared/model';
+import { Sidebar } from '#packages/sidebars/domain';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import { focusAfterUpdate } from '../common/focus';
 import { BindingChangePane, UnboundProjectPane } from './SidebarBinding';

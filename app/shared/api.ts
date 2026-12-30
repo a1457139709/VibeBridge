@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import {
   layoutSchema,
-  sidebarPreferencesSchema,
-  sidebarSchema,
   terminalSizeSchema,
   type CommandCheck,
   type DirectoryInspection,
@@ -14,6 +12,7 @@ import {
 } from './model';
 import { panelTypeSchema } from './panel-types';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
+import { sidebarPreferencesSchema, sidebarSchema } from '#packages/sidebars/domain';
 import { dispatchRequestSchema, type DispatchResult } from '#packages/dispatch/domain';
 import {
   directActionSchema,

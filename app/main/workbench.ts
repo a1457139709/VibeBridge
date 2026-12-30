@@ -1,8 +1,6 @@
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '#shared/model';
 import {
-  type Sidebar,
-  type SidebarPreferences,
   listAssignedPanelTypes,
   validateProjectDraft,
   type Layout,
@@ -31,8 +29,8 @@ import { createForges, type Forges } from '#packages/forge/index';
 import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { Dispatches, dispatchRecordsFormat } from '#packages/dispatch/index';
 import type { DispatchRequest } from '#packages/dispatch/domain';
-import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
-import { Sidebars } from './sidebars/sidebars';
+import { Sidebars, sidebarPreferencesFormat } from '#packages/sidebars/index';
+import type { Sidebar, SidebarPreferences } from '#packages/sidebars/domain';
 import { ignoreCleanupFailure, toErrorMessage } from '#shared/caught-error';
 import { SerialQueue } from '#shared/serial-queue';
 
