@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import type { IssueDetail } from '#packages/forge/domain';
-import type { DispatchRecordView } from '#packages/dispatch/protocol';
+import type { DispatchRecordView } from '#packages/dispatch/domain';
 import type { Snapshot } from '#shared/model';
 import { t } from './support/localization';
 import { stubSidebarApis } from './support/forge-lists';
@@ -64,7 +64,7 @@ test("an open issue's detail has a Dispatch beside its state and labels that ope
       [
         'alpha',
         {
-          issue: { number: 9, title: detail(9).title },
+          issue: { number: 9 },
           workflowId: 'matt',
           commandId: implement,
           dispatchPanel: { kind: 'existing', panelId: 'tray' },
@@ -77,8 +77,8 @@ test("an open issue's detail has a Dispatch beside its state and labels that ope
 
 test("filling a panel from the detail's Dispatch locates the panel and closes the detail", async () => {
   const f = await opened(detail(9), undefined, async (_, request) => ({
-    method: 'fill',
     panelId: panelOf(request),
+    submitted: false,
   }));
   const activated: string[] = [];
   window.workbench.activateProject = async id => {

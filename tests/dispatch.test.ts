@@ -44,7 +44,7 @@ async function dispatching(context: test.TestContext) {
       waitForSnapshot(workbench, ({ projects }) => projects[0].dispatchRecords.length === count);
     const dispatch = (number: number) =>
       workbench.dispatchIssue(project.id, {
-        issue: { number, title: `Issue ${number}` },
+        issue: { number },
         workflowId: 'matt',
         commandId: 'implement',
         dispatchPanel: { kind: 'existing', panelId },
@@ -159,7 +159,7 @@ test('while a filled new panel is not ready yet, other projects, closing the pan
   try {
     const fillNewPanel = (projectId: string) =>
       f.workbench.dispatchIssue(projectId, {
-        issue: { number: 7, title: 'Issue 7' },
+        issue: { number: 7 },
         workflowId: 'matt',
         commandId: 'implement',
         dispatchPanel: { kind: 'new', panelType: 'claude' },

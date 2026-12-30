@@ -1,19 +1,14 @@
 import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '#shared/messages';
 import { panelTypeDefinitions } from '#shared/panel-types';
 import { dispatchDeclarations, type DispatchableType } from './dispatch-declarations';
-import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from '../method';
-import type { DispatchPanel } from '../protocol';
-import {
-  workflows,
-  type SettingsByWorkflow,
-  type WorkflowCommand,
-  type WorkflowId,
-  type WorkflowSettings,
-} from '../workflows';
+import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
+import type { DispatchPanel } from './dispatch-protocol';
+import { workflows, type WorkflowCommand } from './workflows';
+import type { SettingsByWorkflow, WorkflowSettings } from './workflow-settings';
 
 type DispatchPanelKind = DispatchPanel['kind'];
 
-export interface DispatchChoice {
+interface DispatchChoice {
   workflowId: string;
   commandId: string;
   panelType: DispatchableType;
@@ -21,22 +16,22 @@ export interface DispatchChoice {
   invertMethod: boolean;
 }
 
-export interface DispatchedIssue {
+interface DispatchedIssue {
   url: string;
 }
 
-export interface DispatchInstruction {
+interface DispatchInstruction {
   skill: string;
   text: string;
   method: DispatchMethod;
 }
 
-export type DispatchAvailability =
+type DispatchAvailability =
   | { kind: 'available'; instruction: DispatchInstruction }
   | { kind: 'unavailable'; reason: MessageReference };
 
-export interface DispatchCommand {
-  workflowId: WorkflowId;
+interface EnabledCommand {
+  workflow: (typeof workflows)[number];
   command: WorkflowCommand;
   method: DispatchMethod;
 }
@@ -73,37 +68,39 @@ const buildMethodUnsupportedReason = (
   },
 });
 
-export function listDispatchCommands(settings: SettingsByWorkflow, invertMethod = false): DispatchCommand[] {
-  return workflows
+export const listEnabledCommands = (settings: SettingsByWorkflow, invertMethod: boolean): EnabledCommand[] =>
+  workflows
     .filter(workflow => settings[workflow.id].enabled)
     .flatMap(workflow =>
       workflow.commands.map(command => ({
-        workflowId: workflow.id,
+        workflow,
         command,
         method: chooseDispatchMethod(settings[workflow.id], command.id, invertMethod),
       })),
     );
-}
 
-export function buildDispatchAvailability(
-  settings: SettingsByWorkflow,
-  { workflowId, commandId, panelType, panelKind, invertMethod }: DispatchChoice,
+export function buildEnabledCommandAvailability(
+  { command, method }: EnabledCommand,
+  { panelType, panelKind }: Pick<DispatchChoice, 'panelType' | 'panelKind'>,
   issue: DispatchedIssue,
 ): DispatchAvailability {
-  const listedCommand = listDispatchCommands(settings, invertMethod).find(
-    item => item.workflowId === workflowId && item.command.id === commandId,
-  );
-  if (!listedCommand) return { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
-  const { command, method } = listedCommand;
   const declaredMethods: readonly DispatchMethod[] = dispatchDeclarations[panelType].methods[panelKind];
   if (!declaredMethods.includes(method))
     return { kind: 'unavailable', reason: buildMethodUnsupportedReason(panelType, panelKind, method) };
   return {
     kind: 'available',
-    instruction: {
-      skill: command.skill,
-      text: buildInstructionText(panelType, command, issue),
-      method,
-    },
+    instruction: { skill: command.skill, text: buildInstructionText(panelType, command, issue), method },
   };
+}
+
+export function resolveRequestedCommandAvailability(
+  settings: SettingsByWorkflow,
+  { workflowId, commandId, panelType, panelKind, invertMethod }: DispatchChoice,
+  issue: DispatchedIssue,
+): DispatchAvailability {
+  const enabledCommand = listEnabledCommands(settings, invertMethod).find(
+    ({ workflow, command }) => workflow.id === workflowId && command.id === commandId,
+  );
+  if (!enabledCommand) return { kind: 'unavailable', reason: { id: 'dispatchCommandUnavailable' } };
+  return buildEnabledCommandAvailability(enabledCommand, { panelType, panelKind }, issue);
 }

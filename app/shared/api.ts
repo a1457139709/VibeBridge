@@ -14,8 +14,7 @@ import {
 } from './model';
 import { panelTypeSchema } from './panel-types';
 import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
-import type { DispatchMethod } from '#packages/dispatch/method';
-import { dispatchRequestSchema } from '#packages/dispatch/protocol';
+import { dispatchRequestSchema, type DispatchResult } from '#packages/dispatch/domain';
 import {
   directActionSchema,
   repositoryReferenceSchema,
@@ -66,10 +65,7 @@ const requestDefinitions = {
   showForgeDetail: { arguments: z.tuple([idSchema, detailItemSchema.nullable()]), reply: buildReply<void>() },
   reportForgeRowResting: { arguments: z.tuple([idSchema, detailItemSchema.nullable()]), reply: buildReply<void>() },
   performDirectAction: { arguments: z.tuple([idSchema, directActionSchema]), reply: buildReply<ForgeResult<string>>() },
-  dispatchIssue: {
-    arguments: z.tuple([idSchema, dispatchRequestSchema]),
-    reply: buildReply<{ method: DispatchMethod; panelId: string }>(),
-  },
+  dispatchIssue: { arguments: z.tuple([idSchema, dispatchRequestSchema]), reply: buildReply<DispatchResult>() },
   chooseDirectory: { arguments: z.tuple([]), reply: buildReply<string | null>() },
   activateProject: { arguments: z.tuple([idSchema]), reply: buildReply<void>() },
   addPanel: { arguments: z.tuple([idSchema, panelTypeSchema]), reply: buildReply<PanelCreation>() },

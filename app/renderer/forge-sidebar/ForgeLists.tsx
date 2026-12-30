@@ -5,8 +5,6 @@ import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
 import { Timeout } from '../common/timer';
 import { toNestedMessage } from '#shared/messages';
-import { DispatchMethod } from '#packages/dispatch/method';
-import { findLatestLocatableRecord } from '#packages/dispatch/protocol';
 import {
   toForgeErrorMessage,
   type ForgeError,
@@ -32,7 +30,7 @@ import type { IssueDispatch } from './IssueDetail';
 import { findRelatedIssueRow } from './SubIssueList';
 import { FilterBar } from './ForgeFilterBar';
 import { DispatchButton, hasDispatchButton, type DispatchHost } from '../dispatch/DispatchMenu';
-import { LatestDispatchSkill } from '../dispatch/DispatchRecords';
+import { findLatestLocatableRecord, LatestDispatchSkill } from '../dispatch/DispatchRecords';
 import { IssueTree, findIssueRowOf, moveOrOpenRow, PullRequestRow, findRowTitleIn } from './ForgeRows';
 import { VirtualRows } from './VirtualRows';
 import { useScrolledRows } from './scrolled-rows';
@@ -173,12 +171,12 @@ export function ForgeListsPane({ project, changeBinding, detailHost, dispatchHos
     reportRequestFailure(window.workbench.reportForgeRowResting(project.id, item)),
   );
   const [openMenu, setOpenMenu] = useState<OpenMenu>();
-  const renderDispatchButton = (issue: Pick<IssueSummary, 'number' | 'title'>, place: OpenMenu['place']) => {
+  const renderDispatchButton = (issue: Pick<IssueSummary, 'number'>, place: OpenMenu['place']) => {
     const isThisMenu = (menu?: OpenMenu) => menu?.issueNumber === issue.number && menu.place === place;
     const host: DispatchHost = {
       ...dispatchHost,
-      onDispatched(method) {
-        if (method === DispatchMethod.fill) showDetailStack([]);
+      onDispatched({ submitted }) {
+        if (!submitted) showDetailStack([]);
       },
     };
     return (

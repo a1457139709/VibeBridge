@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Dispatches } from '../index';
-import type { DispatchPanel } from '../protocol';
+import type { DispatchRequest } from '../domain';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
-import { RunState } from '#shared/model';
+import { RunState } from '#shared/run';
 import {
   buildFakeRepository,
   createDispatchesFixture,
@@ -18,7 +18,7 @@ const listLocatedIssues = (dispatches: Dispatches, projectId: string) =>
 
 test("a dispatch to an existing panel types the project's issue link into its run and is recorded on its session", async context => {
   const f = await dispatchToSession(context);
-  assert.deepEqual(f.result, { method: 'submit', panelId: f.panel.id });
+  assert.deepEqual(f.result, { panelId: f.panel.id, submitted: true });
   assert.equal(
     f.runs.readInput(f.panel.run.id),
     `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r`,
@@ -54,7 +54,7 @@ test('filling a new panel sends the instruction on its first ready report, witho
   const f = await createDispatchesFixture(context);
   const result = await f.dispatches.dispatchIssue(f.project.id, f.buildFillNewPanelRequest());
   const [panel] = f.project.panels;
-  assert.deepEqual(result, { method: 'fill', panelId: panel.id });
+  assert.deepEqual(result, { panelId: panel.id, submitted: false });
   assert.equal(f.findInitialInstruction(panel.run.id), undefined);
   assert.equal(f.runs.readInput(panel.run.id), '');
   await f.runs.reportReady(panel.run.id);
@@ -129,7 +129,7 @@ test('a new panel whose launch is unconfirmed reports the reason, and its dispat
   f.leaveLaunchesUnconfirmed(reason);
   const result = await f.dispatches.dispatchIssue(f.project.id, f.buildNewPanelRequest());
   const [panel] = f.project.panels;
-  assert.deepEqual(result, { method: 'submit', panelId: panel.id });
+  assert.deepEqual(result, { panelId: panel.id, submitted: true });
   assert.deepEqual(f.errors, [reason]);
   assert.deepEqual(listRecordedSessions(f.dispatches, f.project.id), [[7, undefined]]);
   f.runs.reportSession(panel.run.id, 'late');
@@ -156,7 +156,7 @@ test('a dispatch typed into an existing panel still succeeds when its record can
   f.runs.reportSession(panel.run.id, 'session');
   await f.refuseRecordSaves('record refused');
   const result = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id));
-  assert.deepEqual(result, { method: 'submit', panelId: panel.id });
+  assert.deepEqual(result, { panelId: panel.id, submitted: true });
   assert.equal(
     f.runs.readInput(panel.run.id),
     `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r`,
@@ -203,8 +203,8 @@ test('without a repository a dispatch is refused before anything is typed, and n
 test('a dispatch uses the workflow settings current when it is made', async context => {
   const f = await dispatchToSession(context);
   f.setCommandMethod('implement', 'fill');
-  const { method } = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(f.panel.id, 8));
-  assert.equal(method, 'fill');
+  const { submitted } = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(f.panel.id, 8));
+  assert.equal(submitted, false);
   assert.equal(
     f.runs.readInput(f.panel.run.id),
     `${toPastedInput('/implement https://github.com/octo/tools/issues/7')}\r${toPastedInput('/implement https://github.com/octo/tools/issues/8')}`,
@@ -217,7 +217,7 @@ test('inverting a dispatch to an existing panel fills after what the input holds
   f.runs.reportSession(panel.run.id, 'session');
   const inverted = await f.dispatches.dispatchIssue(f.project.id, { ...f.buildRequest(panel.id), invertMethod: true });
   const next = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id, 8));
-  assert.deepEqual([inverted.method, next.method], ['fill', 'submit']);
+  assert.deepEqual([inverted.submitted, next.submitted], [false, true]);
   assert.equal(
     f.runs.readInput(panel.run.id),
     `${filledInstruction}${toPastedInput('/implement https://github.com/octo/tools/issues/8')}\r`,
@@ -285,7 +285,10 @@ test('saved records are restored before the projects load, and show once they ha
 
 type DispatchesFixture = Awaited<ReturnType<typeof createDispatchesFixture>>;
 
-const dispatchPanelCases: { name: string; chooseDispatchPanel: (f: DispatchesFixture) => DispatchPanel }[] = [
+const dispatchPanelCases: {
+  name: string;
+  chooseDispatchPanel: (f: DispatchesFixture) => DispatchRequest['dispatchPanel'];
+}[] = [
   {
     name: 'an existing',
     chooseDispatchPanel: f => ({ kind: 'existing', panelId: f.openPanel(f.project).id }),
@@ -295,7 +298,7 @@ const dispatchPanelCases: { name: string; chooseDispatchPanel: (f: DispatchesFix
 
 async function dispatchBeforeFirstSession(
   context: test.TestContext,
-  chooseDispatchPanel: (f: DispatchesFixture) => DispatchPanel,
+  chooseDispatchPanel: (f: DispatchesFixture) => DispatchRequest['dispatchPanel'],
 ) {
   const f = await createDispatchesFixture(context);
   const { panelId } = await f.dispatches.dispatchIssue(f.project.id, {

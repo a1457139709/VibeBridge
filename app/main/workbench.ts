@@ -30,7 +30,7 @@ import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from '#packages/forge/index';
 import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { Dispatches, dispatchRecordsFormat } from '#packages/dispatch/index';
-import type { DispatchRequest } from '#packages/dispatch/protocol';
+import type { DispatchRequest } from '#packages/dispatch/domain';
 import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
 import { Sidebars } from './sidebars/sidebars';
 import { ignoreCleanupFailure, toErrorMessage } from '#shared/caught-error';

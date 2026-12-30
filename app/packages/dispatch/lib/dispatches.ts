@@ -1,10 +1,16 @@
 import { encodeReference, encodeMessage } from '#shared/messages';
 import { isSameRepository, type RepositoryReference } from '#packages/forge/domain';
-import { DispatchMethod } from '../method';
-import { dispatchRequestSchema, type DispatchPanel, type DispatchRecordView, type DispatchRequest } from '../protocol';
-import type { SettingsByWorkflow } from '../workflows';
+import { DispatchMethod } from './dispatch-method';
+import {
+  dispatchRequestSchema,
+  type DispatchPanel,
+  type DispatchRecordView,
+  type DispatchRequest,
+  type DispatchResult,
+} from './dispatch-protocol';
+import type { SettingsByWorkflow } from './workflow-settings';
 import { canReceiveDispatch, type DispatchablePanel } from './dispatchable-panel';
-import { buildDispatchAvailability } from './dispatch-instruction';
+import { resolveRequestedCommandAvailability } from './dispatch-instruction';
 import type { InputAcceptance, PanelCreation, PanelView } from '#shared/model';
 import type { DispatchableType } from './dispatch-declarations';
 import type { Database } from '#packages/persistence/index';
@@ -22,7 +28,7 @@ type DispatchLocation = NonNullable<DispatchRecordView['location']>;
 
 type ResolvedDispatchPanel =
   | { kind: 'new'; panelType: DispatchableType }
-  | { kind: 'existing'; panelType: DispatchableType; panel: DispatchablePanel };
+  | { kind: 'existing'; panelType: DispatchableType; panel: DispatchablePanel<PanelView> };
 
 const toBracketedPaste = (text: string) => `\x1b[200~${text}\x1b[201~`;
 
@@ -123,14 +129,14 @@ export class Dispatches {
     return { kind: 'existing', panelType: panel.type, panel };
   }
 
-  async dispatchIssue(projectId: string, request: DispatchRequest) {
+  async dispatchIssue(projectId: string, request: DispatchRequest): Promise<DispatchResult> {
     const dispatchRepository = this.dependencies.findRepository(projectId);
     if (!dispatchRepository) throw new Error(encodeMessage('noRepositoryBound'));
     const { repository, buildIssueUrl } = dispatchRepository;
     const { issue, workflowId, commandId, dispatchPanel, invertMethod } = dispatchRequestSchema.parse(request);
     const resolvedPanel = this.resolveDispatchPanel(projectId, dispatchPanel);
     const { panelType } = resolvedPanel;
-    const availability = buildDispatchAvailability(
+    const availability = resolveRequestedCommandAvailability(
       this.dependencies.readWorkflowSettings(),
       { workflowId, commandId, panelType, panelKind: resolvedPanel.kind, invertMethod },
       { url: buildIssueUrl(issue.number) },
@@ -142,7 +148,7 @@ export class Dispatches {
       resolvedPanel.kind === 'existing'
         ? await this.dispatchToExistingPanel(resolvedPanel.panel, content, method)
         : await this.dispatchToNewPanel(content, method);
-    return { method, panelId };
+    return { panelId, submitted: method === DispatchMethod.submit };
   }
 
   private async dispatchToNewPanel(content: DispatchContent, method: DispatchMethod) {
@@ -170,7 +176,11 @@ export class Dispatches {
     acceptance.completionPromise.catch(error => this.dependencies.reportError(toErrorMessage(error)));
   }
 
-  private async dispatchToExistingPanel(panel: DispatchablePanel, content: DispatchContent, method: DispatchMethod) {
+  private async dispatchToExistingPanel(
+    panel: DispatchablePanel<PanelView>,
+    content: DispatchContent,
+    method: DispatchMethod,
+  ) {
     const run = panel.run;
     const firstSessionPromise = this.dependencies.runs.waitForFirstSession(run.id);
     await this.dependencies.runs.sendInput(run.id, toBracketedPaste(content.text));

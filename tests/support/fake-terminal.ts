@@ -1,6 +1,7 @@
 import { encodeMessage } from '#shared/messages';
 import type { Terminal, TerminalFactory } from '../../app/main/runs/run-supervision';
-import type { CommandCheck, Run, Snapshot, TerminalEvent, TerminalSize } from '#shared/model';
+import type { CommandCheck, Snapshot, TerminalEvent, TerminalSize } from '#shared/model';
+import type { Run } from '#shared/run';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { TestContext } from 'node:test';

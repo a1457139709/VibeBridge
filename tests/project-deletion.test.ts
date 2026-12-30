@@ -62,7 +62,7 @@ test('a deletion that cannot be written keeps the whole project, in the app and 
     cwd: target.project.directory,
   });
   await workbench.dispatchIssue(projectId, {
-    issue: { number: 7, title: 'Issue 7' },
+    issue: { number: 7 },
     workflowId: 'matt',
     commandId: 'implement',
     dispatchPanel: { kind: 'existing', panelId },

@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, dispatchRecordsFormat } from '../../index';
-import type { DispatchRequest } from '../../protocol';
-import type { DispatchableType } from '../../availability';
+import type { DispatchRecordView, DispatchRequest } from '../../domain';
 import { Database } from '#packages/persistence/index';
-import { RunState, type InputAcceptance, type PanelView, type Run, type RunLaunch } from '#shared/model';
+import type { InputAcceptance, PanelView, RunLaunch } from '#shared/model';
+import { RunState, type Run } from '#shared/run';
 import { buildDefaultSettings } from '#shared/settings/settings';
 import { requireValue } from '../../../../renderer/common/required';
 import { testDirectory } from '#test-support/directory';
@@ -131,7 +131,7 @@ export async function createDispatchesFixture(context: TestContext) {
   let onPanelLaunched = async (_run: Run) => {};
   let buildLaunch = (run: Run): RunLaunch => ({ outcome: 'started', run });
 
-  const openPanel = ({ panels }: FakeProject, type: DispatchableType = 'claude') => {
+  const openPanel = ({ panels }: FakeProject, type: DispatchRecordView['panelType'] = 'claude') => {
     const panel = { id: randomUUID(), type, run: runs.startRun() };
     panels.push(panel);
     return panel;
@@ -177,7 +177,7 @@ export async function createDispatchesFixture(context: TestContext) {
   };
 
   const buildRequest = (panelId: string, issueNumber = 7): DispatchRequest => ({
-    issue: { number: issueNumber, title: `Issue ${issueNumber}` },
+    issue: { number: issueNumber },
     workflowId: 'matt',
     commandId: 'implement',
     dispatchPanel: { kind: 'existing', panelId },
@@ -226,6 +226,10 @@ export async function createDispatchesFixture(context: TestContext) {
       const command = workflows.matt.commands[commandId];
       assert.ok(command, `the matt workflow has the command ${commandId}`);
       command.method = method;
+    },
+    disableWorkflow() {
+      workflows = structuredClone(workflows);
+      workflows.matt.enabled = false;
     },
     buildRequest,
     buildNewPanelRequest,

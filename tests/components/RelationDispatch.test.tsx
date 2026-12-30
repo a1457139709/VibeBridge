@@ -96,7 +96,7 @@ test("an open sub-issue row dispatches from its own Dispatch, with the sidebar r
       [
         'alpha',
         {
-          issue: { number: 10, title: 'Issue 10' },
+          issue: { number: 10 },
           workflowId: 'matt',
           commandId: 'implement',
           dispatchPanel: { kind: 'existing', panelId: 'tray' },

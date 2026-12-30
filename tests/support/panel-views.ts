@@ -1,4 +1,5 @@
-import type { PanelView, Project, ProjectView, Run, Snapshot } from '#shared/model';
+import type { PanelView, Project, ProjectView, Snapshot } from '#shared/model';
+import type { Run } from '#shared/run';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 
 const listProjectPanels = (project: ProjectView): PanelView[] => [

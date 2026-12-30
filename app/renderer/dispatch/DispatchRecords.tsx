@@ -5,7 +5,7 @@ import { RelativeTime, formatRelativeTime } from '../common/RelativeTime';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { panelTypeDefinitions } from '#shared/panel-types';
 import { formatShortcut } from '#shared/settings/shortcuts';
-import type { DispatchRecordView } from '#packages/dispatch/protocol';
+import type { DispatchRecordView } from '#packages/dispatch/domain';
 import { toErrorMessage } from '#shared/caught-error';
 import './dispatch.css';
 
@@ -43,6 +43,8 @@ function DispatchSkill({ record, host }: { record: DispatchRecordView; host: Dis
     </button>
   );
 }
+
+export const findLatestLocatableRecord = (records: DispatchRecordView[]) => records.findLast(record => record.location);
 
 export function LatestDispatchSkill({ records, host }: { records: DispatchRecordView[]; host: DispatchRecordsHost }) {
   const latestRecord = records.at(-1);

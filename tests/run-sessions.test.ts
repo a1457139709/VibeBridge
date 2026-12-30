@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { InputAcceptance, Run } from '#shared/model';
+import type { InputAcceptance } from '#shared/model';
+import type { Run } from '#shared/run';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('looking up a session finds the run that is on it now, following session switches', async context => {

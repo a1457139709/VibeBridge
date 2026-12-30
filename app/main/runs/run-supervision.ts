@@ -1,15 +1,13 @@
 import { encodeMessage, toNestedMessage } from '#shared/messages';
-import {
-  isLiveRun,
-  RunState,
-  type InputAcceptance,
-  type LaunchCommand,
-  type Run,
-  type RunLaunch,
-  type TerminalEvent,
-  type TerminalSize,
-  type WorkbenchEvent,
+import type {
+  InputAcceptance,
+  LaunchCommand,
+  RunLaunch,
+  TerminalEvent,
+  TerminalSize,
+  WorkbenchEvent,
 } from '#shared/model';
+import { isLiveRun, RunState, type Run } from '#shared/run';
 import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
 import { ProcessingStatus } from '#packages/agent-status/index';
 import type { ProcessingState } from '#packages/agent-status/processing-state';

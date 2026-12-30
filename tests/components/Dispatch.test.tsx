@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
+import { encodeMessage } from '#shared/messages';
+import { workflows } from '#packages/dispatch/domain';
 import { buildDefaultShortcuts, formatShortcut } from '#shared/settings/shortcuts';
-import { dispatchableTypes } from '#packages/dispatch/availability';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -17,6 +18,7 @@ import {
   menu,
   newPanelItemParts,
   newPanelName,
+  newPanelTypes,
   panelOf,
   panelItemParts,
   record,
@@ -79,16 +81,76 @@ test("a command opens its targets: new panels of each dispatchable type, then th
   await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
   const panelItems = within(panelsMenu(implement)).getAllByRole('menuitem');
   assert.deepEqual(panelItems.map(shownTextParts), [
-    ...dispatchableTypes.map(type => newPanelItemParts(type)),
+    ...newPanelTypes.map(type => newPanelItemParts(type)),
     panelItemParts({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
     panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
   ]);
-  await f.user.hover(panelItems[dispatchableTypes.length + 1]);
+  await f.user.hover(panelItems[newPanelTypes.length + 1]);
   assert.equal(
     selectElement('code', preview()).textContent,
     '/implement …#9',
     'the preview shows the text the pointed target would receive',
   );
+});
+
+const findSeparatedItems = (openMenu: HTMLElement) =>
+  within(openMenu)
+    .queryAllByRole('separator')
+    .map(separator =>
+      [separator.previousElementSibling, separator.nextElementSibling].map(item =>
+        shownTextParts(requireValue(item, 'an item beside the separator')),
+      ),
+    );
+
+test('a separator stands before each command that has one', async () => {
+  const f = await listed();
+  await f.user.click(dispatchButton(9));
+  const commands = workflows.flatMap(workflow => workflow.commands);
+  assert.deepEqual(
+    findSeparatedItems(menu()),
+    commands.flatMap((item, index) =>
+      'separatorBefore' in item ? [[command(commands[index - 1].skill, 'submit'), command(item.skill, 'submit')]] : [],
+    ),
+  );
+});
+
+test('a separator stands between the new panels and the existing panels', async () => {
+  const f = await listed();
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  assert.deepEqual(findSeparatedItems(panelsMenu(implement)), [
+    [
+      newPanelItemParts(newPanelTypes[newPanelTypes.length - 1]),
+      panelItemParts({ panelType: 'codex', status: 'ready', title: residentTitle, resident: true }),
+    ],
+  ]);
+});
+
+test('without existing panels, the new panels stand without a separator', async () => {
+  const f = await listed(undefined, snapshot => {
+    snapshot.projects[0].residentPanels = [];
+    snapshot.projects[0].ephemeralPanels = [];
+  });
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', anyImplement));
+  const panels = panelsMenu(implement);
+  assert.deepEqual(
+    within(panels).getAllByRole('menuitem').map(shownTextParts),
+    newPanelTypes.map(type => newPanelItemParts(type)),
+  );
+  assert.deepEqual(findSeparatedItems(panels), []);
+});
+
+test('a failed dispatch shows its reason and returns focus to Dispatch', async () => {
+  const f = await listed(async () => {
+    throw new Error(encodeMessage('dispatchPanelUnavailable'));
+  });
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
+  await f.user.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }));
+  const notice = await within(screen.getByRole('region', { name: t('notices') })).findByRole('alert');
+  assert.ok(shownTextParts(notice).includes(t('dispatchPanelUnavailable')), 'the notice shows the reason');
+  await waitFor(() => assert.ok(document.activeElement === dispatchButton(9), 'Dispatch has the focus'));
 });
 
 test('submitting to a panel dispatches the issue and returns focus to Dispatch', async () => {
@@ -101,7 +163,7 @@ test('submitting to a panel dispatches the issue and returns focus to Dispatch',
       [
         'alpha',
         {
-          issue: { number: 9, title: summary(9).title },
+          issue: { number: 9 },
           workflowId: 'matt',
           commandId: implement,
           dispatchPanel: { kind: 'existing', panelId: 'tray' },
@@ -115,7 +177,7 @@ test('submitting to a panel dispatches the issue and returns focus to Dispatch',
 });
 
 test('filling a panel locates it, closes the detail and keeps the sidebar open', async () => {
-  const f = await listed(async (_, request) => ({ method: 'fill', panelId: panelOf(request) }));
+  const f = await listed(async (_, request) => ({ panelId: panelOf(request), submitted: false }));
   const activated: string[] = [];
   window.workbench.activateProject = async id => {
     activated.push(id);
@@ -148,7 +210,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
       [
         'alpha',
         {
-          issue: { number: 9, title: summary(9).title },
+          issue: { number: 9 },
           workflowId: 'matt',
           commandId: implement,
           dispatchPanel: { kind: 'new', panelType: 'codex' },
@@ -161,7 +223,7 @@ test('submitting to a new panel dispatches to its Agent type and returns focus t
 });
 
 test('filling a new panel expands it once it joins the tray, closes the detail and keeps the sidebar open', async () => {
-  const f = await listed(async () => ({ method: 'fill', panelId: 'new-panel' }));
+  const f = await listed(async () => ({ panelId: 'new-panel', submitted: false }));
   await f.user.click(issueButton(9));
   await waitFor(() => assert.ok(queryIssueDetail()));
   await f.user.click(dispatchButton(9));
@@ -251,7 +313,7 @@ test('in the menu ↑/↓ move without wrapping, ← or Space enters the targets
   await f.user.keyboard('{ArrowDown}{ArrowRight}');
   assert.equal(screen.queryByRole('menu', { name: t('dispatchPanels', { command: implement }) }), null);
   assert.deepEqual(cursor(), command(implement, 'submit'));
-  await f.user.keyboard(` ${'{ArrowDown}'.repeat(dispatchableTypes.length + 1)}`);
+  await f.user.keyboard(` ${'{ArrowDown}'.repeat(newPanelTypes.length + 1)}`);
   assert.deepEqual(
     cursor(),
     panelItemParts({ panelType: 'claude', status: 'busy', title: trayTitle, resident: false }),
@@ -278,7 +340,7 @@ test('a target that slides under a still pointer leaves the cursor where it is; 
   fireEvent.mouseOver(neighbour);
   assert.deepEqual(cursor(), newPanelItemParts('claude'));
   await f.user.hover(neighbour);
-  assert.deepEqual(cursor(), newPanelItemParts(dispatchableTypes[1]));
+  assert.deepEqual(cursor(), newPanelItemParts(newPanelTypes[1]));
 });
 
 test('Esc closes the whole menu from its targets and returns focus to Dispatch', async () => {
@@ -341,6 +403,21 @@ test('holding ⌥ shows the inverted dispatch methods, and ⌥+Space or ⌥+clic
     assert.deepEqual(
       f.dispatches.map(([, request]) => request.invertMethod),
       [true, true, false],
+    ),
+  );
+});
+
+test('a click dispatches by the ⌥ state of the click itself, even when the menu has not shown it', async () => {
+  const f = await listed();
+  await f.user.click(dispatchButton(9));
+  await f.user.hover(within(menu()).getByRole('menuitem', submitImplement));
+  fireEvent.click(within(panelsMenu(implement)).getByRole('menuitem', { name: nameIncluding(trayTitle) }), {
+    altKey: true,
+  });
+  await waitFor(() =>
+    assert.deepEqual(
+      f.dispatches.map(([, request]) => [request.dispatchPanel, request.invertMethod]),
+      [[{ kind: 'existing', panelId: 'tray' }, true]],
     ),
   );
 });

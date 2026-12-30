@@ -1,5 +1,4 @@
 import type { MessageId } from '#shared/messages';
-import { defaultDispatchMethod, type DispatchMethod } from './method';
 
 export interface WorkflowCommand {
   id: string;
@@ -39,16 +38,3 @@ const matt = {
 export const workflows = [matt] as const satisfies readonly Workflow[];
 export type WorkflowId = (typeof workflows)[number]['id'];
 export const workflowsById = { matt } satisfies { [W in (typeof workflows)[number] as W['id']]: W };
-export type WorkflowSettings = {
-  enabled: boolean;
-  commands: Record<string, { method: DispatchMethod }>;
-};
-export type SettingsByWorkflow = Record<WorkflowId, WorkflowSettings>;
-
-const buildDefaultWorkflowSettings = (workflow: Workflow): WorkflowSettings => ({
-  enabled: workflow.enabledByDefault,
-  commands: Object.fromEntries(workflow.commands.map(command => [command.id, { method: defaultDispatchMethod }])),
-});
-export const buildDefaultSettingsByWorkflow = (): SettingsByWorkflow => ({
-  matt: buildDefaultWorkflowSettings(workflowsById.matt),
-});

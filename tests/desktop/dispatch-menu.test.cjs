@@ -14,7 +14,14 @@ const typeMarkSetSize = 13;
 const { t, named } = require('./support/localization.cjs');
 const loadAppModule = require('./support/load-app-module.cjs');
 const { panelTypeDefinitions } = loadAppModule('app/shared/panel-types.ts');
-const { dispatchableTypes } = loadAppModule('app/packages/dispatch/availability.ts');
+const { buildDefaultSettingsByWorkflow, listDispatchCommands } = loadAppModule('app/packages/dispatch/domain.ts');
+const [firstCommand] = listDispatchCommands({
+  settingsByWorkflow: buildDefaultSettingsByWorkflow(),
+  panels: [],
+  issueNumber: 7,
+  invertMethod: false,
+});
+const dispatchableTypes = firstCommand.options.filter(option => !option.panel).map(option => option.panelType);
 
 module.exports = {
   async run(context) {
@@ -198,7 +205,7 @@ module.exports = {
     );
     for (const panelType of dispatchableTypes)
       await evaluate(`window.workbench.dispatchIssue(${JSON.stringify(project.id)}, {
-        issue: { number: 7, title: 'Dispatched issue' }, workflowId: 'matt', commandId: 'tdd',
+        issue: { number: 7 }, workflowId: 'matt', commandId: 'tdd',
         dispatchPanel: { kind: 'new', panelType: ${JSON.stringify(panelType)} }, invertMethod: false })`);
     const records = named('section', t('dispatchRecords', { count: dispatchableTypes.length }));
     await until(() => evaluate(`!!document.querySelector(${records})`), 'a dispatch record for each dispatchable type');
