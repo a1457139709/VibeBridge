@@ -28,7 +28,7 @@ import {
   readStoredPanels,
   type StoredPanels,
 } from './panel-storage';
-import type { RunSupervision } from '../runs/run-supervision';
+import type { RunSupervision, StopFailure } from '../runs/run-supervision';
 
 interface PanelsDependencies {
   database: Database;
@@ -41,6 +41,11 @@ interface PanelsDependencies {
 
 interface PanelRecords extends StoredPanels {
   ephemeralPanels: Panel[];
+}
+
+export interface PanelLocation {
+  projectId: string;
+  panelId: string;
 }
 
 export class Panels {
@@ -67,21 +72,27 @@ export class Panels {
     layout: Layout | null;
   } {
     const { residentPanels, ephemeralPanels, layout } = this.requireRecords(projectId);
-    const toPanelView = (panel: Panel) => this.dependencies.supervision.toPanelView(panel);
     return {
-      residentPanels: residentPanels.map(toPanelView),
-      ephemeralPanels: ephemeralPanels.map(toPanelView),
+      residentPanels: residentPanels.map(panel => this.toPanelView(panel)),
+      ephemeralPanels: ephemeralPanels.map(panel => this.toPanelView(panel)),
       layout,
     };
   }
+  private toPanelView(panel: Panel): PanelView {
+    return { ...panel, ...this.dependencies.supervision.findRunView(panel.id) };
+  }
   findPanelView(projectId: string, panelId: string): PanelView | undefined {
     const panel = listProjectPanels(this.requireRecords(projectId)).find(panel => panel.id === panelId);
-    return panel && this.dependencies.supervision.toPanelView(panel);
+    return panel && this.toPanelView(panel);
   }
   isPanelOpen(panelId: string) {
     return [...this.recordsByProject.values()].some(records =>
       listProjectPanels(records).some(panel => panel.id === panelId),
     );
+  }
+  findPanelLocation(sessionId: string): PanelLocation | undefined {
+    const run = this.dependencies.supervision.findRunOnSession(sessionId);
+    return run && this.isPanelOpen(run.panelId) ? { projectId: run.projectId, panelId: run.panelId } : undefined;
   }
   private startPanel(projectId: string, panel: Panel, initialInstruction?: string) {
     const command = this.dependencies.readLaunchCommands()[panel.type];
@@ -109,7 +120,7 @@ export class Panels {
   }
   async restartResidentPanels(projectId: string): Promise<{ launches: LaunchResult[]; error?: string }> {
     if (!this.startedProjectIds.has(projectId)) return { launches: [] };
-    const failures = await this.dependencies.supervision.stopPanels(this.requireRecords(projectId).residentPanels);
+    const failures = await this.stopPanels(this.requireRecords(projectId).residentPanels);
     if (failures.length)
       return { launches: [], error: encodeMessage('projectRestartFailed', { reasons: failures.map(toNestedMessage) }) };
     return { launches: await this.startResidentPanels(projectId) };
@@ -194,7 +205,18 @@ export class Panels {
     Object.assign(this.requireRecords(projectId), changedRecords);
   }
   stopProjectPanels(projectId: string) {
-    return this.dependencies.supervision.stopPanels(listProjectPanels(this.requireRecords(projectId)));
+    return this.stopPanels(listProjectPanels(this.requireRecords(projectId)));
+  }
+  private async stopPanels(panels: Panel[]): Promise<string[]> {
+    const panelIds = panels.map(panel => panel.id);
+    const formatStopFailure = (failure: StopFailure) =>
+      failure.kind === 'hostStopped'
+        ? failure.reason
+        : encodeMessage('panelFailure', {
+            number: panelIds.indexOf(failure.panelId) + 1,
+            reason: toNestedMessage(failure.reason),
+          });
+    return (await this.dependencies.supervision.stopPanels(panelIds)).map(formatStopFailure);
   }
   prepareCreation(projectId: string, types: PanelType[]): PendingWrite {
     const residentPanels = types.map(type => ({ id: randomUUID(), type }));

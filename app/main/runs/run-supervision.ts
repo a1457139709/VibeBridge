@@ -7,7 +7,6 @@ import {
   type LaunchCommand,
   type LaunchResult,
   type Panel,
-  type PanelView,
   type Run,
   type TerminalEvent,
   type TerminalSize,
@@ -15,6 +14,7 @@ import {
 } from '#shared/model';
 import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
 import { ProcessingStatus } from '#packages/agent-status/index';
+import type { ProcessingState } from '#packages/agent-status/processing-state';
 import type { TerminalClient } from './terminal-client';
 import { toErrorMessage } from '#shared/caught-error';
 
@@ -36,10 +36,14 @@ interface LaunchingProject {
   directory: string;
 }
 
-export interface PanelLocation {
-  projectId: string;
-  panelId: string;
+export interface RunView {
+  run: Run;
+  status?: ProcessingState;
 }
+
+export type StopFailure =
+  | { kind: 'hostStopped'; reason: string }
+  | { kind: 'runNotStopped'; panelId: string; reason: string };
 
 export interface SupervisionCallbacks {
   onRunsChanged(): void;
@@ -77,17 +81,14 @@ export class RunSupervision {
       },
     );
   }
-  toPanelView(panel: Panel): PanelView {
-    const run = this.runs.find(run => run.panelId === panel.id);
-    if (!run) return { ...panel };
+  findRunView(panelId: string): RunView | undefined {
+    const run = this.runs.find(run => run.panelId === panelId);
+    if (!run) return undefined;
     const status = run.state === RunState.running ? this.processingStatus.findProcessingState(run.id) : undefined;
-    return status ? { ...panel, run, status } : { ...panel, run };
+    return status ? { run, status } : { run };
   }
-  findPanelLocation(sessionId: string): PanelLocation | undefined {
-    const run = this.runs.find(
-      run => this.isCurrentRun(run) && this.processingStatus.findSessionId(run.id) === sessionId,
-    );
-    return run && { projectId: run.projectId, panelId: run.panelId };
+  findRunOnSession(sessionId: string): Run | undefined {
+    return this.runs.find(run => this.isCurrentRun(run) && this.processingStatus.findSessionId(run.id) === sessionId);
   }
   findSessionId(runId: string) {
     return this.processingStatus.findSessionId(runId);
@@ -182,21 +183,16 @@ export class RunSupervision {
       };
     }
   }
-  async stopPanels(panels: Panel[]): Promise<string[]> {
-    const panelIds = panels.map(panel => panel.id);
-    if (this.terminalFailure && this.runs.some(run => panelIds.includes(run.panelId))) return [this.terminalFailure];
-    const failures: string[] = [];
+  async stopPanels(panelIds: string[]): Promise<StopFailure[]> {
+    if (this.terminalFailure && this.runs.some(run => panelIds.includes(run.panelId)))
+      return [{ kind: 'hostStopped', reason: this.terminalFailure }];
+    const failures: StopFailure[] = [];
     for (const run of this.runs.filter(run => panelIds.includes(run.panelId) && isLiveRun(run))) {
       this.controlledStopRunIds.add(run.id);
       try {
         await this.terminal.stopRun(run.id);
       } catch (error) {
-        failures.push(
-          encodeMessage('panelFailure', {
-            number: panelIds.indexOf(run.panelId) + 1,
-            reason: toNestedMessage(toErrorMessage(error)),
-          }),
-        );
+        failures.push({ kind: 'runNotStopped', panelId: run.panelId, reason: toErrorMessage(error) });
       }
     }
     return failures;

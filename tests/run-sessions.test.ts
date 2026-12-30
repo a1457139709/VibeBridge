@@ -3,38 +3,34 @@ import assert from 'node:assert/strict';
 import type { InputAcceptance, Run } from '#shared/model';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
-test('locating a session finds the panel whose run is on it now, following session switches', async context => {
+test('looking up a session finds the run that is on it now, following session switches', async context => {
   const f = await fixture(context);
   const { run } = await f.start(f.project.residentPanels[0]);
   const { run: other } = await f.start(f.project.residentPanels[1]);
-  assert.equal(f.supervision.findPanelLocation('first'), undefined, 'no run has reported a session yet');
+  assert.equal(f.supervision.findRunOnSession('first'), undefined, 'no run has reported a session yet');
   const changes = f.changes();
   await f.enter(run.id, 'first');
   assert.ok(f.changes() > changes, 'a session change publishes');
   await f.enter(other.id, 'elsewhere');
-  assert.deepEqual(f.supervision.findPanelLocation('first'), { projectId: 'project', panelId: 'one' });
-  assert.deepEqual(f.supervision.findPanelLocation('elsewhere'), { projectId: 'project', panelId: 'two' });
+  assert.equal(f.supervision.findRunOnSession('first')?.id, run.id);
+  assert.equal(f.supervision.findRunOnSession('elsewhere')?.id, other.id);
   await f.enter(run.id, 'cleared');
-  assert.equal(f.supervision.findPanelLocation('first'), undefined, 'the panel moved on to another session');
-  assert.deepEqual(f.supervision.findPanelLocation('cleared'), { projectId: 'project', panelId: 'one' });
+  assert.equal(f.supervision.findRunOnSession('first'), undefined, 'the run moved on to another session');
+  assert.equal(f.supervision.findRunOnSession('cleared')?.id, run.id);
   await f.enter(run.id, 'first');
-  assert.deepEqual(
-    f.supervision.findPanelLocation('first'),
-    { projectId: 'project', panelId: 'one' },
-    'resuming the session finds the panel again',
-  );
+  assert.equal(f.supervision.findRunOnSession('first')?.id, run.id, 'resuming the session finds the run again');
 });
 
-test('a session is not located once its run has ended or its panel is released', async context => {
+test('no run is found on a session once the run has ended or its panel is released', async context => {
   const f = await fixture(context);
   const { run: exiting } = await f.start(f.project.residentPanels[0]);
   const { run: released } = await f.start(f.project.residentPanels[1]);
   await f.enter(exiting.id, 'exiting');
   await f.enter(released.id, 'released');
   f.terminal.emitEvent({ kind: 'exit', runId: exiting.id });
-  assert.equal(f.supervision.findPanelLocation('exiting'), undefined);
+  assert.equal(f.supervision.findRunOnSession('exiting'), undefined);
   f.supervision.discardPanelRuns([released.panelId]);
-  assert.equal(f.supervision.findPanelLocation('released'), undefined);
+  assert.equal(f.supervision.findRunOnSession('released'), undefined);
 });
 
 test("everyone waiting for a run's first session gets the first one it reports", async context => {

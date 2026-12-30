@@ -78,10 +78,6 @@ export class InMemoryRuns implements RunAccess {
     for (const { endWait } of endedInputs) endWait(reportedReady);
     await Promise.allSettled(endedInputs.map(({ completionPromise }) => completionPromise));
   }
-  findPanelLocation(sessionId: string) {
-    const observedRun = [...this.observedRunsById.values()].find(item => item.sessionId === sessionId);
-    return observedRun && { projectId: observedRun.run.projectId, panelId: observedRun.run.panelId };
-  }
   async sendInput(runId: string, input: string) {
     if (this.inputFailure) throw this.inputFailure;
     const { inputs, sessionIdStartedByInput } = this.requireObservedRun(runId);
@@ -164,6 +160,11 @@ export async function createDispatchesFixture(context: TestContext) {
           return { panel, launch: buildLaunch(run, panelType) };
         },
         isPanelOpen: panelId => requireLoadedProjects().some(({ panels }) => panels.some(({ id }) => id === panelId)),
+        findPanelLocation: sessionId =>
+          requireLoadedProjects()
+            .flatMap(({ id: projectId, panels }) => panels.map(({ id: panelId, run }) => ({ projectId, panelId, run })))
+            .filter(({ run }) => runs.findSessionId(run.id) === sessionId)
+            .map(({ projectId, panelId }) => ({ projectId, panelId }))[0],
       },
       readWorkflowSettings: () => {
         requireLoadedProjects();

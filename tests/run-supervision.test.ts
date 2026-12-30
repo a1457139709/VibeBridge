@@ -22,9 +22,9 @@ test('a panel type without a status reporter launches as started and shows no pr
   const panel: Panel = { id: 'terminal', type: 'terminal' };
   const launch = await f.start(panel);
   assert.equal(launch.outcome, 'started');
-  const view = f.supervision.toPanelView(panel);
-  assert.equal(view.run?.state, 'running');
-  assert.equal(view.status, undefined);
+  const view = f.supervision.findRunView(panel.id);
+  assert.equal(view?.run.state, 'running');
+  assert.equal(view?.status, undefined);
 });
 
 test('a reporting panel type whose observation could not be set up launches as started and shows Error', async context => {
@@ -32,7 +32,7 @@ test('a reporting panel type whose observation could not be set up launches as s
   const unsafe = { command: 'agent', args: ['-c', 'hooks=1'] };
   const launch = await f.start(f.project.residentPanels[0], unsafe);
   assert.equal(launch.outcome, 'started');
-  assert.equal(f.supervision.toPanelView(f.project.residentPanels[0]).status, 'error');
+  assert.equal(f.supervision.findRunView('one')?.status, 'error');
 });
 
 test('a failed launch reports launch failure and releases its observation at once', async context => {
@@ -73,9 +73,9 @@ test('a report accepted before the host confirms the start stays hidden until th
   const [panel] = f.project.residentPanels;
   assert.equal(await f.report(run.id, { hook_event_name: 'UserPromptSubmit', session_id: 'session' }), 204);
   assert.equal(f.run(run.id)?.state, 'starting');
-  assert.equal(f.supervision.toPanelView(panel).status, undefined);
+  assert.equal(f.supervision.findRunView(panel.id)?.status, undefined);
   f.terminal.emitEvent({ kind: 'started', run: { ...run, state: 'running' } });
-  assert.equal(f.supervision.toPanelView(panel).status, 'busy');
+  assert.equal(f.supervision.findRunView(panel.id)?.status, 'busy');
 });
 
 test('a repeated start fact does not restore a lost processing state', async context => {
@@ -83,10 +83,10 @@ test('a repeated start fact does not restore a lost processing state', async con
   const { run } = await f.start();
   const [panel] = f.project.residentPanels;
   assert.equal(await f.report(run.id, { hook_event_name: 'UserPromptSubmit', session_id: 'session' }), 204);
-  assert.equal(f.supervision.toPanelView(panel).status, 'busy');
+  assert.equal(f.supervision.findRunView(panel.id)?.status, 'busy');
   assert.equal(await f.report(run.id, { observation: 'lost' }), 204);
   f.terminal.emitEvent({ kind: 'started', run: { ...run, state: 'running' } });
-  assert.equal(f.supervision.toPanelView(panel).status, 'error');
+  assert.equal(f.supervision.findRunView(panel.id)?.status, 'error');
 });
 
 test('a title spinner animating while busy publishes nothing until the session title changes', async context => {
@@ -128,7 +128,7 @@ test('stopping panels marks their runs stopped even though each exit arrives bef
   const f = await fixture(context);
   const { run: first } = await f.start(f.project.residentPanels[0]);
   const { run: second } = await f.start(f.project.residentPanels[1]);
-  assert.deepEqual(await f.supervision.stopPanels(f.project.residentPanels), []);
+  assert.deepEqual(await f.supervision.stopPanels(['one', 'two']), []);
   assert.deepEqual([f.run(first.id)?.state, f.run(second.id)?.state], ['stopped', 'stopped']);
   assert.deepEqual(f.exited, [], 'a stop the workbench requested is not a run exit');
   assert.deepEqual([await f.report(first.id), await f.report(second.id)], [403, 403]);
@@ -209,7 +209,7 @@ test('a terminal host failure stops every run, releases observations and refuses
   );
   assert.deepEqual([await f.report(run.id), await f.report(pending.id)], [403, 403]);
   assert.deepEqual(f.errors, ['host gone']);
-  assert.deepEqual(await f.supervision.stopPanels(f.project.residentPanels), ['host gone']);
+  assert.deepEqual(await f.supervision.stopPanels(['one', 'two']), [{ kind: 'hostStopped', reason: 'host gone' }]);
   const late = await f.supervision.startRun(f.project, f.project.residentPanels[0], { command: 'agent', args: [] });
   assert.equal(late.outcome, 'unconfirmed');
   assert.equal(f.run(late.run.id)?.state, 'stopped', 'nothing will ever report a launch the failed host never ran');

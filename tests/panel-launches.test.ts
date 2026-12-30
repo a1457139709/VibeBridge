@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { openPanelsWithResidents } from './support/panels';
 
 test('starting created panels withdraws the panels whose Agent cannot start and closes the space they left', async context => {
@@ -115,4 +116,49 @@ test('restarting resident panels does nothing before their first start, and star
   const { panels, terminal } = await f.openPanels();
   assert.deepEqual(await panels.restartResidentPanels(f.project.id), { launches: [] });
   assert.deepEqual(terminal.starts, []);
+});
+
+test('a restarting panel shows its stopped run until the new run appears, then only the new run', async context => {
+  const f = await openPanelsWithResidents(context, ['codex']);
+  const shownRun = () => f.view().residentPanels.map(({ run }) => [run?.id, run?.state]);
+  const shownDuringLaunch: ReturnType<typeof shownRun>[] = [];
+  const startRun = f.terminal.startRun.bind(f.terminal);
+  f.terminal.startRun = async start => {
+    shownDuringLaunch.push(shownRun());
+    const run = await startRun(start);
+    shownDuringLaunch.push(shownRun());
+    return run;
+  };
+  const { launches } = await f.panels.restartResidentPanels(f.project.id);
+  assert.deepEqual(shownDuringLaunch, [[[f.launches[0].run.id, 'stopped']], [[launches[0].run.id, 'running']]]);
+  assert.deepEqual(shownRun(), [[launches[0].run.id, 'running']]);
+});
+
+test('a failed stop names the panel by its place among the resident panels', async context => {
+  const f = await openPanelsWithResidents(context, ['codex', 'claude']);
+  const stopRun = f.terminal.stopRun.bind(f.terminal);
+  const failuresByRun = new Map([[f.launches[1].run.id, new Error('still running')]]);
+  f.terminal.stopRun = async runId => {
+    await (failuresByRun.has(runId) ? Promise.reject(failuresByRun.get(runId)) : stopRun(runId));
+  };
+  const { error } = await f.panels.restartResidentPanels(f.project.id);
+  const panelFailure = encodeMessage('panelFailure', { number: 2, reason: toNestedMessage('still running') });
+  assert.equal(error, encodeMessage('projectRestartFailed', { reasons: [toNestedMessage(panelFailure)] }));
+});
+
+test('a session is located at the panel whose run is on it, until that panel closes', async context => {
+  const f = await openPanelsWithResidents(context, ['codex', 'codex']);
+  const { panel, launch } = await f.panels.addPanel(f.project.id, 'codex');
+  const reportSession = (runId: string, sessionId: string) =>
+    f.terminal.reportStatus(runId, { hook_event_name: 'SessionStart', source: 'resume', session_id: sessionId });
+  await reportSession(f.launches[1].run.id, 'resident');
+  await reportSession(launch.run.id, 'ephemeral');
+  assert.deepEqual(f.panels.findPanelLocation('resident'), {
+    projectId: f.project.id,
+    panelId: f.view().residentPanels[1].id,
+  });
+  assert.deepEqual(f.panels.findPanelLocation('ephemeral'), { projectId: f.project.id, panelId: panel.id });
+  assert.equal(f.panels.findPanelLocation('unknown'), undefined);
+  await f.panels.closePanel(f.project.id, panel.id);
+  assert.equal(f.panels.findPanelLocation('ephemeral'), undefined);
 });

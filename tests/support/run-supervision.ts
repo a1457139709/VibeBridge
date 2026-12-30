@@ -61,9 +61,9 @@ export async function runSupervisionFixture(context: TestContext) {
     },
     enter: (runId: string, session: string) =>
       f.report(runId, { hook_event_name: 'SessionStart', source: 'resume', session_id: session }),
-    runs: () => project.residentPanels.flatMap(panel => supervision.toPanelView(panel).run ?? []),
+    runs: () => project.residentPanels.flatMap(panel => supervision.findRunView(panel.id)?.run ?? []),
     run: (id: string) =>
-      project.residentPanels.map(panel => supervision.toPanelView(panel).run).find(run => run?.id === id),
+      project.residentPanels.map(panel => supervision.findRunView(panel.id)?.run).find(run => run?.id === id),
     async report(runId: string, payload: Record<string, unknown> = {}) {
       const context = credentials.get(runId);
       assert.ok(context, `run ${runId} has no status context`);
