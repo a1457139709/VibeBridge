@@ -43,10 +43,14 @@ export async function runSupervisionFixture(context: TestContext) {
     onShutdown: (action: () => Promise<void>) => {
       onShutdown = action;
     },
-    async start(panelType: PanelType = 'codex', command: LaunchCommand = { command: 'agent', args: [] }) {
+    async start(
+      panelType: PanelType = 'codex',
+      command: LaunchCommand = { command: 'agent', args: [] },
+      replacedRunId?: string,
+    ) {
       const runId = randomUUID();
       runIds.push(runId);
-      const launch = await supervision.startRun({ runId, panelType, directory, command });
+      const launch = await supervision.startRun({ runId, replacedRunId, panelType, directory, command });
       const statusContext = terminal.starts.find(start => start.id === launch.run.id)?.extraEnvironment
         .VIBEBRIDGE_STATUS_CONTEXT;
       if (statusContext) credentials.set(launch.run.id, JSON.parse(statusContext));

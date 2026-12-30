@@ -100,9 +100,9 @@ export class Panels {
   }
   findPanelLocation(sessionId: string): PanelLocation | undefined {
     const run = this.dependencies.supervision.findRunOnSession(sessionId);
-    return run && this.findPanelOfRun(run.id);
+    return run && this.findPanelLocationOfRun(run.id);
   }
-  private findPanelOfRun(runId: string): PanelLocation | undefined {
+  private findPanelLocationOfRun(runId: string): PanelLocation | undefined {
     for (const [projectId, records] of this.recordsByProject) {
       const panel = listProjectPanels(records).find(panel => this.runIdsByPanel.get(panel.id) === runId);
       if (panel) return { projectId, panelId: panel.id };
@@ -119,14 +119,12 @@ export class Panels {
     this.runIdsByPanel.set(panel.id, runId);
     const launch = await supervision.startRun({
       runId,
+      replacedRunId,
       panelType: panel.type,
       directory,
       command: { ...command, args: buildLaunchArguments(panel.type, command.args, initialInstruction) },
     });
-    if (replacedRunId) {
-      this.replacedRunIdsByPanel.delete(panel.id);
-      supervision.discardRuns([replacedRunId]);
-    }
+    this.replacedRunIdsByPanel.delete(panel.id);
     return { ...launch, panelId: panel.id, panelType: panel.type };
   }
   private async startResidentPanels(projectId: string): Promise<LaunchResult[]> {
@@ -170,7 +168,7 @@ export class Panels {
     await this.removePanel(projectId, panelId);
   }
   async removePanelOfExitedRun(runId: string) {
-    const location = this.findPanelOfRun(runId);
+    const location = this.findPanelLocationOfRun(runId);
     if (location) await this.removePanel(location.projectId, location.panelId);
   }
   private async removePanel(projectId: string, panelId: string) {
@@ -242,7 +240,7 @@ export class Panels {
   }
   private async stopPanels(panels: Panel[]): Promise<string[]> {
     const panelIds = panels.map(panel => panel.id);
-    const formatStopFailure = (failure: StopFailure) =>
+    const encodeStopFailure = (failure: StopFailure) =>
       failure.kind === 'hostStopped'
         ? failure.reason
         : encodeMessage('panelFailure', {
@@ -250,7 +248,7 @@ export class Panels {
             reason: toNestedMessage(failure.reason),
           });
     const runIds = panelIds.flatMap(panelId => this.runIdsByPanel.get(panelId) ?? []);
-    return (await this.dependencies.supervision.stopRuns(runIds)).map(formatStopFailure);
+    return (await this.dependencies.supervision.stopRuns(runIds)).map(encodeStopFailure);
   }
   prepareCreation(projectId: string, types: PanelType[]): PendingWrite {
     const residentPanels = types.map(type => ({ id: randomUUID(), type }));

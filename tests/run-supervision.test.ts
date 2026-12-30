@@ -221,3 +221,22 @@ test('a run whose stop among several failed is still a controlled stop when it l
   assert.deepEqual(f.exitedRunIds, []);
   assert.equal(f.run(run.id)?.state, 'stopped');
 });
+
+test('a replaced run stays until the run replacing it appears, and its later events are ignored', async context => {
+  const f = await fixture(context);
+  const { run: replaced } = await f.start();
+  await f.supervision.stopRuns([replaced.id]);
+  const shownDuringLaunch: (string | undefined)[] = [];
+  const startRun = f.terminal.startRun.bind(f.terminal);
+  f.terminal.startRun = async start => {
+    shownDuringLaunch.push(f.run(replaced.id)?.state);
+    return startRun(start);
+  };
+  const { run: current } = await f.start('codex', undefined, replaced.id);
+  assert.deepEqual(shownDuringLaunch, ['stopped']);
+  f.terminal.emitEvent({ kind: 'started', run: { ...replaced, state: 'running' } });
+  assert.deepEqual(
+    f.runs().map(run => run.id),
+    [current.id],
+  );
+});

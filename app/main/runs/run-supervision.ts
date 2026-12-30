@@ -31,6 +31,7 @@ interface SupervisionDependencies {
 
 interface RunRequest {
   runId: string;
+  replacedRunId: string | undefined;
   panelType: PanelType;
   directory: string;
   command: LaunchCommand;
@@ -38,6 +39,7 @@ interface RunRequest {
 
 interface SupervisedRun {
   panelType: PanelType;
+  replacedRunId: string | undefined;
   run?: Run;
 }
 
@@ -121,6 +123,7 @@ export class RunSupervision {
     if (event.kind === 'started') {
       if (!isLiveRun(event.run)) this.processingStatus.stopObservingRun(event.run.id);
       supervisedRun.run = event.run;
+      if (supervisedRun.replacedRunId) this.discardRuns([supervisedRun.replacedRunId]);
       this.callbacks.onRunsChanged();
     } else {
       const { run, panelType } = supervisedRun;
@@ -149,8 +152,8 @@ export class RunSupervision {
     }
     this.callbacks.onTerminalEvent(event);
   }
-  async startRun({ runId, panelType, directory, command }: RunRequest): Promise<RunLaunch> {
-    this.supervisedRunsById.set(runId, { panelType });
+  async startRun({ runId, replacedRunId, panelType, directory, command }: RunRequest): Promise<RunLaunch> {
+    this.supervisedRunsById.set(runId, { panelType, replacedRunId });
     try {
       const launch = await this.processingStatus.observeRunAndPrepareLaunch(runId, { panelType, command, directory });
       const run = await this.terminal.startRun({ id: runId, directory, ...launch });

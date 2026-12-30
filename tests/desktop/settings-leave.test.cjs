@@ -167,7 +167,7 @@ module.exports = {
     const added = await evaluate(`window.workbench.addPanel(${JSON.stringify(f.projectId)}, 'codex')`);
     await f.send(added.launch.run, { payload: { hook_event_name: 'Stop' } });
     await f.choose('done', added.launch.run);
-    await f.receiveInput(added.launch.run, 'before-live-exit');
+    await f.receiveInput({ ...added.launch.run, panelId: added.launch.panelId }, 'before-live-exit');
     await f.open('done');
     await evaluate(`window.workbench.closePanel(${JSON.stringify(f.projectId)}, ${JSON.stringify(added.panel.id)})`);
     await until(

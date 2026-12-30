@@ -142,13 +142,23 @@ test('a restarting panel shows its stopped run until the new run appears, then o
   assert.deepEqual(f.exitedRunIds, []);
 });
 
+test('a restarted run that exits before its launch is confirmed does not bring the stopped run back', async context => {
+  const f = await openPanelsWithResidents(context, ['codex']);
+  const startRun = f.terminal.startRun.bind(f.terminal);
+  const shownAfterExit: ReturnType<typeof f.view>['residentPanels'] = [];
+  f.terminal.startRun = async start => {
+    const run = await startRun(start);
+    f.terminal.emitEvent({ kind: 'exit', runId: run.id });
+    shownAfterExit.push(...f.view().residentPanels);
+    return run;
+  };
+  await f.panels.restartResidentPanels(f.project.id);
+  assert.deepEqual(shownAfterExit, [{ id: f.launches[0].panelId, type: 'codex' }]);
+});
+
 test('a failed stop names the panel by its place among the resident panels', async context => {
   const f = await openPanelsWithResidents(context, ['codex', 'claude']);
-  const stopRun = f.terminal.stopRun.bind(f.terminal);
-  const failuresByRun = new Map([[f.launches[1].run.id, new Error('still running')]]);
-  f.terminal.stopRun = async runId => {
-    await (failuresByRun.has(runId) ? Promise.reject(failuresByRun.get(runId)) : stopRun(runId));
-  };
+  f.terminal.stopFailuresByRun.set(f.launches[1].run.id, new Error('still running'));
   const { error } = await f.panels.restartResidentPanels(f.project.id);
   const panelFailure = encodeMessage('panelFailure', { number: 2, reason: toNestedMessage('still running') });
   assert.equal(error, encodeMessage('projectRestartFailed', { reasons: [toNestedMessage(panelFailure)] }));
