@@ -8,13 +8,18 @@ import { toErrorMessage } from '#shared/caught-error';
 import { awaitAnimationEnd } from '../common/animation-outcome';
 import { formatSessionTitle } from './panel-title';
 import { stepRing } from './panel-ring';
+import {
+  expandView,
+  findFullAreaPanelId,
+  findInputPanelId,
+  hasEphemeralPanel,
+  hasResidentPanel,
+  isSameView,
+  pruneView,
+  pruneViews,
+  type WorkspaceView,
+} from './workspace-view';
 
-interface View {
-  selected?: string | undefined;
-  maximized?: string | undefined;
-  expanded?: string | undefined;
-  lastExpanded?: string | undefined;
-}
 interface Host {
   snapshot: Snapshot | undefined;
   activateProject(projectId: string): Promise<void>;
@@ -22,8 +27,8 @@ interface Host {
   report: ReportNotice;
 }
 interface Views {
-  view(projectId: string): View;
-  changeView(projectId: string, change: (view: View) => View): void;
+  view(projectId: string): WorkspaceView;
+  changeView(projectId: string, change: (view: WorkspaceView) => WorkspaceView): void;
 }
 interface Navigation extends Views {
   activateProject(projectId: string): Promise<void>;
@@ -53,12 +58,6 @@ interface PanelViewAction {
   action: ViewAction;
 }
 
-const isEphemeral = (project: ProjectView | undefined, id?: string) =>
-  !!project?.ephemeralPanels.some(panel => panel.id === id);
-const isResident = (project: ProjectView | undefined, id?: string) =>
-  !!project?.residentPanels.some(panel => panel.id === id);
-const findFullAreaPanelId = (view: View) => view.expanded ?? view.maximized;
-export const findInputPanelId = (view: View) => findFullAreaPanelId(view) ?? view.selected;
 export type FullAreaDeparture = 'stay' | 'fade' | 'intoCard';
 export type TrayCardFlight = 'landed' | 'inFlight' | 'notFlown';
 export type FlyIntoTrayCard = (
@@ -67,7 +66,7 @@ export type FlyIntoTrayCard = (
   isStillWanted: () => boolean,
 ) => Promise<TrayCardFlight>;
 export function chooseFullAreaDeparture(
-  source: { projectId: string | undefined; view: View },
+  source: { projectId: string | undefined; view: WorkspaceView },
   target: { projectId: string; panelId: string | undefined; ephemeral: boolean },
 ): FullAreaDeparture {
   const leaving = findFullAreaPanelId(source.view);
@@ -75,22 +74,8 @@ export function chooseFullAreaDeparture(
     return 'stay';
   return source.projectId === target.projectId && source.view.expanded && !target.ephemeral ? 'intoCard' : 'fade';
 }
-function pruneView(project: ProjectView | undefined, view?: View): View {
-  return {
-    selected: isResident(project, view?.selected) ? view?.selected : project?.residentPanels[0]?.id,
-    maximized: isResident(project, view?.maximized) ? view?.maximized : undefined,
-    expanded: isEphemeral(project, view?.expanded) ? view?.expanded : undefined,
-    lastExpanded: isEphemeral(project, view?.lastExpanded) ? view?.lastExpanded : undefined,
-  };
-}
-const isSameView = (a: View, b: View) =>
-  a.selected === b.selected &&
-  a.maximized === b.maximized &&
-  a.expanded === b.expanded &&
-  a.lastExpanded === b.lastExpanded;
-const expandView = (view: View, panelId: string): View => ({ ...view, expanded: panelId, lastExpanded: panelId });
 
-type ViewChange = (previous: View, panelId: string) => View | undefined;
+type ViewChange = (previous: WorkspaceView, panelId: string) => WorkspaceView | undefined;
 const ignored: ViewChange = () => undefined;
 const selectResident: ViewChange = (previous, panelId) => ({ ...previous, selected: panelId });
 const viewAfter: Record<ViewAction, { ephemeral: ViewChange; resident: ViewChange }> = {
@@ -110,21 +95,6 @@ const viewAfter: Record<ViewAction, { ephemeral: ViewChange; resident: ViewChang
     resident: ignored,
   },
 };
-
-function pruneViews(views: Record<string, View>, snapshot: Snapshot) {
-  let changed = false;
-  const valid: Record<string, View> = {};
-  for (const [id, saved] of Object.entries(views)) {
-    const project = snapshot.projects.find(item => item.id === id);
-    if (!project) {
-      changed = true;
-      continue;
-    }
-    valid[id] = pruneView(project, saved);
-    if (!isSameView(saved, valid[id])) changed = true;
-  }
-  return changed ? valid : views;
-}
 
 const readInputPanelId = (canvas: HTMLElement) =>
   canvas.querySelector<HTMLElement>('[data-input-panel]')?.dataset.panelId;
@@ -318,7 +288,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
     const sourceView = sourceProject ? navigation.view(sourceProject.id) : {};
     const departure = chooseFullAreaDeparture(
       { projectId: sourceProject?.id, view: sourceView },
-      { projectId, panelId, ephemeral: isEphemeral(target, panelId) },
+      { projectId, panelId, ephemeral: hasEphemeralPanel(target, panelId) },
     );
     claimFocus(projectId);
     focusedKey = undefined;
@@ -340,12 +310,13 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (operation.animated)
         operation.animated = source ? await leaveFullArea(operation, source, sourceView.expanded) : false;
       if (current !== operation) return;
-      if (panelId && isEphemeral(target, panelId)) navigation.changeView(projectId, view => expandView(view, panelId));
+      if (panelId && hasEphemeralPanel(target, panelId))
+        navigation.changeView(projectId, view => expandView(view, panelId));
       else if (panelId)
         navigation.changeView(projectId, view => ({
           ...view,
           selected: panelId,
-          maximized: isResident(sourceProject, sourceView.maximized) ? panelId : undefined,
+          maximized: hasResidentPanel(sourceProject, sourceView.maximized) ? panelId : undefined,
           expanded: undefined,
         }));
       suspended = false;
@@ -365,8 +336,8 @@ function createLocator(showLocating: (locating: boolean) => void) {
   function applyPanelAction(views: Views, projectId: string, { panelId, action }: PanelViewAction) {
     const target = project(projectId);
     let placement: keyof (typeof viewAfter)[ViewAction] | undefined;
-    if (isEphemeral(target, panelId)) placement = 'ephemeral';
-    else if (isResident(target, panelId)) placement = 'resident';
+    if (hasEphemeralPanel(target, panelId)) placement = 'ephemeral';
+    else if (hasResidentPanel(target, panelId)) placement = 'resident';
     if (suspended || snapshot?.activeProjectId !== projectId || !placement) return;
     const previous = views.view(projectId);
     const next = viewAfter[action][placement](previous, panelId);
@@ -426,7 +397,8 @@ function createLocator(showLocating: (locating: boolean) => void) {
       if (expanded) applyPanelAction(views, projectId, { panelId: expanded, action: 'collapse' });
     },
     restoreExpanded(views: Views, projectId: string, panelId: string) {
-      if (suspended || snapshot?.activeProjectId !== projectId || !isEphemeral(project(projectId), panelId)) return;
+      if (suspended || snapshot?.activeProjectId !== projectId || !hasEphemeralPanel(project(projectId), panelId))
+        return;
       let expanded = false;
       flushSync(() =>
         views.changeView(projectId, view => {
@@ -454,7 +426,7 @@ function createLocator(showLocating: (locating: boolean) => void) {
 const workspaceConnection = Symbol('workspaceConnection');
 
 export function usePanelLocation(host: Host) {
-  const [views, setViews] = useState<Record<string, View>>({});
+  const [views, setViews] = useState<Record<string, WorkspaceView>>({});
   const [locating, setLocating] = useState(false);
   const [locator] = useState(() => createLocator(setLocating));
   const project = (id: string) => host.snapshot?.projects.find(item => item.id === id);
