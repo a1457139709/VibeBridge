@@ -2,14 +2,11 @@ import { z } from 'zod';
 import { encodeMessage } from '../messages';
 import { languageSchema, type Settings, Language } from '../model';
 import { panelTypeDefinitions, buildPanelTypeRecord, panelTypeSchema, type PanelType } from '../panel-types';
-import { defaultDispatchMethod, dispatchMethodSchema } from '#packages/dispatch/method';
 import {
-  workflows,
-  workflowsById,
-  type Workflow,
-  type WorkflowId,
   buildDefaultSettingsByWorkflow,
-} from '#packages/dispatch/workflows';
+  buildSettingsByWorkflowSchema,
+  settingsByWorkflowPatchSchema,
+} from '#packages/dispatch/domain';
 import type { FieldProblem, SettingsCategory, SettingsProblem } from './settings-problem';
 import {
   buildDefaultShortcuts,
@@ -64,42 +61,6 @@ function buildSettingsSchema(reading: boolean) {
     );
   const buildShortcutSettingSchema = (action: ShortcutAction) =>
     buildFieldSchema(shortcutSchema, defaults.shortcuts[action]);
-  const buildWorkflowSettingsSchema = (workflow: Workflow & { id: WorkflowId }) =>
-    buildFieldSchema(
-      buildObjectSchema(
-        {
-          enabled: buildFieldSchema(
-            z.boolean({ error: encodeMessage('workflowsInvalid') }),
-            defaults.workflows[workflow.id].enabled,
-          ),
-          commands: buildFieldSchema(
-            buildObjectSchema(
-              Object.fromEntries(
-                workflow.commands.map(command => [
-                  command.id,
-                  buildFieldSchema(
-                    buildObjectSchema(
-                      {
-                        method: buildFieldSchema(
-                          z.enum(dispatchMethodSchema.options, { error: encodeMessage('workflowsInvalid') }),
-                          defaultDispatchMethod,
-                        ),
-                      },
-                      encodeMessage('workflowsInvalid'),
-                    ),
-                    defaults.workflows[workflow.id].commands[command.id],
-                  ),
-                ]),
-              ),
-              encodeMessage('workflowsInvalid'),
-            ),
-            defaults.workflows[workflow.id].commands,
-          ),
-        },
-        encodeMessage('workflowsInvalid'),
-      ),
-      defaults.workflows[workflow.id],
-    );
   return z.looseObject(
     {
       language: buildFieldSchema(
@@ -131,13 +92,7 @@ function buildSettingsSchema(reading: boolean) {
         ),
         defaults.shortcuts,
       ),
-      workflows: buildFieldSchema(
-        buildObjectSchema(
-          { matt: buildWorkflowSettingsSchema(workflowsById.matt) } satisfies Record<WorkflowId, z.ZodType>,
-          encodeMessage('workflowsInvalid'),
-        ),
-        defaults.workflows,
-      ),
+      workflows: buildSettingsByWorkflowSchema(reading),
     },
     { error: encodeMessage('settingsCorrupt') },
   );
@@ -152,32 +107,14 @@ export const settingsPatchSchema = z.looseObject({
     .looseRecord(panelTypeSchema, z.looseObject({ command: z.string(), args: z.array(z.string()) }))
     .exactOptional(),
   shortcuts: z.looseRecord(shortcutActionSchema, z.string()).exactOptional(),
-  workflows: z
-    .looseRecord(
-      z.literal(workflows.map(workflow => workflow.id)),
-      z.looseObject({
-        enabled: z.boolean(),
-        commands: z.record(z.string(), z.looseObject({ method: dispatchMethodSchema })),
-      }),
-    )
-    .exactOptional(),
+  workflows: settingsByWorkflowPatchSchema.exactOptional(),
 }) satisfies z.ZodType<Partial<Settings>>;
 
 export function parseStoredSettings(value: unknown): Settings {
   const result = readSchema.safeParse(value);
   if (!result.success) throw new Error(result.error.issues[0].message);
   const { agents: _droppedAgentCommands, ...settings } = result.data;
-  const { matt } = settings.workflows;
-  const mattCommands = Object.fromEntries(
-    workflowsById.matt.commands.map(({ id }) => {
-      const { delivery: _droppedDelivery, ...command } = matt.commands[id];
-      return [id, command];
-    }),
-  );
-  return {
-    ...settings,
-    workflows: { ...settings.workflows, matt: { ...matt, commands: { ...matt.commands, ...mattCommands } } },
-  };
+  return settings;
 }
 
 export const settingsCategories = [

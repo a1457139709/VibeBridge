@@ -1,8 +1,8 @@
 import { encodeReference, encodeMessage } from '#shared/messages';
 import { isSameRepository, type RepositoryReference } from '#packages/forge/domain';
-import { DispatchMethod } from '../method';
+import { DispatchMethod } from './dispatch-method';
 import { dispatchRequestSchema, type DispatchPanel, type DispatchRecordView, type DispatchRequest } from '../protocol';
-import type { SettingsByWorkflow } from '../workflows';
+import type { SettingsByWorkflow } from './workflow-settings';
 import { canReceiveDispatch, type DispatchablePanel } from './dispatchable-panel';
 import { buildDispatchAvailability } from './dispatch-instruction';
 import type { InputAcceptance, PanelCreation, PanelView } from '#shared/model';

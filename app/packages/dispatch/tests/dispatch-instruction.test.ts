@@ -8,9 +8,10 @@ import {
   listDispatchCommands,
   type DispatchableType,
 } from '../availability';
-import { dispatchMethodSchema, type DispatchMethod } from '../method';
+import { buildDefaultSettingsByWorkflow, dispatchMethods } from '../domain';
+import type { DispatchMethod } from '../method';
 import { dispatchRequestSchema } from '../protocol';
-import { buildDefaultSettingsByWorkflow, workflowsById } from '../workflows';
+import { workflowsById } from '../workflows';
 
 type DispatchChoice = Parameters<typeof buildDispatchAvailability>[1];
 
@@ -44,7 +45,7 @@ const panelKinds = dispatchRequestSchema.shape.dispatchPanel.options.map(option 
 const unsupportedDispatches = ['copilot new fill', 'antigravity new fill'];
 const dispatchCases = dispatchableTypes.flatMap(panelType =>
   panelKinds.flatMap(panelKind =>
-    dispatchMethodSchema.options.map(method => ({
+    dispatchMethods.map(({ method }) => ({
       panelType,
       panelKind,
       method,

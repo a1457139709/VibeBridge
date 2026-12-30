@@ -4,7 +4,7 @@ import type { Shortcuts } from './settings/shortcuts';
 import { validateProjectName } from './project-name';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 import type { SettingsProblem } from './settings/settings-problem';
-import type { SettingsByWorkflow } from '#packages/dispatch/workflows';
+import type { SettingsByWorkflow } from '#packages/dispatch/domain';
 import type { DispatchRecordView } from '#packages/dispatch/protocol';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from '#packages/forge/domain';
 import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';

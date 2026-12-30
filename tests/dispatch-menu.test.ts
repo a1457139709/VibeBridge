@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentDispatchMenu, type DispatchMenuState } from '../app/renderer/dispatch/dispatch-menu';
-import { buildDefaultSettingsByWorkflow } from '#packages/dispatch/workflows';
+import { buildDefaultSettingsByWorkflow } from '#packages/dispatch/domain';
 import { dispatchableTypes } from '#packages/dispatch/availability';
 import type { PanelType } from '#shared/panel-types';
 import type { PanelView, RunState } from '#shared/model';

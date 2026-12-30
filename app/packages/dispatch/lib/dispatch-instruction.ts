@@ -1,15 +1,10 @@
 import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '#shared/messages';
 import { panelTypeDefinitions } from '#shared/panel-types';
 import { dispatchDeclarations, type DispatchableType } from './dispatch-declarations';
-import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from '../method';
+import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
 import type { DispatchPanel } from '../protocol';
-import {
-  workflows,
-  type SettingsByWorkflow,
-  type WorkflowCommand,
-  type WorkflowId,
-  type WorkflowSettings,
-} from '../workflows';
+import { workflows, type WorkflowCommand, type WorkflowId } from './workflows';
+import type { SettingsByWorkflow, WorkflowSettings } from './workflow-settings';
 
 type DispatchPanelKind = DispatchPanel['kind'];
 
