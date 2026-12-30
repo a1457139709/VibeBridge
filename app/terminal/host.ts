@@ -64,7 +64,10 @@ async function stopRun(id: string) {
     await stopProcesses(managedRun.processes, `${ownerId}:${id}`, () => startDraining(managedRun));
     runsById.delete(id);
     emitEvent({ kind: 'exit', runId: id });
-  })();
+  })().catch(error => {
+    delete managedRun.stopPromise;
+    throw error;
+  });
   return managedRun.stopPromise;
 }
 
@@ -145,7 +148,7 @@ async function performOperation(request: HostOperation) {
         }
       });
       terminal.onExit(() => {
-        if (managedRun.stopping) return;
+        if (managedRun.stopPromise || shuttingDown) return;
         void stopRun(id).catch(error => sendReport({ kind: 'failure', message: String(error) }));
       });
       const identity = (await readProcessTable()).find(p => p.pid === terminal.pid);
@@ -160,6 +163,11 @@ async function performOperation(request: HostOperation) {
     }
   }
   const managedRun = runsById.get(request.value.runId);
+  if (request.operation === 'stop') {
+    if (!managedRun) throw new Error(encodeMessage('runInvalid'));
+    await stopRun(request.value.runId);
+    return;
+  }
   if (request.operation === 'resize' && (!managedRun || managedRun.stopping)) return;
   if (request.operation === 'input' && managedRun?.stopping) return;
   if (!managedRun || managedRun.stopping) throw new Error(encodeMessage('runInvalid'));
@@ -167,12 +175,12 @@ async function performOperation(request: HostOperation) {
     const { input } = request.value;
     if (input.length > 1024 * 1024) throw new Error(encodeMessage('terminalInputInvalid'));
     managedRun.terminal.write(input);
-  } else if (request.operation === 'resize') {
+  } else {
     const { cols, rows } = request.value;
     if (![cols, rows].every(n => Number.isInteger(n) && n >= 1 && n <= 1000))
       throw new Error(encodeMessage('terminalSizeInvalid'));
     managedRun.terminal.resize(cols, rows);
-  } else await stopRun(request.value.runId);
+  }
 }
 
 let requestQueuePromise = Promise.resolve();
