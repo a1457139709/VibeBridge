@@ -3,38 +3,34 @@ import assert from 'node:assert/strict';
 import type { InputAcceptance, Run } from '#shared/model';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
-test('locating a session finds the panel whose run is on it now, following session switches', async context => {
+test('looking up a session finds the run that is on it now, following session switches', async context => {
   const f = await fixture(context);
-  const { run } = await f.start(f.project.residentPanels[0]);
-  const { run: other } = await f.start(f.project.residentPanels[1]);
-  assert.equal(f.supervision.findPanelLocation('first'), undefined, 'no run has reported a session yet');
+  const { run } = await f.start();
+  const { run: other } = await f.start();
+  assert.equal(f.supervision.findRunOnSession('first'), undefined, 'no run has reported a session yet');
   const changes = f.changes();
   await f.enter(run.id, 'first');
   assert.ok(f.changes() > changes, 'a session change publishes');
   await f.enter(other.id, 'elsewhere');
-  assert.deepEqual(f.supervision.findPanelLocation('first'), { projectId: 'project', panelId: 'one' });
-  assert.deepEqual(f.supervision.findPanelLocation('elsewhere'), { projectId: 'project', panelId: 'two' });
+  assert.equal(f.supervision.findRunOnSession('first')?.id, run.id);
+  assert.equal(f.supervision.findRunOnSession('elsewhere')?.id, other.id);
   await f.enter(run.id, 'cleared');
-  assert.equal(f.supervision.findPanelLocation('first'), undefined, 'the panel moved on to another session');
-  assert.deepEqual(f.supervision.findPanelLocation('cleared'), { projectId: 'project', panelId: 'one' });
+  assert.equal(f.supervision.findRunOnSession('first'), undefined, 'the run moved on to another session');
+  assert.equal(f.supervision.findRunOnSession('cleared')?.id, run.id);
   await f.enter(run.id, 'first');
-  assert.deepEqual(
-    f.supervision.findPanelLocation('first'),
-    { projectId: 'project', panelId: 'one' },
-    'resuming the session finds the panel again',
-  );
+  assert.equal(f.supervision.findRunOnSession('first')?.id, run.id, 'resuming the session finds the run again');
 });
 
-test('a session is not located once its run has ended or its panel is released', async context => {
+test('no run is found on a session once the run has ended or is discarded', async context => {
   const f = await fixture(context);
-  const { run: exiting } = await f.start(f.project.residentPanels[0]);
-  const { run: released } = await f.start(f.project.residentPanels[1]);
+  const { run: exiting } = await f.start();
+  const { run: discarded } = await f.start();
   await f.enter(exiting.id, 'exiting');
-  await f.enter(released.id, 'released');
+  await f.enter(discarded.id, 'discarded');
   f.terminal.emitEvent({ kind: 'exit', runId: exiting.id });
-  assert.equal(f.supervision.findPanelLocation('exiting'), undefined);
-  f.supervision.discardPanelRuns([released.panelId]);
-  assert.equal(f.supervision.findPanelLocation('released'), undefined);
+  assert.equal(f.supervision.findRunOnSession('exiting'), undefined);
+  f.supervision.discardRuns([discarded.id]);
+  assert.equal(f.supervision.findRunOnSession('discarded'), undefined);
 });
 
 test("everyone waiting for a run's first session gets the first one it reports", async context => {
@@ -61,8 +57,8 @@ type SupervisionFixture = Awaited<ReturnType<typeof fixture>>;
 
 const runEndings: { name: string; endRun: (f: SupervisionFixture, run: Run) => unknown }[] = [
   { name: 'the run exits', endRun: (f, run) => f.terminal.emitEvent({ kind: 'exit', runId: run.id }) },
-  { name: 'its panel is stopped', endRun: (f, run) => f.supervision.stopPanel(run.panelId) },
-  { name: 'its panel is released', endRun: (f, run) => f.supervision.discardPanelRuns([run.panelId]) },
+  { name: 'it is stopped', endRun: (f, run) => f.supervision.stopRun(run.id) },
+  { name: 'it is discarded', endRun: (f, run) => f.supervision.discardRuns([run.id]) },
   { name: 'the terminal host fails', endRun: f => f.terminal.crash('host gone') },
   { name: 'supervision shuts down', endRun: f => f.supervision.shutdown() },
 ];
@@ -77,14 +73,15 @@ for (const { name, endRun } of runEndings)
     assert.equal(await f.supervision.waitForFirstSession(run.id), undefined);
   });
 
-test('waiting for the first session of an unconfirmed run ends without one when another run replaces it', async context => {
+test('waiting for the first session of an unconfirmed run ends without one when it is discarded', async context => {
   const f = await fixture(context);
   f.terminal.answer = 'none';
   const { run: unconfirmed } = await f.start();
   const firstSessionPromise = f.supervision.waitForFirstSession(unconfirmed.id);
   f.terminal.answer = 'running';
-  const { run: replacement } = await f.start();
-  await f.enter(replacement.id, 'replacement');
+  const { run: other } = await f.start();
+  f.supervision.discardRuns([unconfirmed.id]);
+  await f.enter(other.id, 'other');
   assert.equal(await firstSessionPromise, undefined);
 });
 
@@ -127,23 +124,24 @@ for (const { name, endRun } of runEndings)
     assert.deepEqual(f.terminal.inputsOf(run.id), []);
   });
 
-test('input held for a first ready report is never sent once another run takes over the panel', async context => {
+test('input held for a first ready report is never sent once its unconfirmed run is discarded, whatever another run reports', async context => {
   const f = await fixture(context);
   f.terminal.answer = 'none';
   const { run: unconfirmed } = await f.start();
   const heldInputPromise = requireCompletionPromise(f.supervision.sendInputOnFirstReadyReport(unconfirmed.id, 'held'));
   f.terminal.answer = 'running';
-  const { run: next } = await f.start();
+  const { run: other } = await f.start();
+  f.supervision.discardRuns([unconfirmed.id]);
   await heldInputPromise;
-  await f.enter(next.id, 'next');
+  await f.enter(other.id, 'other');
   assert.deepEqual(f.terminal.inputs, []);
 });
 
 test('input for the first ready report is refused for a run that failed to launch, is unknown or has no status reporter', async context => {
   const f = await fixture(context);
-  const { run: terminalRun } = await f.start({ id: 'one', type: 'terminal' });
+  const { run: terminalRun } = await f.start('terminal');
   f.terminal.answer = 'failed';
-  const { run: failed } = await f.start(f.project.residentPanels[1]);
+  const { run: failed } = await f.start();
   for (const runId of [terminalRun.id, failed.id, 'unknown'])
     assert.deepEqual(f.supervision.sendInputOnFirstReadyReport(runId, 'text'), { kind: 'refused' });
   assert.deepEqual(f.terminal.inputs, []);

@@ -17,6 +17,7 @@ export class FakeTerminal implements Terminal {
   stops: string[] = [];
   answer: 'running' | 'failed' | 'none' = 'running';
   stopAnswer: Answer = 'confirmed';
+  stopFailuresByRun = new Map<string, Error>();
   missingCommands = new Set<string>();
   inputFailure?: Error;
   private failure?: Error;
@@ -42,8 +43,6 @@ export class FakeTerminal implements Terminal {
     const state = this.missingCommands.has(value.command.command) ? 'failed' : this.answer;
     const run: Run = {
       id: value.id,
-      panelId: value.panelId,
-      projectId: value.projectId,
       state,
       pid: state === 'running' ? 1 : undefined,
     };
@@ -53,6 +52,8 @@ export class FakeTerminal implements Terminal {
   async stopRun(runId: string) {
     this.throwIfCrashed();
     this.stops.push(runId);
+    const stopFailure = this.stopFailuresByRun.get(runId);
+    if (stopFailure) throw stopFailure;
     if (this.stopAnswer === 'none') throw new Error(encodeMessage('terminalTimeout'));
     this.emitEvent({ kind: 'stopping', runId });
     this.emitEvent({ kind: 'exit', runId });

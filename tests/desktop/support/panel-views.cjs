@@ -1,6 +1,8 @@
 const listProjectPanels = project => [...project.residentPanels, ...project.ephemeralPanels];
 const panelViews = snapshot => snapshot.projects.flatMap(listProjectPanels);
 const runsOf = snapshot => panelViews(snapshot).flatMap(panel => panel.run ?? []);
+const listPanelRuns = snapshot =>
+  panelViews(snapshot).flatMap(({ id: panelId, run }) => (run ? [{ ...run, panelId }] : []));
 const storedProjects = snapshot =>
   snapshot.projects.map(({ ephemeralPanels, ...project }) => ({
     ...project,
@@ -13,4 +15,4 @@ const showing = (snapshot, projectId, state) => {
     panel.status === state ? [[panel.id, panel.run.id]] : [],
   );
 };
-module.exports = { panelViews, runsOf, statusOf, showing, storedProjects };
+module.exports = { panelViews, listPanelRuns, runsOf, statusOf, showing, storedProjects };

@@ -4,8 +4,6 @@ import type { ProcessIdentity } from './processes';
 
 export const runSchema: z.ZodType<Run> = z.object({
   id: z.string(),
-  projectId: z.string(),
-  panelId: z.string(),
   state: runStateSchema,
   pid: z.number().exactOptional(),
   title: z.string().exactOptional(),
@@ -32,8 +30,6 @@ const processIdentitySchema: z.ZodType<ProcessIdentity> = z.object({
 
 const runStartSchema = z.object({
   id: z.string(),
-  panelId: z.string(),
-  projectId: z.string(),
   directory: z.string(),
   command: z.object({ command: z.string(), args: z.array(z.string()) }),
   extraEnvironment: z.record(z.string(), z.string()),

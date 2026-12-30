@@ -47,8 +47,6 @@ async function startHostWithRun(context: TestContext) {
     operation: 'start',
     value: {
       id: runId,
-      panelId: 'panel',
-      projectId: 'project',
       directory,
       command: { command: testNode, args: [resolve('tests/fixtures/interactive.cjs')] },
       extraEnvironment: {},

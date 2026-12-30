@@ -71,17 +71,16 @@ export type RunState = z.infer<typeof runStateSchema>;
 export const RunState = runStateSchema.enum;
 export interface Run {
   id: string;
-  projectId: string;
-  panelId: string;
   state: RunState;
   pid?: number | undefined;
   title?: string;
 }
 export const isLiveRun = (run?: Run) => run?.state === 'running' || run?.state === 'starting';
-export type LaunchResult =
-  | { outcome: 'started'; run: Run; panelType: PanelType }
-  | { outcome: 'failed'; run: Run; panelType: PanelType }
-  | { outcome: 'unconfirmed'; run: Run; panelType: PanelType; reason: string };
+export type RunLaunch =
+  | { outcome: 'started'; run: Run }
+  | { outcome: 'failed'; run: Run }
+  | { outcome: 'unconfirmed'; run: Run; reason: string };
+export type LaunchResult = RunLaunch & { panelId: string; panelType: PanelType };
 export type InputAcceptance = { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> };
 export interface ProjectCreation {
   project: Project;

@@ -4,7 +4,7 @@ import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { Project } from '#shared/model';
-import { runsOf, storedProjects } from './support/panel-views';
+import { listProjectRuns, runsOf, storedProjects } from './support/panel-views';
 import { alive, interactiveWorkbench, until } from './support/interactive-workbench';
 import { firstCapture, pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
@@ -65,8 +65,8 @@ test('directory restart saves first, restarts in the new directory and preserves
       second: { panel: project.residentPanels[0].id },
     };
     await f.workbench.saveLayout(project.id, layout);
-    const before = runsOf(f.workbench.buildSnapshot()),
-      oldRuns = before.filter(run => run.projectId === project.id);
+    const snapshotBeforeRestart = f.workbench.buildSnapshot(),
+      oldRuns = listProjectRuns(snapshotBeforeRestart, project.id);
     const result = await f.workbench.editProject(project.id, {
       edit: { name: 'New directory', directory: target },
       restart: true,
@@ -80,8 +80,8 @@ test('directory restart saves first, restarts in the new directory and preserves
       oldRuns.map(run => run.id),
     );
     assert.deepEqual(
-      runsOf(f.workbench.buildSnapshot()).filter(run => run.projectId === second.id),
-      before.filter(run => run.projectId === second.id),
+      listProjectRuns(f.workbench.buildSnapshot(), second.id),
+      listProjectRuns(snapshotBeforeRestart, second.id),
     );
     const restarted = result.launches.map(launch => launch.run);
     assert.ok(restarted.every(run => !oldRuns.some(old => old.id === run.id)));
@@ -187,16 +187,15 @@ test('deleting the current project stops only its runs, keeps the files in its d
     for (let i = 0; i < paths.length; i++)
       projects.push((await f.create(['First', 'Middle', 'Last'][i], paths[i])).project);
     await f.workbench.activateProject(projects[1].id);
-    const before = runsOf(f.workbench.buildSnapshot());
-    const target = before.find(run => run.projectId === projects[1].id);
-    assert.ok(target);
+    const snapshotBeforeDeletion = f.workbench.buildSnapshot();
+    const [target] = listProjectRuns(snapshotBeforeDeletion, projects[1].id);
     await f.workbench.deleteProject(projects[1].id);
     assert.deepEqual(f.terminal.stops, [target.id]);
     assert.equal(f.workbench.buildSnapshot().activeProjectId, projects[2].id);
     assert.deepEqual(storedProjects(f.workbench.buildSnapshot()), [projects[0], projects[2]]);
     assert.deepEqual(
       runsOf(f.workbench.buildSnapshot()),
-      before.filter(run => run.projectId !== projects[1].id),
+      [projects[0], projects[2]].flatMap(project => listProjectRuns(snapshotBeforeDeletion, project.id)),
     );
     assert.equal(await readFile(join(paths[1], 'cli-history'), 'utf8'), 'retained history');
   } finally {
@@ -245,7 +244,7 @@ test('restart reports each failed launch without falling back and a zero-panel p
       ['started', 'failed'],
     );
     assert.deepEqual(
-      result.launches.map(launch => launch.run.panelId),
+      result.launches.map(launch => launch.panelId),
       project.residentPanels.map(panel => panel.id),
     );
     assert.equal(f.workbench.buildSnapshot().projects[0].directory, target);
@@ -383,8 +382,8 @@ test('a start response timeout returns an explicit per-panel uncertain result wh
     f.terminal.stopAnswer = 'none';
     await assert.rejects(f.workbench.deleteProject(project.id), /projectDeleteFailed.*terminalTimeout/);
     assert.deepEqual(storedProjects(f.workbench.buildSnapshot())[0].residentPanels, project.residentPanels);
-    const { id, panelId, projectId } = launch.run;
-    f.terminal.emitEvent({ kind: 'started', run: { id, panelId, projectId, state: 'running', pid: 2 } });
+    const { id } = launch.run;
+    f.terminal.emitEvent({ kind: 'started', run: { id, state: 'running', pid: 2 } });
     f.terminal.emitEvent({ kind: 'exit', runId: id });
     assert.deepEqual(
       runsOf(f.workbench.buildSnapshot()).map(run => [run.id === old.id, run.state]),

@@ -20,7 +20,7 @@ module.exports = {
     );
     const project = created.project.id;
     await click(created.project.name);
-    const runs = created.launches.map(launch => launch.run);
+    const runs = created.launches.map(({ run, panelId }) => ({ ...run, panelId }));
     const check = require('./support/status-display.cjs')({ evaluate, until });
     async function emit(run, payload) {
       await evaluate(

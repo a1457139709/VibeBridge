@@ -25,7 +25,7 @@ const title = (id: string) => `Session ${id}`;
 const panel = (id: string): PanelView => ({
   id,
   type: 'codex',
-  run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running', title: title(id) },
+  run: { id: `run-${id}`, state: 'running', title: title(id) },
   status: 'done',
 });
 

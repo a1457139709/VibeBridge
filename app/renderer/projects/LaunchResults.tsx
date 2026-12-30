@@ -8,7 +8,7 @@ export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
   return (
     <ul className="project-launch-results">
       {launches.map((launch, index) => (
-        <li key={launch.run.panelId} className={launch.outcome === 'started' ? '' : 'error-text'}>
+        <li key={launch.panelId} className={launch.outcome === 'started' ? '' : 'error-text'}>
           {t('panelLaunchResult', {
             number: index + 1,
             panelType: panelTypeDefinitions[launch.panelType].name,
