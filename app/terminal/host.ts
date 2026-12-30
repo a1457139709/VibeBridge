@@ -1,7 +1,8 @@
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { createTitleParser } from './titles';
 import * as pty from 'node-pty';
-import { type Run, type TerminalEvent, RunState } from '#shared/model';
+import type { TerminalEvent } from '#shared/model';
+import { type Run, RunState } from '#shared/run';
 import { readLoginEnvironment, resolveExecutable } from './environment';
 import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
 import { recordFailure } from './failure';

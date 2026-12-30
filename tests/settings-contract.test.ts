@@ -188,6 +188,53 @@ test('dispatch methods stored under the earlier delivery key are dropped on open
   }
 });
 
+test('the earlier delivery key stays on a command the workbench does not know', async context => {
+  const directory = await testDirectory(context, 'settings-contract-unknown-command-delivery');
+  const retro = { delivery: 'fill', pinned: true };
+  await writeFile(`${directory}/settings.json`, JSON.stringify({ workflows: { matt: { commands: { retro } } } }));
+  const workbench = await Workbench.open(directory);
+  try {
+    assert.deepEqual(workbench.buildSnapshot().settings.workflows.matt.commands.retro, retro);
+    assert.ok((await workbench.settings.save({ language: 'zh-CN' })).ok);
+    assert.deepEqual((await storedSettings(directory)).workflows.matt.commands.retro, retro);
+  } finally {
+    await workbench.quit();
+  }
+});
+
+test('workflow settings are read in one key order, whatever order they are stored in', async context => {
+  const directory = await testDirectory(context, 'settings-contract-workflow-key-order');
+  await writeFile(
+    `${directory}/settings.json`,
+    JSON.stringify({
+      workflows: {
+        pstack: { enabled: true },
+        matt: {
+          note: 'mine',
+          commands: { retro: { method: 'fill' }, tdd: { pinned: true, delivery: 'fill', method: 'fill' } },
+          enabled: false,
+        },
+      },
+    }),
+  );
+  const workbench = await Workbench.open(directory);
+  try {
+    assert.equal(
+      JSON.stringify(workbench.buildSnapshot().settings.workflows),
+      JSON.stringify({
+        matt: {
+          enabled: false,
+          commands: { ...mattMethods('submit'), tdd: { method: 'fill', pinned: true }, retro: { method: 'fill' } },
+          note: 'mine',
+        },
+        pstack: { enabled: true },
+      }),
+    );
+  } finally {
+    await workbench.quit();
+  }
+});
+
 test('a settings file that is not a JSON object fails to read and is never overwritten', async context => {
   for (const [name, contents] of [
     ['settings-contract-syntax', '{"theme": "dark",'],

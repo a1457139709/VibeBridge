@@ -1,6 +1,6 @@
 import { listProjectPanels, type PanelView, type ProjectView } from '#shared/model';
-import { workflowsById, type SettingsByWorkflow, type WorkflowId } from '#packages/dispatch/workflows';
-import type { DispatchPanel } from '#packages/dispatch/domain';
+import type { DispatchPanel, SettingsByWorkflow } from '#packages/dispatch/domain';
+import { workflowsById, type WorkflowId } from '#packages/dispatch/workflows';
 import {
   dispatchableTypes,
   type DispatchableType,

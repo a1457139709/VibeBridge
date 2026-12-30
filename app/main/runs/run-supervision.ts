@@ -1,18 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
-import {
-  isLiveRun,
-  RunState,
-  type InputAcceptance,
-  type LaunchCommand,
-  type LaunchResult,
-  type Panel,
-  type PanelView,
-  type Run,
-  type TerminalEvent,
-  type TerminalSize,
-  type WorkbenchEvent,
+import type {
+  InputAcceptance,
+  LaunchCommand,
+  LaunchResult,
+  Panel,
+  PanelView,
+  TerminalEvent,
+  TerminalSize,
+  WorkbenchEvent,
 } from '#shared/model';
+import { isLiveRun, RunState, type Run } from '#shared/run';
 import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
 import { ProcessingStatus } from '#packages/agent-status/index';
 import type { TerminalClient } from './terminal-client';

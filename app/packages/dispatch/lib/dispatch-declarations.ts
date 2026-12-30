@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { panelTypes, type PanelType, type StatusReportingType } from '#shared/panel-types';
-import { DispatchMethod } from '../method';
+import { DispatchMethod } from './dispatch-method';
 
 interface DispatchDeclaration {
   buildSkillInvocation(skill: string, args: string): string;
