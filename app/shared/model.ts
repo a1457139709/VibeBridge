@@ -9,6 +9,7 @@ import type { DispatchRecordView } from '#packages/dispatch/protocol';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from '#packages/forge/domain';
 import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
+import type { Run } from './run';
 
 export interface ProjectDraft {
   name: string;
@@ -66,18 +67,6 @@ export interface Settings extends AppearanceSettings {
   workflows: SettingsByWorkflow;
 }
 export type CommandCheck = { available: true; path: string } | { available: false; message: string };
-export const runStateSchema = z.enum(['running', 'starting', 'failed', 'stopped']);
-export type RunState = z.infer<typeof runStateSchema>;
-export const RunState = runStateSchema.enum;
-export interface Run {
-  id: string;
-  projectId: string;
-  panelId: string;
-  state: RunState;
-  pid?: number | undefined;
-  title?: string;
-}
-export const isLiveRun = (run?: Run) => run?.state === 'running' || run?.state === 'starting';
 export type LaunchResult =
   | { outcome: 'started'; run: Run; panelType: PanelType }
   | { outcome: 'failed'; run: Run; panelType: PanelType }

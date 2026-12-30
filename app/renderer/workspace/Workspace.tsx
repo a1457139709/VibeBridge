@@ -16,11 +16,10 @@ import {
   type Layout,
   type PanelView,
   type ProjectView,
-  type Run,
   type Snapshot,
   Axis,
-  RunState,
 } from '#shared/model';
+import { type Run, RunState } from '#shared/run';
 import { buildLayoutBoxes } from '#shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';

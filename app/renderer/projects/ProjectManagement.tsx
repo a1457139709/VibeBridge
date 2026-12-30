@@ -1,6 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { type Project, type ProjectEditResult, type ProjectView, RunState } from '#shared/model';
+import type { Project, ProjectEditResult, ProjectView } from '#shared/model';
+import { RunState } from '#shared/run';
 import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '#packages/forge/domain';
 import { toProjectNameMessage, findProjectNameProblem } from '#shared/project-name';
 import { presentDirectoryField } from './directory-field';

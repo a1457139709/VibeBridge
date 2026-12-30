@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { type ProjectView, type Snapshot, Language, RunState } from '#shared/model';
+import { type ProjectView, type Snapshot, Language } from '#shared/model';
+import { RunState } from '#shared/run';
 import { createLocalization } from '#shared/localization/localization';
 import type { ReportNotice } from '../common/Notices';
 import { focusTerminal, hasTerminalFocus } from './terminals';

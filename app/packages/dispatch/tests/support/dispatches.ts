@@ -6,7 +6,8 @@ import { Dispatches, type DispatchRepository, dispatchRecordsFormat } from '../.
 import type { DispatchRequest } from '../../protocol';
 import type { DispatchableType } from '../../availability';
 import { Database } from '#packages/persistence/index';
-import { RunState, type InputAcceptance, type LaunchResult, type PanelView, type Run } from '#shared/model';
+import type { InputAcceptance, LaunchResult, PanelView } from '#shared/model';
+import { RunState, type Run } from '#shared/run';
 import { buildDefaultSettings } from '#shared/settings/settings';
 import { requireValue } from '../../../../renderer/common/required';
 import { testDirectory } from '#test-support/directory';

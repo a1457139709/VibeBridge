@@ -1,4 +1,5 @@
-import { isLiveRun, type PanelView, type Run } from '#shared/model';
+import type { PanelView } from '#shared/model';
+import { isLiveRun, type Run } from '#shared/run';
 import { isDispatchableType, type DispatchableType } from './dispatch-declarations';
 
 export type DispatchablePanel = PanelView & { type: DispatchableType; run: Run };

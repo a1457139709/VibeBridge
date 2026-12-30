@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { Database } from '#packages/persistence/index';
-import { DefaultLayout, type Run } from '#shared/model';
+import { DefaultLayout } from '#shared/model';
+import type { Run } from '#shared/run';
 import type { PanelType } from '#shared/panel-types';
 import { buildDefaultSettings } from '#shared/settings/settings';
 import { ignoreCleanupFailure } from '#shared/caught-error';

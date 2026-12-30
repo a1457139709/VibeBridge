@@ -15,9 +15,9 @@ import {
   type PanelCreation,
   type PanelPlacement,
   type PanelView,
-  type Run,
   type Settings,
 } from '#shared/model';
+import type { Run } from '#shared/run';
 import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-types';
 import type { Database } from '#packages/persistence/index';
 import type { PendingWrite } from '#shared/pending-write';
