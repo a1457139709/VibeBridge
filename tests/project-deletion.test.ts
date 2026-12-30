@@ -7,6 +7,7 @@ import type { Workbench } from '../app/main/workbench';
 import { bindListed, openNoFilter, showList } from './support/bound-workbench';
 import { createFakeForges, listedIssue } from './support/fake-forge';
 import { openFakeTerminalWorkbench, waitForSnapshot } from './support/fake-terminal';
+import { runsInProject } from './support/panel-views';
 import { panelCounts } from './support/panel-counts';
 
 async function openWithTwoProjects(context: test.TestContext) {
@@ -52,7 +53,7 @@ test('a deletion that cannot be written keeps the whole project, in the app and 
   const { opened, neighbour, target } = await openWithTwoProjects(context);
   const { workbench } = opened;
   const projectId = target.project.id;
-  const [{ run }] = target.launches;
+  const [{ run, panelId }] = target.launches;
   await bindListed(workbench, projectId, 'octo/tools');
   await opened.terminal().reportStatus(run.id, {
     hook_event_name: 'SessionStart',
@@ -64,7 +65,7 @@ test('a deletion that cannot be written keeps the whole project, in the app and 
     issue: { number: 7, title: 'Issue 7' },
     workflowId: 'matt',
     commandId: 'implement',
-    dispatchPanel: { kind: 'existing', panelId: run.panelId },
+    dispatchPanel: { kind: 'existing', panelId },
     invertMethod: false,
   });
   await waitForSnapshot(workbench, ({ projects }) => projects[1].dispatchRecords.some(record => record.sessionId));
@@ -103,14 +104,13 @@ test('deleting the current project activates its neighbour and starts the reside
   const { opened, neighbour, target } = await openWithTwoProjects(context);
   const reopened = await opened.reopen();
   await reopened.startActiveProjectPanels();
-  const listStartedPanelIds = () => opened.terminal().starts.map(start => start.panelId);
-  assert.deepEqual(listStartedPanelIds(), [target.project.residentPanels[0].id]);
+  const listStartedRunIds = () => opened.terminal().starts.map(start => start.id);
+  const [targetRun] = runsInProject(reopened.buildSnapshot(), target.project.id);
+  assert.deepEqual(listStartedRunIds(), [targetRun.id]);
   await reopened.deleteProject(target.project.id);
   assert.equal(reopened.buildSnapshot().activeProjectId, neighbour.project.id);
-  assert.deepEqual(listStartedPanelIds(), [
-    target.project.residentPanels[0].id,
-    neighbour.project.residentPanels[0].id,
-  ]);
+  const [neighbourRun] = runsInProject(reopened.buildSnapshot(), neighbour.project.id);
+  assert.deepEqual(listStartedRunIds(), [targetRun.id, neighbourRun.id]);
 });
 
 test('changes queued behind the deletion of their project are refused, and the remaining project stays the active one', async context => {

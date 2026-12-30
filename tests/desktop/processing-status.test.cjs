@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
-const { runsOf, statusOf } = require('./support/panel-views.cjs');
+const { panelRunsOf, statusOf } = require('./support/panel-views.cjs');
 const { createLocalization, t, named } = require('./support/localization.cjs');
 const { buildPanelTypeRecord } = require('./support/panel-types.cjs');
 
@@ -13,7 +13,7 @@ module.exports = {
     );
     const created = await require('./support/project.cjs')(context, 'Status panels', { Codex: 5 });
     const projectId = created.activeProjectId;
-    const runs = runsOf(await evaluate('window.workbench.fetchSnapshot()'));
+    const runs = panelRunsOf(await evaluate('window.workbench.fetchSnapshot()'));
     const check = require('./support/status-display.cjs')(context);
     const cases = [
       ['ready', { hook_event_name: 'SessionStart', source: 'startup' }],

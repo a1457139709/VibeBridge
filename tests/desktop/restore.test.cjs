@@ -62,9 +62,12 @@ module.exports = {
     const reopened = await evaluate('window.workbench.fetchSnapshot()');
     assert.equal(reopened.activeProjectId, saved.activeProjectId);
     assert.deepEqual(storedProjects(reopened), storedProjects(saved));
-    assert.ok(
-      runsOf(reopened).every(run => run.projectId === active.id && !runsOf(saved).some(old => old.id === run.id)),
+    assert.deepEqual(
+      runsOf(reopened),
+      runsOf({ projects: reopened.projects.filter(project => project.id === active.id) }),
+      'only the active project has runs',
     );
+    assert.ok(runsOf(reopened).every(run => !runsOf(saved).some(old => old.id === run.id)));
     await until(
       async () => JSON.stringify(await renderedLayout(evaluate, active)) === JSON.stringify(geometry),
       'reopened project draws the saved layout',

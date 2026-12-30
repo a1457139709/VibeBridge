@@ -66,9 +66,9 @@ module.exports = {
         `the dispatch to panel ${panelId} is recorded on session ${sessionId}`,
       );
 
-    const [{ run: existing }] = created.launches;
+    const [{ run: existing, panelId: existingPanelId }] = created.launches;
     await check(existing, 'error');
-    await dispatch({ kind: 'existing', panelId: existing.panelId }, false);
+    await dispatch({ kind: 'existing', panelId: existingPanelId }, false);
     await send(existing, { typed: true });
     await outputHas(
       existing,
@@ -76,7 +76,7 @@ module.exports = {
       `run ${existing.id} received the submitted skill`,
     );
     await check(existing, 'busy');
-    await recordedOn(existing.panelId, `session-${existing.pid}`);
+    await recordedOn(existingPanelId, `session-${existing.pid}`);
 
     const { panelId } = await dispatch({ kind: 'new', panelType: 'copilot' }, false);
     const prompted = await evaluate(

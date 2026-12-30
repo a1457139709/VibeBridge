@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, type RunAccess } from '../../app/main/dispatch/dispatches';
 import { dispatchRecordsFormat } from '../../app/main/dispatch/dispatch-storage';
 import { Database } from '#packages/persistence/index';
-import { RunState, type InputAcceptance, type LaunchResult, type PanelView, type Run } from '#shared/model';
+import { RunState, type InputAcceptance, type PanelView, type Run, type RunLaunch } from '#shared/model';
 import type { DispatchableType } from '#shared/dispatch/dispatch-declarations';
 import type { DispatchRequest } from '#shared/dispatch/dispatch-request';
 import { buildDefaultSettings } from '#shared/settings/settings';
@@ -33,8 +33,8 @@ interface ObservedRun {
 export class InMemoryRuns implements RunAccess {
   inputFailure?: Error;
   private observedRunsById = new Map<string, ObservedRun>();
-  startRun(projectId: string, panelId: string): Run {
-    const run: Run = { id: randomUUID(), projectId, panelId, state: RunState.running };
+  startRun(): Run {
+    const run: Run = { id: randomUUID(), state: RunState.running };
     this.observedRunsById.set(run.id, {
       run,
       reportedReady: false,
@@ -130,11 +130,10 @@ export async function createDispatchesFixture(context: TestContext) {
   let workflows = buildDefaultSettings().workflows;
   let changeCount = 0;
   let onPanelLaunched = async (_run: Run) => {};
-  let buildLaunch = (run: Run, panelType: DispatchableType): LaunchResult => ({ outcome: 'started', run, panelType });
+  let buildLaunch = (run: Run): RunLaunch => ({ outcome: 'started', run });
 
-  const openPanel = ({ id: projectId, panels }: FakeProject, type: DispatchableType = 'claude') => {
-    const panelId = randomUUID();
-    const panel = { id: panelId, type, run: runs.startRun(projectId, panelId) };
+  const openPanel = ({ panels }: FakeProject, type: DispatchableType = 'claude') => {
+    const panel = { id: randomUUID(), type, run: runs.startRun() };
     panels.push(panel);
     return panel;
   };
@@ -157,7 +156,7 @@ export async function createDispatchesFixture(context: TestContext) {
           const { run, ...panel } = openPanel(requireProject(projectId), panelType);
           initialInstructionsByRun.set(run.id, initialInstruction);
           await onPanelLaunched(run);
-          return { panel, launch: buildLaunch(run, panelType) };
+          return { panel, launch: { ...buildLaunch(run), panelId: panel.id, panelType } };
         },
         isPanelOpen: panelId => requireLoadedProjects().some(({ panels }) => panels.some(({ id }) => id === panelId)),
         findPanelLocation: sessionId =>
@@ -204,10 +203,10 @@ export async function createDispatchesFixture(context: TestContext) {
       onPanelLaunched = callback;
     },
     failLaunches() {
-      buildLaunch = (run, panelType) => ({ outcome: 'failed', run, panelType });
+      buildLaunch = run => ({ outcome: 'failed', run });
     },
     leaveLaunchesUnconfirmed(reason: string) {
-      buildLaunch = (run, panelType) => ({ outcome: 'unconfirmed', run, panelType, reason });
+      buildLaunch = run => ({ outcome: 'unconfirmed', run, reason });
     },
     refuseRecordSaves: (reason: string) =>
       database.write([

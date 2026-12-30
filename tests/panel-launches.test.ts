@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
+import type { TerminalEvent } from '#shared/model';
 import { openPanelsWithResidents } from './support/panels';
 
 test('starting created panels withdraws the panels whose Agent cannot start and closes the space they left', async context => {
@@ -9,7 +10,7 @@ test('starting created panels withdraws the panels whose Agent cannot start and 
   const [started, failed] = await f.createResidentPanels(f.panels, ['codex', 'pi'], f.otherProject.id);
   const launches = await f.panels.startCreatedPanels(f.otherProject.id);
   assert.deepEqual(
-    launches.map(launch => [launch.outcome, launch.run.panelId]),
+    launches.map(launch => [launch.outcome, launch.panelId]),
     [
       ['started', started.id],
       ['failed', failed.id],
@@ -37,8 +38,8 @@ test('restored resident panels start once and stay when their Agent cannot start
   await panels.startResidentPanelsOnce(f.project.id);
   await panels.startResidentPanelsOnce(f.project.id);
   assert.deepEqual(
-    terminal.starts.map(start => start.panelId),
-    restored.residentPanels.map(panel => panel.id),
+    terminal.starts.map(start => start.id),
+    panels.buildPanelsView(f.project.id).residentPanels.map(panel => panel.run?.id),
   );
   const { residentPanels, layout } = panels.buildPanelsView(f.project.id);
   assert.deepEqual(
@@ -75,10 +76,10 @@ test('a panel whose run exits on its own is removed, from the tray or from the l
   const [exiting, remaining] = f.view().residentPanels;
   const { launch } = await f.panels.addPanel(f.project.id, 'pi');
   f.terminal.emitEvent({ kind: 'exit', runId: launch.run.id });
-  await f.panels.removePanelOfExitedRun(f.exitedRuns[0]);
+  await f.panels.removePanelOfExitedRun(f.exitedRunIds[0]);
   assert.deepEqual(f.view().ephemeralPanels, []);
   f.terminal.emitEvent({ kind: 'exit', runId: f.launches[0].run.id });
-  await f.panels.removePanelOfExitedRun(f.exitedRuns[1]);
+  await f.panels.removePanelOfExitedRun(f.exitedRunIds[1]);
   assert.equal(f.panels.isPanelOpen(exiting.id), false);
   assert.deepEqual([f.view().residentPanels, f.view().layout], [[remaining], { panel: remaining.id }]);
   const { panels } = await f.openPanels();
@@ -89,10 +90,10 @@ test('an exited run that a new run already replaced removes no panel', async con
   const f = await openPanelsWithResidents(context, ['codex']);
   f.terminal.emitEvent({ kind: 'exit', runId: f.launches[0].run.id });
   const { launches } = await f.panels.restartResidentPanels(f.project.id);
-  await f.panels.removePanelOfExitedRun(f.exitedRuns[0]);
+  await f.panels.removePanelOfExitedRun(f.exitedRunIds[0]);
   assert.deepEqual(
     f.view().residentPanels.map(panel => [panel.id, panel.run?.id, panel.run?.state]),
-    [[f.launches[0].run.panelId, launches[0].run.id, 'running']],
+    [[f.launches[0].panelId, launches[0].run.id, 'running']],
   );
 });
 
@@ -102,8 +103,8 @@ test('an exited run whose project was deleted meanwhile is ignored', async conte
   const deletion = f.panels.prepareDeletion(f.project.id);
   await f.database.write(deletion.statements);
   deletion.applyToMemory();
-  await f.panels.removePanelOfExitedRun(f.exitedRuns[0]);
-  assert.equal(f.panels.isPanelOpen(f.launches[0].run.panelId), false);
+  await f.panels.removePanelOfExitedRun(f.exitedRunIds[0]);
+  assert.equal(f.panels.isPanelOpen(f.launches[0].panelId), false);
 });
 
 test('restarting resident panels does nothing before their first start, and starts nothing when a run cannot be stopped', async context => {
@@ -118,7 +119,7 @@ test('restarting resident panels does nothing before their first start, and star
   assert.deepEqual(terminal.starts, []);
 });
 
-test('a restarting panel shows its stopped run until the new run appears, then only the new run', async context => {
+test('a restarting panel shows its stopped run until the new run appears, then only the new run whatever is still reported of the old one', async context => {
   const f = await openPanelsWithResidents(context, ['codex']);
   const shownRun = () => f.view().residentPanels.map(({ run }) => [run?.id, run?.state]);
   const shownDuringLaunch: ReturnType<typeof shownRun>[] = [];
@@ -131,7 +132,14 @@ test('a restarting panel shows its stopped run until the new run appears, then o
   };
   const { launches } = await f.panels.restartResidentPanels(f.project.id);
   assert.deepEqual(shownDuringLaunch, [[[f.launches[0].run.id, 'stopped']], [[launches[0].run.id, 'running']]]);
+  const stale: TerminalEvent[] = [
+    { kind: 'started', run: { ...f.launches[0].run, state: 'running' } },
+    { kind: 'title', runId: f.launches[0].run.id, title: 'Stale | project' },
+    { kind: 'exit', runId: f.launches[0].run.id },
+  ];
+  for (const event of stale) f.terminal.emitEvent(event);
   assert.deepEqual(shownRun(), [[launches[0].run.id, 'running']]);
+  assert.deepEqual(f.exitedRunIds, []);
 });
 
 test('a failed stop names the panel by its place among the resident panels', async context => {

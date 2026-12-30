@@ -42,8 +42,6 @@ export class FakeTerminal implements Terminal {
     const state = this.missingCommands.has(value.command.command) ? 'failed' : this.answer;
     const run: Run = {
       id: value.id,
-      panelId: value.panelId,
-      projectId: value.projectId,
       state,
       pid: state === 'running' ? 1 : undefined,
     };

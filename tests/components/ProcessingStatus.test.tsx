@@ -53,7 +53,7 @@ test("navigation reads each panel view's state, exposes all five states to keybo
           ...states.map(id => ({
             id,
             type: 'codex' as const,
-            run: { id, panelId: id, projectId: 'project', state: 'running' as const, title: `Session ${id}` },
+            run: { id, state: 'running' as const, title: `Session ${id}` },
             status: id,
           })),
           {

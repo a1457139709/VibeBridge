@@ -7,6 +7,8 @@ const listProjectPanels = (project: ProjectView): PanelView[] => [
 ];
 export const panelViews = (snapshot: Snapshot): PanelView[] => snapshot.projects.flatMap(listProjectPanels);
 export const runsOf = (snapshot: Snapshot): Run[] => panelViews(snapshot).flatMap(panel => panel.run ?? []);
+export const runsInProject = (snapshot: Snapshot, projectId: string): Run[] =>
+  runsOf({ ...snapshot, projects: snapshot.projects.filter(project => project.id === projectId) });
 export const statusOf = (snapshot: Snapshot, runId: string) =>
   panelViews(snapshot).find(panel => panel.run?.id === runId)?.status;
 export const showing = (snapshot: Snapshot, projectId: string, state: ProcessingState) => {

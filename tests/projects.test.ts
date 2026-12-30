@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { WorkbenchEvent } from '#shared/model';
-import { runsOf, storedProjects } from './support/panel-views';
+import { runsInProject, panelViews, runsOf, storedProjects } from './support/panel-views';
 import { testNode } from './support/test-node';
 import { firstCapture, pidOf } from './support/expected';
 import { panelCounts } from './support/panel-counts';
@@ -29,11 +29,9 @@ test('projects keep independent runs in their own directories and input reaches 
   const { project: second } = await create('Second', secondDirectory);
   const terminal = f.terminal();
   const runs = runsOf(workbench.buildSnapshot());
-  const firstRun = runs.find(run => run.projectId === first.id);
-  const secondRun = runs.find(run => run.projectId === second.id);
-  assert.ok(firstRun && secondRun);
+  const [firstRun] = runsInProject(workbench.buildSnapshot(), first.id);
+  const [secondRun] = runsInProject(workbench.buildSnapshot(), second.id);
   assert.notEqual(firstRun.id, secondRun.id);
-  assert.notEqual(firstRun.panelId, secondRun.panelId);
   assert.equal(terminal.directoryOf(firstRun.id), directory);
   assert.equal(terminal.directoryOf(secondRun.id), secondDirectory);
   await workbench.activateProject(first.id);
@@ -71,7 +69,7 @@ test('starting the active project after reopening runs its resident panels and l
   await reopened.startActiveProjectPanels();
   assert.equal(reopened.buildSnapshot().activeProjectId, active.id);
   assert.deepEqual(
-    runsOf(reopened.buildSnapshot()).map(run => run.panelId),
+    panelViews(reopened.buildSnapshot()).flatMap(panel => (panel.run ? [panel.id] : [])),
     active.residentPanels.map(panel => panel.id),
   );
 });
@@ -100,9 +98,8 @@ test("projects share a terminal host that keeps delivering a background project'
     const { project: first } = await create('First', directory);
     const { project: second } = await create('Second', secondDirectory);
     const runs = runsOf(workbench.buildSnapshot());
-    const firstRun = runs.find(run => run.projectId === first.id);
-    const secondRun = runs.find(run => run.projectId === second.id);
-    assert.ok(firstRun && secondRun);
+    const [firstRun] = runsInProject(workbench.buildSnapshot(), first.id);
+    const [secondRun] = runsInProject(workbench.buildSnapshot(), second.id);
     await until(
       () => output(firstRun.id).includes(`:${directory}`) && output(secondRun.id).includes(`:${secondDirectory}`),
     );

@@ -77,13 +77,13 @@ module.exports = {
         `the dispatch to panel ${panelId} is recorded on session ${sessionId}`,
       );
 
-    const [{ run: existing }] = created.launches;
+    const [{ run: existing, panelId: existingPanelId }] = created.launches;
     await check(existing, 'ready');
-    await dispatch({ kind: 'existing', panelId: existing.panelId }, false);
+    await dispatch({ kind: 'existing', panelId: existingPanelId }, false);
     await typedInto(existing, `${paste(invocation)}\r`);
     await enterSession(existing, 'ses_root');
     await check(existing, 'busy');
-    await recordedOn(existing.panelId, 'ses_root');
+    await recordedOn(existingPanelId, 'ses_root');
 
     const newPanelRun = panelId =>
       evaluate(

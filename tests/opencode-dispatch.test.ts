@@ -62,7 +62,7 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
   const f = await fixture('opencode', [], { forges });
   const {
     project,
-    launches: [{ run }],
+    launches: [{ run, panelId }],
   } = await f.create();
   await bindListed(f.workbench, project.id, 'octo/tools');
   const typed = async (runId: string) => {
@@ -84,14 +84,14 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
       dispatchPanel,
       invertMethod: invert,
     });
-  return { ...f, run, typed, records, enterSession, dispatch };
+  return { ...f, run, panelId, typed, records, enterSession, dispatch };
 }
 
 test('a dispatch to an existing OpenCode panel that reports Ready is recorded on the session it then shows', async context => {
   const f = await dispatchingThroughTheHost(context);
   try {
     await until(() => f.state(f.run.id) === 'ready');
-    await f.dispatch({ kind: 'existing', panelId: f.run.panelId });
+    await f.dispatch({ kind: 'existing', panelId: f.panelId });
     await f.enterSession(f.run.id, 'ses_root');
     await until(() => f.records()[0]?.sessionId === 'ses_root');
     assert.deepEqual(

@@ -15,7 +15,6 @@ import {
   type PanelCreation,
   type PanelPlacement,
   type PanelView,
-  type Run,
   type Settings,
 } from '#shared/model';
 import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-types';
@@ -50,6 +49,8 @@ export interface PanelLocation {
 
 export class Panels {
   private startedProjectIds = new Set<string>();
+  private runIdsByPanel = new Map<string, string>();
+  private replacedRunIdsByPanel = new Map<string, string>();
   private recordsByProject = new Map<string, PanelRecords>();
   constructor(private dependencies: PanelsDependencies) {}
   async restorePanels(projects: StoredProject[]) {
@@ -79,7 +80,14 @@ export class Panels {
     };
   }
   private toPanelView(panel: Panel): PanelView {
-    return { ...panel, ...this.dependencies.supervision.findRunView(panel.id) };
+    return {
+      ...panel,
+      ...(this.findRunView(this.runIdsByPanel.get(panel.id)) ??
+        this.findRunView(this.replacedRunIdsByPanel.get(panel.id))),
+    };
+  }
+  private findRunView(runId: string | undefined) {
+    return runId === undefined ? undefined : this.dependencies.supervision.findRunView(runId);
   }
   findPanelView(projectId: string, panelId: string): PanelView | undefined {
     const panel = listProjectPanels(this.requireRecords(projectId)).find(panel => panel.id === panelId);
@@ -92,15 +100,34 @@ export class Panels {
   }
   findPanelLocation(sessionId: string): PanelLocation | undefined {
     const run = this.dependencies.supervision.findRunOnSession(sessionId);
-    return run && this.isPanelOpen(run.panelId) ? { projectId: run.projectId, panelId: run.panelId } : undefined;
+    return run && this.findPanelOfRun(run.id);
   }
-  private startPanel(projectId: string, panel: Panel, initialInstruction?: string) {
-    const command = this.dependencies.readLaunchCommands()[panel.type];
-    const project = { id: projectId, directory: this.dependencies.requireProjectDirectory(projectId) };
-    return this.dependencies.supervision.startRun(project, panel, {
-      ...command,
-      args: buildLaunchArguments(panel.type, command.args, initialInstruction),
+  private findPanelOfRun(runId: string): PanelLocation | undefined {
+    for (const [projectId, records] of this.recordsByProject) {
+      const panel = listProjectPanels(records).find(panel => this.runIdsByPanel.get(panel.id) === runId);
+      if (panel) return { projectId, panelId: panel.id };
+    }
+    return undefined;
+  }
+  private async startPanel(projectId: string, panel: Panel, initialInstruction?: string): Promise<LaunchResult> {
+    const { supervision, readLaunchCommands, requireProjectDirectory } = this.dependencies;
+    const command = readLaunchCommands()[panel.type];
+    const directory = requireProjectDirectory(projectId);
+    const runId = randomUUID();
+    const replacedRunId = this.runIdsByPanel.get(panel.id);
+    if (replacedRunId) this.replacedRunIdsByPanel.set(panel.id, replacedRunId);
+    this.runIdsByPanel.set(panel.id, runId);
+    const launch = await supervision.startRun({
+      runId,
+      panelType: panel.type,
+      directory,
+      command: { ...command, args: buildLaunchArguments(panel.type, command.args, initialInstruction) },
     });
+    if (replacedRunId) {
+      this.replacedRunIdsByPanel.delete(panel.id);
+      supervision.discardRuns([replacedRunId]);
+    }
+    return { ...launch, panelId: panel.id, panelType: panel.type };
   }
   private async startResidentPanels(projectId: string): Promise<LaunchResult[]> {
     this.startedProjectIds.add(projectId);
@@ -111,7 +138,7 @@ export class Panels {
   }
   async startCreatedPanels(projectId: string): Promise<LaunchResult[]> {
     const launches = await this.startResidentPanels(projectId);
-    const failedPanelIds = launches.filter(launch => launch.outcome === 'failed').map(launch => launch.run.panelId);
+    const failedPanelIds = launches.filter(launch => launch.outcome === 'failed').map(launch => launch.panelId);
     if (failedPanelIds.length) await this.removeResidentPanels(projectId, failedPanelIds);
     return launches;
   }
@@ -138,11 +165,13 @@ export class Panels {
   }
   async closePanel(projectId: string, panelId: string) {
     if (!this.findPanelView(projectId, panelId)) throw new Error(encodeMessage('panelMissing'));
-    await this.dependencies.supervision.stopPanel(panelId);
+    const runId = this.runIdsByPanel.get(panelId);
+    if (runId) await this.dependencies.supervision.stopRun(runId);
     await this.removePanel(projectId, panelId);
   }
-  async removePanelOfExitedRun(run: Run) {
-    if (this.dependencies.supervision.isExpectedRun(run)) await this.removePanel(run.projectId, run.panelId);
+  async removePanelOfExitedRun(runId: string) {
+    const location = this.findPanelOfRun(runId);
+    if (location) await this.removePanel(location.projectId, location.panelId);
   }
   private async removePanel(projectId: string, panelId: string) {
     if (this.requireRecords(projectId).ephemeralPanels.some(panel => panel.id === panelId))
@@ -152,7 +181,7 @@ export class Panels {
   private removeEphemeralPanel(projectId: string, panelId: string) {
     const records = this.requireRecords(projectId);
     records.ephemeralPanels = records.ephemeralPanels.filter(panel => panel.id !== panelId);
-    this.dependencies.supervision.discardPanelRuns([panelId]);
+    this.discardPanelRuns([panelId]);
     this.dependencies.onChanged();
   }
   private async removeResidentPanels(projectId: string, panelIds: string[]) {
@@ -161,8 +190,12 @@ export class Panels {
       residentPanels: residentPanels.filter(panel => !panelIds.includes(panel.id)),
       layout: panelIds.reduce(removePanelFromLayout, layout),
     });
-    this.dependencies.supervision.discardPanelRuns(panelIds);
+    this.discardPanelRuns(panelIds);
     this.dependencies.onChanged();
+  }
+  private discardPanelRuns(panelIds: string[]) {
+    this.dependencies.supervision.discardRuns(panelIds.flatMap(panelId => this.runIdsByPanel.get(panelId) ?? []));
+    for (const panelId of panelIds) this.runIdsByPanel.delete(panelId);
   }
   async placePanelInLayout(projectId: string, { panelId, layout }: PanelPlacement) {
     const records = this.requireRecords(projectId);
@@ -213,10 +246,11 @@ export class Panels {
       failure.kind === 'hostStopped'
         ? failure.reason
         : encodeMessage('panelFailure', {
-            number: panelIds.indexOf(failure.panelId) + 1,
+            number: panelIds.findIndex(panelId => this.runIdsByPanel.get(panelId) === failure.runId) + 1,
             reason: toNestedMessage(failure.reason),
           });
-    return (await this.dependencies.supervision.stopPanels(panelIds)).map(formatStopFailure);
+    const runIds = panelIds.flatMap(panelId => this.runIdsByPanel.get(panelId) ?? []);
+    return (await this.dependencies.supervision.stopRuns(runIds)).map(formatStopFailure);
   }
   prepareCreation(projectId: string, types: PanelType[]): PendingWrite {
     const residentPanels = types.map(type => ({ id: randomUUID(), type }));
@@ -236,7 +270,7 @@ export class Panels {
     return {
       statements: buildDeletePanelsStatements(projectId),
       applyToMemory: () => {
-        this.dependencies.supervision.discardPanelRuns(panelIds);
+        this.discardPanelRuns(panelIds);
         this.recordsByProject.delete(projectId);
         this.startedProjectIds.delete(projectId);
       },

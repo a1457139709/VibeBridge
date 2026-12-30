@@ -19,19 +19,19 @@ const panels: PanelView[] = [
   {
     id: 'titled',
     type: 'claude',
-    run: { id: 'run-titled', panelId: 'titled', projectId: 'project', state: 'running', title: parserTitle },
+    run: { id: 'run-titled', state: 'running', title: parserTitle },
     status: 'needs-input',
   },
   {
     id: 'untitled',
     type: 'pi',
-    run: { id: 'run-untitled', panelId: 'untitled', projectId: 'project', state: 'running' },
+    run: { id: 'run-untitled', state: 'running' },
     status: 'busy',
   },
   {
     id: 'shell',
     type: 'terminal',
-    run: { id: 'run-shell', panelId: 'shell', projectId: 'project', state: 'running' },
+    run: { id: 'run-shell', state: 'running' },
   },
 ];
 

@@ -108,7 +108,7 @@ async function performOperation(request: HostOperation) {
     }
   }
   if (request.operation === 'start') {
-    const { id, panelId, projectId, directory, command, extraEnvironment } = request.value;
+    const { id, directory, command, extraEnvironment } = request.value;
     try {
       environmentPromise ??= readLoginEnvironment();
       const environment = await environmentPromise;
@@ -121,7 +121,7 @@ async function performOperation(request: HostOperation) {
         cols: 80,
         rows: 24,
       });
-      const run: Run = { id, panelId, projectId, pid: terminal.pid, state: RunState.running };
+      const run: Run = { id, pid: terminal.pid, state: RunState.running };
       const managedRun: ManagedRun = {
         run,
         terminal,
@@ -153,7 +153,7 @@ async function performOperation(request: HostOperation) {
       return run;
     } catch (error) {
       console.error('Agent launch failed:', error);
-      const run: Run = { id, panelId, projectId, state: RunState.failed };
+      const run: Run = { id, state: RunState.failed };
       emitEvent({ kind: 'started', run });
       return run;
     }

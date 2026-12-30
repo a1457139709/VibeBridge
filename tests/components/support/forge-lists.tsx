@@ -36,7 +36,7 @@ const project = (id: string, name: string, capabilities: ForgeCapabilities): Pro
     {
       id: `${id}-panel`,
       type: 'codex',
-      run: { id: `${id}-run`, panelId: `${id}-panel`, projectId: id, state: 'running', title: `${name} session` },
+      run: { id: `${id}-run`, state: 'running', title: `${name} session` },
     },
   ],
 });
