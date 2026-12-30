@@ -5,8 +5,6 @@ export type RunState = z.infer<typeof runStateSchema>;
 export const RunState = runStateSchema.enum;
 export interface Run {
   id: string;
-  projectId: string;
-  panelId: string;
   state: RunState;
   pid?: number | undefined;
   title?: string;

@@ -27,7 +27,7 @@ const titled = (id: string) => nameIncluding(title(id));
 const panel = (id: string, status: ProcessingState): PanelView => ({
   id,
   type: 'codex',
-  run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running', title: title(id) },
+  run: { id: `run-${id}`, state: 'running', title: title(id) },
   status,
 });
 

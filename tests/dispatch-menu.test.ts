@@ -7,7 +7,7 @@ import type { PanelView } from '#shared/model';
 const panel: PanelView = {
   id: 'open-codex',
   type: 'codex',
-  run: { id: 'run', projectId: 'project', panelId: 'open-codex', state: 'running' },
+  run: { id: 'run', state: 'running' },
 };
 const listCommands = (invertMethod = false) =>
   listDispatchCommands({

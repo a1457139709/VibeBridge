@@ -36,7 +36,8 @@ for (const language of ['en', 'zh-CN'] as const) {
           launches: [
             {
               outcome: 'failed',
-              run: { id: 'run', projectId: id, panelId: 'panel', state: 'failed' },
+              run: { id: 'run', state: 'failed' },
+              panelId: 'panel',
               panelType: 'pi',
             },
           ],

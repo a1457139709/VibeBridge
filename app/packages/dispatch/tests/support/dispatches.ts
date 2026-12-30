@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, dispatchRecordsFormat } from '../../index';
 import type { DispatchRecordView, DispatchRequest } from '../../domain';
 import { Database } from '#packages/persistence/index';
-import type { InputAcceptance, LaunchResult, PanelView } from '#shared/model';
+import type { InputAcceptance, PanelView, RunLaunch } from '#shared/model';
 import { RunState, type Run } from '#shared/run';
 import { buildDefaultSettings } from '#shared/settings/settings';
 import { requireValue } from '../../../../renderer/common/required';
@@ -32,8 +32,8 @@ interface ObservedRun {
 export class InMemoryRuns implements RunAccess {
   inputFailure?: Error;
   private observedRunsById = new Map<string, ObservedRun>();
-  startRun(projectId: string, panelId: string): Run {
-    const run: Run = { id: randomUUID(), projectId, panelId, state: RunState.running };
+  startRun(): Run {
+    const run: Run = { id: randomUUID(), state: RunState.running };
     this.observedRunsById.set(run.id, {
       run,
       reportedReady: false,
@@ -76,10 +76,6 @@ export class InMemoryRuns implements RunAccess {
     const endedInputs = heldInputs.splice(0);
     for (const { endWait } of endedInputs) endWait(reportedReady);
     await Promise.allSettled(endedInputs.map(({ completionPromise }) => completionPromise));
-  }
-  findPanelLocation(sessionId: string) {
-    const observedRun = [...this.observedRunsById.values()].find(item => item.sessionId === sessionId);
-    return observedRun && { projectId: observedRun.run.projectId, panelId: observedRun.run.panelId };
   }
   async sendInput(runId: string, input: string) {
     if (this.inputFailure) throw this.inputFailure;
@@ -133,15 +129,10 @@ export async function createDispatchesFixture(context: TestContext) {
   let workflows = buildDefaultSettings().workflows;
   let changeCount = 0;
   let onPanelLaunched = async (_run: Run) => {};
-  let buildLaunch = (run: Run, panelType: DispatchRecordView['panelType']): LaunchResult => ({
-    outcome: 'started',
-    run,
-    panelType,
-  });
+  let buildLaunch = (run: Run): RunLaunch => ({ outcome: 'started', run });
 
-  const openPanel = ({ id: projectId, panels }: FakeProject, type: DispatchRecordView['panelType'] = 'claude') => {
-    const panelId = randomUUID();
-    const panel = { id: panelId, type, run: runs.startRun(projectId, panelId) };
+  const openPanel = ({ panels }: FakeProject, type: DispatchRecordView['panelType'] = 'claude') => {
+    const panel = { id: randomUUID(), type, run: runs.startRun() };
     panels.push(panel);
     return panel;
   };
@@ -164,9 +155,14 @@ export async function createDispatchesFixture(context: TestContext) {
           const { run, ...panel } = openPanel(requireProject(projectId), panelType);
           initialInstructionsByRun.set(run.id, initialInstruction);
           await onPanelLaunched(run);
-          return { panel, launch: buildLaunch(run, panelType) };
+          return { panel, launch: { ...buildLaunch(run), panelId: panel.id, panelType } };
         },
         isPanelOpen: panelId => requireLoadedProjects().some(({ panels }) => panels.some(({ id }) => id === panelId)),
+        findPanelLocation: sessionId =>
+          requireLoadedProjects()
+            .flatMap(({ id: projectId, panels }) => panels.map(({ id: panelId, run }) => ({ projectId, panelId, run })))
+            .filter(({ run }) => runs.findSessionId(run.id) === sessionId)
+            .map(({ projectId, panelId }) => ({ projectId, panelId }))[0],
       },
       readWorkflowSettings: () => {
         requireLoadedProjects();
@@ -206,10 +202,10 @@ export async function createDispatchesFixture(context: TestContext) {
       onPanelLaunched = callback;
     },
     failLaunches() {
-      buildLaunch = (run, panelType) => ({ outcome: 'failed', run, panelType });
+      buildLaunch = run => ({ outcome: 'failed', run });
     },
     leaveLaunchesUnconfirmed(reason: string) {
-      buildLaunch = (run, panelType) => ({ outcome: 'unconfirmed', run, panelType, reason });
+      buildLaunch = run => ({ outcome: 'unconfirmed', run, reason });
     },
     refuseRecordSaves: (reason: string) =>
       database.write([

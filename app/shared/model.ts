@@ -66,10 +66,11 @@ export interface Settings extends AppearanceSettings {
   workflows: SettingsByWorkflow;
 }
 export type CommandCheck = { available: true; path: string } | { available: false; message: string };
-export type LaunchResult =
-  | { outcome: 'started'; run: Run; panelType: PanelType }
-  | { outcome: 'failed'; run: Run; panelType: PanelType }
-  | { outcome: 'unconfirmed'; run: Run; panelType: PanelType; reason: string };
+export type RunLaunch =
+  | { outcome: 'started'; run: Run }
+  | { outcome: 'failed'; run: Run }
+  | { outcome: 'unconfirmed'; run: Run; reason: string };
+export type LaunchResult = RunLaunch & { panelId: string; panelType: PanelType };
 export type InputAcceptance = { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> };
 export interface ProjectCreation {
   project: Project;

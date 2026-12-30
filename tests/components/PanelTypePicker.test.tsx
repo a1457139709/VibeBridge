@@ -18,7 +18,8 @@ const failed: PanelCreation = {
   panel: { id: 'panel', type: 'pi' },
   launch: {
     outcome: 'failed',
-    run: { id: 'run', panelId: 'panel', projectId: 'project', state: 'failed' },
+    run: { id: 'run', state: 'failed' },
+    panelId: 'panel',
     panelType: 'pi',
   },
 };
@@ -77,8 +78,9 @@ test('an unconfirmed launch reports its reason without suggesting the launch com
       panel: { id: 'panel', type: 'pi' },
       launch: {
         outcome: 'unconfirmed',
+        panelId: 'panel',
         panelType: 'pi',
-        run: { id: 'run', panelId: 'panel', projectId: 'project', state: 'starting' },
+        run: { id: 'run', state: 'starting' },
         reason: encodeMessage('launchUnconfirmed', { reason: hostReason }),
       },
     }),

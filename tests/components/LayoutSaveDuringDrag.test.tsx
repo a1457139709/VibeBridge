@@ -42,7 +42,7 @@ before(() => {
 const panel = (id: string, type: PanelView['type']): PanelView => ({
   id,
   type,
-  run: { id: `run-${id}`, panelId: id, projectId: 'project', state: 'running', title: `Session ${id}` },
+  run: { id: `run-${id}`, state: 'running', title: `Session ${id}` },
   status: 'ready',
 });
 const sideBySide = (left: string, right: string): Layout => ({

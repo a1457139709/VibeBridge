@@ -24,7 +24,7 @@ const projectNames = ['Current', 'Other', 'Quiet'];
 const panel = (projectId: string, id: string, status?: ProcessingState): PanelView => ({
   id,
   type: 'codex',
-  run: { id: `run-${id}`, panelId: id, projectId, state: 'running', title: title(id) },
+  run: { id: `run-${id}`, state: 'running', title: title(id) },
   status,
 });
 

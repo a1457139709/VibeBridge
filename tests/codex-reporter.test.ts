@@ -8,14 +8,14 @@ test('Codex loads the session hooks and its reporter projects a native terminal 
   try {
     const {
       project,
-      launches: [{ run }],
+      launches: [{ run, panelId }],
     } = await f.create();
     assert.equal(f.state(run.id), 'ready');
     await f.send(run.id, { hook_event_name: 'UserPromptSubmit', turn_id: 'turn-1', prompt: 'hello' });
     assert.equal(f.state(run.id), 'busy');
     await f.send(run.id, { hook_event_name: 'Stop', turn_id: 'turn-1', stop_hook_active: false });
     assert.equal(f.state(run.id), 'done');
-    assert.deepEqual(showing(f.workbench.buildSnapshot(), project.id, 'done'), [[run.panelId, run.id]]);
+    assert.deepEqual(showing(f.workbench.buildSnapshot(), project.id, 'done'), [[panelId, run.id]]);
     assert.ok(f.output(run.id).includes('ACK:2'), 'native terminal input remains available');
   } finally {
     await f.close();

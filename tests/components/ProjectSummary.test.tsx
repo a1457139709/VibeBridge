@@ -28,7 +28,7 @@ const renamed = 'Renamed session';
 const panel = (id: string, status: ProcessingState): PanelView => ({
   id,
   type: 'codex',
-  run: { id, panelId: id, projectId: 'project', state: 'running', title: title(id) },
+  run: { id, state: 'running', title: title(id) },
   status,
 });
 
@@ -63,12 +63,12 @@ function fixture() {
           {
             id: 'unreported',
             type: 'codex',
-            run: { id: 'unreported', panelId: 'unreported', projectId: 'project', state: 'running' },
+            run: { id: 'unreported', state: 'running' },
           },
           {
             id: 'shell',
             type: 'terminal',
-            run: { id: 'shell', panelId: 'shell', projectId: 'project', state: 'running', title: title('shell') },
+            run: { id: 'shell', state: 'running', title: title('shell') },
           },
         ],
         ephemeralPanels: (

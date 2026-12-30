@@ -12,7 +12,7 @@ test('Claude loads the invocation hooks, and unreadable hook input becomes Error
   try {
     const {
       project,
-      launches: [{ run }],
+      launches: [{ run, panelId }],
     } = await f.create();
     assert.equal(f.state(run.id), 'ready');
     await f.send(run.id, { hook_event_name: 'UserPromptSubmit' });
@@ -21,7 +21,7 @@ test('Claude loads the invocation hooks, and unreadable hook input becomes Error
     assert.equal(f.state(run.id), 'done');
     for (const event of f.events)
       if (event.kind === 'snapshot' && statusOf(event.snapshot, run.id) === 'done') {
-        assert.deepEqual(showing(event.snapshot, project.id, 'done'), [[run.panelId, run.id]]);
+        assert.deepEqual(showing(event.snapshot, project.id, 'done'), [[panelId, run.id]]);
       }
     await f.send(
       run.id,
@@ -124,7 +124,7 @@ test('file-based Claude settings stay private and each run cleans only its own i
     await writeFile(join(f.directory, 'private-settings.json'), JSON.stringify(original));
     const {
       project,
-      launches: [{ run }, { run: other }],
+      launches: [{ run, panelId }, { run: other }],
     } = await f.create(2);
     await f.send(run.id, { hook_event_name: 'UserPromptSubmit' }, { arguments: true, settings: true });
     assert.equal(f.state(run.id), 'busy');
@@ -142,7 +142,7 @@ test('file-based Claude settings stay private and each run cleans only its own i
     const otherArgs: string[] = JSON.parse(firstCapture(f.output(other.id), /ARGUMENTS:([^\r\n]+)/));
     const otherSettings = otherArgs[otherArgs.lastIndexOf('--settings') + 1];
     assert.notEqual(settings, otherSettings);
-    await f.workbench.closePanel(project.id, run.panelId);
+    await f.workbench.closePanel(project.id, panelId);
     await until(() => !existsSync(settings));
     assert.ok(existsSync(otherSettings));
     await f.workbench.quit();

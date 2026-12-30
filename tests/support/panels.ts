@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { Database } from '#packages/persistence/index';
 import { DefaultLayout } from '#shared/model';
-import type { Run } from '#shared/run';
 import type { PanelType } from '#shared/panel-types';
 import { buildDefaultSettings } from '#shared/settings/settings';
 import { ignoreCleanupFailure } from '#shared/caught-error';
@@ -29,7 +28,7 @@ export async function createPanelsFixture(context: TestContext) {
   const openPanels = async () => {
     await stopPrevious();
     const terminals = createFakeTerminals();
-    const exitedRuns: Run[] = [];
+    const exitedRunIds: string[] = [];
     let changeCount = 0;
     const supervision = new RunSupervision(
       dataDirectory,
@@ -37,7 +36,7 @@ export async function createPanelsFixture(context: TestContext) {
         onRunsChanged: () => {},
         onTerminalEvent: () => {},
         onFailure: () => {},
-        onRunExited: run => exitedRuns.push(run),
+        onRunExited: runId => exitedRunIds.push(runId),
       },
       terminals,
     );
@@ -55,7 +54,7 @@ export async function createPanelsFixture(context: TestContext) {
       onChanged: () => changeCount++,
     });
     await panels.restorePanels(projects);
-    return { panels, terminal: terminals.latest(), exitedRuns, countChanges: () => changeCount };
+    return { panels, terminal: terminals.latest(), exitedRunIds, countChanges: () => changeCount };
   };
 
   return {

@@ -16,7 +16,7 @@ test('pi loads the invocation extension, and session shutdown leaves a usable te
   try {
     const {
       project,
-      launches: [{ run }],
+      launches: [{ run, panelId }],
     } = await f.create();
     assert.equal(f.state(run.id), 'ready');
     await f.send(run.id, { type: 'agent_start' });
@@ -30,7 +30,7 @@ test('pi loads the invocation extension, and session shutdown leaves a usable te
       e.kind === 'snapshot' && statusOf(e.snapshot, run.id) === 'done' ? [e.snapshot] : [],
     );
     assert.ok(snapshots.length);
-    for (const snapshot of snapshots) assert.deepEqual(showing(snapshot, project.id, 'done'), [[run.panelId, run.id]]);
+    for (const snapshot of snapshots) assert.deepEqual(showing(snapshot, project.id, 'done'), [[panelId, run.id]]);
     await f.send(run.id, { type: 'agent_start' });
     await f.send(run.id, { type: 'message_end', message: { role: 'assistant', stopReason: 'stop' } });
     await f.send(run.id, { type: 'session_shutdown' });

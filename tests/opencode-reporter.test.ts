@@ -156,16 +156,13 @@ async function openCodePanel(args: string[] = []) {
   } = await f.create();
   return {
     ...f,
-    settles: (state: string, session: string | undefined) =>
-      until(
-        () =>
-          f.state(run.id) === state &&
-          f.workbench.supervision.findPanelLocation(session ?? '')?.panelId === run.panelId,
-      ),
+    settles: (state: string, session: string) =>
+      until(() => f.state(run.id) === state && f.workbench.supervision.findSessionId(run.id) === session),
     settlesWithoutSession: (state: string, sessions: string[]) =>
       until(
         () =>
-          f.state(run.id) === state && sessions.every(session => !f.workbench.supervision.findPanelLocation(session)),
+          f.state(run.id) === state &&
+          sessions.every(session => f.workbench.supervision.findSessionId(run.id) !== session),
       ),
     session: (session: Record<string, unknown>, options: Record<string, unknown> = {}) =>
       f.send(run.id, undefined, { session, ...options }),

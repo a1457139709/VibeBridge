@@ -85,7 +85,7 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
   const f = await fixture('antigravity', ['--plugins', plugins], { forges });
   const {
     project,
-    launches: [{ run }],
+    launches: [{ run, panelId }],
   } = await f.create();
   await bindListed(f.workbench, project.id, 'octo/tools');
   const records = () => f.workbench.buildSnapshot().projects[0].dispatchRecords;
@@ -97,14 +97,14 @@ async function dispatchingThroughTheHost(context: test.TestContext) {
       dispatchPanel,
       invertMethod: invert,
     });
-  return { ...f, run, records, dispatch };
+  return { ...f, run, panelId, records, dispatch };
 }
 
 test('an existing Antigravity panel shows Error before its first prompt, and a submitted dispatch is recorded on the conversation the submission starts', async context => {
   const f = await dispatchingThroughTheHost(context);
   try {
     assert.equal(f.state(f.run.id), 'error');
-    await f.dispatch({ kind: 'existing', panelId: f.run.panelId });
+    await f.dispatch({ kind: 'existing', panelId: f.panelId });
     await until(() => f.records()[0]?.sessionId === `conversation-${f.run.pid}`);
     assert.deepEqual(
       f.records().map(record => [record.panelType, record.skill]),
@@ -119,7 +119,7 @@ test('a dispatch filled into an existing Antigravity panel is recorded on the co
   const f = await dispatchingThroughTheHost(context);
   try {
     await f.send(f.run.id, undefined, { prompt: 'Fix the parser' });
-    await f.dispatch({ kind: 'existing', panelId: f.run.panelId }, true);
+    await f.dispatch({ kind: 'existing', panelId: f.panelId }, true);
     await until(() => f.records()[0]?.sessionId === `conversation-${f.run.pid}`);
   } finally {
     await f.close();

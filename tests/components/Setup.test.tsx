@@ -221,8 +221,9 @@ test('choosing fills an empty name, while chooser and inspection failures preser
 function launch(panelId: string, panelType: PanelType, outcome: 'started' | 'failed'): LaunchResult {
   return {
     outcome,
+    panelId,
     panelType,
-    run: { id: `run-${panelId}`, panelId, projectId: 'created', state: outcome === 'started' ? 'running' : 'failed' },
+    run: { id: `run-${panelId}`, state: outcome === 'started' ? 'running' : 'failed' },
   };
 }
 
