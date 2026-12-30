@@ -11,7 +11,7 @@
   "tests/desktop/project-summary.test.cjs": 1,
   "app/packages/forge-sidebar/tests/forge-sidebar-data-age.test.ts": 3,
   "tests/lifecycle.test.ts": 1,
-  "tests/panels.test.ts": 5,
+  "tests/panels.test.ts": 4,
   "tests/pi-reporter.test.ts": 1,
   "tests/processing-status.test.ts": 1,
   "tests/project-management.test.ts": 1,

@@ -8,7 +8,6 @@ import {
   type LaunchResult,
   type Panel,
   type PanelView,
-  type Project,
   type Run,
   type TerminalEvent,
   type TerminalSize,
@@ -30,6 +29,11 @@ export type TerminalFactory = (
 
 interface SupervisionDependencies {
   createTerminal: TerminalFactory;
+}
+
+interface LaunchingProject {
+  id: string;
+  directory: string;
 }
 
 export interface PanelLocation {
@@ -142,7 +146,7 @@ export class RunSupervision {
     }
     this.callbacks.onTerminalEvent(event);
   }
-  async startRun(project: Project, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
+  async startRun(project: LaunchingProject, panel: Panel, command: LaunchCommand): Promise<LaunchResult> {
     const runId = randomUUID();
     const replacedRun = this.expectedRunsByPanel.get(panel.id);
     if (replacedRun) this.processingStatus.stopObservingRun(replacedRun.runId);

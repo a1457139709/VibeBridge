@@ -155,8 +155,8 @@ export async function createDispatchesFixture(context: TestContext) {
       database,
       runs,
       findRepository: projectId => requireProject(projectId).repository,
-      projectPanels: {
-        findPanel: (projectId, panelId) => requireProject(projectId).panels.find(({ id }) => id === panelId),
+      panels: {
+        findPanelView: (projectId, panelId) => requireProject(projectId).panels.find(({ id }) => id === panelId),
         addPanel: async (projectId, panelType, initialInstruction) => {
           const { run, ...panel } = openPanel(requireProject(projectId), panelType);
           initialInstructionsByRun.set(run.id, initialInstruction);
@@ -232,4 +232,16 @@ export async function createDispatchesFixture(context: TestContext) {
     buildNewPanelRequest,
     buildFillNewPanelRequest: (): DispatchRequest => ({ ...buildNewPanelRequest(), invertMethod: true }),
   };
+}
+
+export const listRecordedSessions = (dispatches: Dispatches, projectId: string) =>
+  dispatches.buildDispatchRecordViews(projectId).map(({ issueNumber, sessionId }) => [issueNumber, sessionId]);
+
+export async function dispatchToSession(context: TestContext) {
+  const f = await createDispatchesFixture(context);
+  const panel = f.openPanel(f.project);
+  f.runs.reportSession(panel.run.id, 'session');
+  const result = await f.dispatches.dispatchIssue(f.project.id, f.buildRequest(panel.id));
+  const location = { projectId: f.project.id, panelId: panel.id };
+  return { ...f, panel, result, location };
 }

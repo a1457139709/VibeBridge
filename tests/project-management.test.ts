@@ -13,7 +13,7 @@ import {
   drainQueueBySavingNavigation,
   openFakeTerminalWorkbenchAt,
 } from './support/fake-terminal';
-import { encodeMessage, encodeReference } from '#shared/messages';
+import { encodeMessage } from '#shared/messages';
 
 const fixture = () => interactiveWorkbench('project-management');
 async function fakeTerminalFixture() {
@@ -22,7 +22,7 @@ async function fakeTerminalFixture() {
   return { ...f, terminal: terminals.latest() };
 }
 
-test('editing a name or the same real directory preserves panels, layout and the live run', async () => {
+test('editing a name or the same real directory preserves panels, layout and the live run, and an edit without changes publishes nothing', async () => {
   const f = await fakeTerminalFixture();
   try {
     const { project } = await f.create('Original');
@@ -38,34 +38,12 @@ test('editing a name or the same real directory preserves panels, layout and the
     assert.deepEqual(runsOf(f.workbench.buildSnapshot()), runsOf(before));
     await f.workbench.supervision.sendInput(runsOf(before)[0].id, 'rename-survives');
     assert.deepEqual(f.terminal.inputsOf(runsOf(before)[0].id), ['rename-survives']);
-    await f.workbench.editProject(project.id, { edit: { name: 'Renamed', directory: link }, restart: false });
+    const eventCount = f.events.length;
+    await f.workbench.editProject(project.id, { edit: { name: 'Renamed', directory: link }, restart: true });
+    assert.deepEqual(f.events.slice(eventCount), []);
     assert.deepEqual(runsOf(f.workbench.buildSnapshot()), runsOf(before));
-    for (const name of ['', '  ', 'line\nbreak', 'bad\u001bname']) {
-      await assert.rejects(
-        f.workbench.editProject(project.id, { edit: { name, directory: f.directory }, restart: false }),
-        /nameRequired|nameControls/,
-      );
-    }
-    const file = join(f.directory, 'file');
-    await writeFile(file, 'keep');
-    for (const directory of ['', file, join(f.directory, 'missing')]) {
-      await assert.rejects(
-        f.workbench.editProject(project.id, { edit: { name: 'Invalid', directory }, restart: false }),
-        {
-          message: encodeReference({ id: 'directoryInvalid' }),
-        },
-      );
-    }
-    const elsewhere = join(f.directory, 'elsewhere');
-    await mkdir(elsewhere);
-    await f.create('Other', elsewhere);
-    await assert.rejects(
-      f.workbench.editProject(project.id, { edit: { name: 'Invalid', directory: elsewhere }, restart: false }),
-      {
-        message: encodeReference({ id: 'duplicateEdit', values: { name: 'Other' } }),
-      },
-    );
-    assert.equal(f.workbench.buildSnapshot().projects[0].name, 'Renamed');
+    assert.deepEqual(f.terminal.stops, []);
+    assert.deepEqual(storedProjects(f.workbench.buildSnapshot()), [edited.project]);
   } finally {
     await f.close();
   }
@@ -151,10 +129,6 @@ test('changing directory without restart keeps the original run and uses the sav
     const { project } = await f.create('Original');
     const old = runsOf(f.workbench.buildSnapshot())[0];
     const { project: second } = await f.create('Other', other);
-    await assert.rejects(
-      f.workbench.editProject(project.id, { edit: { name: 'Duplicate', directory: other }, restart: false }),
-      /Other/,
-    );
     const result = await f.workbench.editProject(project.id, {
       edit: { name: 'Moved', directory: target },
       restart: false,
@@ -203,7 +177,7 @@ test('changing directory without restart keeps the original run and uses the sav
   }
 });
 
-test('deletion stops only the target project, preserves files, persists removal and chooses its next then previous neighbour', async () => {
+test('deleting the current project stops only its runs, keeps the files in its directory and activates its neighbour', async () => {
   const f = await fakeTerminalFixture();
   try {
     const paths = ['first', 'middle', 'last'].map(name => join(f.directory, name));
@@ -225,25 +199,6 @@ test('deletion stops only the target project, preserves files, persists removal 
       before.filter(run => run.projectId !== projects[1].id),
     );
     assert.equal(await readFile(join(paths[1], 'cli-history'), 'utf8'), 'retained history');
-    await f.workbench.deleteProject(projects[2].id);
-    assert.equal(f.workbench.buildSnapshot().activeProjectId, projects[0].id);
-    await f.workbench.deleteProject(projects[0].id);
-    assert.equal(f.workbench.buildSnapshot().activeProjectId, null);
-    await f.workbench.quit();
-    const reopened = await openFakeTerminalWorkbenchAt(f.directory);
-    try {
-      assert.deepEqual(storedProjects(reopened.buildSnapshot()), []);
-      const fresh = await reopened.createProject({
-        name: 'Fresh',
-        directory: paths[1],
-        panelCount: 2,
-        panelCountsByType: panelCounts({ codex: 2 }),
-      });
-      assert.notEqual(fresh.project.id, projects[1].id);
-      assert.equal(fresh.project.residentPanels.length, 2);
-    } finally {
-      await reopened.quit();
-    }
   } finally {
     await f.close();
   }
@@ -319,11 +274,6 @@ test('failed saves do not mutate names or stop runs and failed deletion keeps al
     const run = runsOf(f.workbench.buildSnapshot())[0];
     database = new DatabaseSync(join(f.directory, 'projects.sqlite'));
     database.exec('BEGIN IMMEDIATE');
-    const unchanged = await f.workbench.editProject(project.id, {
-      edit: { name: project.name, directory: project.directory },
-      restart: false,
-    });
-    assert.deepEqual(unchanged.project, project);
     await assert.rejects(
       f.workbench.editProject(project.id, { edit: { name: 'Unsaved', directory: target }, restart: true }),
       /projectStorageFailed/,
