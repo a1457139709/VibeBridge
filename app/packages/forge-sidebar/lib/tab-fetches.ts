@@ -1,6 +1,7 @@
 import type { ForgeResult, ListPage, ListQuery, RepositoryReference } from '#packages/forge/domain';
 import type { Forges } from '#packages/forge/index';
-import type { DetailResult, ForgeListItems, ForgeListTab } from '../protocol';
+import type { ForgeListItems, ForgeListTab } from './forge-lists';
+import type { DetailResult } from './detail';
 
 interface TabFetches<T extends ForgeListTab> {
   fetchPage(repository: RepositoryReference, query: ListQuery): Promise<ForgeResult<ListPage<ForgeListItems[T]>>>;

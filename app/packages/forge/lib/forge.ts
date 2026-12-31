@@ -1,17 +1,13 @@
-import type {
-  DirectAction,
-  ForgeDescription,
-  ForgeId,
-  ForgeResult,
-  IssueDetail,
-  ListPage,
-  ListQuery,
-  ListedIssue,
-  PullRequestDetail,
-  PullRequestSummary,
-  RepositoryChoices,
-  RepositoryReference,
-} from '../domain';
+import type { ForgeId } from './forge-id';
+import type { ForgeDescription } from './forge-description';
+import type { ForgeResult } from './forge-result';
+import type { RepositoryChoices, RepositoryReference } from './repository';
+import type { ListPage, ListQuery } from './item-list';
+import type { ListedIssue } from './issue';
+import type { IssueDetail } from './issue-detail';
+import type { PullRequestSummary } from './pull-request';
+import type { PullRequestDetail } from './pull-request-detail';
+import type { DirectAction } from './direct-action';
 
 export interface Forge {
   readonly id: ForgeId;

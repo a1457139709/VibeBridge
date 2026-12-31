@@ -1,14 +1,8 @@
 import { z } from 'zod';
-import {
-  MergeMethod,
-  type Check,
-  type CheckState,
-  type DirectAction,
-  type ListQuery,
-  type PullRequestDetail,
-  type PullRequestSummary,
-  type TimelineEntry,
-} from '../../domain';
+import type { ListQuery } from '../item-list';
+import { MergeMethod, type PullRequestSummary } from '../pull-request';
+import type { Check, CheckState, PullRequestDetail, TimelineEntry } from '../pull-request-detail';
+import type { DirectAction } from '../direct-action';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,

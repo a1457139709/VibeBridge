@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ForgeSidebarPresence } from '../protocol';
 import { openNoFilter } from '#test-support/bound-workbench';
 import { lastOf } from '#test-support/expected';
 import {
@@ -16,7 +15,7 @@ import {
   sidebarData,
 } from './forge-sidebar-fixtures';
 
-const inFront: ForgeSidebarPresence = { visible: true, foreground: true, projectId: 'alpha' };
+const inFront = { visible: true, foreground: true, projectId: 'alpha' };
 const minute = 60_000;
 const updateIntervalMs = 5 * minute;
 const asked = (reads: ReturnType<typeof sidebarData>['reads']) =>

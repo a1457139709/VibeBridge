@@ -1,4 +1,7 @@
-import { ForgeId, MergeMethod, type DirectAction, type RepositoryReference } from '../../domain';
+import { ForgeId } from '../forge-id';
+import type { RepositoryReference } from '../repository';
+import { MergeMethod } from '../pull-request';
+import type { DirectAction } from '../direct-action';
 import type { Forge } from '../forge';
 import {
   runGhForStdoutAndStderr,

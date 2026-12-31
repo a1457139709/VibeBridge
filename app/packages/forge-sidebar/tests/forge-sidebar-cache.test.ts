@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPartial } from '@total-typescript/shoehorn';
 import type { PullRequestDetail } from '#packages/forge/domain';
-import type { ForgeSidebarPresence } from '../protocol';
 import { openNoFilter } from '#test-support/bound-workbench';
 import { lastOf } from '#test-support/expected';
 import { pullRequest } from '#test-support/pull-requests';
@@ -27,7 +26,7 @@ test('nothing updates while the sidebar is hidden or its window is behind; showi
   await data.reportPresence({ visible: true, foreground: false, projectId: 'alpha' });
   await data.reportPresence({ visible: false, foreground: false, projectId: 'alpha' });
   assert.equal(reads.length, 1, 'no update while hidden or behind');
-  const shownAlpha: ForgeSidebarPresence = { visible: true, foreground: true, projectId: 'alpha' };
+  const shownAlpha = { visible: true, foreground: true, projectId: 'alpha' };
   const steps: [trigger: string, before: () => Promise<unknown>][] = [
     ['the sidebar shows', async () => {}],
     ['the window is back in front', () => data.reportPresence({ ...shownAlpha, foreground: false })],

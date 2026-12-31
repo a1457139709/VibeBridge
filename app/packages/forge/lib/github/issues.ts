@@ -1,14 +1,8 @@
 import { z } from 'zod';
-import {
-  CloseReason,
-  type DirectAction,
-  type IssueDetail,
-  type IssueSummary,
-  type ListedIssue,
-  type ListQuery,
-  type RelatedIssue,
-  type SubIssue,
-} from '../../domain';
+import type { ListQuery } from '../item-list';
+import { CloseReason, type IssueSummary, type ListedIssue } from '../issue';
+import type { IssueDetail, RelatedIssue, SubIssue } from '../issue-detail';
+import type { DirectAction } from '../direct-action';
 import {
   repositoryIdentityFields,
   repositoryIdentitySchema,

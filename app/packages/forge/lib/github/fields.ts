@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import {
-  CloseReason,
-  ListState,
-  type PrerequisiteReference,
-  type ChecksConclusion,
-  type IssueState,
-  type PullRequestState,
-} from '../../domain';
+import { ListState } from '../item-list';
+import { CloseReason, type PrerequisiteReference, type IssueState } from '../issue';
+import type { ChecksConclusion, PullRequestState } from '../pull-request';
 
 export const labelSchema = z.object({ name: z.string(), color: z.string() });
 const closeReasonsByStateReason = {

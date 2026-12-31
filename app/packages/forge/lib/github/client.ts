@@ -1,6 +1,7 @@
 import { parseJsonText } from '#shared/json-text';
 import { z } from 'zod';
-import { ListState, type ForgeError, type ForgeResult, type ListFilter, type ListQuery } from '../../domain';
+import type { ForgeError, ForgeResult } from '../forge-result';
+import { ListState, type ListFilter, type ListQuery } from '../item-list';
 import { labelSchema } from './fields';
 import type { GhProcessOutcome, GhRunner } from './gh-runner';
 

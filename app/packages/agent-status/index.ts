@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createServer, type Server } from 'node:http';
 import type { LaunchCommand } from '#shared/model';
 import type { PanelType } from '#shared/panel-types';
-import type { ProcessingState } from './processing-state';
+import type { ProcessingState } from './lib/processing-state';
 import type { StatusInterpreter } from './lib/adapter';
 import { findStatusAdapter } from './lib/status-adapters';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
