@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Dispatches } from '../index';
 import type { DispatchRequest } from '../domain';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
-import { RunState } from '#shared/run';
+import { RunState } from '#packages/runs/domain';
 import {
   buildFakeRepository,
   createDispatchesFixture,

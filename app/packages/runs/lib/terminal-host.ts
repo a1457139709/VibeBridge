@@ -1,13 +1,18 @@
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import { createTitleParser } from './titles';
 import * as pty from 'node-pty';
-import type { TerminalEvent } from '#shared/model';
-import { type Run, RunState } from '#shared/run';
-import { readLoginEnvironment, resolveExecutable } from './environment';
+import { findExecutable, readLoginEnvironment } from '#packages/user-environment/index';
+import { type Run, RunState } from './run';
 import { collectOwnedProcessTree, readProcessTable, stopProcesses, type ProcessIdentity } from './processes';
 import { recordFailure } from './failure';
 import { toErrorMessage } from '#shared/caught-error';
-import { hostRequestSchema, findRequestId, type HostOperation, type HostReport } from './protocol';
+import {
+  hostRequestSchema,
+  findRequestId,
+  type HostOperation,
+  type HostReport,
+  type TerminalEvent,
+} from './terminal-protocol';
 
 interface ManagedRun {
   run: Run;
@@ -94,6 +99,12 @@ function shutDownHost(): Promise<void> {
   return shutdownPromise;
 }
 
+async function requireExecutable(command: string, environment: Record<string, string>): Promise<string> {
+  const path = await findExecutable(command, environment);
+  if (!path) throw new Error(encodeMessage('launchFailed'));
+  return path;
+}
+
 async function performOperation(request: HostOperation) {
   if (request.operation === 'shutdown') {
     await shutDownHost();
@@ -103,7 +114,7 @@ async function performOperation(request: HostOperation) {
   if (request.operation === 'check-command') {
     try {
       environmentPromise ??= readLoginEnvironment();
-      return { available: true, path: await resolveExecutable(request.value, await environmentPromise) };
+      return { available: true, path: await requireExecutable(request.value, await environmentPromise) };
     } catch (error) {
       return {
         available: false,
@@ -116,7 +127,7 @@ async function performOperation(request: HostOperation) {
     try {
       environmentPromise ??= readLoginEnvironment();
       const environment = await environmentPromise;
-      const program = await resolveExecutable(command.command, environment);
+      const program = await requireExecutable(command.command, environment);
       if (shuttingDown) throw new Error(encodeMessage('quitting'));
       const terminal = pty.spawn(program, command.args, {
         cwd: directory,

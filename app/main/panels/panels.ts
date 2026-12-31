@@ -17,7 +17,6 @@ import {
   type PanelView,
   type Settings,
 } from '#shared/model';
-import type { Run } from '#shared/run';
 import { buildLaunchArguments, panelTypes, type PanelType } from '#shared/panel-types';
 import type { Database } from '#packages/persistence/index';
 import type { PendingWrite } from '#shared/pending-write';
@@ -28,7 +27,7 @@ import {
   readStoredPanels,
   type StoredPanels,
 } from './panel-storage';
-import type { RunSupervision, StopFailure } from '../runs/run-supervision';
+import type { RunSupervision } from '#packages/runs/index';
 
 interface PanelsDependencies {
   database: Database;
@@ -234,15 +233,16 @@ export class Panels {
   }
   private async stopPanels(panels: Panel[]): Promise<string[]> {
     const panelIds = panels.map(panel => panel.id);
-    const encodeStopFailure = (failure: StopFailure) =>
+    const runIds = panelIds.flatMap(panelId => this.runIdsByPanel.get(panelId) ?? []);
+    const failures = await this.dependencies.supervision.stopRuns(runIds);
+    return failures.map(failure =>
       failure.kind === 'hostStopped'
         ? failure.reason
         : encodeMessage('panelFailure', {
             number: panelIds.findIndex(panelId => this.runIdsByPanel.get(panelId) === failure.runId) + 1,
             reason: toNestedMessage(failure.reason),
-          });
-    const runIds = panelIds.flatMap(panelId => this.runIdsByPanel.get(panelId) ?? []);
-    return (await this.dependencies.supervision.stopRuns(runIds)).map(encodeStopFailure);
+          }),
+    );
   }
   prepareCreation(projectId: string, types: PanelType[]): PendingWrite {
     const residentPanels = types.map(type => ({ id: randomUUID(), type }));

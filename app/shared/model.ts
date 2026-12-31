@@ -7,9 +7,9 @@ import type { SettingsProblem } from './settings/settings-problem';
 import type { DispatchRecordView, SettingsByWorkflow } from '#packages/dispatch/domain';
 import type { ForgeCapabilities, ForgePresentation, RepositoryReference } from '#packages/forge/domain';
 import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
+import type { Run, RunEvent, RunLaunch } from '#packages/runs/domain';
 import type { Sidebar, SidebarPreferences } from '#packages/sidebars/domain';
 import { buildPanelTypeRecord, panelTypes, type PanelType } from './panel-types';
-import type { Run } from './run';
 
 export interface ProjectDraft {
   name: string;
@@ -66,13 +66,7 @@ export interface Settings extends AppearanceSettings {
   shortcuts: Shortcuts;
   workflows: SettingsByWorkflow;
 }
-export type CommandCheck = { available: true; path: string } | { available: false; message: string };
-export type RunLaunch =
-  | { outcome: 'started'; run: Run }
-  | { outcome: 'failed'; run: Run }
-  | { outcome: 'unconfirmed'; run: Run; reason: string };
 export type LaunchResult = RunLaunch & { panelId: string; panelType: PanelType };
-export type InputAcceptance = { kind: 'refused' } | { kind: 'accepted'; completionPromise: Promise<void> };
 export interface ProjectCreation {
   project: Project;
   launches: LaunchResult[];
@@ -94,8 +88,6 @@ export interface PanelPlacement {
   panelId: string;
   layout: Layout;
 }
-export const terminalSizeSchema = z.object({ cols: z.number(), rows: z.number() });
-export type TerminalSize = z.infer<typeof terminalSizeSchema>;
 export interface PanelCreation {
   panel: Panel;
   launch: LaunchResult;
@@ -116,14 +108,8 @@ export interface Snapshot extends Record<Sidebar, SidebarPreferences> {
   settingsConflicts: SettingsProblem[];
   errors: string[];
 }
-export type TerminalEvent =
-  | { kind: 'title'; runId: string; title: string }
-  | { kind: 'output'; runId: string; data: string }
-  | { kind: 'started'; run: Run }
-  | { kind: 'stopping'; runId: string }
-  | { kind: 'exit'; runId: string };
 export type WorkbenchEvent =
-  | Extract<TerminalEvent, { kind: 'started' | 'output' | 'exit' }>
+  | RunEvent
   | { kind: 'snapshot'; snapshot: Snapshot }
   | { kind: 'error'; message: string }
   | ForgeSidebarEvent;

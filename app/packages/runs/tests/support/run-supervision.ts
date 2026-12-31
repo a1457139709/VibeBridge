@@ -1,18 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
-import { RunSupervision } from '../../app/main/runs/run-supervision';
-import { FakeTerminal } from './fake-terminal';
-import type { LaunchCommand, WorkbenchEvent } from '#shared/model';
+import { FakeTerminal } from '#test-support/fake-terminal';
+import type { LaunchCommand } from '#shared/model';
 import type { PanelType } from '#shared/panel-types';
-import { testDirectory } from './directory';
+import { testDirectory } from '#test-support/directory';
 import { ignoreCleanupFailure } from '#shared/caught-error';
+import type { RunEvent } from '../../domain';
+import { RunSupervision } from '../../index';
 
 export async function runSupervisionFixture(context: TestContext) {
   const directory = await testDirectory(context, 'run-supervision');
   const exitedRunIds: string[] = [],
     errors: string[] = [],
-    emitted: WorkbenchEvent[] = [];
+    emitted: RunEvent[] = [];
   let changes = 0;
   let onShutdown = async () => {};
   let terminal!: FakeTerminal;
@@ -22,7 +23,7 @@ export async function runSupervisionFixture(context: TestContext) {
       onRunsChanged: () => {
         changes++;
       },
-      onTerminalEvent: event => emitted.push(event),
+      onRunEvent: event => emitted.push(event),
       onFailure: message => errors.push(message),
       onRunExited: runId => exitedRunIds.push(runId),
     },

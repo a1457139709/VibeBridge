@@ -5,7 +5,7 @@ import { Workbench, WorkbenchOpenError } from './workbench';
 import { Language } from '#shared/model';
 import { createLocalization } from '#shared/localization/localization';
 import { encodeMessage } from '#shared/messages';
-import { readLoginEnvironment } from '#terminal/environment';
+import { readLoginEnvironment } from '#packages/user-environment/index';
 import { toErrorMessage } from '#shared/caught-error';
 import {
   toDesktopChannel,

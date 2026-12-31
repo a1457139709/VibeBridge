@@ -8,7 +8,7 @@ import { ignoreCleanupFailure } from '#shared/caught-error';
 import { panelsFormat } from '../../app/main/panels/panel-storage';
 import { Panels } from '../../app/main/panels/panels';
 import { buildSaveProjectStatement, projectsFormat } from '../../app/main/projects/project-storage';
-import { RunSupervision } from '../../app/main/runs/run-supervision';
+import { RunSupervision } from '#packages/runs/index';
 import { requireValue } from '../../app/renderer/common/required';
 import { testDirectory } from './directory';
 import { createFakeTerminals } from './fake-terminal';
@@ -34,7 +34,7 @@ export async function createPanelsFixture(context: TestContext) {
       dataDirectory,
       {
         onRunsChanged: () => {},
-        onTerminalEvent: () => {},
+        onRunEvent: () => {},
         onFailure: () => {},
         onRunExited: runId => exitedRunIds.push(runId),
       },

@@ -8,12 +8,6 @@ import { findErrorCode } from '#shared/caught-error';
 
 const unusableCandidateErrorCodes = new Set<unknown>(['ENOENT', 'EACCES', 'ENOTDIR', 'ELOOP']);
 
-export class ExecutableNotFoundError extends Error {
-  constructor() {
-    super(encodeMessage('launchFailed'));
-  }
-}
-
 const runFile = promisify(execFile);
 export async function readLoginEnvironment(): Promise<Record<string, string>> {
   const shell = process.env.SHELL || '/bin/zsh';
@@ -37,7 +31,7 @@ export async function readLoginEnvironment(): Promise<Record<string, string>> {
   return environment;
 }
 
-export async function resolveExecutable(command: string, environment: { PATH?: string }): Promise<string> {
+export async function findExecutable(command: string, environment: { PATH?: string }): Promise<string | undefined> {
   let paths: string[] = [];
   if (isAbsolute(command)) paths = [command];
   else if (!command.includes('/'))
@@ -53,5 +47,5 @@ export async function resolveExecutable(command: string, environment: { PATH?: s
       if (!unusableCandidateErrorCodes.has(findErrorCode(error))) throw error;
     }
   }
-  throw new ExecutableNotFoundError();
+  return undefined;
 }

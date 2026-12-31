@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { ExecutableNotFoundError, resolveExecutable } from '#terminal/environment';
+import { findExecutable } from '#packages/user-environment/index';
 
 interface GhEnvironment {
   GH_HOST: string;
@@ -18,13 +18,8 @@ export interface GhRunner {
 export function createGhRunner(environment: NodeJS.ProcessEnv): GhRunner {
   return {
     async runGhProcess(args, ghEnvironment) {
-      let program: string;
-      try {
-        program = await resolveExecutable('gh', environment);
-      } catch (thrown) {
-        if (!(thrown instanceof ExecutableNotFoundError)) throw thrown;
-        return { kind: 'notFound' };
-      }
+      const program = await findExecutable('gh', environment);
+      if (!program) return { kind: 'notFound' };
       return new Promise(resolve => {
         execFile(
           program,
