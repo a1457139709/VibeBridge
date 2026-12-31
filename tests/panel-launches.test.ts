@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { TerminalEvent } from './support/fake-terminal';
 import { encodeMessage, toNestedMessage } from '#shared/messages';
-import type { TerminalEvent } from '#shared/model';
 import { openPanelsWithResidents } from './support/panels';
 
 test('starting created panels withdraws the panels whose Agent cannot start and closes the space they left', async context => {

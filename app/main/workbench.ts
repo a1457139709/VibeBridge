@@ -1,8 +1,6 @@
 import { encodeMessage, toNestedMessage } from '#shared/messages';
 import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '#shared/model';
 import {
-  type Sidebar,
-  type SidebarPreferences,
   listAssignedPanelTypes,
   validateProjectDraft,
   type Layout,
@@ -20,8 +18,7 @@ import { repositoryBindingsFormat } from './projects/repository-binding-storage'
 import { projectsFormat } from './projects/project-storage';
 import { Projects } from './projects/projects';
 import { SettingsModule } from './settings/settings-module';
-import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
-import { TerminalClient } from './runs/terminal-client';
+import { RunSupervision, type TerminalFactory } from '#packages/runs/index';
 import type { PendingWrite } from '#shared/pending-write';
 import { Panels } from './panels/panels';
 import { panelsFormat } from './panels/panel-storage';
@@ -31,8 +28,8 @@ import { createForges, type Forges } from '#packages/forge/index';
 import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { Dispatches, dispatchRecordsFormat } from '#packages/dispatch/index';
 import type { DispatchRequest } from '#packages/dispatch/domain';
-import { sidebarPreferencesFormat } from './sidebars/sidebar-storage';
-import { Sidebars } from './sidebars/sidebars';
+import { Sidebars, sidebarPreferencesFormat } from '#packages/sidebars/index';
+import type { Sidebar, SidebarPreferences } from '#packages/sidebars/domain';
 import { ignoreCleanupFailure, toErrorMessage } from '#shared/caught-error';
 import { SerialQueue } from '#shared/serial-queue';
 
@@ -83,10 +80,7 @@ export class Workbench {
   private database: Database;
   private constructor(
     { dataDirectory, database, projects, settings, sidebars }: WorkbenchStorage,
-    {
-      forges = createForges(process.env),
-      createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
-    }: Partial<WorkbenchDependencies>,
+    { forges = createForges(process.env), createTerminal }: Partial<WorkbenchDependencies>,
   ) {
     this.database = database;
     this.projects = projects;
@@ -111,7 +105,7 @@ export class Workbench {
       dataDirectory,
       {
         onRunsChanged: () => this.publishSnapshot(),
-        onTerminalEvent: event => this.emit(event),
+        onRunEvent: event => this.emit(event),
         onFailure: message => this.reportError(message),
         onRunExited: runId => {
           if (!this.quitting)

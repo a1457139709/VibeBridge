@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { DesktopAPI } from '#shared/api';
-import { sidebars, type Sidebar, type SidebarPreferences, type Snapshot } from '#shared/model';
+import type { Snapshot } from '#shared/model';
+import { sidebars, type Sidebar, type SidebarPreferences } from '#packages/sidebars/domain';
 import { toErrorMessage } from '#shared/caught-error';
 import { capturePointer } from './pointer-capture';
 import { requireValue } from './required';

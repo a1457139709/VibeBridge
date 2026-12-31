@@ -1,7 +1,7 @@
 import { encodeMessage } from '#shared/messages';
 import { z } from 'zod';
-import { sidebars, sidebarPreferencesSchema, Sidebar, type SidebarPreferences } from '#shared/model';
 import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
+import { sidebars, sidebarPreferencesSchema, Sidebar, type SidebarPreferences } from '../domain';
 
 export const sidebarPreferencesFormat: StorageFormat = {
   definition: `

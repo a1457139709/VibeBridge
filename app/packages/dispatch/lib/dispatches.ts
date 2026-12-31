@@ -11,7 +11,8 @@ import {
 import type { SettingsByWorkflow } from './workflow-settings';
 import { canReceiveDispatch, type DispatchablePanel } from './dispatchable-panel';
 import { resolveRequestedCommandAvailability } from './dispatch-instruction';
-import type { InputAcceptance, PanelCreation, PanelView } from '#shared/model';
+import type { InputAcceptance } from '#packages/runs/domain';
+import type { PanelCreation, PanelView } from '#shared/model';
 import type { DispatchableType } from './dispatch-declarations';
 import type { Database } from '#packages/persistence/index';
 import type { PendingWrite } from '#shared/pending-write';

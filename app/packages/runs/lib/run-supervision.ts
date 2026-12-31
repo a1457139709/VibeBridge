@@ -1,20 +1,22 @@
 import { encodeMessage, toNestedMessage } from '#shared/messages';
-import type {
-  InputAcceptance,
-  LaunchCommand,
-  RunLaunch,
-  TerminalEvent,
-  TerminalSize,
-  WorkbenchEvent,
-} from '#shared/model';
-import { isLiveRun, RunState, type Run } from '#shared/run';
+import type { LaunchCommand } from '#shared/model';
 import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
 import { ProcessingStatus } from '#packages/agent-status/index';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
-import type { TerminalClient } from './terminal-client';
 import { toErrorMessage } from '#shared/caught-error';
+import {
+  isLiveRun,
+  RunState,
+  type InputAcceptance,
+  type Run,
+  type RunEvent,
+  type RunLaunch,
+  type TerminalSize,
+} from './run';
+import { TerminalClient } from './terminal-client';
+import type { TerminalEvent } from './terminal-protocol';
 
-export type Terminal = Pick<
+type Terminal = Pick<
   TerminalClient,
   'startRun' | 'checkCommand' | 'sendInput' | 'resizeRun' | 'stopRun' | 'acknowledgeOutput' | 'shutdown'
 >;
@@ -24,7 +26,7 @@ export type TerminalFactory = (
 ) => Terminal;
 
 interface SupervisionDependencies {
-  createTerminal: TerminalFactory;
+  createTerminal?: TerminalFactory | undefined;
 }
 
 interface RunRequest {
@@ -39,18 +41,16 @@ interface SupervisedRun {
   run?: Run;
 }
 
-export interface RunView {
+interface RunView {
   run: Run;
   status?: ProcessingState;
 }
 
-export type StopFailure =
-  | { kind: 'hostStopped'; reason: string }
-  | { kind: 'runNotStopped'; runId: string; reason: string };
+type StopFailure = { kind: 'hostStopped'; reason: string } | { kind: 'runNotStopped'; runId: string; reason: string };
 
-export interface SupervisionCallbacks {
+interface SupervisionCallbacks {
   onRunsChanged(): void;
-  onTerminalEvent(event: WorkbenchEvent): void;
+  onRunEvent(event: RunEvent): void;
   onFailure(message: string): void;
   onRunExited(runId: string): void;
 }
@@ -64,7 +64,9 @@ export class RunSupervision {
   constructor(
     dataDirectory: string,
     private callbacks: SupervisionCallbacks,
-    { createTerminal }: SupervisionDependencies,
+    {
+      createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
+    }: SupervisionDependencies = {},
   ) {
     this.processingStatus = new ProcessingStatus(() => callbacks.onRunsChanged(), dataDirectory);
     this.terminal = createTerminal(
@@ -145,7 +147,7 @@ export class RunSupervision {
         this.callbacks.onRunsChanged();
       }
     }
-    this.callbacks.onTerminalEvent(event);
+    this.callbacks.onRunEvent(event);
   }
   async startRun({ runId, panelType, directory, command }: RunRequest): Promise<RunLaunch> {
     this.supervisedRunsById.set(runId, { panelType });

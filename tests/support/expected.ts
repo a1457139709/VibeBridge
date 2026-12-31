@@ -1,4 +1,4 @@
-import type { Run } from '#shared/run';
+import type { Run } from '#packages/runs/domain';
 import { requireValue } from '../../app/renderer/common/required';
 
 export function firstCapture(text: string, pattern: RegExp): string {

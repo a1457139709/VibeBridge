@@ -19,7 +19,7 @@ import {
   type Snapshot,
   Axis,
 } from '#shared/model';
-import { type Run, RunState } from '#shared/run';
+import { type Run, RunState } from '#packages/runs/domain';
 import { buildLayoutBoxes } from '#shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';

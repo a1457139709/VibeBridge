@@ -1,7 +1,12 @@
-import { encodeMessage } from '#shared/messages';
-import { sidebars, sidebarPreferencesSchema, type Sidebar, type SidebarPreferences } from '#shared/model';
+import { encodeMessage, type MessageId } from '#shared/messages';
 import type { Database } from '#packages/persistence/index';
+import { sidebars, sidebarPreferencesSchema, type Sidebar, type SidebarPreferences } from '../domain';
 import { buildSaveSidebarStatement, readSidebarPreferences } from './sidebar-storage';
+
+const invalidMessageIdsBySidebar = {
+  navigation: 'navigationInvalid',
+  forgeSidebar: 'forgeSidebarInvalid',
+} as const satisfies Record<Sidebar, MessageId>;
 
 export class Sidebars {
   private constructor(
@@ -15,10 +20,9 @@ export class Sidebars {
     return this.preferencesBySidebar;
   }
   async savePreferences(sidebar: Sidebar, preferences: SidebarPreferences) {
-    const { minWidth, invalidMessageId } = sidebars[sidebar];
     const parsed = sidebarPreferencesSchema.safeParse(preferences);
-    if (!parsed.success) throw new Error(encodeMessage(invalidMessageId));
-    const validPreferences = { ...parsed.data, width: Math.max(minWidth, parsed.data.width) };
+    if (!parsed.success) throw new Error(encodeMessage(invalidMessageIdsBySidebar[sidebar]));
+    const validPreferences = { ...parsed.data, width: Math.max(sidebars[sidebar].minWidth, parsed.data.width) };
     await this.database.write([buildSaveSidebarStatement(sidebar, validPreferences)]);
     this.preferencesBySidebar[sidebar] = validPreferences;
   }

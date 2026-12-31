@@ -1,13 +1,16 @@
 import { encodeMessage } from '#shared/messages';
-import type { Terminal, TerminalFactory } from '../../app/main/runs/run-supervision';
-import type { CommandCheck, Snapshot, TerminalEvent, TerminalSize } from '#shared/model';
-import type { Run } from '#shared/run';
+import type { TerminalFactory } from '#packages/runs/index';
+import type { CommandCheck, Run } from '#packages/runs/domain';
+import type { Snapshot } from '#shared/model';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { TestContext } from 'node:test';
 import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
 import { requireValue } from '../../app/renderer/common/required';
 
+type Terminal = ReturnType<TerminalFactory>;
+export type TerminalEvent = Parameters<Parameters<TerminalFactory>[0]>[0];
+type TerminalSize = Parameters<Terminal['resizeRun']>[1];
 type Start = Parameters<Terminal['startRun']>[0];
 type Answer = 'confirmed' | 'none';
 

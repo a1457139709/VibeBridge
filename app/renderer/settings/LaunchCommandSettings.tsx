@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
-import { type LaunchCommand, type CommandCheck, type Settings } from '#shared/model';
+import type { CommandCheck } from '#packages/runs/domain';
+import type { LaunchCommand, Settings } from '#shared/model';
 import { panelTypes, panelTypeDefinitions, type PanelType } from '#shared/panel-types';
 import { toErrorMessage } from '#shared/caught-error';
 
