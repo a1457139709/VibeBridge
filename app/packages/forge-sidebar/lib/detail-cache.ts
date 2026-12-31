@@ -1,4 +1,4 @@
-import type { DetailItem, DetailResult } from '../protocol';
+import type { DetailItem, DetailResult } from './detail';
 
 const cachedDetailCount = 50;
 

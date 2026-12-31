@@ -19,10 +19,18 @@ module.exports = {
     {
       name: 'entrypoint-boundary-across-packages',
       comment:
-        "A package's own files import each other freely, but may reach OTHER packages only through their entry points, never their internals.",
+        'A package reaches OTHER packages only through their entry points, never their internals.',
       severity: 'error',
       from: { path: `^${R}/([^/]+)/`, pathNot: `^${R}/[^/]+/tests/` },
       to: { path: PACKAGE_INTERNALS, pathNot: `^${R}/$1/` },
+    },
+    {
+      name: 'lib-below-entrypoints',
+      comment:
+        "A package's entry points sit on top of its lib/: they import from it, never the reverse, and type imports count. Define what lib/ needs in a lib/ file and export it by name from the entry point.",
+      severity: 'error',
+      from: { path: `^${R}/([^/]+)/(?!tests/)[^/]+/` },
+      to: { path: `^${R}/$1/[^/]+$` },
     },
     {
       name: 'tests-through-entrypoints',

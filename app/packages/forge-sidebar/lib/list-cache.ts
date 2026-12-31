@@ -1,6 +1,6 @@
 import { LatestRequest } from '#shared/latest-request';
 import { isSameFilter, type ForgeResult, type ListFilter, type ListPage } from '#packages/forge/domain';
-import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from '../protocol';
+import type { ForgeListTab, ForgeListView, ForgeLists, TabList } from './forge-lists';
 
 export interface CachedLists {
   view: ForgeListView;

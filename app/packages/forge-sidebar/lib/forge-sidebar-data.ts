@@ -11,26 +11,26 @@ import {
   type RepositoryReference,
 } from '#packages/forge/domain';
 import {
-  DetailItemKind,
   ForgeListTab,
-  detailItemSchema,
   forgeListViewSchema,
-  forgeSidebarPresenceSchema,
-  isSameItem,
-  hasSameState,
-  type DetailItem,
-  type DetailResult,
   type FailedPage,
   type ForgeListItems,
   type ForgeListView,
   type ForgeLists,
   type LoadedList,
-  type ForgeSidebarEvent,
-  type ForgeSidebarPresence,
-  type ShownDetail,
-  type ShownRepositoryChoices,
   type TabList,
-} from '../protocol';
+} from './forge-lists';
+import {
+  DetailItemKind,
+  detailItemSchema,
+  isSameItem,
+  hasSameState,
+  type DetailItem,
+  type DetailResult,
+  type ShownDetail,
+} from './detail';
+import type { ForgeSidebarEvent, ShownRepositoryChoices } from './forge-sidebar-event';
+import { forgeSidebarPresenceSchema, type ForgeSidebarPresence } from './forge-sidebar-presence';
 import { DetailCache } from './detail-cache';
 import {
   createEmptyLists,
