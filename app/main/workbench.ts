@@ -18,8 +18,7 @@ import { repositoryBindingsFormat } from './projects/repository-binding-storage'
 import { projectsFormat } from './projects/project-storage';
 import { Projects } from './projects/projects';
 import { SettingsModule } from './settings/settings-module';
-import { RunSupervision, type TerminalFactory } from './runs/run-supervision';
-import { TerminalClient } from './runs/terminal-client';
+import { RunSupervision, type TerminalFactory } from '#packages/runs/index';
 import type { PendingWrite } from '#shared/pending-write';
 import { Panels } from './panels/panels';
 import { panelsFormat } from './panels/panel-storage';
@@ -81,10 +80,7 @@ export class Workbench {
   private database: Database;
   private constructor(
     { dataDirectory, database, projects, settings, sidebars }: WorkbenchStorage,
-    {
-      forges = createForges(process.env),
-      createTerminal = (onEvent, onFailure) => new TerminalClient(dataDirectory, onEvent, onFailure),
-    }: Partial<WorkbenchDependencies>,
+    { forges = createForges(process.env), createTerminal }: Partial<WorkbenchDependencies>,
   ) {
     this.database = database;
     this.projects = projects;
@@ -109,7 +105,7 @@ export class Workbench {
       dataDirectory,
       {
         onRunsChanged: () => this.publishSnapshot(),
-        onTerminalEvent: event => this.emit(event),
+        onRunEvent: event => this.emit(event),
         onFailure: message => this.reportError(message),
         onRunExited: runId => {
           if (!this.quitting)

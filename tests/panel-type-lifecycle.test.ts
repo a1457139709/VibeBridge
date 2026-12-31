@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench } from '../app/main/workbench';
 import type { WorkbenchEvent } from '#shared/model';
-import type { Run } from '#shared/run';
+import type { Run } from '#packages/runs/domain';
 import { buildPanelTypeRecord, panelTypes } from '#shared/panel-types';
 import { testNode } from './support/test-node';
 import { pidOf } from './support/expected';

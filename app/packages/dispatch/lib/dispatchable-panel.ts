@@ -1,5 +1,5 @@
 import type { PanelType } from '#shared/panel-types';
-import { isLiveRun, type Run } from '#shared/run';
+import { isLiveRun, type Run } from '#packages/runs/domain';
 import { isDispatchableType, type DispatchableType } from './dispatch-declarations';
 
 export interface ProjectPanel {

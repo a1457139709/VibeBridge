@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeMessage } from '#shared/messages';
-import type { TerminalEvent } from '#shared/model';
+import type { TerminalEvent } from '#test-support/fake-terminal';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 
 test('a confirmed launch is running and observed, and announces itself', async context => {

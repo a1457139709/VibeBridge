@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { buildStatusReporters } from '../app/packages/agent-status/build-reporters.mjs';
 import { buildStorageWorker } from '../app/packages/persistence/build-worker.mjs';
+import { buildTerminalHost } from '../app/packages/runs/build-terminal-host.mjs';
 import { listTests } from './source-files.mjs';
 
 const files = process.argv.slice(2);
@@ -25,10 +26,7 @@ try {
     external: ['node-pty', 'electron'],
   });
   await build({
-    entryPoints: {
-      terminal: 'app/terminal/host.ts',
-      'workbench-process': 'tests/fixtures/workbench-process.ts',
-    },
+    entryPoints: { 'workbench-process': 'tests/fixtures/workbench-process.ts' },
     outdir: directory,
     bundle: true,
     platform: 'node',
@@ -40,6 +38,7 @@ try {
     'node_modules/electron/dist',
     (await readFile('node_modules/electron/path.txt', 'utf8')).trim(),
   );
+  await buildTerminalHost(directory);
   await buildStorageWorker(directory);
   await buildStatusReporters(directory);
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));

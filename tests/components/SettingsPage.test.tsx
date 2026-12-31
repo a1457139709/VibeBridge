@@ -6,7 +6,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
 import { buildDefaultSettings, type SettingsSaveResult } from '#shared/settings/settings';
-import type { CommandCheck, Settings } from '#shared/model';
+import type { CommandCheck } from '#packages/runs/domain';
+import type { Settings } from '#shared/model';
 import { encodeMessage } from '#shared/messages';
 import { panelTypeDefinitions, panelTypes } from '#shared/panel-types';
 import { deferred, provideWorkbench } from './support/workbench';

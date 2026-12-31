@@ -86,24 +86,24 @@ app/main/        主进程：electron.ts（IPC）· workbench.ts · preload.ts
   projects/      项目记录与目录检查 · 仓库绑定
   panels/        项目的常驻面板与临时面板托盘 · 布局
   settings/      设置的读写与变更通知 · settings.json
-  runs/          Agent 运行监管 · 终端进程客户端
 app/packages/    deep module：外部只能导入各包根目录的入口文件，见 app/packages/README.md
   agent-status/  处理状态 · 各 Agent 类型的状态上报
   dispatch/      派发流程 · 派发记录 · 工作流设置
   forge/         Forge 接口与 GitHub adapter · origin 地址 · 仓库引用的存储格式
   forge-sidebar/ Forge 侧边栏的数据、缓存与后台更新
   persistence/   与功能无关的 SQLite 存储（工作线程）
+  runs/          Agent 运行监管 · 终端进程 · 会话标题
   sidebars/      项目导航与 Forge 侧边栏的开关和宽度
+  user-environment/ 登录 shell 的环境变量 · 可执行文件查找
   example/       新建包时可复制的模板
 app/renderer/    界面：Workbench.tsx 组装下列功能
   workspace/ panels/ projects/ forge-sidebar/ dispatch/ settings/ common/
 app/shared/      两端共用的模型与契约
   settings/ localization/
-app/terminal/    共用终端进程 · 会话标题
 ```
 
 - `app/main/workbench.ts`：只做跨功能模块的协调（操作队列、按 ID 找项目、项目的创建与删除等跨模块流程、快照），各功能的状态归它自己的模块，见 [ADR 0007](docs/adr/0007-workbench-only-coordinates.md)。
-- `app/terminal/host.ts`：全部项目共用的独立终端进程，持有 PTY 和权威运行事实。
+- `app/packages/runs/lib/terminal-host.ts`：全部项目共用的独立终端进程，持有 PTY 和权威运行事实。
 - `app/packages/persistence/index.ts`：与功能无关的 `Database`，在工作线程中执行通用 SQL 与事务，避免阻塞主进程；各功能持有自己的存储格式，见 [ADR 0020](docs/adr/0020-each-feature-owns-its-storage-format.md)。
 - `app/main/settings/settings-file.ts`：串行、完整临时写入后替换的配置保存。
 - `app/renderer/panels/terminals.ts`：xterm.js 实例及有界滚动缓冲，视图卸载不结束运行。
