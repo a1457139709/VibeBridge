@@ -1,6 +1,6 @@
 import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
 import type { RunEvent } from '#packages/runs/domain';
-import type { Settings, SettingsProblem } from '#packages/settings/index';
+import type { Settings, SettingsProblem } from '#packages/settings/domain';
 import type { Sidebar, SidebarPreferences } from '#packages/sidebars/domain';
 import type { ProjectView } from './project';
 

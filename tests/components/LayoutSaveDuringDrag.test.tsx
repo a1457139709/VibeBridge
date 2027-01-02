@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../../app/renderer/Workbench';
-import { buildDefaultSettings } from '#packages/settings/index';
+import { buildDefaultSettings } from '#packages/settings/domain';
 import type { Layout } from '#packages/panels/layout';
 import type { PanelView } from '#packages/panels/domain';
 import type { Snapshot, WorkbenchEvent } from '#shared/snapshot';

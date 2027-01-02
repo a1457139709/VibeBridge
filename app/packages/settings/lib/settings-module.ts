@@ -3,9 +3,9 @@ import {
   type Settings,
   buildDefaultSettings,
   findSettingsConflicts,
-  settingsCategories,
+  settingsCategoryDefinitions,
   type SettingsSaveResult,
-} from '#packages/settings/index';
+} from './settings';
 import { encodeMessage } from '#packages/localization/messages';
 import { toErrorMessage } from '#shared/caught-error';
 import { SettingsFile } from './settings-file';
@@ -62,7 +62,7 @@ export class SettingsModule {
   private replaceSettingsAndNotify(nextSettings: Settings) {
     const previousSettings = this.settings;
     this.settings = nextSettings;
-    const keys = settingsCategories
+    const keys = settingsCategoryDefinitions
       .flatMap(category => category.keys)
       .filter(key => !isDeepStrictEqual(previousSettings[key], nextSettings[key]));
     if (!keys.length) return;

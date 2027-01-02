@@ -3,7 +3,7 @@ import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import type { CommandCheck } from '#packages/runs/domain';
 import { type LaunchCommand, panelTypes, panelTypeDefinitions, type PanelType } from '#packages/panel-types/index';
-import type { Settings } from '#packages/settings/index';
+import type { Settings } from '#packages/settings/domain';
 import { toErrorMessage } from '#shared/caught-error';
 
 function LaunchCommandFields({

@@ -6,7 +6,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { ProjectSummary, type ProjectSummaryActions } from '../../app/renderer/workspace/ProjectSummary';
 import { Localization } from '../../app/renderer/common/Localization';
-import { buildDefaultSettings } from '#packages/settings/index';
+import { buildDefaultSettings } from '#packages/settings/domain';
 import type { PanelView } from '#packages/panels/domain';
 import type { Snapshot, WorkbenchEvent } from '#shared/snapshot';
 import type { ProcessingState } from '#packages/agent-status/processing-state';

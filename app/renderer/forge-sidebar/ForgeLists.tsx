@@ -23,7 +23,7 @@ import {
   DetailItemKind,
 } from '#packages/forge-sidebar/protocol';
 import type { ProjectView } from '#shared/project';
-import type { IssueShortcutAction } from '#packages/settings/shortcuts';
+import type { ShortcutAction } from '#packages/settings/shortcuts';
 import { toErrorMessage } from '#shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';
@@ -108,6 +108,8 @@ interface Props {
   rememberView(view: ListsView): void;
   ref?: Ref<ForgeListsActions>;
 }
+
+export type IssueShortcutAction = Extract<ShortcutAction, 'openDispatchMenu' | 'locateDispatchedPanel'>;
 
 export interface ForgeListsActions {
   runIssueShortcut(action: IssueShortcutAction): boolean;

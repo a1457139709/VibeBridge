@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { buildDefaultSettings } from '#packages/settings/index';
+import { buildDefaultSettings } from '#packages/settings/domain';
 import { buildDefaultProjectDraft } from '#packages/projects/index';
 import { encodeMessage } from '#packages/localization/messages';
 import { Localization } from '../../app/renderer/common/Localization';

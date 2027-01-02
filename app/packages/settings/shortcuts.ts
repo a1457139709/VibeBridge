@@ -1,12 +1,10 @@
 export {
-  buildDefaultShortcuts,
+  findShortcutAction,
   findShortcutConflicts,
-  findShortcutFormatError,
   formatShortcut,
   hasNoShortcutModifier,
-  shortcutActionSchema,
   ShortcutAction,
+  shortcutActionSchema,
   shortcutNames,
   toShortcutBinding,
-  type IssueShortcutAction,
 } from './lib/shortcuts';

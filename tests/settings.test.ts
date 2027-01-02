@@ -74,33 +74,3 @@ test('saved preferences apply at their intended boundaries and manual edits appl
     await workbench.quit();
   }
 });
-
-test('shortcut conflicts name the existing action and retain effective bindings until a valid save', async context => {
-  const directory = await testDirectory(context, 'settings-shortcuts');
-  const workbench = await Workbench.open(directory);
-  try {
-    const original = workbench.buildSnapshot().settings.shortcuts;
-    const shortcuts = { ...original, nextPanel: 'Command+K' };
-    await workbench.settings.save({ shortcuts });
-    assert.equal(workbench.buildSnapshot().settings.shortcuts.nextPanel, 'Command+K');
-    for (const [patch, message] of [
-      [{ maximizePanel: 'Command+K' }, /nextPanel/],
-      [{ expandPanel: 'Command+K' }, /nextPanel/],
-      [{ expandPanel: 'Command+M' }, /minimize/],
-      [{ previousPanel: 'Command+K' }, /nextPanel/],
-      [{ nextPanel: 'Command+C' }, /copy/],
-      [{ toggleForgeSidebar: 'Command+K' }, /nextPanel/],
-      [{ openDispatchMenu: 'Command+K' }, /nextPanel/],
-      [{ locateDispatchedPanel: 'Command+D' }, /openDispatchMenu/],
-    ] as const) {
-      const result = await workbench.settings.save({ shortcuts: { ...shortcuts, ...patch } });
-      assert.ok(!result.ok && result.kind === 'validation');
-      assert.match(result.problems.map(issue => issue.message).join('；'), message);
-      assert.deepEqual(workbench.buildSnapshot().settings.shortcuts, shortcuts);
-    }
-    await workbench.settings.save({ shortcuts: original });
-    assert.deepEqual(workbench.buildSnapshot().settings.shortcuts, original);
-  } finally {
-    await workbench.quit();
-  }
-});

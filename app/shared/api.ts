@@ -6,7 +6,7 @@ import type { ProjectCreation, ProjectEditResult } from './project';
 import type { Snapshot, WorkbenchEvent } from './snapshot';
 import { panelTypeSchema } from '#packages/panel-types/index';
 import { terminalSizeSchema, type CommandCheck } from '#packages/runs/domain';
-import { settingsPatchSchema, type SettingsSaveResult } from '#packages/settings/index';
+import { settingsPatchSchema, type SettingsSaveResult } from '#packages/settings/domain';
 import { sidebarPreferencesSchema, sidebarSchema } from '#packages/sidebars/domain';
 import { dispatchRequestSchema, type DispatchResult } from '#packages/dispatch/domain';
 import {

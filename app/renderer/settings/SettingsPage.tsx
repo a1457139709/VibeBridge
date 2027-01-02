@@ -4,16 +4,18 @@ import { encodeMessage } from '#packages/localization/messages';
 import { flushSync } from 'react-dom';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import {
-  type Settings,
   buildDefaultSettings,
-  listDirtySettingsCategories,
-  settingsCategories,
-  findSettingsConflicts,
-  findSettingsProblems,
-  buildSettingsPatch,
+  type Settings,
   type SettingsCategory,
   type SettingsProblem,
-} from '#packages/settings/index';
+} from '#packages/settings/domain';
+import {
+  buildSettingsPatch,
+  findSettingsProblems,
+  listConflictingSettingsCategories,
+  listDirtySettingsCategories,
+  settingsCategories,
+} from '#packages/settings/draft';
 import type { ShortcutAction } from '#packages/settings/shortcuts';
 import type { ReportNotice } from '../common/Notices';
 import { showModalWhileAttached } from '../common/modal-dialog';
@@ -30,7 +32,7 @@ export interface SettingsPageActions {
 
 function SettingsEditor({
   settings,
-  initialCategory = settingsCategories[0].id,
+  initialCategory = settingsCategories[0],
   leaveSettings,
   ref,
   report,
@@ -72,10 +74,7 @@ function SettingsEditor({
   const [leaving, setLeaving] = useState<SettingsCategory[]>();
   const resolveLeave = useRef<(leave: boolean) => void>(undefined);
   const dirtyCategories = listDirtySettingsCategories(draft, saved);
-  const savedConflicts = findSettingsConflicts(saved);
-  const conflictingCategories = settingsCategories
-    .filter(category => savedConflicts.some(problem => problem.category === category.id))
-    .map(category => category.id);
+  const conflictingCategories = listConflictingSettingsCategories(saved);
   useImperativeHandle(ref, () => ({
     async requestLeave() {
       if (pending.current || resolveLeave.current) return false;
@@ -122,9 +121,7 @@ function SettingsEditor({
       let message: string;
       if (result.kind === 'validation') {
         setSubmittedProblems(result.problems);
-        const firstProblem = settingsCategories.flatMap(category =>
-          result.problems.filter(problem => problem.category === category.id),
-        )[0];
+        const firstProblem = result.problems[0];
         message = firstProblem?.code === 'conflict' ? t('settingsConflict') : t('settingsInvalid');
         if (firstProblem) {
           setCurrentCategory(firstProblem.category);
@@ -143,13 +140,7 @@ function SettingsEditor({
   }
   async function saveAndLeave(unsavedCategories: readonly SettingsCategory[]) {
     setLeaving(undefined);
-    decideLeave(
-      await saveCategories(
-        settingsCategories
-          .filter(category => unsavedCategories.includes(category.id) || conflictingCategories.includes(category.id))
-          .map(category => category.id),
-      ),
-    );
+    decideLeave(await saveCategories([...unsavedCategories, ...conflictingCategories]));
   }
   return (
     <div className="settings-page">
@@ -162,15 +153,15 @@ function SettingsEditor({
           <nav className="settings-navigation" aria-label={t('settingsCategories')}>
             {settingsCategories.map(category => (
               <button
-                key={category.id}
+                key={category}
                 disabled={saving}
-                aria-current={currentCategory === category.id ? 'page' : undefined}
+                aria-current={currentCategory === category ? 'page' : undefined}
                 onClick={() => {
-                  setCurrentCategory(category.id);
+                  setCurrentCategory(category);
                   setError('');
                 }}
               >
-                {t(category.id)}
+                {t(category)}
               </button>
             ))}
           </nav>
@@ -263,9 +254,7 @@ function SettingsEditor({
           {leaving.length > 0 && (
             <p id={`${leaveDialogId}-unsaved`}>
               {t('settingsUnsaved', {
-                categories: settingsCategories
-                  .filter(category => leaving.includes(category.id))
-                  .map(category => t(category.id)),
+                categories: leaving.map(category => t(category)),
               })}
             </p>
           )}

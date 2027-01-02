@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../../app/renderer/Workbench';
-import { buildDefaultSettings, type Settings } from '#packages/settings/index';
+import { buildDefaultSettings, type Settings } from '#packages/settings/domain';
 import type { ProjectView } from '#shared/project';
 import type { Snapshot, WorkbenchEvent } from '#shared/snapshot';
 import type {

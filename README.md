@@ -84,7 +84,6 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过�
 ```text
 app/main/        主进程：electron.ts（IPC）· workbench.ts · preload.ts
   projects/      项目记录与目录检查 · 仓库绑定
-  settings/      设置的读写与变更通知 · settings.json
 app/packages/    deep module：外部只能导入各包根目录的入口文件，见 app/packages/README.md
   agent-status/  处理状态 · 各 Agent 类型的状态上报
   dispatch/      派发流程 · 派发记录 · 工作流设置
@@ -96,7 +95,7 @@ app/packages/    deep module：外部只能导入各包根目录的入口文件�
   persistence/   与功能无关的 SQLite 存储（工作线程）
   projects/      项目名称、目录与新建草稿的规则 · 按项目存储的数据的读取
   runs/          Agent 运行监管 · 终端进程 · 会话标题
-  settings/      设置的格式、默认值与校验 · 快捷键
+  settings/      设置的格式、默认值与校验 · settings.json 的读写与变更通知 · 设置草稿 · 快捷键
   sidebars/      项目导航与 Forge 侧边栏的开关和宽度
   user-environment/ 登录 shell 的环境变量 · 可执行文件查找
   example/       新建包时可复制的模板
@@ -108,7 +107,7 @@ app/shared/      汇总各包的快照与 IPC 契约 · 不属于任何包的小
 - `app/main/workbench.ts`：只做跨功能模块的协调（操作队列、按 ID 找项目、项目的创建与删除等跨模块流程、快照），各功能的状态归它自己的模块，见 [ADR 0007](docs/adr/0007-workbench-only-coordinates.md)。
 - `app/packages/runs/lib/terminal-host.ts`：全部项目共用的独立终端进程，持有 PTY 和权威运行事实。
 - `app/packages/persistence/index.ts`：与功能无关的 `Database`，在工作线程中执行通用 SQL 与事务，避免阻塞主进程；各功能持有自己的存储格式，见 [ADR 0020](docs/adr/0020-each-feature-owns-its-storage-format.md)。
-- `app/main/settings/settings-file.ts`：串行、完整临时写入后替换的配置保存。
+- `app/packages/settings/lib/settings-file.ts`：串行、完整临时写入后替换的配置保存。
 - `app/renderer/panels/terminals.ts`：xterm.js 实例及有界滚动缓冲，视图卸载不结束运行。
 - `app/renderer/panels/panel-interactions.ts`：面板布局交互入口，统一落点预览与交换预览、分隔线约束、取消与面板测量调度。
 

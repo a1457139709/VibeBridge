@@ -7,7 +7,7 @@ import type { DispatchRecordView, DispatchRequest } from '../../domain';
 import { Database } from '#packages/persistence/index';
 import type { PanelView } from '#packages/panels/domain';
 import { RunState, type InputAcceptance, type Run, type RunLaunch } from '#packages/runs/domain';
-import { buildDefaultSettings } from '#packages/settings/index';
+import { buildDefaultSettings } from '#packages/settings/domain';
 import { requireValue } from '../../../../renderer/common/required';
 import { testDirectory } from '#test-support/directory';
 
