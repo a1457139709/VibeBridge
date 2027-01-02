@@ -1,27 +1,24 @@
-import { encodeMessage, toNestedMessage } from '#shared/messages';
-import type { Language, PanelPlacement, ProjectEditRequest, ProjectEditResult } from '#shared/model';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
+import type { Language } from '#packages/localization/index';
+import type { PanelPlacement, Layout } from '#packages/panels/layout';
 import {
+  type ProjectEditRequest,
   listAssignedPanelTypes,
   validateProjectDraft,
-  type Layout,
-  type Project,
-  type ProjectCreation,
   type ProjectDraft,
-  type PanelCreation,
-  type Snapshot,
-  type WorkbenchEvent,
-} from '#shared/model';
-import type { PanelType } from '#shared/panel-types';
+} from '#packages/projects/index';
+import type { ProjectEditResult, Project, ProjectCreation } from '#shared/project';
+import type { PanelCreation } from '#packages/panels/domain';
+import type { Snapshot, WorkbenchEvent } from '#shared/snapshot';
+import type { PanelType } from '#packages/panel-types/index';
 import { join } from 'node:path';
-import { Database } from '#packages/persistence/index';
+import { Database, type PendingWrite } from '#packages/persistence/index';
 import { repositoryBindingsFormat } from './projects/repository-binding-storage';
 import { projectsFormat } from './projects/project-storage';
 import { Projects } from './projects/projects';
 import { SettingsModule } from './settings/settings-module';
 import { RunSupervision, type TerminalFactory } from '#packages/runs/index';
-import type { PendingWrite } from '#shared/pending-write';
-import { Panels } from './panels/panels';
-import { panelsFormat } from './panels/panel-storage';
+import { Panels, panelsFormat } from '#packages/panels/index';
 import { type DirectAction, type RepositoryReference } from '#packages/forge/domain';
 import { ProjectRepositories } from './projects/project-repositories';
 import { createForges, type Forges } from '#packages/forge/index';

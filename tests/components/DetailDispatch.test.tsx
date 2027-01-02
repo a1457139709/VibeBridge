@@ -4,7 +4,7 @@ import test, { afterEach, before } from 'node:test';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import type { IssueDetail } from '#packages/forge/domain';
 import type { DispatchRecordView } from '#packages/dispatch/domain';
-import type { Snapshot } from '#shared/model';
+import type { Snapshot } from '#shared/snapshot';
 import { t } from './support/localization';
 import { stubSidebarApis } from './support/forge-lists';
 import {
@@ -18,7 +18,7 @@ import {
   trayTitle,
   commandNamed,
 } from './support/dispatch';
-import { panelTypeDefinitions } from '#shared/panel-types';
+import { panelTypeDefinitions } from '#packages/panel-types/index';
 import { requireValue } from '../../app/renderer/common/required';
 import { selectElement } from './support/elements';
 import { forgeSidebar, detailHeading } from './support/sidebar-queries';

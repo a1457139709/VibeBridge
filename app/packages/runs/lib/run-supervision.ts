@@ -1,6 +1,5 @@
-import { encodeMessage, toNestedMessage } from '#shared/messages';
-import type { LaunchCommand } from '#shared/model';
-import { panelTypeDefinitions, type PanelType } from '#shared/panel-types';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
+import { type LaunchCommand, panelTypeDefinitions, type PanelType } from '#packages/panel-types/index';
 import { ProcessingStatus } from '#packages/agent-status/index';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 import { toErrorMessage } from '#shared/caught-error';

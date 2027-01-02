@@ -1,4 +1,4 @@
-import type { PanelType, StatusReportingType } from '#shared/panel-types';
+import type { PanelType, StatusReportingType } from '#packages/panel-types/index';
 import type { StatusAdapter } from './adapter';
 import { antigravityStatusAdapter } from './antigravity/status';
 import { claudeStatusAdapter } from './claude/status';

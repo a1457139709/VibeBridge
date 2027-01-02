@@ -1,7 +1,7 @@
-import { type Panel, type Layout, Language } from '#shared/model';
-import { panelTypeDefinitions } from '#shared/panel-types';
-import { dropPanelIntoLayout, buildLayoutBoxes, type Drop, type Side } from '#shared/layout';
-import { createLocalization } from '#shared/localization/localization';
+import type { Panel } from '#packages/panels/domain';
+import { type Layout, dropPanelIntoLayout, buildLayoutBoxes, type Drop, type Side } from '#packages/panels/layout';
+import { Language, createLocalization } from '#packages/localization/index';
+import { panelTypeDefinitions } from '#packages/panel-types/index';
 import { requireElement, requireValue } from '../common/required';
 
 const edgeBandPx = 24;

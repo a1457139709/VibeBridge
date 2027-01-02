@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { LaunchCommand } from '#shared/model';
+import type { LaunchCommand } from '#packages/panel-types/index';
 import type { ProcessingState } from './processing-state';
 
 export type Payload = Record<string, unknown>;

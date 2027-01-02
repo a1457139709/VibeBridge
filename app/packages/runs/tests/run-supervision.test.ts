@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import type { TerminalEvent } from '#test-support/fake-terminal';
 import { runSupervisionFixture as fixture } from './support/run-supervision';
 

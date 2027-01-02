@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '#shared/messages';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
 import { Worker } from 'node:worker_threads';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -13,6 +13,7 @@ import {
   type StorageRequest,
 } from './lib/storage-protocol';
 
+export type { PendingWrite } from './lib/pending-write';
 export type { SqlStatement };
 
 interface StoredColumn {

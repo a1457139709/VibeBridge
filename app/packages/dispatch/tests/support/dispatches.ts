@@ -5,9 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { Dispatches, type DispatchRepository, dispatchRecordsFormat } from '../../index';
 import type { DispatchRecordView, DispatchRequest } from '../../domain';
 import { Database } from '#packages/persistence/index';
-import type { PanelView } from '#shared/model';
+import type { PanelView } from '#packages/panels/domain';
 import { RunState, type InputAcceptance, type Run, type RunLaunch } from '#packages/runs/domain';
-import { buildDefaultSettings } from '#shared/settings/settings';
+import { buildDefaultSettings } from '#packages/settings/index';
 import { requireValue } from '../../../../renderer/common/required';
 import { testDirectory } from '#test-support/directory';
 

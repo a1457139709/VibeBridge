@@ -1,7 +1,7 @@
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import { z } from 'zod';
 import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
-import { parseProjectDataRow, type StoredProject } from '#shared/project-data';
+import { parseProjectDataRow, type StoredProject } from '#packages/projects/stored-project';
 
 export interface ProjectRecord extends StoredProject {
   directory: string;

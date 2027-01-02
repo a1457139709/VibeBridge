@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeMessage, toNestedMessage } from '#shared/messages';
-import { panelTypeDefinitions, panelTypes, type PanelType, type StatusReportingType } from '#shared/panel-types';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
+import {
+  panelTypeDefinitions,
+  panelTypes,
+  type PanelType,
+  type StatusReportingType,
+} from '#packages/panel-types/index';
 import type { RunState } from '#packages/runs/domain';
 import { buildDefaultSettingsByWorkflow, dispatchMethodOptions, listDispatchCommands, workflows } from '../domain';
 

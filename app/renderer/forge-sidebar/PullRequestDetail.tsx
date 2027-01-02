@@ -9,7 +9,7 @@ import type {
   RepositoryReference,
   ReviewVerdict,
 } from '#packages/forge/domain';
-import type { ProjectView } from '#shared/model';
+import type { ProjectView } from '#shared/project';
 import { ActionFailure, PullRequestActions, ReopenPullRequestButton, type Actions } from './DirectActions';
 import {
   IssueIcon,
@@ -24,7 +24,7 @@ import {
 import { RelativeTime } from '../common/RelativeTime';
 import { type DetailItem, DetailItemKind } from '#packages/forge-sidebar/protocol';
 import { measureCheckDuration, checkToneMarks, mergeStates, countUnlistedChecks } from './merge-requirements';
-import type { Translate } from '#shared/localization/localization';
+import type { Translate } from '#packages/localization/index';
 import './pull-request-detail.css';
 
 interface Props {

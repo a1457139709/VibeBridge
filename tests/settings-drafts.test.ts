@@ -1,4 +1,4 @@
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';

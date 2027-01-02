@@ -1,10 +1,20 @@
 import { Localization, useLocalization } from '../common/Localization';
-import { createLocalization } from '#shared/localization/localization';
-import { encodeMessage } from '#shared/messages';
+import { createLocalization } from '#packages/localization/index';
+import { encodeMessage } from '#packages/localization/messages';
 import { flushSync } from 'react-dom';
 import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import type { Settings } from '#shared/model';
-import type { ShortcutAction } from '#shared/settings/shortcuts';
+import {
+  type Settings,
+  buildDefaultSettings,
+  listDirtySettingsCategories,
+  settingsCategories,
+  findSettingsConflicts,
+  findSettingsProblems,
+  buildSettingsPatch,
+  type SettingsCategory,
+  type SettingsProblem,
+} from '#packages/settings/index';
+import type { ShortcutAction } from '#packages/settings/shortcuts';
 import type { ReportNotice } from '../common/Notices';
 import { showModalWhileAttached } from '../common/modal-dialog';
 import { LaunchCommandSettings } from './LaunchCommandSettings';
@@ -12,15 +22,6 @@ import { AppearanceSettings } from './AppearanceSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { ShortcutSettings } from './ShortcutSettings';
 import { WorkflowSettings } from './WorkflowSettings';
-import {
-  buildDefaultSettings,
-  listDirtySettingsCategories,
-  settingsCategories,
-  findSettingsConflicts,
-  findSettingsProblems,
-  buildSettingsPatch,
-} from '#shared/settings/settings';
-import type { SettingsCategory, SettingsProblem } from '#shared/settings/settings-problem';
 
 export interface SettingsPageActions {
   requestLeave(): Promise<boolean>;

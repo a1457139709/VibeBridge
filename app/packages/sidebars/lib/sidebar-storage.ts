@@ -1,4 +1,4 @@
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import { z } from 'zod';
 import type { Database, SqlStatement, StorageFormat } from '#packages/persistence/index';
 import { sidebars, sidebarPreferencesSchema, Sidebar, type SidebarPreferences } from './sidebar-preferences';

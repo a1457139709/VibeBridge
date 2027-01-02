@@ -6,12 +6,12 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
 import { Localization } from '../../app/renderer/common/Localization';
-import { buildDefaultSettings } from '#shared/settings/settings';
-import type { Snapshot, WorkbenchEvent } from '#shared/model';
+import { buildDefaultSettings } from '#packages/settings/index';
+import type { Snapshot, WorkbenchEvent } from '#shared/snapshot';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
-import { createLocalization } from '#shared/localization/localization';
+import { createLocalization } from '#packages/localization/index';
 import { t } from './support/localization';
 import { selectElement } from './support/elements';
 

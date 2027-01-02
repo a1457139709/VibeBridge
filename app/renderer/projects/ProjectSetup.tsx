@@ -1,20 +1,20 @@
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { arrangePanels, type DefaultLayout, buildLayoutBoxes } from '#packages/panels/layout';
 import {
-  arrangePanels,
   listAssignedPanelTypes,
-  type DefaultLayout,
-  type LaunchResult,
   type ProjectDraft,
-} from '#shared/model';
-import { panelTypes, panelTypeDefinitions } from '#shared/panel-types';
+  toProjectName,
+  toProjectNameMessage,
+  findProjectNameProblem,
+  toDirectoryProblemMessage,
+} from '#packages/projects/index';
+import type { LaunchResult } from '#packages/panels/domain';
+import { panelTypes, panelTypeDefinitions } from '#packages/panel-types/index';
 import { LaunchResults } from './LaunchResults';
-import { buildLayoutBoxes } from '#shared/layout';
-import { toProjectName, toProjectNameMessage, findProjectNameProblem } from '#shared/project-name';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { toDirectoryProblemMessage } from '#shared/directory-problem';
 import { toErrorMessage } from '#shared/caught-error';
 import { requireValue } from '../common/required';
 

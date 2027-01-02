@@ -1,16 +1,12 @@
 import { z } from 'zod';
-import {
-  layoutSchema,
-  type DirectoryInspection,
-  type PanelCreation,
-  type ProjectCreation,
-  type ProjectEditResult,
-  type Snapshot,
-  type WorkbenchEvent,
-} from './model';
-import { panelTypeSchema } from './panel-types';
+import { layoutSchema } from '#packages/panels/layout';
+import type { DirectoryInspection } from '#packages/projects/index';
+import type { PanelCreation } from '#packages/panels/domain';
+import type { ProjectCreation, ProjectEditResult } from './project';
+import type { Snapshot, WorkbenchEvent } from './snapshot';
+import { panelTypeSchema } from '#packages/panel-types/index';
 import { terminalSizeSchema, type CommandCheck } from '#packages/runs/domain';
-import { settingsPatchSchema, type SettingsSaveResult } from './settings/settings';
+import { settingsPatchSchema, type SettingsSaveResult } from '#packages/settings/index';
 import { sidebarPreferencesSchema, sidebarSchema } from '#packages/sidebars/domain';
 import { dispatchRequestSchema, type DispatchResult } from '#packages/dispatch/domain';
 import {

@@ -1,8 +1,10 @@
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import { listProjectPanels, type Language, type ProjectView, type WorkbenchEvent } from '#shared/model';
+import { listProjectPanels } from '#packages/panels/domain';
+import { type Language, createLocalization } from '#packages/localization/index';
+import type { ProjectView } from '#shared/project';
+import type { WorkbenchEvent } from '#shared/snapshot';
 import { RunState } from '#packages/runs/domain';
-import { createLocalization } from '#shared/localization/localization';
 import { toErrorMessage } from '#shared/caught-error';
 import type { AppearanceApplier } from '../appearance';
 

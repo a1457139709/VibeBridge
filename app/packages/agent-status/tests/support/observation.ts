@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
-import type { LaunchCommand } from '#shared/model';
-import type { StatusReportingType } from '#shared/panel-types';
+import type { LaunchCommand, StatusReportingType } from '#packages/panel-types/index';
 import { testDirectory } from '#test-support/directory';
 import { ProcessingStatus } from '../../index';
 import { withIsolatedOpenCodeConfiguration } from './opencode-configuration';

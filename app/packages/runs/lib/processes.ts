@@ -1,4 +1,4 @@
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import { findErrorCode } from '#shared/caught-error';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';

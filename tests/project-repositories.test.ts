@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Workbench } from '../app/main/workbench';
 import { execFileSync } from 'node:child_process';
-import { encodeMessage, toNestedMessage } from '#shared/messages';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
 import { toForgeErrorMessage, type RepositoryReference } from '#packages/forge/domain';
 import type { ForgeSidebarEvent, ShownRepositoryChoices } from '#packages/forge-sidebar/protocol';
 import { requireValue } from '../app/renderer/common/required';

@@ -1,4 +1,4 @@
-import type { MessageId } from '#shared/messages';
+import type { MessageId } from '#packages/localization/messages';
 
 export interface WorkflowCommand {
   id: string;

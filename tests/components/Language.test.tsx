@@ -5,12 +5,11 @@ import { createRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
-import { buildDefaultSettings, type SettingsSaveResult } from '#shared/settings/settings';
+import { buildDefaultSettings, type SettingsSaveResult, type Settings } from '#packages/settings/index';
 import { deferred, provideWorkbench } from './support/workbench';
-import { encodeMessage } from '#shared/messages';
-import type { Settings } from '#shared/model';
+import { encodeMessage } from '#packages/localization/messages';
 import { requireValue } from '../../app/renderer/common/required';
-import { createLocalization } from '#shared/localization/localization';
+import { createLocalization } from '#packages/localization/index';
 import { t } from './support/localization';
 import { descriptionParts } from './support/elements';
 

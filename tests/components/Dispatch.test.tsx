@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import test, { afterEach, before } from 'node:test';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { t } from './support/localization';
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import { workflows } from '#packages/dispatch/domain';
-import { buildDefaultShortcuts, formatShortcut } from '#shared/settings/shortcuts';
+import { buildDefaultShortcuts, formatShortcut } from '#packages/settings/shortcuts';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {

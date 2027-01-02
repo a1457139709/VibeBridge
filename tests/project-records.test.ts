@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { encodeReference } from '#shared/messages';
+import { encodeReference } from '#packages/localization/messages';
 import { createProjectsFixture, summarizeProjects } from './support/projects';
 
 async function openProjectsWithRecords(context: TestContext) {

@@ -4,5 +4,5 @@
   "app/renderer/panels/panel-location.ts": 1,
   "app/renderer/workspace/tray-flight.ts": 1,
   "app/shared/serial-queue.ts": 1,
-  "app/shared/settings/settings.ts": 1
+  "app/packages/settings/lib/settings.ts": 1
 }

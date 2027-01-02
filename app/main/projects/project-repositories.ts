@@ -1,4 +1,4 @@
-import { encodeMessage, toNestedMessage } from '#shared/messages';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
 import {
   toForgeErrorMessage,
   type DirectAction,
@@ -9,10 +9,9 @@ import {
 } from '#packages/forge/domain';
 import { defaultForgeId, type Forges } from '#packages/forge/index';
 import { readOriginUrl } from '#packages/forge/origin';
-import type { Database } from '#packages/persistence/index';
+import type { Database, PendingWrite } from '#packages/persistence/index';
 import type { DispatchRepository } from '#packages/dispatch/index';
-import type { PendingWrite } from '#shared/pending-write';
-import type { StoredProject } from '#shared/project-data';
+import type { StoredProject } from '#packages/projects/stored-project';
 import {
   buildDeleteRepositoryBindingStatement,
   buildSaveRepositoryBindingStatement,

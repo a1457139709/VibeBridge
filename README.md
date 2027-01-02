@@ -59,7 +59,7 @@ npm run package
 
 `VIBEBRIDGE_DATA_DIR` 可指定隔离的数据目录（供验收使用）；不要在多个应用实例间共用同一数据目录。
 
-缺失或非法的配置项使用默认值，未知的键保留在文件中。各项默认值以 `app/shared/settings/settings.ts` 中的 `buildDefaultSettings` 为准。
+缺失或非法的配置项使用默认值，未知的键保留在文件中。各项默认值以 `app/packages/settings/lib/settings.ts` 中的 `buildDefaultSettings` 为准。
 
 设置存在冲突（如两个动作使用同一快捷键）时配置照常生效，启动后会要求在对应设置中修正。
 
@@ -84,22 +84,25 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # 让 git blame 跳过�
 ```text
 app/main/        主进程：electron.ts（IPC）· workbench.ts · preload.ts
   projects/      项目记录与目录检查 · 仓库绑定
-  panels/        项目的常驻面板与临时面板托盘 · 布局
   settings/      设置的读写与变更通知 · settings.json
 app/packages/    deep module：外部只能导入各包根目录的入口文件，见 app/packages/README.md
   agent-status/  处理状态 · 各 Agent 类型的状态上报
   dispatch/      派发流程 · 派发记录 · 工作流设置
   forge/         Forge 接口与 GitHub adapter · origin 地址 · 仓库引用的存储格式
   forge-sidebar/ Forge 侧边栏的数据、缓存与后台更新
+  localization/  界面语言 · 语言资源 · 跨进程传递的消息
+  panel-types/   内置面板类型与各自的能力 · 启动命令的参数
+  panels/        项目的常驻面板与临时面板托盘 · 布局的计算与存储
   persistence/   与功能无关的 SQLite 存储（工作线程）
+  projects/      项目名称、目录与新建草稿的规则 · 按项目存储的数据的读取
   runs/          Agent 运行监管 · 终端进程 · 会话标题
+  settings/      设置的格式、默认值与校验 · 快捷键
   sidebars/      项目导航与 Forge 侧边栏的开关和宽度
   user-environment/ 登录 shell 的环境变量 · 可执行文件查找
   example/       新建包时可复制的模板
 app/renderer/    界面：Workbench.tsx 组装下列功能
   workspace/ panels/ projects/ forge-sidebar/ dispatch/ settings/ common/
-app/shared/      两端共用的模型与契约
-  settings/ localization/
+app/shared/      汇总各包的快照与 IPC 契约 · 不属于任何包的小工具
 ```
 
 - `app/main/workbench.ts`：只做跨功能模块的协调（操作队列、按 ID 找项目、项目的创建与删除等跨模块流程、快照），各功能的状态归它自己的模块，见 [ADR 0007](docs/adr/0007-workbench-only-coordinates.md)。

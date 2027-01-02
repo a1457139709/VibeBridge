@@ -1,4 +1,4 @@
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -6,7 +6,7 @@ import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
 import { fromAny } from '@total-typescript/shoehorn';
 import { ignoreCleanupFailure } from '#shared/caught-error';
-import { panelTypeDefinitions, buildPanelTypeRecord } from '#shared/panel-types';
+import { panelTypeDefinitions, buildPanelTypeRecord } from '#packages/panel-types/index';
 
 const mattCommands = [
   'grill-with-docs',

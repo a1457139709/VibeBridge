@@ -1,7 +1,7 @@
-import { encodeMessage } from '#shared/messages';
+import { encodeMessage } from '#packages/localization/messages';
 import type { TerminalFactory } from '#packages/runs/index';
 import type { CommandCheck, Run } from '#packages/runs/domain';
-import type { Snapshot } from '#shared/model';
+import type { Snapshot } from '#shared/snapshot';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { TestContext } from 'node:test';

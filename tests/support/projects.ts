@@ -1,8 +1,7 @@
 import { mkdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
-import { Database } from '#packages/persistence/index';
-import type { PendingWrite } from '#shared/pending-write';
+import { Database, type PendingWrite } from '#packages/persistence/index';
 import { projectsFormat } from '../../app/main/projects/project-storage';
 import { Projects } from '../../app/main/projects/projects';
 import { testDirectory } from './directory';

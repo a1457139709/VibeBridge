@@ -5,14 +5,10 @@ import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { ProjectSetup } from '../../app/renderer/projects/ProjectSetup';
-import {
-  buildDefaultProjectDraft,
-  type DirectoryInspection,
-  type LaunchResult,
-  type ProjectCreation,
-  type ProjectDraft,
-} from '#shared/model';
-import { type PanelType, panelTypeDefinitions, panelTypes } from '#shared/panel-types';
+import { buildDefaultProjectDraft, type DirectoryInspection, type ProjectDraft } from '#packages/projects/index';
+import type { LaunchResult } from '#packages/panels/domain';
+import type { ProjectCreation } from '#shared/project';
+import { type PanelType, panelTypeDefinitions, panelTypes } from '#packages/panel-types/index';
 import { deferred, provideWorkbench } from './support/workbench';
 import { t } from './support/localization';
 import { requireValue } from '../../app/renderer/common/required';

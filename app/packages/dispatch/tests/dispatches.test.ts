@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Dispatches } from '../index';
 import type { DispatchRequest } from '../domain';
-import { encodeMessage, toNestedMessage } from '#shared/messages';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
 import { RunState } from '#packages/runs/domain';
 import {
   buildFakeRepository,

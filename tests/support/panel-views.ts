@@ -1,4 +1,6 @@
-import type { PanelView, Project, ProjectView, Snapshot } from '#shared/model';
+import type { PanelView } from '#packages/panels/domain';
+import type { Project, ProjectView } from '#shared/project';
+import type { Snapshot } from '#shared/snapshot';
 import type { Run } from '#packages/runs/domain';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 

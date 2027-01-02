@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Workbench, type WorkbenchDependencies } from '../../app/main/workbench';
-import type { WorkbenchEvent } from '#shared/model';
-import { panelTypes } from '#shared/panel-types';
+import type { WorkbenchEvent } from '#shared/snapshot';
+import { panelTypes } from '#packages/panel-types/index';
 import { testNode } from './test-node';
 import { panelCounts } from './panel-counts';
 

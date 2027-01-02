@@ -13,7 +13,7 @@ const highlighted = `[...document.querySelectorAll('.dispatch-panels [role=menui
 const typeMarkSetSize = 13;
 const { t, named } = require('./support/localization.cjs');
 const loadAppModule = require('./support/load-app-module.cjs');
-const { panelTypeDefinitions } = loadAppModule('app/shared/panel-types.ts');
+const { panelTypeDefinitions } = loadAppModule('app/packages/panel-types/index.ts');
 const { buildDefaultSettingsByWorkflow, listDispatchCommands } = loadAppModule('app/packages/dispatch/domain.ts');
 const [firstCommand] = listDispatchCommands({
   settingsByWorkflow: buildDefaultSettingsByWorkflow(),
