@@ -1,5 +1,5 @@
 import { useLocalization } from '../common/Localization';
-import type { Settings } from '#packages/settings/index';
+import type { Settings } from '#packages/settings/domain';
 import { workflows } from '#packages/dispatch/domain';
 import { WorkflowFields } from './WorkflowFields';
 

@@ -3,7 +3,7 @@ import type { TestContext } from 'node:test';
 import { Database } from '#packages/persistence/index';
 import { DefaultLayout } from '../../layout';
 import type { PanelType } from '#packages/panel-types/index';
-import { buildDefaultSettings } from '#packages/settings/index';
+import { buildDefaultSettings } from '#packages/settings/domain';
 import { ignoreCleanupFailure } from '#shared/caught-error';
 import { panelsFormat, Panels } from '../../index';
 import { buildSaveProjectStatement, projectsFormat } from '../../../../main/projects/project-storage';

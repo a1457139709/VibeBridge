@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
 import { languageSchema } from '#packages/localization/index';
-import type { Settings } from '#packages/settings/index';
+import type { Settings } from '#packages/settings/domain';
 
 export function GeneralSettings({
   language,

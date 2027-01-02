@@ -16,7 +16,7 @@ import { Database, type PendingWrite } from '#packages/persistence/index';
 import { repositoryBindingsFormat } from './projects/repository-binding-storage';
 import { projectsFormat } from './projects/project-storage';
 import { Projects } from './projects/projects';
-import { SettingsModule } from './settings/settings-module';
+import { SettingsModule } from '#packages/settings/index';
 import { RunSupervision, type TerminalFactory } from '#packages/runs/index';
 import { Panels, panelsFormat } from '#packages/panels/index';
 import { type DirectAction, type RepositoryReference } from '#packages/forge/domain';

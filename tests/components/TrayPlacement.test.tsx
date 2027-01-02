@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { userEvent } from '@testing-library/user-event';
 import { App } from '../../app/renderer/Workbench';
 import { t } from './support/localization';
-import { buildDefaultSettings } from '#packages/settings/index';
+import { buildDefaultSettings } from '#packages/settings/domain';
 import type { PanelPlacement } from '#packages/panels/layout';
 import type { Snapshot, WorkbenchEvent } from '#shared/snapshot';
 import { deferred, provideWorkbench } from './support/workbench';

@@ -3,7 +3,7 @@ import { mock } from 'node:test';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../../app/renderer/settings/SettingsPage';
-import { buildDefaultSettings } from '#packages/settings/index';
+import { buildDefaultSettings } from '#packages/settings/domain';
 import { t } from './localization';
 
 export function renderSettings(settings = buildDefaultSettings()) {

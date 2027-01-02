@@ -5,10 +5,10 @@ import {
   type Settings,
   buildDefaultSettings,
   parseStoredSettings,
-  settingsCategories,
+  settingsCategoryDefinitions,
   findSettingsProblems,
   type SettingsSaveResult,
-} from '#packages/settings/index';
+} from './settings';
 
 import { ignoreCleanupFailure, findErrorCode, toErrorMessage } from '#shared/caught-error';
 import { SerialQueue } from '#shared/serial-queue';
@@ -38,7 +38,7 @@ export class SettingsFile {
   }
   async savePatch(current: Settings, patch: Partial<Settings>): Promise<SettingsSaveResult> {
     const settings = { ...current, ...patch };
-    const patchedCategoryIds = settingsCategories
+    const patchedCategoryIds = settingsCategoryDefinitions
       .filter(category => category.keys.some(key => key in patch))
       .map(category => category.id);
     const problems = findSettingsProblems(settings).filter(problem => patchedCategoryIds.includes(problem.category));

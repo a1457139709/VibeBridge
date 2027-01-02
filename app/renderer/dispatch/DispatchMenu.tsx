@@ -7,7 +7,7 @@ import { useDismissal } from '../common/popover';
 import { useWindowEvent } from '../common/window-events';
 import { listProjectPanels } from '#packages/panels/domain';
 import type { ProjectView } from '#shared/project';
-import type { Settings } from '#packages/settings/index';
+import type { Settings } from '#packages/settings/domain';
 import { panelTypeDefinitions } from '#packages/panel-types/index';
 import { listDispatchCommands, type DispatchResult } from '#packages/dispatch/domain';
 import { formatShortcut } from '#packages/settings/shortcuts';

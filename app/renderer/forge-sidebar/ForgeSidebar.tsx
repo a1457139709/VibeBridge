@@ -1,11 +1,11 @@
 import { useLocalization } from '../common/Localization';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { SidebarCollapseIcon, SidebarExpandIcon } from '@primer/octicons-react';
-import { formatShortcut, type IssueShortcutAction } from '#packages/settings/shortcuts';
+import { formatShortcut } from '#packages/settings/shortcuts';
 import type { DesktopAPI } from '#shared/api';
 import type { ProjectView } from '#shared/project';
 import type { Snapshot } from '#shared/snapshot';
-import { Coexistence } from '#packages/settings/index';
+import { Coexistence } from '#packages/settings/domain';
 import { Sidebar } from '#packages/sidebars/domain';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import { focusAfterUpdate } from '../common/focus';
@@ -15,6 +15,7 @@ import {
   defaultListsView,
   type DetailHost,
   type ForgeListsActions,
+  type IssueShortcutAction,
   type ListsView,
 } from './ForgeLists';
 import { SidebarHead } from './SidebarHead';

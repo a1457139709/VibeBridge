@@ -1,6 +1,5 @@
 import { useLocalization } from '../common/Localization';
 import {
-  buildDefaultShortcuts,
   formatShortcut,
   shortcutActionSchema,
   toShortcutBinding,
@@ -9,7 +8,7 @@ import {
   hasNoShortcutModifier,
   type ShortcutAction,
 } from '#packages/settings/shortcuts';
-import type { Settings } from '#packages/settings/index';
+import { buildDefaultSettings, type Settings } from '#packages/settings/domain';
 
 export function ShortcutSettings({
   shortcuts,
@@ -29,7 +28,7 @@ export function ShortcutSettings({
   changeDraft(patch: Partial<Settings>): void;
 }) {
   const { t, localizeText } = useLocalization();
-  const defaults = buildDefaultShortcuts();
+  const defaults = buildDefaultSettings().shortcuts;
   const conflicts = findShortcutConflicts(shortcuts);
   const conflictColors = ['#bb493b', '#8960b4', '#33778f', '#927127', '#b14178', '#467944', '#5559b4', '#b56722'];
   const query = search.trim().toLowerCase();

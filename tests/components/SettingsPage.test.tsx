@@ -5,7 +5,7 @@ import { createRef } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SettingsPage, type SettingsPageActions } from '../../app/renderer/settings/SettingsPage';
-import { buildDefaultSettings, type SettingsSaveResult, type Settings } from '#packages/settings/index';
+import { buildDefaultSettings, type SettingsSaveResult, type Settings } from '#packages/settings/domain';
 import type { CommandCheck } from '#packages/runs/domain';
 import { encodeMessage } from '#packages/localization/messages';
 import { panelTypeDefinitions, panelTypes } from '#packages/panel-types/index';

@@ -5,7 +5,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { t } from './support/localization';
 import { encodeMessage } from '#packages/localization/messages';
 import { workflows } from '#packages/dispatch/domain';
-import { buildDefaultShortcuts, formatShortcut } from '#packages/settings/shortcuts';
+import { buildDefaultSettings } from '#packages/settings/domain';
+import { formatShortcut } from '#packages/settings/shortcuts';
 import { requireValue } from '../../app/renderer/common/required';
 import { stubSidebarApis, summary } from './support/forge-lists';
 import {
@@ -266,7 +267,7 @@ test("an issue row shows only its latest dispatch's skill: a link to its panel w
     t('dispatchSkillLocatable', {
       skill: grillMe,
       age: t('hoursAgo', { count: 2 }),
-      shortcut: formatShortcut(buildDefaultShortcuts().locateDispatchedPanel),
+      shortcut: formatShortcut(buildDefaultSettings().shortcuts.locateDispatchedPanel),
     }),
   );
   assert.equal(row(9).querySelectorAll('.dispatch-skill').length, 1, 'earlier dispatches do not show');

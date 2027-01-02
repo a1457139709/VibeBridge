@@ -133,7 +133,7 @@ export function parseStoredSettings(value: unknown): Settings {
   return settings;
 }
 
-export const settingsCategories = [
+export const settingsCategoryDefinitions = [
   { id: 'general', keys: ['language'] },
   { id: 'launchCommands', keys: ['launchCommands'] },
   { id: 'workflows', keys: ['workflows'] },
@@ -156,6 +156,7 @@ export const settingsCategories = [
   keys: readonly (keyof Settings)[];
   findConflicts?(settings: Settings): FieldProblem[];
 }[];
+export const settingsCategories: readonly SettingsCategory[] = settingsCategoryDefinitions.map(category => category.id);
 
 export type SettingsSaveResult =
   | { ok: true; settings: Settings }
@@ -163,17 +164,22 @@ export type SettingsSaveResult =
   | { ok: false; kind: 'storage' | 'unavailable'; message: string };
 
 function toSettingsCategory(key: PropertyKey): SettingsCategory {
-  const category = settingsCategories.find(category => category.keys.some(categoryKey => categoryKey === key));
+  const category = settingsCategoryDefinitions.find(category => category.keys.some(categoryKey => categoryKey === key));
   if (!category) throw new Error(`Settings key ${String(key)} belongs to no settings category`);
   return category.id;
 }
 
 export function findSettingsConflicts(settings: Settings): SettingsProblem[] {
-  return settingsCategories.flatMap(category =>
+  return settingsCategoryDefinitions.flatMap(category =>
     'findConflicts' in category
       ? category.findConflicts(settings).map(problem => ({ ...problem, category: category.id }))
       : [],
   );
+}
+
+export function listConflictingSettingsCategories(settings: Settings): SettingsCategory[] {
+  const conflicts = findSettingsConflicts(settings);
+  return settingsCategories.filter(category => conflicts.some(conflict => conflict.category === category));
 }
 
 export function findSettingsProblems(settings: Settings): SettingsProblem[] {
@@ -188,8 +194,7 @@ export function findSettingsProblems(settings: Settings): SettingsProblem[] {
         message: issue.message,
       });
   }
-  const findCategoryIndex = (problem: SettingsProblem) =>
-    settingsCategories.findIndex(category => category.id === problem.category);
+  const findCategoryIndex = (problem: SettingsProblem) => settingsCategories.indexOf(problem.category);
   return [...problemsByField.values(), ...findSettingsConflicts(settings)].sort(
     (a, b) => findCategoryIndex(a) - findCategoryIndex(b),
   );
@@ -197,14 +202,14 @@ export function findSettingsProblems(settings: Settings): SettingsProblem[] {
 
 export function buildSettingsPatch(draft: Settings, categories: readonly SettingsCategory[]): Partial<Settings> {
   return Object.fromEntries(
-    settingsCategories
+    settingsCategoryDefinitions
       .filter(category => categories.includes(category.id))
       .flatMap(category => category.keys.map(key => [key, draft[key]])),
   );
 }
 
 export function listDirtySettingsCategories(draft: Settings, saved: Settings): SettingsCategory[] {
-  return settingsCategories
+  return settingsCategoryDefinitions
     .filter(category => category.keys.some(key => JSON.stringify(draft[key]) !== JSON.stringify(saved[key])))
     .map(category => category.id);
 }

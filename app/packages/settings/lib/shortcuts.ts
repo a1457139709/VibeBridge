@@ -16,7 +16,6 @@ export const shortcutActionSchema = z.enum([
 ]);
 export type ShortcutAction = z.infer<typeof shortcutActionSchema>;
 export const ShortcutAction = shortcutActionSchema.enum;
-export type IssueShortcutAction = Extract<ShortcutAction, 'openDispatchMenu' | 'locateDispatchedPanel'>;
 export type Shortcuts = Record<ShortcutAction, string>;
 export const shortcutNames: Record<ShortcutAction, string> = {
   previousProject: encodeMessage('previousProject'),
@@ -108,7 +107,7 @@ export function findShortcutFormatError(binding: unknown): string | undefined {
     return encodeMessage('shortcutInvalid');
 }
 
-export interface ShortcutConflict {
+interface ShortcutConflict {
   binding: string;
   actions: ShortcutAction[];
   systemAction?: string;
@@ -147,6 +146,14 @@ export function toShortcutBinding(
   return [event.metaKey && 'Command', event.ctrlKey && 'Control', event.altKey && 'Alt', event.shiftKey && 'Shift', key]
     .filter(Boolean)
     .join('+');
+}
+
+export function findShortcutAction(
+  shortcuts: Shortcuts,
+  event: Parameters<typeof toShortcutBinding>[0],
+): ShortcutAction | undefined {
+  const binding = toShortcutBinding(event);
+  return shortcutActionSchema.options.find(action => shortcuts[action] === binding);
 }
 
 export function formatShortcut(binding: string): string {
