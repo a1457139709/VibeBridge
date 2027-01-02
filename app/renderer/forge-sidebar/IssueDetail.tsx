@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { useLocalization } from '../common/Localization';
 import { type IssueDetail, type IssueReference, type RepositoryReference, ListState } from '#packages/forge/domain';
-import type { ProjectView } from '#shared/model';
+import type { ProjectView } from '#shared/project';
 import type { DispatchRecordView } from '#packages/dispatch/domain';
 import { IssueActions, type Actions } from './DirectActions';
 import { DispatchRecords, type DispatchRecordsHost } from '../dispatch/DispatchRecords';

@@ -1,4 +1,4 @@
-import type { MessageReference } from '#shared/messages';
+import type { MessageReference } from '#packages/localization/messages';
 import { dispatchableTypes, type DispatchableType } from './dispatch-declarations';
 import { buildEnabledCommandAvailability, listEnabledCommands } from './dispatch-instruction';
 import { dispatchMethodLabels, type DispatchMethod } from './dispatch-method';

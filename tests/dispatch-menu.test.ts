@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentDispatchMenu, type DispatchMenuState } from '../app/renderer/dispatch/dispatch-menu';
 import { buildDefaultSettingsByWorkflow, listDispatchCommands } from '#packages/dispatch/domain';
-import type { PanelView } from '#shared/model';
+import type { PanelView } from '#packages/panels/domain';
 
 const panel: PanelView = {
   id: 'open-codex',

@@ -10,17 +10,11 @@ import {
   type Ref,
   type PointerEvent,
 } from 'react';
-import {
-  isPanelLimitReached,
-  listProjectPanels,
-  type Layout,
-  type PanelView,
-  type ProjectView,
-  type Snapshot,
-  Axis,
-} from '#shared/model';
+import { isPanelLimitReached, listProjectPanels, type PanelView } from '#packages/panels/domain';
+import { type Layout, Axis, buildLayoutBoxes } from '#packages/panels/layout';
+import type { ProjectView } from '#shared/project';
+import type { Snapshot } from '#shared/snapshot';
 import { type Run, RunState } from '#packages/runs/domain';
-import { buildLayoutBoxes } from '#shared/layout';
 import { mountTerminal } from '../panels/terminals';
 import { PanelTypePicker } from './PanelTypePicker';
 import { createPanelGestures, type PanelGestureContext } from '../panels/panel-interactions';
@@ -29,7 +23,7 @@ import { useResizeObserver } from '../common/resize-observer';
 import { useWindowEvent } from '../common/window-events';
 import { useDocumentEvent } from '../common/document-events';
 import { requireValue } from '../common/required';
-import { ShortcutAction } from '#shared/settings/shortcuts';
+import { ShortcutAction } from '#packages/settings/shortcuts';
 import { toErrorMessage } from '#shared/caught-error';
 import { useWorkspacePanelLocation, type PanelLocation } from '../panels/panel-location';
 import { findInputPanelId } from '../panels/workspace-view';

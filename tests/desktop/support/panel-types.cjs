@@ -1,4 +1,6 @@
-const { buildPanelTypeRecord, panelTypeDefinitions } = require('./load-app-module.cjs')('app/shared/panel-types.ts');
+const { buildPanelTypeRecord, panelTypeDefinitions } = require('./load-app-module.cjs')(
+  'app/packages/panel-types/index.ts',
+);
 const { t, named } = require('./localization.cjs');
 
 const panelCounts = assigned => buildPanelTypeRecord(type => assigned[type] ?? 0);

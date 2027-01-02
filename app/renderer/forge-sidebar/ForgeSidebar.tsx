@@ -1,9 +1,11 @@
 import { useLocalization } from '../common/Localization';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { SidebarCollapseIcon, SidebarExpandIcon } from '@primer/octicons-react';
-import { formatShortcut, type IssueShortcutAction } from '#shared/settings/shortcuts';
+import { formatShortcut, type IssueShortcutAction } from '#packages/settings/shortcuts';
 import type { DesktopAPI } from '#shared/api';
-import { type ProjectView, type Snapshot, Coexistence } from '#shared/model';
+import type { ProjectView } from '#shared/project';
+import type { Snapshot } from '#shared/snapshot';
+import { Coexistence } from '#packages/settings/index';
 import { Sidebar } from '#packages/sidebars/domain';
 import { useSidebarPreferences } from '../common/sidebar-preferences';
 import { focusAfterUpdate } from '../common/focus';

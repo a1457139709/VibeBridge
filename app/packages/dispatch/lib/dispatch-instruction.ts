@@ -1,5 +1,5 @@
-import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '#shared/messages';
-import { panelTypeDefinitions } from '#shared/panel-types';
+import { encodeMessage, toNestedMessage, type MessageId, type MessageReference } from '#packages/localization/messages';
+import { panelTypeDefinitions } from '#packages/panel-types/index';
 import { dispatchDeclarations, type DispatchableType } from './dispatch-declarations';
 import { DispatchMethod, defaultDispatchMethod, dispatchMethodLabels } from './dispatch-method';
 import type { DispatchPanel } from './dispatch-protocol';

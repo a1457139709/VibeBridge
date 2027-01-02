@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { panelTypes, type PanelType, type StatusReportingType } from '#shared/panel-types';
+import { panelTypes, type PanelType, type StatusReportingType } from '#packages/panel-types/index';
 import { DispatchMethod } from './dispatch-method';
 
 interface DispatchDeclaration {

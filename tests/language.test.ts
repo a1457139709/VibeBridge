@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { Workbench } from '../app/main/workbench';
 import { testDirectory } from './support/directory';
-import { createLocalization } from '#shared/localization/localization';
-import { languageSchema } from '#shared/model';
+import { createLocalization, languageSchema } from '#packages/localization/index';
 
 test('new and legacy settings default to English, while saved Chinese survives reopening with existing settings', async context => {
   const directory = await testDirectory(context, 'language-persistence');

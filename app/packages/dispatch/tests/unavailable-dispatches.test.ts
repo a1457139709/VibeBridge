@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { DispatchRequest } from '../domain';
-import { encodeMessage, toNestedMessage } from '#shared/messages';
-import { panelTypeDefinitions } from '#shared/panel-types';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
+import { panelTypeDefinitions } from '#packages/panel-types/index';
 import { createDispatchesFixture } from './support/dispatches';
 
 type DispatchesFixture = Awaited<ReturnType<typeof createDispatchesFixture>>;

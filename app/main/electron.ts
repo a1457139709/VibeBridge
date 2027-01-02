@@ -2,9 +2,8 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, type Mes
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Workbench, WorkbenchOpenError } from './workbench';
-import { Language } from '#shared/model';
-import { createLocalization } from '#shared/localization/localization';
-import { encodeMessage } from '#shared/messages';
+import { Language, createLocalization } from '#packages/localization/index';
+import { encodeMessage } from '#packages/localization/messages';
 import { readLoginEnvironment } from '#packages/user-environment/index';
 import { toErrorMessage } from '#shared/caught-error';
 import {

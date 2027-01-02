@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createServer, type Server } from 'node:http';
-import type { LaunchCommand } from '#shared/model';
-import type { PanelType } from '#shared/panel-types';
+import type { LaunchCommand, PanelType } from '#packages/panel-types/index';
 import type { ProcessingState } from './lib/processing-state';
 import type { StatusInterpreter } from './lib/adapter';
 import { findStatusAdapter } from './lib/status-adapters';
-import { encodeMessage, toNestedMessage } from '#shared/messages';
+import { encodeMessage, toNestedMessage } from '#packages/localization/messages';
 import { toErrorMessage } from '#shared/caught-error';
 
 const reportSchema = z.looseObject({ payload: z.unknown() });

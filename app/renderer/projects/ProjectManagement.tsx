@@ -1,12 +1,11 @@
 import { useLocalization } from '../common/Localization';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import type { Project, ProjectEditResult, ProjectView } from '#shared/model';
+import type { Project, ProjectEditResult, ProjectView } from '#shared/project';
 import { RunState } from '#packages/runs/domain';
 import { findOriginElsewhereThanBinding, type ForgeResult, type RepositoryChoices } from '#packages/forge/domain';
-import { toProjectNameMessage, findProjectNameProblem } from '#shared/project-name';
+import { toProjectNameMessage, findProjectNameProblem, toDirectoryProblemMessage } from '#packages/projects/index';
 import { presentDirectoryField } from './directory-field';
 import { useInspectedDirectory, usePastedNameProblem } from './project-form';
-import { toDirectoryProblemMessage } from '#shared/directory-problem';
 import { LaunchResults } from './LaunchResults';
 import { toErrorMessage } from '#shared/caught-error';
 import { useDismissal } from '../common/popover';

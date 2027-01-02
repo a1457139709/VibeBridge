@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CopilotIcon } from '@primer/octicons-react';
-import type { PanelType } from '#shared/panel-types';
+import type { PanelType } from '#packages/panel-types/index';
 
 export const panelTypeIcons = {
   claude: '✳',

@@ -3,7 +3,7 @@ import { useLocalization } from '../common/Localization';
 import { focusAfterUpdate } from '../common/focus';
 import { useMainProcessEvents } from '../common/main-process';
 import { useRepositoryChoicesShownReport } from './sidebar-reports';
-import type { ProjectView } from '#shared/model';
+import type { ProjectView } from '#shared/project';
 import { isSameRepository, type RepositoryReference } from '#packages/forge/domain';
 import type { ShownRepositoryChoices } from '#packages/forge-sidebar/protocol';
 import { RepositoryList } from './RepositoryList';

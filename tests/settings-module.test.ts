@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { SettingsModule, type SettingsChange } from '../app/main/settings/settings-module';
-import { buildDefaultSettings } from '#shared/settings/settings';
-import { decodeMessage } from '#shared/messages';
+import { buildDefaultSettings } from '#packages/settings/index';
+import { decodeMessage } from '#packages/localization/messages';
 import { testDirectory } from './support/directory';
 
 test('an unparsable settings file opens with default settings and reports the read failure', async context => {

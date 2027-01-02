@@ -1,5 +1,4 @@
-import type { DirectoryCheckProblem, DirectoryFieldProblem } from '#shared/directory-problem';
-import type { DirectoryInspection } from '#shared/model';
+import type { DirectoryCheckProblem, DirectoryFieldProblem, DirectoryInspection } from '#packages/projects/index';
 
 export type DirectoryCheck = Extract<DirectoryInspection, { ok: true }> | { ok: false; problem: DirectoryCheckProblem };
 

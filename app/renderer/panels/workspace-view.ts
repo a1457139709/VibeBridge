@@ -1,4 +1,5 @@
-import type { ProjectView, Snapshot } from '#shared/model';
+import type { ProjectView } from '#shared/project';
+import type { Snapshot } from '#shared/snapshot';
 
 export interface WorkspaceView {
   selected?: string | undefined;

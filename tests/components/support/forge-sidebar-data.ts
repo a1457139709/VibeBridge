@@ -13,7 +13,7 @@ import type {
   RepositoryReference,
 } from '#packages/forge/domain';
 import type { ForgeSidebarEvent } from '#packages/forge-sidebar/protocol';
-import type { WorkbenchEvent } from '#shared/model';
+import type { WorkbenchEvent } from '#shared/snapshot';
 import type { Forge, Forges } from '#packages/forge/index';
 import { ForgeSidebarData } from '#packages/forge-sidebar/index';
 import { testForgeId, testForgeRepository } from './forge';

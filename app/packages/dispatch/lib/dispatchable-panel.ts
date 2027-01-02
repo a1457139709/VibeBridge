@@ -1,4 +1,4 @@
-import type { PanelType } from '#shared/panel-types';
+import type { PanelType } from '#packages/panel-types/index';
 import { isLiveRun, type Run } from '#packages/runs/domain';
 import { isDispatchableType, type DispatchableType } from './dispatch-declarations';
 

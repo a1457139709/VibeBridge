@@ -1,5 +1,6 @@
 import { useLocalization } from '../common/Localization';
-import { defaultLayoutSchema, type Settings, Coexistence, coexistenceSchema, themeSchema } from '#shared/model';
+import { defaultLayoutSchema } from '#packages/panels/layout';
+import { type Settings, Coexistence, coexistenceSchema, themeSchema } from '#packages/settings/index';
 
 export function AppearanceSettings({
   draft,

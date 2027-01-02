@@ -5,9 +5,9 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { PanelTray } from '../../app/renderer/workspace/PanelTray';
 import { Localization } from '../../app/renderer/common/Localization';
-import { type PanelView } from '#shared/model';
-import { panelTypeDefinitions } from '#shared/panel-types';
-import { createLocalization } from '#shared/localization/localization';
+import type { PanelView } from '#packages/panels/domain';
+import { panelTypeDefinitions } from '#packages/panel-types/index';
+import { createLocalization } from '#packages/localization/index';
 import { t } from './support/localization';
 
 afterEach(cleanup);

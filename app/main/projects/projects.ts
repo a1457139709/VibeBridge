@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { realpath, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
-import type { Database } from '#packages/persistence/index';
-import { toDirectoryProblemMessage } from '#shared/directory-problem';
-import { encodeMessage, encodeReference } from '#shared/messages';
-import type { DirectoryInspection, ProjectEdit } from '#shared/model';
-import { validateProjectName } from '#shared/project-name';
-import type { PendingWrite } from '#shared/pending-write';
+import type { Database, PendingWrite } from '#packages/persistence/index';
+import {
+  toDirectoryProblemMessage,
+  type DirectoryInspection,
+  type ProjectEdit,
+  validateProjectName,
+} from '#packages/projects/index';
+import { encodeMessage, encodeReference } from '#packages/localization/messages';
 import {
   buildDeleteProjectStatement,
   buildSaveActiveProjectStatement,

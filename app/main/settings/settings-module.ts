@@ -1,12 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Settings } from '#shared/model';
-import { encodeMessage } from '#shared/messages';
 import {
+  type Settings,
   buildDefaultSettings,
   findSettingsConflicts,
   settingsCategories,
   type SettingsSaveResult,
-} from '#shared/settings/settings';
+} from '#packages/settings/index';
+import { encodeMessage } from '#packages/localization/messages';
 import { toErrorMessage } from '#shared/caught-error';
 import { SettingsFile } from './settings-file';
 import { SerialQueue } from '#shared/serial-queue';

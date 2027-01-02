@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { panelTypes, type StatusReportingType } from '#shared/panel-types';
+import { panelTypes, type StatusReportingType } from '#packages/panel-types/index';
 import { testDirectory } from '#test-support/directory';
 import { lostObservation, observeRun, openObservation, prepareLaunch, type Payload } from './support/observation';
 import { withIsolatedOpenCodeConfiguration } from './support/opencode-configuration';

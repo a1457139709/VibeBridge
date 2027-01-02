@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { encodeMessage } from '#shared/messages';
-import { catchWhenReading } from '#shared/settings/schema-fields';
+import { encodeMessage } from '#packages/localization/messages';
+import { catchWhenReading } from '#shared/schema-fields';
 import { defaultDispatchMethod, dispatchMethodSchema, type DispatchMethod } from './dispatch-method';
 import { workflows, workflowsById, type Workflow, type WorkflowId } from './workflows';
 

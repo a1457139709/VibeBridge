@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { useLocalization } from '../common/Localization';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import type { CommandCheck } from '#packages/runs/domain';
-import type { LaunchCommand, Settings } from '#shared/model';
-import { panelTypes, panelTypeDefinitions, type PanelType } from '#shared/panel-types';
+import { type LaunchCommand, panelTypes, panelTypeDefinitions, type PanelType } from '#packages/panel-types/index';
+import type { Settings } from '#packages/settings/index';
 import { toErrorMessage } from '#shared/caught-error';
 
 function LaunchCommandFields({

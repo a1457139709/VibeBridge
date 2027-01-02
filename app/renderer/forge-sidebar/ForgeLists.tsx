@@ -4,7 +4,7 @@ import { useLocalization } from '../common/Localization';
 import { useMainProcessEvents } from '../common/main-process';
 import { useForgeSidebarPresenceReport } from './sidebar-reports';
 import { Timeout } from '../common/timer';
-import { toNestedMessage } from '#shared/messages';
+import { toNestedMessage } from '#packages/localization/messages';
 import {
   toForgeErrorMessage,
   type ForgeError,
@@ -22,8 +22,8 @@ import {
   type ForgeLists as ListsData,
   DetailItemKind,
 } from '#packages/forge-sidebar/protocol';
-import type { ProjectView } from '#shared/model';
-import type { IssueShortcutAction } from '#shared/settings/shortcuts';
+import type { ProjectView } from '#shared/project';
+import type { IssueShortcutAction } from '#packages/settings/shortcuts';
 import { toErrorMessage } from '#shared/caught-error';
 import { ForgeDetailPane } from './ForgeDetail';
 import type { IssueDispatch } from './IssueDetail';

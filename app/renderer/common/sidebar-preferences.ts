@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { DesktopAPI } from '#shared/api';
-import type { Snapshot } from '#shared/model';
+import type { Snapshot } from '#shared/snapshot';
 import { sidebars, type Sidebar, type SidebarPreferences } from '#packages/sidebars/domain';
 import { toErrorMessage } from '#shared/caught-error';
 import { capturePointer } from './pointer-capture';

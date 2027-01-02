@@ -5,12 +5,13 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useProjectNavigation } from '../../app/renderer/projects/ProjectNavigation';
 import { Localization } from '../../app/renderer/common/Localization';
-import { buildDefaultSettings } from '#shared/settings/settings';
-import type { PanelView, Snapshot } from '#shared/model';
+import { buildDefaultSettings } from '#packages/settings/index';
+import type { PanelView } from '#packages/panels/domain';
+import type { Snapshot } from '#shared/snapshot';
 import type { ProcessingState } from '#packages/agent-status/processing-state';
 import { provideWorkbench } from './support/workbench';
 import { testForgeView } from './support/forge';
-import { createLocalization } from '#shared/localization/localization';
+import { createLocalization } from '#packages/localization/index';
 import { t } from './support/localization';
 import { nameIncluding } from './support/accessible-names';
 

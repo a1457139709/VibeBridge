@@ -1,4 +1,4 @@
-import { encodeReference, encodeMessage } from '#shared/messages';
+import { encodeReference, encodeMessage } from '#packages/localization/messages';
 import { isSameRepository, type RepositoryReference } from '#packages/forge/domain';
 import { DispatchMethod } from './dispatch-method';
 import {
@@ -12,11 +12,10 @@ import type { SettingsByWorkflow } from './workflow-settings';
 import { canReceiveDispatch, type DispatchablePanel } from './dispatchable-panel';
 import { resolveRequestedCommandAvailability } from './dispatch-instruction';
 import type { InputAcceptance } from '#packages/runs/domain';
-import type { PanelCreation, PanelView } from '#shared/model';
+import type { PanelCreation, PanelView } from '#packages/panels/domain';
 import type { DispatchableType } from './dispatch-declarations';
-import type { Database } from '#packages/persistence/index';
-import type { PendingWrite } from '#shared/pending-write';
-import type { StoredProject } from '#shared/project-data';
+import type { Database, PendingWrite } from '#packages/persistence/index';
+import type { StoredProject } from '#packages/projects/stored-project';
 import {
   buildAppendDispatchRecordStatement,
   buildDeleteProjectDispatchRecordsStatement,

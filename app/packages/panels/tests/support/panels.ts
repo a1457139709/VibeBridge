@@ -1,0 +1,90 @@
+import { join } from 'node:path';
+import type { TestContext } from 'node:test';
+import { Database } from '#packages/persistence/index';
+import { DefaultLayout } from '../../layout';
+import type { PanelType } from '#packages/panel-types/index';
+import { buildDefaultSettings } from '#packages/settings/index';
+import { ignoreCleanupFailure } from '#shared/caught-error';
+import { panelsFormat, Panels } from '../../index';
+import { buildSaveProjectStatement, projectsFormat } from '../../../../main/projects/project-storage';
+import { RunSupervision } from '#packages/runs/index';
+import { requireValue } from '../../../../renderer/common/required';
+import { testDirectory } from '#test-support/directory';
+import { createFakeTerminals } from '#test-support/fake-terminal';
+
+export async function createPanelsFixture(context: TestContext) {
+  const dataDirectory = await testDirectory(context, 'panels-interface');
+  const database = await Database.open(join(dataDirectory, 'projects.sqlite'), [projectsFormat, panelsFormat]);
+  context.after(() => database.close());
+  const projects = ['project', 'other-project'].map(id => ({ id, name: `Name of ${id}`, directory: `/${id}` }));
+  const [project, otherProject] = projects;
+  await database.write(projects.map(buildSaveProjectStatement));
+  const { launchCommands } = buildDefaultSettings();
+  let defaultLayout: DefaultLayout = DefaultLayout.row;
+  let stopPrevious = async () => {};
+  context.after(() => stopPrevious());
+
+  const openPanels = async () => {
+    await stopPrevious();
+    const terminals = createFakeTerminals();
+    const exitedRunIds: string[] = [];
+    let changeCount = 0;
+    const supervision = new RunSupervision(
+      dataDirectory,
+      {
+        onRunsChanged: () => {},
+        onRunEvent: () => {},
+        onFailure: () => {},
+        onRunExited: runId => exitedRunIds.push(runId),
+      },
+      terminals,
+    );
+    stopPrevious = () => ignoreCleanupFailure(supervision.shutdown());
+    const panels = new Panels({
+      database,
+      supervision,
+      readLaunchCommands: () => launchCommands,
+      readDefaultLayout: () => defaultLayout,
+      requireProjectDirectory: projectId =>
+        requireValue(
+          projects.find(({ id }) => id === projectId),
+          projectId,
+        ).directory,
+      onChanged: () => changeCount++,
+    });
+    await panels.restorePanels(projects);
+    return { panels, terminal: terminals.latest(), exitedRunIds, countChanges: () => changeCount };
+  };
+
+  return {
+    database,
+    project,
+    otherProject,
+    launchCommands,
+    openPanels,
+    setDefaultLayout(layout: DefaultLayout) {
+      defaultLayout = layout;
+    },
+    async createResidentPanels(panels: Panels, types: PanelType[], projectId = project.id) {
+      const creation = panels.prepareCreation(projectId, types);
+      await database.write(creation.statements);
+      creation.applyToMemory();
+      return panels.buildPanelsView(projectId).residentPanels;
+    },
+    refuseSaves: () =>
+      database.write([
+        {
+          sql: "CREATE TRIGGER refuse_saves BEFORE INSERT ON panel_layouts BEGIN SELECT RAISE(ABORT, 'save refused'); END",
+          parameters: [],
+        },
+      ]),
+  };
+}
+
+export async function openPanelsWithResidents(context: TestContext, types: PanelType[]) {
+  const fixture = await createPanelsFixture(context);
+  const opened = await fixture.openPanels();
+  await fixture.createResidentPanels(opened.panels, types);
+  const launches = await opened.panels.startCreatedPanels(fixture.project.id);
+  return { ...fixture, ...opened, launches, view: () => opened.panels.buildPanelsView(fixture.project.id) };
+}

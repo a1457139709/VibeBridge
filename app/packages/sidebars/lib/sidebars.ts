@@ -1,4 +1,4 @@
-import { encodeMessage, type MessageId } from '#shared/messages';
+import { encodeMessage, type MessageId } from '#packages/localization/messages';
 import type { Database } from '#packages/persistence/index';
 import { sidebars, sidebarPreferencesSchema, type Sidebar, type SidebarPreferences } from './sidebar-preferences';
 import { buildSaveSidebarStatement, readSidebarPreferences } from './sidebar-storage';

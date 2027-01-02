@@ -1,6 +1,6 @@
-import { type PanelView } from '#shared/model';
-import { panelTypeDefinitions } from '#shared/panel-types';
-import type { Translate } from '#shared/localization/localization';
+import type { PanelView } from '#packages/panels/domain';
+import { panelTypeDefinitions } from '#packages/panel-types/index';
+import type { Translate } from '#packages/localization/index';
 
 export const formatSessionTitle = (t: Translate, panel: PanelView) => panel.run?.title ?? t('untitled');
 

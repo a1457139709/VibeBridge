@@ -1,7 +1,7 @@
 import { useLocalization } from '../common/Localization';
 import { useState } from 'react';
-import { encodeMessage } from '#shared/messages';
-import { panelTypes, panelTypeDefinitions } from '#shared/panel-types';
+import { encodeMessage } from '#packages/localization/messages';
+import { panelTypes, panelTypeDefinitions } from '#packages/panel-types/index';
 import { panelTypeIcons } from '../common/panel-type-icons';
 import { toErrorMessage } from '#shared/caught-error';
 import { showModalWhileAttached } from '../common/modal-dialog';

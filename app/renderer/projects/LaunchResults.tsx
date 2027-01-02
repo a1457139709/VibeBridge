@@ -1,6 +1,6 @@
 import { useLocalization } from '../common/Localization';
-import { type LaunchResult } from '#shared/model';
-import { panelTypeDefinitions } from '#shared/panel-types';
+import type { LaunchResult } from '#packages/panels/domain';
+import { panelTypeDefinitions } from '#packages/panel-types/index';
 
 export function LaunchResults({ launches }: { launches: LaunchResult[] }) {
   const localization = useLocalization();

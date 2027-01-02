@@ -4,7 +4,7 @@ import test, { afterEach, before } from 'node:test';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ForgeResult, RepositoryChoices, RepositoryReference } from '#packages/forge/domain';
-import { toNestedMessage, encodeMessage } from '#shared/messages';
+import { toNestedMessage, encodeMessage } from '#packages/localization/messages';
 import { stubLayoutApis } from './support/no-layout';
 import { testForge, testForgeRepository } from './support/forge';
 import { requireValue } from '../../app/renderer/common/required';
